@@ -17,7 +17,7 @@
  * under the License.
  */
 // @ts-nocheck
-// Generated using typescript-generator version 3.2.1263 on 2026-11-08 22:30:44.
+// Generated using typescript-generator version 3.2.1263 on 2026-11-23 23:22:39.
 
 export class NamedStreamPipesEntity implements Storable {
     '@class':
@@ -1671,6 +1671,72 @@ export class EdgeValidationStatus {
     }
 }
 
+export class EndpointAttribute {
+    key: string;
+    label: string;
+    value: string;
+
+    static fromData(
+        data: EndpointAttribute,
+        target?: EndpointAttribute,
+    ): EndpointAttribute {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new EndpointAttribute();
+        instance.key = data.key;
+        instance.label = data.label;
+        instance.value = data.value;
+        return instance;
+    }
+}
+
+export class EndpointResolutionRequest {
+    appId: string;
+    inputStreams: SpDataStream[];
+    modelType: EndpointResolutionModelType;
+    staticProperties: StaticPropertyUnion[];
+
+    static fromData(
+        data: EndpointResolutionRequest,
+        target?: EndpointResolutionRequest,
+    ): EndpointResolutionRequest {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new EndpointResolutionRequest();
+        instance.appId = data.appId;
+        instance.inputStreams = __getCopyArrayFn(SpDataStream.fromData)(
+            data.inputStreams,
+        );
+        instance.modelType = data.modelType;
+        instance.staticProperties = __getCopyArrayFn(
+            StaticProperty.fromDataUnion,
+        )(data.staticProperties);
+        return instance;
+    }
+}
+
+export class EndpointResolutionResponse {
+    endpoints: ExternalEndpoint[];
+    supported: boolean;
+
+    static fromData(
+        data: EndpointResolutionResponse,
+        target?: EndpointResolutionResponse,
+    ): EndpointResolutionResponse {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new EndpointResolutionResponse();
+        instance.endpoints = __getCopyArrayFn(ExternalEndpoint.fromData)(
+            data.endpoints,
+        );
+        instance.supported = data.supported;
+        return instance;
+    }
+}
+
 export interface EndpointSelectable {
     correspondingPipeline: string;
     detachPath: string;
@@ -2135,6 +2201,32 @@ export class ExtensionItemInstallationRequest {
         instance.appId = data.appId;
         instance.publicElement = data.publicElement;
         instance.serviceTagPrefix = data.serviceTagPrefix;
+        return instance;
+    }
+}
+
+export class ExternalEndpoint {
+    attributes: EndpointAttribute[];
+    direction: EndpointDirection;
+    inferred: boolean;
+    protocol: string;
+    uri: string;
+
+    static fromData(
+        data: ExternalEndpoint,
+        target?: ExternalEndpoint,
+    ): ExternalEndpoint {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new ExternalEndpoint();
+        instance.attributes = __getCopyArrayFn(EndpointAttribute.fromData)(
+            data.attributes,
+        );
+        instance.direction = data.direction;
+        instance.inferred = data.inferred;
+        instance.protocol = data.protocol;
+        instance.uri = data.uri;
         return instance;
     }
 }
@@ -4628,6 +4720,10 @@ export type DatasetMetadataSchemaUpdateStrategy =
     'UPDATE_SCHEMA' | 'EXTEND_EXISTING_SCHEMA';
 
 export type EdgeValidationStatusType = 'COMPLETE' | 'INCOMPLETE' | 'INVALID';
+
+export type EndpointDirection = 'INBOUND' | 'OUTBOUND';
+
+export type EndpointResolutionModelType = 'ADAPTER' | 'DATA_SINK';
 
 export type EventPropertyUnion =
     EventPropertyList | EventPropertyNested | EventPropertyPrimitive;
