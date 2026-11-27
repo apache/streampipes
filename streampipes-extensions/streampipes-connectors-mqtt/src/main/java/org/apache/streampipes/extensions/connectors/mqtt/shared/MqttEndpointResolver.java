@@ -19,6 +19,8 @@
 package org.apache.streampipes.extensions.connectors.mqtt.shared;
 
 import org.apache.streampipes.extensions.api.extractor.IParameterExtractor;
+import org.apache.streampipes.model.topology.endpoint.EndpointAttributes;
+import org.apache.streampipes.model.topology.endpoint.EndpointUris;
 import org.apache.streampipes.model.topology.endpoint.ExternalEndpoint;
 
 import java.util.List;
@@ -31,11 +33,14 @@ import java.util.List;
 public final class MqttEndpointResolver {
 
   public static final String PROTOCOL = "MQTT";
+  public static final String DEFAULT_SCHEME = "tcp";
+  public static final int DEFAULT_PORT = 1883;
+  public static final int DEFAULT_TLS_PORT = 8883;
 
-  public static final String ATTR_TOPIC = "topic";
+  public static final String ATTR_TOPIC = EndpointAttributes.TOPIC;
   public static final String ATTR_QOS = "qos";
-  public static final String ATTR_AUTHENTICATION = "authentication";
-  public static final String ATTR_TLS = "tls";
+  public static final String ATTR_AUTHENTICATION = EndpointAttributes.AUTHENTICATION;
+  public static final String ATTR_TLS = EndpointAttributes.TLS;
 
   private MqttEndpointResolver() {
   }
@@ -53,36 +58,35 @@ public final class MqttEndpointResolver {
 
   static String authenticationMethod(String selectedAlternative) {
     if (MqttConnectUtils.ANONYMOUS_ACCESS.equals(selectedAlternative)) {
-      return "Anonymous";
+      return EndpointAttributes.AUTH_ANONYMOUS;
     } else if (MqttConnectUtils.USERNAME_ACCESS.equals(selectedAlternative)) {
-      return "Username and password";
+      return EndpointAttributes.AUTH_USERNAME_PASSWORD;
     } else if (MqttConnectUtils.CLIENT_CERT_ACCESS.equals(selectedAlternative)) {
-      return "Client certificate";
+      return EndpointAttributes.AUTH_CERTIFICATE;
     }
     return selectedAlternative;
   }
 
-  private static String brokerUrl(IParameterExtractor extractor) {
-    return extractor.singleValueParameter(MqttConnectUtils.BROKER_URL, String.class);
+  /**
+   * The broker URL as endpoint URI: default port by scheme (1883, or 8883 for TLS schemes),
+   * lowercase host, and without the user info that broker URLs may contain.
+   */
+  static String brokerUrl(IParameterExtractor extractor) {
+    var brokerUrl = extractor.singleValueParameter(MqttConnectUtils.BROKER_URL, String.class);
+    var scheme = EndpointUris.scheme(brokerUrl);
+    var defaultPort = MqttConnectUtils.tlsEnabled(scheme) ? DEFAULT_TLS_PORT : DEFAULT_PORT;
+    return EndpointUris.of(brokerUrl, DEFAULT_SCHEME, defaultPort);
   }
 
   private static ExternalEndpoint withSharedAttributes(ExternalEndpoint endpoint,
                                                        IParameterExtractor extractor) {
     var selectedAccess = extractor.selectedAlternativeInternalId(MqttConnectUtils.ACCESS_MODE);
     var tls = MqttConnectUtils.CLIENT_CERT_ACCESS.equals(selectedAccess)
-        || MqttConnectUtils.tlsEnabled(scheme(endpoint.getUri()));
+        || MqttConnectUtils.tlsEnabled(EndpointUris.scheme(endpoint.getUri()));
 
     return endpoint
         .withAttribute(ATTR_TOPIC, "Topic", extractor.singleValueParameter(MqttConnectUtils.TOPIC, String.class))
         .withAttribute(ATTR_AUTHENTICATION, "Authentication", authenticationMethod(selectedAccess))
-        .withAttribute(ATTR_TLS, "TLS", tls ? "Yes" : "No");
-  }
-
-  private static String scheme(String uri) {
-    if (uri == null) {
-      return null;
-    }
-    var separator = uri.indexOf("://");
-    return separator > 0 ? uri.substring(0, separator) : null;
+        .withAttribute(ATTR_TLS, "TLS", String.valueOf(tls));
   }
 }

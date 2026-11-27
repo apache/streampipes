@@ -81,6 +81,6 @@ class EndpointResolutionResourceTest {
   }
 
   private EndpointResolutionRequest request(EndpointResolutionModelType type, String appId) {
-    return new EndpointResolutionRequest(type, appId, new ArrayList<>(), new ArrayList<>());
+    return new EndpointResolutionRequest(type, appId, new ArrayList<>());
   }
 }

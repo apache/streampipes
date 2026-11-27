@@ -31,8 +31,13 @@ import java.util.List;
  * a configured adapter or sink connects to, for example to show them in the topology view.</p>
  *
  * <p>Implementations must work purely on the configuration: they must not open connections, and
- * they cannot read secret values ({@code secretValue(...)} throws). Report raw values; core
- * normalizes endpoint URIs.</p>
+ * they cannot read secret values ({@code secretValue(...)} throws).</p>
+ *
+ * <p>The connector is responsible for the endpoint URI; core stores it as returned. Return
+ * {@code scheme://host:port[/path]} with the connector's default port filled in, lowercase scheme and
+ * host, and without user info, query or fragment, so that the same system gets the same URI and no
+ * credentials leave the extension service. {@code EndpointUris.of(uri, defaultScheme, defaultPort)}
+ * builds this form.</p>
  */
 public interface SupportsEndpointResolution {
 

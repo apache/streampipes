@@ -20,6 +20,8 @@ package org.apache.streampipes.extensions.connectors.opcua.config;
 
 import org.apache.streampipes.extensions.api.extractor.IParameterExtractor;
 import org.apache.streampipes.extensions.api.extractor.IStaticPropertyExtractor;
+import org.apache.streampipes.model.topology.endpoint.EndpointAttributes;
+import org.apache.streampipes.model.topology.endpoint.EndpointUris;
 import org.apache.streampipes.model.topology.endpoint.ExternalEndpoint;
 
 import java.util.List;
@@ -38,43 +40,44 @@ import static org.apache.streampipes.extensions.connectors.opcua.utils.OpcUaLabe
 public final class OpcUaEndpointResolver {
 
   public static final String PROTOCOL = "OPC UA";
+  public static final int DEFAULT_PORT = 4840;
 
   public static final String ATTR_SECURITY_MODE = "securityMode";
   public static final String ATTR_SECURITY_POLICY = "securityPolicy";
-  public static final String ATTR_AUTHENTICATION = "authentication";
+  public static final String ATTR_AUTHENTICATION = EndpointAttributes.AUTHENTICATION;
   public static final String ATTR_NODE_COUNT = "nodeCount";
   public static final String ATTR_READ_MODE = "readMode";
   public static final String ATTR_PULL_INTERVAL = "pullIntervalMs";
   public static final String ATTR_TARGET_NODE = "targetNode";
 
+  public static final String READ_MODE_PULL = "PULL";
+  public static final String READ_MODE_SUBSCRIPTION = "SUBSCRIPTION";
+
   private OpcUaEndpointResolver() {
   }
 
   public static List<ExternalEndpoint> resolveAdapter(IStaticPropertyExtractor extractor) {
-    var endpoint = withConnectionAttributes(ExternalEndpoint.inbound(
-        SpOpcUaConfigExtractor.extractServerUrl(extractor), PROTOCOL), extractor);
+    var endpoint = withConnectionAttributes(ExternalEndpoint.inbound(serverUri(extractor), PROTOCOL), extractor);
 
     endpoint.withAttribute(ATTR_NODE_COUNT, "Nodes", String.valueOf(selectedNodes(extractor).size()));
 
     if (PULL_MODE.name().equals(extractor.selectedAlternativeInternalId(ADAPTER_TYPE.name()))) {
-      endpoint.withAttribute(ATTR_READ_MODE, "Read mode", "Pull");
+      endpoint.withAttribute(ATTR_READ_MODE, "Read mode", READ_MODE_PULL);
       var interval = extractor.singleValueParameter(PULLING_INTERVAL.name(), Integer.class);
       endpoint.withAttribute(ATTR_PULL_INTERVAL, "Pull interval (ms)", interval != null ? interval.toString() : null);
     } else {
-      endpoint.withAttribute(ATTR_READ_MODE, "Read mode", "Subscription");
+      endpoint.withAttribute(ATTR_READ_MODE, "Read mode", READ_MODE_SUBSCRIPTION);
     }
 
     return List.of(endpoint);
   }
 
   public static List<ExternalEndpoint> resolveAlarmAdapter(IStaticPropertyExtractor extractor) {
-    return List.of(withConnectionAttributes(ExternalEndpoint.inbound(
-        SpOpcUaConfigExtractor.extractServerUrl(extractor), PROTOCOL), extractor));
+    return List.of(withConnectionAttributes(ExternalEndpoint.inbound(serverUri(extractor), PROTOCOL), extractor));
   }
 
   public static List<ExternalEndpoint> resolveSink(IStaticPropertyExtractor extractor) {
-    var endpoint = withConnectionAttributes(ExternalEndpoint.outbound(
-        SpOpcUaConfigExtractor.extractServerUrl(extractor), PROTOCOL), extractor);
+    var endpoint = withConnectionAttributes(ExternalEndpoint.outbound(serverUri(extractor), PROTOCOL), extractor);
 
     var nodes = selectedNodes(extractor);
     endpoint.withAttribute(ATTR_TARGET_NODE, "Target node", nodes.isEmpty() ? null : nodes.get(0));
@@ -82,13 +85,20 @@ public final class OpcUaEndpointResolver {
     return List.of(endpoint);
   }
 
+  /**
+   * The server URL as endpoint URI: default port 4840, lowercase host, no credentials.
+   */
+  static String serverUri(IParameterExtractor extractor) {
+    return EndpointUris.of(SpOpcUaConfigExtractor.extractServerUrl(extractor), DEFAULT_PORT);
+  }
+
   static String authenticationMethod(String selectedAlternative) {
     if (SharedUserConfiguration.USER_AUTHENTICATION_ANONYMOUS.equals(selectedAlternative)) {
-      return "Anonymous";
+      return EndpointAttributes.AUTH_ANONYMOUS;
     } else if (USERNAME_GROUP.name().equals(selectedAlternative)) {
-      return "Username and password";
+      return EndpointAttributes.AUTH_USERNAME_PASSWORD;
     } else if (SharedUserConfiguration.X509_GROUP.equals(selectedAlternative)) {
-      return "X.509 certificate";
+      return EndpointAttributes.AUTH_CERTIFICATE;
     }
     return selectedAlternative;
   }

@@ -151,7 +151,7 @@ class EndpointResolutionManagementTest {
   private EndpointResolutionRequest request(EndpointResolutionModelType type,
                                             String appId,
                                             List<StaticProperty> staticProperties) {
-    return new EndpointResolutionRequest(type, appId, new ArrayList<>(staticProperties), new ArrayList<>());
+    return new EndpointResolutionRequest(type, appId, new ArrayList<>(staticProperties));
   }
 
   private FreeTextStaticProperty textProperty(String internalName, String value) {

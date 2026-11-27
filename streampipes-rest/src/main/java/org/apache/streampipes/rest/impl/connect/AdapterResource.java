@@ -26,6 +26,7 @@ import org.apache.streampipes.connect.management.management.AdapterUpdateManagem
 import org.apache.streampipes.connect.management.management.CompactAdapterManagement;
 import org.apache.streampipes.connect.management.management.WorkerRestClient;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestManager;
+import org.apache.streampipes.manager.event.AdapterSavedEvent;
 import org.apache.streampipes.manager.pipeline.PipelineManager;
 import org.apache.streampipes.manager.pipeline.update.DataStreamDeletedEvent;
 import org.apache.streampipes.manager.pipeline.update.DataStreamUpdateManagement;
@@ -134,6 +135,7 @@ public class AdapterResource extends AbstractAdapterResource<AdapterMasterManage
       return ok(Notifications.error(e.getMessage()));
     }
 
+    publishEvent(new AdapterSavedEvent(adapterId));
     LOG.info("Stream adapter with id " + adapterId + " successfully added");
     return ok(Notifications.success(adapterId));
   }
@@ -169,6 +171,7 @@ public class AdapterResource extends AbstractAdapterResource<AdapterMasterManage
       LOG.error("Error while updating adapter with id {}", adapterDescription.getElementId(), e);
       return ok(Notifications.error("Could not update adapter"));
     }
+    publishEvent(new AdapterSavedEvent(adapterDescription.getElementId()));
 
     return ok(Notifications.success(adapterDescription.getElementId()));
   }

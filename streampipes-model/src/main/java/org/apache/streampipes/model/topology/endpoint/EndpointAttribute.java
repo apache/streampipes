@@ -24,6 +24,10 @@ import java.util.Objects;
 
 /**
  * A labelled, non-secret property of an endpoint, e.g. the OPC UA security mode or an MQTT topic.
+ *
+ * <p>{@code key} is stable and identifies the attribute. {@code label} is a default English name that
+ * the UI may translate. {@code value} is a configuration value or a code (see {@link EndpointAttributes}),
+ * never translated display text.</p>
  */
 @TsModel
 public class EndpointAttribute {

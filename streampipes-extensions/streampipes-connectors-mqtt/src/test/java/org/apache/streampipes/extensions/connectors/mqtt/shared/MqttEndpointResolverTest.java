@@ -19,13 +19,15 @@
 package org.apache.streampipes.extensions.connectors.mqtt.shared;
 
 import org.apache.streampipes.extensions.api.extractor.IStaticPropertyExtractor;
+import org.apache.streampipes.model.topology.endpoint.EndpointAttribute;
+import org.apache.streampipes.model.topology.endpoint.EndpointAttributes;
 import org.apache.streampipes.model.topology.endpoint.EndpointDirection;
 import org.apache.streampipes.model.topology.endpoint.ExternalEndpoint;
 
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -47,15 +49,15 @@ class MqttEndpointResolverTest {
     assertEquals(MqttEndpointResolver.PROTOCOL, endpoint.getProtocol());
     assertEquals(EndpointDirection.INBOUND, endpoint.getDirection());
     assertEquals("sensors/vibration/#", value(endpoint, MqttEndpointResolver.ATTR_TOPIC));
-    assertEquals("Username and password", value(endpoint, MqttEndpointResolver.ATTR_AUTHENTICATION));
-    assertEquals("No", value(endpoint, MqttEndpointResolver.ATTR_TLS));
-    assertTrue(endpoint.attributeValue(MqttEndpointResolver.ATTR_QOS).isEmpty());
+    assertEquals(EndpointAttributes.AUTH_USERNAME_PASSWORD, value(endpoint, MqttEndpointResolver.ATTR_AUTHENTICATION));
+    assertEquals("false", value(endpoint, MqttEndpointResolver.ATTR_TLS));
+    assertNull(value(endpoint, MqttEndpointResolver.ATTR_QOS));
     verify(extractor, never()).secretValue(anyString());
   }
 
   @Test
   void shouldResolveSinkAsOutboundEndpointWithQos() {
-    var extractor = extractor("mqtts://broker.plant.local:8883", "alerts/vibration",
+    var extractor = extractor("mqtts://broker.plant.local", "alerts/vibration",
         MqttConnectUtils.ANONYMOUS_ACCESS);
     when(extractor.selectedSingleValue(MqttConnectUtils.QOS_LEVEL_KEY, String.class))
         .thenReturn("1 - at-least-once");
@@ -64,8 +66,19 @@ class MqttEndpointResolverTest {
 
     assertEquals(EndpointDirection.OUTBOUND, endpoint.getDirection());
     assertEquals("1", value(endpoint, MqttEndpointResolver.ATTR_QOS));
-    assertEquals("Anonymous", value(endpoint, MqttEndpointResolver.ATTR_AUTHENTICATION));
-    assertEquals("Yes", value(endpoint, MqttEndpointResolver.ATTR_TLS));
+    assertEquals(EndpointAttributes.AUTH_ANONYMOUS, value(endpoint, MqttEndpointResolver.ATTR_AUTHENTICATION));
+    assertEquals("true", value(endpoint, MqttEndpointResolver.ATTR_TLS));
+  }
+
+  @Test
+  void shouldBuildBrokerUriWithDefaultPortAndWithoutCredentials() {
+    var extractor = extractor("tcp://plant:secret@Broker.Plant.local", "t", MqttConnectUtils.USERNAME_ACCESS);
+
+    assertEquals("tcp://broker.plant.local:1883", MqttEndpointResolver.resolveAdapter(extractor).get(0).getUri());
+    assertEquals("ssl://broker:8883", MqttEndpointResolver.brokerUrl(extractor("ssl://broker", "t",
+        MqttConnectUtils.ANONYMOUS_ACCESS)));
+    assertEquals("tcp://broker:1884", MqttEndpointResolver.brokerUrl(extractor("broker:1884", "t",
+        MqttConnectUtils.ANONYMOUS_ACCESS)));
   }
 
   @Test
@@ -74,8 +87,8 @@ class MqttEndpointResolverTest {
 
     var endpoint = MqttEndpointResolver.resolveAdapter(extractor).get(0);
 
-    assertEquals("Client certificate", value(endpoint, MqttEndpointResolver.ATTR_AUTHENTICATION));
-    assertEquals("Yes", value(endpoint, MqttEndpointResolver.ATTR_TLS));
+    assertEquals(EndpointAttributes.AUTH_CERTIFICATE, value(endpoint, MqttEndpointResolver.ATTR_AUTHENTICATION));
+    assertEquals("true", value(endpoint, MqttEndpointResolver.ATTR_TLS));
   }
 
   private IStaticPropertyExtractor extractor(String brokerUrl, String topic, String accessMode) {
@@ -87,6 +100,10 @@ class MqttEndpointResolverTest {
   }
 
   private String value(ExternalEndpoint endpoint, String key) {
-    return endpoint.attributeValue(key).orElse(null);
+    return endpoint.getAttributes().stream()
+        .filter(attribute -> key.equals(attribute.getKey()))
+        .map(EndpointAttribute::getValue)
+        .findFirst()
+        .orElse(null);
   }
 }

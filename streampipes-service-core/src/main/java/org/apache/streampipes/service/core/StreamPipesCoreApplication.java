@@ -102,7 +102,7 @@ import java.util.stream.Stream;
     StreamPipesPrometheusConfig.class, WebSecurityConfig.class, WelcomePageController.class,
     CouchDbConfiguration.class, StorageApiConfiguration.class, ExtensionServiceRequestConfiguration.class, SpPermissionEvaluator.class,
     DatasetQueryConfiguration.class, PipelineManagementConfiguration.class,
-    AuditConfiguration.class})
+    AuditConfiguration.class, EndpointResolutionConfiguration.class})
 @ComponentScan({"org.apache.streampipes.rest.*", "org.apache.streampipes.service.core.oauth2",
     "org.apache.streampipes.service.core.scheduler"})
 public class StreamPipesCoreApplication extends StreamPipesServiceBase {

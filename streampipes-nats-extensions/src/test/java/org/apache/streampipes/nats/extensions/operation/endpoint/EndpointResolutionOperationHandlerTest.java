@@ -56,7 +56,7 @@ class EndpointResolutionOperationHandlerTest {
   @Test
   void shouldResolveEndpointsFromPayload() throws Exception {
     var payload = objectMapper.writeValueAsString(new EndpointResolutionRequest(
-        EndpointResolutionModelType.ADAPTER, APP_ID, new ArrayList<>(), new ArrayList<>()));
+        EndpointResolutionModelType.ADAPTER, APP_ID, new ArrayList<>()));
 
     var response = handler.handle(envelope(payload), context(List.of("endpoint-resolution")));
 

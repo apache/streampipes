@@ -17,7 +17,7 @@
  * under the License.
  */
 // @ts-nocheck
-// Generated using typescript-generator version 3.2.1263 on 2026-11-23 23:22:39.
+// Generated using typescript-generator version 3.2.1263 on 2026-11-27 07:19:35.
 
 export class NamedStreamPipesEntity implements Storable {
     '@class':
@@ -1693,7 +1693,6 @@ export class EndpointAttribute {
 
 export class EndpointResolutionRequest {
     appId: string;
-    inputStreams: SpDataStream[];
     modelType: EndpointResolutionModelType;
     staticProperties: StaticPropertyUnion[];
 
@@ -1706,9 +1705,6 @@ export class EndpointResolutionRequest {
         }
         const instance = target || new EndpointResolutionRequest();
         instance.appId = data.appId;
-        instance.inputStreams = __getCopyArrayFn(SpDataStream.fromData)(
-            data.inputStreams,
-        );
         instance.modelType = data.modelType;
         instance.staticProperties = __getCopyArrayFn(
             StaticProperty.fromDataUnion,
@@ -1733,6 +1729,48 @@ export class EndpointResolutionResponse {
             data.endpoints,
         );
         instance.supported = data.supported;
+        return instance;
+    }
+}
+
+export class EndpointResolutionResult implements Storable {
+    appId: string;
+    checkedAt: number;
+    elementId: string;
+    endpoints: ExternalEndpoint[];
+    error: string;
+    resolvedAt: number;
+    resourceId: string;
+    resourceRev: string;
+    resourceType: EndpointResolutionModelType;
+    rev: string;
+    sinkElementId: string;
+    status: EndpointResolutionStatus;
+    version: number;
+
+    static fromData(
+        data: EndpointResolutionResult,
+        target?: EndpointResolutionResult,
+    ): EndpointResolutionResult {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new EndpointResolutionResult();
+        instance.appId = data.appId;
+        instance.checkedAt = data.checkedAt;
+        instance.elementId = data.elementId;
+        instance.endpoints = __getCopyArrayFn(ExternalEndpoint.fromData)(
+            data.endpoints,
+        );
+        instance.error = data.error;
+        instance.resolvedAt = data.resolvedAt;
+        instance.resourceId = data.resourceId;
+        instance.resourceRev = data.resourceRev;
+        instance.resourceType = data.resourceType;
+        instance.rev = data.rev;
+        instance.sinkElementId = data.sinkElementId;
+        instance.status = data.status;
+        instance.version = data.version;
         return instance;
     }
 }
@@ -2208,7 +2246,6 @@ export class ExtensionItemInstallationRequest {
 export class ExternalEndpoint {
     attributes: EndpointAttribute[];
     direction: EndpointDirection;
-    inferred: boolean;
     protocol: string;
     uri: string;
 
@@ -2224,7 +2261,6 @@ export class ExternalEndpoint {
             data.attributes,
         );
         instance.direction = data.direction;
-        instance.inferred = data.inferred;
         instance.protocol = data.protocol;
         instance.uri = data.uri;
         return instance;
@@ -4724,6 +4760,8 @@ export type EdgeValidationStatusType = 'COMPLETE' | 'INCOMPLETE' | 'INVALID';
 export type EndpointDirection = 'INBOUND' | 'OUTBOUND';
 
 export type EndpointResolutionModelType = 'ADAPTER' | 'DATA_SINK';
+
+export type EndpointResolutionStatus = 'OK' | 'UNSUPPORTED' | 'FAILED';
 
 export type EventPropertyUnion =
     EventPropertyList | EventPropertyNested | EventPropertyPrimitive;

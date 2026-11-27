@@ -71,11 +71,7 @@ public class EndpointResolutionManagement {
       return EndpointResolutionResponse.unsupported();
     }
 
-    var extractor = new SecretRejectingStaticPropertyExtractor(
-        request.getStaticProperties(),
-        request.getInputStreams(),
-        request.getAppId()
-    );
+    var extractor = new SecretRejectingStaticPropertyExtractor(request.getStaticProperties(), request.getAppId());
 
     try {
       return EndpointResolutionResponse.of(resolver.resolveEndpoints(extractor));

@@ -22,8 +22,6 @@ import org.apache.streampipes.model.shared.annotation.TsModel;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
 
 /**
  * An external system an adapter reads from or a sink writes to, such as an OPC UA server or an MQTT broker.
@@ -37,7 +35,6 @@ public class ExternalEndpoint {
   private String uri;
   private String protocol;
   private EndpointDirection direction;
-  private boolean inferred;
   private List<EndpointAttribute> attributes;
 
   public ExternalEndpoint() {
@@ -69,13 +66,6 @@ public class ExternalEndpoint {
     return this;
   }
 
-  public Optional<String> attributeValue(String key) {
-    return attributes.stream()
-        .filter(a -> Objects.equals(a.getKey(), key))
-        .map(EndpointAttribute::getValue)
-        .findFirst();
-  }
-
   public String getUri() {
     return uri;
   }
@@ -98,17 +88,6 @@ public class ExternalEndpoint {
 
   public void setDirection(EndpointDirection direction) {
     this.direction = direction;
-  }
-
-  /**
-   * True when core derived the endpoint from generic configuration values instead of a connector resolver.
-   */
-  public boolean isInferred() {
-    return inferred;
-  }
-
-  public void setInferred(boolean inferred) {
-    this.inferred = inferred;
   }
 
   public List<EndpointAttribute> getAttributes() {

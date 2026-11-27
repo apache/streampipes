@@ -18,7 +18,6 @@
 
 package org.apache.streampipes.extensions.management.endpoint;
 
-import org.apache.streampipes.model.SpDataStream;
 import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.model.staticproperty.StaticProperty;
 import org.apache.streampipes.sdk.extractor.StaticPropertyExtractor;
@@ -31,10 +30,8 @@ import java.util.List;
  */
 public class SecretRejectingStaticPropertyExtractor extends StaticPropertyExtractor {
 
-  public SecretRejectingStaticPropertyExtractor(List<StaticProperty> staticProperties,
-                                                List<SpDataStream> inputStreams,
-                                                String appId) {
-    super(makeInvocation(staticProperties, inputStreams, appId));
+  public SecretRejectingStaticPropertyExtractor(List<StaticProperty> staticProperties, String appId) {
+    super(makeInvocation(staticProperties, appId));
   }
 
   @Override
@@ -42,12 +39,10 @@ public class SecretRejectingStaticPropertyExtractor extends StaticPropertyExtrac
     throw new SecretAccessNotAllowedException(internalName);
   }
 
-  private static DataSinkInvocation makeInvocation(List<StaticProperty> staticProperties,
-                                                   List<SpDataStream> inputStreams,
-                                                   String appId) {
+  private static DataSinkInvocation makeInvocation(List<StaticProperty> staticProperties, String appId) {
     var invocation = new DataSinkInvocation();
     invocation.setStaticProperties(staticProperties != null ? staticProperties : new ArrayList<>());
-    invocation.setInputStreams(inputStreams != null ? inputStreams : new ArrayList<>());
+    invocation.setInputStreams(new ArrayList<>());
     invocation.setAppId(appId);
     return invocation;
   }

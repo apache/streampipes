@@ -19,6 +19,8 @@
 package org.apache.streampipes.extensions.connectors.opcua.config;
 
 import org.apache.streampipes.extensions.api.extractor.IStaticPropertyExtractor;
+import org.apache.streampipes.model.topology.endpoint.EndpointAttribute;
+import org.apache.streampipes.model.topology.endpoint.EndpointAttributes;
 import org.apache.streampipes.model.topology.endpoint.EndpointDirection;
 import org.apache.streampipes.model.topology.endpoint.ExternalEndpoint;
 
@@ -41,7 +43,7 @@ import static org.apache.streampipes.extensions.connectors.opcua.utils.OpcUaLabe
 import static org.apache.streampipes.extensions.connectors.opcua.utils.OpcUaLabels.SUBSCRIPTION_MODE;
 import static org.apache.streampipes.extensions.connectors.opcua.utils.OpcUaLabels.USERNAME_GROUP;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -70,6 +72,15 @@ class OpcUaEndpointResolverTest {
   }
 
   @Test
+  void shouldAddDefaultPortToServerUri() {
+    var extractor = mock(IStaticPropertyExtractor.class);
+    when(extractor.selectedAlternativeInternalId(OPC_HOST_OR_URL.name())).thenReturn(OPC_URL.name());
+    when(extractor.singleValueParameter(OPC_SERVER_URL.name(), String.class)).thenReturn("PLC-01/milo/");
+
+    assertEquals("opc.tcp://plc-01:4840/milo", OpcUaEndpointResolver.serverUri(extractor));
+  }
+
+  @Test
   void shouldResolvePullAdapterWithoutTouchingSecrets() {
     var extractor = connectionExtractor(USERNAME_GROUP.name());
     when(extractor.selectedAlternativeInternalId(ADAPTER_TYPE.name())).thenReturn(PULL_MODE.name());
@@ -86,9 +97,9 @@ class OpcUaEndpointResolverTest {
     assertEquals(EndpointDirection.INBOUND, endpoint.getDirection());
     assertEquals("SignAndEncrypt", value(endpoint, OpcUaEndpointResolver.ATTR_SECURITY_MODE));
     assertEquals("Basic256Sha256", value(endpoint, OpcUaEndpointResolver.ATTR_SECURITY_POLICY));
-    assertEquals("Username and password", value(endpoint, OpcUaEndpointResolver.ATTR_AUTHENTICATION));
+    assertEquals(EndpointAttributes.AUTH_USERNAME_PASSWORD, value(endpoint, OpcUaEndpointResolver.ATTR_AUTHENTICATION));
     assertEquals("2", value(endpoint, OpcUaEndpointResolver.ATTR_NODE_COUNT));
-    assertEquals("Pull", value(endpoint, OpcUaEndpointResolver.ATTR_READ_MODE));
+    assertEquals(OpcUaEndpointResolver.READ_MODE_PULL, value(endpoint, OpcUaEndpointResolver.ATTR_READ_MODE));
     assertEquals("1000", value(endpoint, OpcUaEndpointResolver.ATTR_PULL_INTERVAL));
     verify(extractor, never()).secretValue(anyString());
   }
@@ -101,10 +112,10 @@ class OpcUaEndpointResolverTest {
 
     var endpoint = OpcUaEndpointResolver.resolveAdapter(extractor).get(0);
 
-    assertEquals("Subscription", value(endpoint, OpcUaEndpointResolver.ATTR_READ_MODE));
-    assertEquals("Anonymous", value(endpoint, OpcUaEndpointResolver.ATTR_AUTHENTICATION));
+    assertEquals(OpcUaEndpointResolver.READ_MODE_SUBSCRIPTION, value(endpoint, OpcUaEndpointResolver.ATTR_READ_MODE));
+    assertEquals(EndpointAttributes.AUTH_ANONYMOUS, value(endpoint, OpcUaEndpointResolver.ATTR_AUTHENTICATION));
     assertEquals("0", value(endpoint, OpcUaEndpointResolver.ATTR_NODE_COUNT));
-    assertTrue(endpoint.attributeValue(OpcUaEndpointResolver.ATTR_PULL_INTERVAL).isEmpty());
+    assertNull(value(endpoint, OpcUaEndpointResolver.ATTR_PULL_INTERVAL));
   }
 
   @Test
@@ -117,7 +128,7 @@ class OpcUaEndpointResolverTest {
 
     assertEquals(EndpointDirection.OUTBOUND, endpoint.getDirection());
     assertEquals("ns=2;s=Line1.Setpoint", value(endpoint, OpcUaEndpointResolver.ATTR_TARGET_NODE));
-    assertEquals("X.509 certificate", value(endpoint, OpcUaEndpointResolver.ATTR_AUTHENTICATION));
+    assertEquals(EndpointAttributes.AUTH_CERTIFICATE, value(endpoint, OpcUaEndpointResolver.ATTR_AUTHENTICATION));
   }
 
   @Test
@@ -144,6 +155,10 @@ class OpcUaEndpointResolverTest {
   }
 
   private String value(ExternalEndpoint endpoint, String key) {
-    return endpoint.attributeValue(key).orElse(null);
+    return endpoint.getAttributes().stream()
+        .filter(attribute -> key.equals(attribute.getKey()))
+        .map(EndpointAttribute::getValue)
+        .findFirst()
+        .orElse(null);
   }
 }

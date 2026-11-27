@@ -66,7 +66,7 @@ class EndpointResolutionClientTest {
 
     assertTrue(response.isSupported());
     assertEquals("opc.tcp://plc:4840", response.getEndpoints().get(0).getUri());
-    assertEquals("None", response.getEndpoints().get(0).attributeValue("securityMode").orElseThrow());
+    assertEquals("None", response.getEndpoints().get(0).getAttributes().get(0).getValue());
 
     var target = captured.get().target();
     assertEquals(ExtensionServiceBrokerOperations.ENDPOINT_RESOLUTION.operationId(), target.operation());
@@ -142,6 +142,6 @@ class EndpointResolutionClientTest {
     var url = new FreeTextStaticProperty("OPC_SERVER_URL", "Server URL", "");
     url.setValue("opc.tcp://plc:4840");
     List<StaticProperty> properties = new ArrayList<>(List.of(url));
-    return new EndpointResolutionRequest(EndpointResolutionModelType.ADAPTER, APP_ID, properties, new ArrayList<>());
+    return new EndpointResolutionRequest(EndpointResolutionModelType.ADAPTER, APP_ID, properties);
   }
 }

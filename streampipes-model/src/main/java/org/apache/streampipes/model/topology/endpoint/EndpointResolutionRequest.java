@@ -18,7 +18,6 @@
 
 package org.apache.streampipes.model.topology.endpoint;
 
-import org.apache.streampipes.model.SpDataStream;
 import org.apache.streampipes.model.shared.annotation.TsModel;
 import org.apache.streampipes.model.staticproperty.StaticProperty;
 
@@ -28,7 +27,7 @@ import java.util.List;
 /**
  * Asks an extension service which external endpoints an adapter or sink configuration connects to.
  *
- * <p>Core sends the configuration without secret values.</p>
+ * <p>Core sends the configuration as stored, so secret values stay encrypted.</p>
  */
 @TsModel
 public class EndpointResolutionRequest {
@@ -36,21 +35,17 @@ public class EndpointResolutionRequest {
   private EndpointResolutionModelType modelType;
   private String appId;
   private List<StaticProperty> staticProperties;
-  private List<SpDataStream> inputStreams;
 
   public EndpointResolutionRequest() {
     this.staticProperties = new ArrayList<>();
-    this.inputStreams = new ArrayList<>();
   }
 
   public EndpointResolutionRequest(EndpointResolutionModelType modelType,
                                    String appId,
-                                   List<StaticProperty> staticProperties,
-                                   List<SpDataStream> inputStreams) {
+                                   List<StaticProperty> staticProperties) {
     this.modelType = modelType;
     this.appId = appId;
     this.staticProperties = staticProperties;
-    this.inputStreams = inputStreams;
   }
 
   public EndpointResolutionModelType getModelType() {
@@ -75,13 +70,5 @@ public class EndpointResolutionRequest {
 
   public void setStaticProperties(List<StaticProperty> staticProperties) {
     this.staticProperties = staticProperties;
-  }
-
-  public List<SpDataStream> getInputStreams() {
-    return inputStreams;
-  }
-
-  public void setInputStreams(List<SpDataStream> inputStreams) {
-    this.inputStreams = inputStreams;
   }
 }
