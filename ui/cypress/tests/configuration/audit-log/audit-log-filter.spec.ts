@@ -39,12 +39,12 @@ describe('Filter audit log', () => {
             'auditLogChartOwner',
             UserRole.ROLE_DATA_EXPLORER_ADMIN,
         );
-        cy.login(chartOwner);
+        UserUtils.switchUser(chartOwner);
         ChartUtils.goToDataset();
         ChartUtils.createAndEditChart();
         ChartUtils.saveChartConfiguration(false, false, chartName);
 
-        cy.login(UserUtils.adminUser);
+        UserUtils.switchUser(UserUtils.adminUser);
         ConfigurationUtils.goToAuditLogConfiguration();
     });
 
@@ -55,8 +55,8 @@ describe('Filter audit log', () => {
         ConfigurationBtns.auditApplyFiltersBtn()
             .should('not.be.disabled')
             .click();
-        //adapter.create, adapter.start, auth.login, auth.login, pipeline.create, pipeline.start, dataset.create, chart.create
-        ConfigurationBtns.auditLogRows().should('have.length', 8);
+        //adapter.create, adapter.start, auth.login, auth.login, auth.logout, auth.logout, pipeline.create, pipeline.start, dataset.create, chart.create
+        ConfigurationBtns.auditLogRows().should('have.length', 10);
     });
 
     it('filters events by type', () => {
@@ -89,7 +89,7 @@ describe('Filter audit log', () => {
         ConfigurationBtns.auditApplyFiltersBtn()
             .should('not.be.disabled')
             .click();
-        //adapter.create, adapter.start, auth.login, auth.login, pipeline.create, pipeline.start, dataset.create, chart.create
-        ConfigurationBtns.auditLogRows().should('have.length', 8);
+        //adapter.create, adapter.start, auth.login, auth.login, auth.logout, auth.logout, pipeline.create, pipeline.start, dataset.create, chart.create
+        ConfigurationBtns.auditLogRows().should('have.length', 10);
     });
 });
