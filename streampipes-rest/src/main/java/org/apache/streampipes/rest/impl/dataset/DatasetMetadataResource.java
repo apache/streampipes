@@ -72,6 +72,11 @@ public class DatasetMetadataResource extends AbstractDatasetResource {
     try {
       var existingDataset = this.datasetMetadataManagement
           .getExistingMeasureByName(datasetMetadata.getMeasureName());
+      if (existingDataset.isPresent() && !checkPermissionByName(datasetMetadata.getMeasureName(), "WRITE")) {
+        // Never update a dataset the caller may not write to, only report that the name is taken.
+        throw new IllegalArgumentException(
+            "A dataset with the name '%s' already exists.".formatted(datasetMetadata.getMeasureName()));
+      }
       DatasetMetadata result = this.datasetMetadataManagement.createOrUpdateMeasurement(
           datasetMetadata,
           getAuthenticatedUserSid()
