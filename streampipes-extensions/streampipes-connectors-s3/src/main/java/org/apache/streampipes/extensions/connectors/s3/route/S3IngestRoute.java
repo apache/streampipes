@@ -126,7 +126,7 @@ public class S3IngestRoute extends RouteBuilder {
     var uri = new StringBuilder("aws2-s3://").append(settings.connection().bucket())
         .append("?amazonS3Client=#s3Client")
         .append("&autoCreateBucket=false")
-        .append("&includeBody=false")
+        .append("&includeBody=true")
         .append("&includeFolders=false")
         .append("&bridgeErrorHandler=true")
         .append("&delay=").append(settings.pollDelayMs())
