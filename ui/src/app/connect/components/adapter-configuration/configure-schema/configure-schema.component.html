@@ -31,7 +31,7 @@
             </div>
             @for (fieldName of invalidFieldNames(); track fieldName) {
                 <div
-                    class="font-bold text-sm"
+                    class="sp-field-name font-bold text-sm"
                     data-cy="configure-schema-invalid-field-name"
                 >
                     {{ fieldName }}
@@ -57,7 +57,7 @@
             </div>
             @for (fieldName of warningFieldNames(); track fieldName) {
                 <div
-                    class="font-bold text-sm"
+                    class="sp-field-name font-bold text-sm"
                     data-cy="configure-schema-warning-field-name"
                 >
                     {{ fieldName }}

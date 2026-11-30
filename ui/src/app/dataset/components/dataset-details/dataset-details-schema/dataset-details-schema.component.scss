@@ -26,6 +26,8 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-xs);
+    min-width: 0;
+    max-width: 100%;
 }
 
 .runtime-name {
@@ -45,7 +47,19 @@
     padding: 3px 5px;
 }
 
-td,
-th {
+.runtime-name,
+.mat-column-runtimeName,
+.mat-column-label,
+.mat-column-description {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.mat-column-dataType {
     white-space: nowrap;
+}
+
+sp-property-scope-badge {
+    flex-shrink: 0;
 }

@@ -245,8 +245,10 @@ open the others in cards; a table that lacks the mode shows its list.
 
 #### Field names
 
-Wrap long field names, including identifiers without spaces. Shared rules live in
-`src/scss/sp/field-names.scss`.
+Add `sp-field-name` to wrap long field names, including identifiers without spaces.
+Use `sp-field-checkbox` for field checkboxes. These shared classes live in
+`src/scss/sp/field-names.scss`, loaded by `main.scss`. Keep layout and any conflicting
+nowrap or ellipsis rules in the owning component's stylesheet.
 
 For field dropdowns, import `MatTooltip` and use the bindings below. The
 `sp-field-options` class allows long options to wrap. Check narrow widths and

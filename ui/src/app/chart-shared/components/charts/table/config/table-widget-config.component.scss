@@ -33,6 +33,7 @@
 }
 
 .highlight-color-picker {
+    flex-shrink: 0;
     margin-left: auto;
     display: block;
     width: calc(var(--space-md) * 2.4);

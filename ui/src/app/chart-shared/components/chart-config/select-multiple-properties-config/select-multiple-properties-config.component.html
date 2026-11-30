@@ -41,6 +41,7 @@
     <div class="field-scroll-panel flex-col">
         @for (field of availableProperties; track field) {
             <mat-checkbox
+                class="sp-field-checkbox"
                 color="accent"
                 [checked]="isSelected(field)"
                 (change)="toggleFieldSelection(field)"

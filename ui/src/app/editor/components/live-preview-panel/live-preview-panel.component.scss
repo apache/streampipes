@@ -168,7 +168,16 @@
     padding: var(--space-2xs) var(--space-sm);
     border-bottom: 1px solid var(--color-border-subtle);
     text-align: left;
+}
+
+.live-preview-panel__table td {
     white-space: nowrap;
+}
+
+.live-preview-panel__table th {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .live-preview-panel__table thead th {

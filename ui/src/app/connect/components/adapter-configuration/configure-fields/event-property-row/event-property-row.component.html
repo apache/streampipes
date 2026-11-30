@@ -21,13 +21,13 @@
         <div
             class="property-names flex-row flex-wrap items-center content-center flex-1"
         >
-            <div>
+            <div class="property-label">
                 <b>
                     {{ label }}
                 </b>
             </div>
             @if (originalRuntimeName) {
-                <div class="ml-5 flex-row items-center">
+                <div class="runtime-names ml-5 flex-row items-center">
                     <span class="runtime-info">{{ originalRuntimeName }}</span>
                     @if (originalRuntimeName !== eventProperty.runtimeName) {
                         <span class="flex-row justify-center items-center">
