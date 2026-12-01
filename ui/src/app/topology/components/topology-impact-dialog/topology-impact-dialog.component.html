@@ -36,6 +36,7 @@
                         }}</span>
                     </div>
                     <mat-button-toggle-group
+                        [hideSingleSelectionIndicator]="true"
                         [attr.aria-label]="'Direction' | translate"
                         [value]="direction()"
                         (change)="direction.set($event.value)"
@@ -112,6 +113,11 @@
                                 >
                                 <span>{{ item.node.label }}</span>
                             </button>
+                            @if (labels.context(item.node); as context) {
+                                <span class="topology-impact__context">{{
+                                    context
+                                }}</span>
+                            }
                         </td>
                     </ng-container>
                     <ng-container matColumnDef="type">
@@ -172,7 +178,7 @@
                             *matCellDef="let item"
                             class="topology-impact__actions"
                         >
-                            @if (labels.detailRoute(item.node)) {
+                            @if (detailRoute(item.node)) {
                                 <button
                                     mat-icon-button
                                     type="button"

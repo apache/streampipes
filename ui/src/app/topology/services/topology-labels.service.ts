@@ -26,6 +26,17 @@ import {
 } from '@streampipes/platform-services';
 import { SpStatusTone } from '@streampipes/shared-ui';
 
+const ELEMENT_ID_PLACEHOLDER = '{elementId}';
+
+/** Node attribute with the context of a node; see TopologyNode.CONTEXT. */
+export const CONTEXT_ATTRIBUTE = 'context';
+
+/** Router commands and query parameters of a node's detail page. */
+export interface TopologyDetailLink {
+    commands: string[];
+    queryParams: Record<string, string>;
+}
+
 /**
  * Translatable texts and routes for topology node types, statuses and
  * endpoint attributes. Contributed node types fall back to the label the
@@ -52,7 +63,11 @@ export class TopologyLabelsService {
             case 'dashboard':
                 return this.translate.instant('Dashboard');
             default:
-                return type?.label ?? typeId;
+                // Contributed types bring an English label; projects that
+                // contribute them add it to their translation files.
+                return type?.label
+                    ? this.translate.instant(type.label)
+                    : typeId;
         }
     }
 
@@ -68,34 +83,68 @@ export class TopologyLabelsService {
 
     /**
      * Second line of a node card: the type, prefixed by the protocol for
-     * endpoints.
+     * endpoints and followed by the context of the node, if it has one.
      */
     nodeSubtitle(node: TopologyNode, type?: TopologyNodeType): string {
         const typeLabel = this.typeLabel(node.type, type);
         const protocol = node.attributes?.['protocol'];
-        return this.isEndpoint(node.type) && protocol
-            ? `${protocol} · ${typeLabel}`
-            : typeLabel;
+        if (this.isEndpoint(node.type) && protocol) {
+            return `${protocol} · ${typeLabel}`;
+        }
+        const context = this.context(node);
+        return context ? `${typeLabel} · ${context}` : typeLabel;
+    }
+
+    /**
+     * What the resource belongs to, e.g. the line of a station's Insights
+     * log; shown after the type, so that the label can name only what
+     * distinguishes the node from its neighbours.
+     */
+    context(node: TopologyNode): string | undefined {
+        return node.attributes?.[CONTEXT_ATTRIBUTE] || undefined;
+    }
+
+    /**
+     * Language of resource names for hyphenation. Names are usually written
+     * in the language the plant works in, which is the UI language more often
+     * than the document language.
+     */
+    nameLanguage(): string {
+        return this.translate.getCurrentLang() || 'en';
+    }
+
+    /**
+     * Splits a technical name after the separators _ . / : so that a
+     * template can put a line break opportunity (<wbr>) after each part.
+     */
+    breakParts(text: string | undefined): string[] {
+        return (text ?? '').split(/(?<=[_./:])/);
     }
 
     isEndpoint(typeId: string): boolean {
         return typeId === 'inbound-endpoint' || typeId === 'outbound-endpoint';
     }
 
+    /**
+     * Column title of a layer. Titles name the role of the layer rather than
+     * a core resource type, because extending projects add their own types
+     * to the layers (e.g. AI pipelines to processing, Insights logs to
+     * analysis).
+     */
     layerLabel(layer: TopologyLayer): string {
         switch (layer) {
             case 'SOURCE':
                 return this.translate.instant('Sources');
             case 'INGEST':
-                return this.translate.instant('Adapters');
+                return this.translate.instant('Ingestion');
             case 'PROCESS':
-                return this.translate.instant('Pipelines');
+                return this.translate.instant('Processing');
             case 'STORE':
-                return this.translate.instant('Datasets and targets');
+                return this.translate.instant('Storage');
             case 'CONSUME':
-                return this.translate.instant('Charts');
+                return this.translate.instant('Analysis');
             case 'PRESENT':
-                return this.translate.instant('Dashboards');
+                return this.translate.instant('Presentation');
         }
     }
 
@@ -191,25 +240,35 @@ export class TopologyLabelsService {
     }
 
     /**
-     * Route to the detail page of the resource, if the UI has one.
+     * Link to the detail page of the resource, built from the route template
+     * of its node type, e.g. "/insights/{elementId}/plant-view?tab=state";
+     * undefined if the type has none.
      */
-    detailRoute(node: TopologyNode): string[] | undefined {
-        if (!node.elementId) {
+    detailRoute(
+        node: TopologyNode,
+        type?: TopologyNodeType,
+    ): TopologyDetailLink | undefined {
+        if (!node.elementId || !type?.detailRoute) {
             return undefined;
         }
-        switch (node.type) {
-            case 'adapter':
-                return ['/connect', 'details', node.elementId];
-            case 'pipeline':
-                return ['/pipelines', 'details', node.elementId];
-            case 'dataset':
-                return ['/datasets', node.elementId];
-            case 'chart':
-                return ['/chart', node.elementId];
-            case 'dashboard':
-                return ['/dashboard', node.elementId];
-            default:
-                return undefined;
+        const [path, query] = type.detailRoute.split('?', 2);
+        const segments = path
+            .split('/')
+            .filter(segment => segment.length > 0)
+            .map(segment =>
+                segment === ELEMENT_ID_PLACEHOLDER ? node.elementId : segment,
+            );
+        if (segments.length === 0) {
+            return undefined;
         }
+        const queryParams: Record<string, string> = {};
+        new URLSearchParams(query ?? '').forEach((value, key) => {
+            queryParams[key] =
+                value === ELEMENT_ID_PLACEHOLDER ? node.elementId : value;
+        });
+        return {
+            commands: ['/' + segments[0], ...segments.slice(1)],
+            queryParams,
+        };
     }
 }

@@ -21,11 +21,15 @@
     min-width: 0;
 }
 
+// The panel is a side panel: body text one step below the page, muted
+// sentence-case section titles, and a divider between sections instead of
+// tighter spacing.
 .topology-details {
     display: flex;
     flex-direction: column;
     gap: var(--space-md);
     padding: var(--space-md);
+    font-size: var(--font-size-sm);
     height: 100%;
     box-sizing: border-box;
     overflow: auto;
@@ -35,6 +39,11 @@
     h3,
     h4 {
         margin: 0;
+    }
+
+    h3 {
+        font-size: var(--font-size-md);
+        font-weight: 600;
     }
 }
 
@@ -52,14 +61,24 @@
     }
 }
 
+// Connector icons have different aspect ratios; a fixed height keeps the row
+// as tall as its label.
 .topology-details__connector-icon {
     display: block;
-    max-width: 100%;
-    max-height: 2.5rem;
+    height: 1.75rem;
+    width: auto;
+    max-width: 6rem;
+    object-fit: contain;
+}
+
+.topology-details__context {
+    margin-top: calc(-1 * var(--space-xs));
+    font-size: var(--font-size-sm);
+    color: var(--fg-muted);
 }
 
 .topology-details__name {
-    font-size: var(--font-size-lg);
+    font-size: var(--font-size-md);
     font-weight: 600;
     line-height: 1.3;
     overflow-wrap: break-word;
@@ -89,6 +108,8 @@
 
 .topology-details__direction {
     display: flex;
+    --mat-button-toggle-height: 32px;
+    --mat-button-toggle-label-text-size: var(--font-size-sm);
 
     mat-button-toggle {
         flex: 1;
@@ -110,12 +131,22 @@
     }
 
     dd {
+        display: flex;
+        align-items: center;
+        min-height: 1.5rem;
         margin: 0;
         overflow-wrap: anywhere;
+    }
+
+    mat-icon {
+        width: 20px;
+        height: 20px;
+        font-size: 20px;
     }
 }
 
 .topology-details__counts dd {
+    justify-content: flex-end;
     text-align: right;
     font-variant-numeric: tabular-nums;
 }
@@ -123,11 +154,16 @@
 .topology-details__section {
     display: flex;
     flex-direction: column;
-    gap: var(--space-xs);
+    gap: var(--space-sm);
+    padding-top: var(--space-md);
+    border-top: 1px solid var(--color-bg-2);
 
     h4 {
         display: flex;
         justify-content: space-between;
+        font-size: var(--font-size-sm);
+        font-weight: 600;
+        color: var(--fg-muted);
     }
 }
 
@@ -136,7 +172,7 @@
     align-items: flex-start;
     gap: var(--space-sm);
     width: 100%;
-    padding: var(--space-xs) var(--space-sm);
+    padding: var(--space-sm);
     border: 1px solid var(--color-bg-3);
     border-radius: var(--radius-sm);
     background: var(--color-bg-0);
@@ -161,8 +197,17 @@
     min-width: 0;
 }
 
+.topology-details__neighbour {
+    mat-icon {
+        flex: none;
+        width: 18px;
+        height: 18px;
+        font-size: 18px;
+    }
+}
+
 .topology-details__neighbour-label {
-    // Matches the 24px icon so both share one centre line.
-    line-height: 24px;
+    // Matches the 18px icon so both share one centre line.
+    line-height: 18px;
     overflow-wrap: anywhere;
 }

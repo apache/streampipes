@@ -50,6 +50,7 @@ import {
     MAX_SCALE,
     MIN_SCALE,
     NODE_HEIGHT,
+    COLUMN_GAP,
     NODE_WIDTH,
 } from '../../utils/topology-layout';
 import { edgeKey, Lineage } from '../../utils/topology-trace';
@@ -94,6 +95,8 @@ export class TopologyGraphComponent {
     protected readonly minScale = MIN_SCALE;
     protected readonly maxScale = MAX_SCALE;
     protected readonly nodeWidth = NODE_WIDTH;
+    /** Space between a lane and the nodes it holds; lanes keep half the column gap apart. */
+    protected readonly laneInset = COLUMN_GAP / 4;
     protected readonly nodeHeight = NODE_HEIGHT;
     /** Refit on resize until the user zooms by hand. */
     private readonly autoFit = signal(true);

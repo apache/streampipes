@@ -58,6 +58,13 @@
                 ><wbr />
             }
         </h3>
+        @if (labels.context(current); as context) {
+            <span
+                class="topology-details__context"
+                data-cy="topology-details-context"
+                >{{ context }}</span
+            >
+        }
 
         @if (labels.statusTone(current.status); as tone) {
             <sp-status-label
@@ -104,8 +111,13 @@
                 <mat-icon aria-hidden="true">call_split</mat-icon>
                 <span>{{ 'Show impact' | translate }}</span>
             </button>
-            @if (labels.detailRoute(current); as route) {
-                <a mat-flat-button class="btn-secondary" [routerLink]="route">
+            @if (detailRoute(current); as route) {
+                <a
+                    mat-flat-button
+                    class="btn-secondary"
+                    [routerLink]="route.commands"
+                    [queryParams]="route.queryParams"
+                >
                     <mat-icon aria-hidden="true">open_in_new</mat-icon>
                     <span>{{ 'Open' | translate }}</span>
                 </a>
@@ -116,6 +128,7 @@
             <h4>{{ 'Highlight in graph' | translate }}</h4>
             <mat-button-toggle-group
                 class="topology-details__direction"
+                [hideSingleSelectionIndicator]="true"
                 data-cy="topology-direction"
                 [attr.aria-label]="'Direction' | translate"
                 [value]="direction()"

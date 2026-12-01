@@ -46,6 +46,14 @@
     transform-origin: 0 0;
 }
 
+// One tonal lane per layer groups its columns, also when a layer is split
+// into several; the dot grid shows between the lanes.
+.topology-lane {
+    position: absolute;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--color-bg-2) 45%, transparent);
+}
+
 .topology-column-header {
     position: absolute;
     top: var(--space-md);
@@ -176,14 +184,24 @@
     min-width: 0;
 }
 
-.topology-node__label,
 .topology-node__type {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
 }
 
+// Labels take up to two lines, so long machine and line names stay readable;
+// technical names break after their separators, long words are hyphenated in
+// the UI language.
 .topology-node__label {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: break-word;
+    hyphens: auto;
+    line-height: 1.25;
     font-weight: 500;
 }
 

@@ -21,6 +21,8 @@ package org.apache.streampipes.resource.management.topology;
 import org.apache.streampipes.model.topology.TopologyLayer;
 import org.apache.streampipes.model.topology.TopologyNodeType;
 
+import static org.apache.streampipes.model.topology.TopologyNodeType.ELEMENT_ID;
+
 /**
  * Node types and relations of the core resources.
  */
@@ -29,17 +31,22 @@ public final class CoreTopologyTypes {
   public static final TopologyNodeType INBOUND_ENDPOINT =
       new TopologyNodeType("inbound-endpoint", "Endpoint", "lan", TopologyLayer.SOURCE, null);
   public static final TopologyNodeType ADAPTER =
-      new TopologyNodeType("adapter", "Adapter", "power", TopologyLayer.INGEST, null);
+      new TopologyNodeType("adapter", "Adapter", "power", TopologyLayer.INGEST, null,
+          "/connect/details/" + ELEMENT_ID);
   public static final TopologyNodeType PIPELINE =
-      new TopologyNodeType("pipeline", "Pipeline", "play_arrow", TopologyLayer.PROCESS, null);
+      new TopologyNodeType("pipeline", "Pipeline", "play_arrow", TopologyLayer.PROCESS, null,
+          "/pipelines/details/" + ELEMENT_ID);
   public static final TopologyNodeType DATASET =
-      new TopologyNodeType("dataset", "Dataset", "dataset", TopologyLayer.STORE, null);
+      new TopologyNodeType("dataset", "Dataset", "dataset", TopologyLayer.STORE, null,
+          "/datasets/" + ELEMENT_ID);
   public static final TopologyNodeType OUTBOUND_ENDPOINT =
       new TopologyNodeType("outbound-endpoint", "Outbound endpoint", "output", TopologyLayer.STORE, null);
   public static final TopologyNodeType CHART =
-      new TopologyNodeType("chart", "Chart", "query_stats", TopologyLayer.CONSUME, null);
+      new TopologyNodeType("chart", "Chart", "query_stats", TopologyLayer.CONSUME, null,
+          "/chart/" + ELEMENT_ID);
   public static final TopologyNodeType DASHBOARD =
-      new TopologyNodeType("dashboard", "Dashboard", "dashboard", TopologyLayer.PRESENT, null);
+      new TopologyNodeType("dashboard", "Dashboard", "dashboard", TopologyLayer.PRESENT, null,
+          "/dashboard/" + ELEMENT_ID);
 
   public static final String FEEDS = "feeds";
   public static final String WRITES = "writes";

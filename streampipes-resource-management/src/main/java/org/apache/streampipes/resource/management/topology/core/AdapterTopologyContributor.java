@@ -23,14 +23,19 @@ import org.apache.streampipes.model.topology.TopologyNodeStatus;
 import org.apache.streampipes.model.topology.TopologyNodeType;
 import org.apache.streampipes.resource.management.topology.TopologyContribution;
 import org.apache.streampipes.resource.management.topology.TopologyContributor;
+import org.apache.streampipes.resource.management.topology.TopologyStreamLink;
 import org.apache.streampipes.storage.api.connect.IAdapterStorage;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 import static org.apache.streampipes.resource.management.topology.CoreTopologyTypes.ADAPTER;
 import static org.apache.streampipes.resource.management.topology.CoreTopologyTypes.nodeId;
 
+/**
+ * Adapters and the data stream each of them publishes.
+ */
 public class AdapterTopologyContributor implements TopologyContributor {
 
   private final IAdapterStorage adapterStorage;
@@ -46,15 +51,22 @@ public class AdapterTopologyContributor implements TopologyContributor {
 
   @Override
   public TopologyContribution contribute() {
-    return TopologyContribution.nodes(adapterStorage.findAll().stream()
-        .map(adapter -> new TopologyNode(
-            nodeId(ADAPTER, adapter.getElementId()),
-            ADAPTER.id(),
-            adapter.getElementId(),
-            adapter.getName(),
-            adapter.isRunning() ? TopologyNodeStatus.RUNNING : TopologyNodeStatus.STOPPED,
-            List.of(),
-            Map.of("appId", String.valueOf(adapter.getAppId()))))
-        .toList());
+    var nodes = new ArrayList<TopologyNode>();
+    var streams = new ArrayList<TopologyStreamLink>();
+    for (var adapter : adapterStorage.findAll()) {
+      var adapterNodeId = nodeId(ADAPTER, adapter.getElementId());
+      nodes.add(new TopologyNode(
+          adapterNodeId,
+          ADAPTER.id(),
+          adapter.getElementId(),
+          adapter.getName(),
+          adapter.isRunning() ? TopologyNodeStatus.RUNNING : TopologyNodeStatus.STOPPED,
+          List.of(),
+          Map.of("appId", String.valueOf(adapter.getAppId()))));
+      if (adapter.getCorrespondingDataStreamElementId() != null) {
+        streams.add(TopologyStreamLink.produces(adapter.getCorrespondingDataStreamElementId(), adapterNodeId));
+      }
+    }
+    return new TopologyContribution(nodes, List.of(), streams);
   }
 }

@@ -23,7 +23,20 @@ import org.apache.streampipes.model.topology.TopologyNode;
 
 import java.util.List;
 
-public record TopologyContribution(List<TopologyNode> nodes, List<TopologyEdge> edges) {
+/**
+ * What one contributor adds to the topology.
+ *
+ * @param nodes   the nodes
+ * @param edges   edges between nodes, also to nodes of other contributors
+ * @param streams data streams the nodes publish or read; see {@link TopologyStreamLink}
+ */
+public record TopologyContribution(List<TopologyNode> nodes,
+                                   List<TopologyEdge> edges,
+                                   List<TopologyStreamLink> streams) {
+
+  public TopologyContribution(List<TopologyNode> nodes, List<TopologyEdge> edges) {
+    this(nodes, edges, List.of());
+  }
 
   public static TopologyContribution nodes(List<TopologyNode> nodes) {
     return new TopologyContribution(nodes, List.of());

@@ -47,6 +47,8 @@
 
     h3 {
         margin: 0;
+        font-size: var(--font-size-lg);
+        font-weight: 600;
         overflow-wrap: anywhere;
     }
 }
@@ -76,8 +78,36 @@
     text-align: right;
 }
 
+// Short columns take only the width they need and do not wrap; resource and
+// path share the rest and wrap long technical names, so the table never
+// scrolls sideways.
+.mat-column-type,
+.mat-column-depth,
+.mat-column-status,
+.mat-column-actions {
+    width: 1%;
+    white-space: nowrap;
+}
+
+.mat-column-resource {
+    width: 45%;
+}
+
+.mat-column-path {
+    width: 55%;
+    overflow-wrap: anywhere;
+}
+
+.topology-impact__context {
+    display: block;
+    // Aligned with the label, after the 24px icon and its gap.
+    padding-left: calc(24px + var(--space-xs));
+    font-size: var(--font-size-sm);
+    color: var(--fg-muted);
+    overflow-wrap: anywhere;
+}
+
 .topology-impact__resource {
-    min-width: 12rem;
     display: inline-flex;
     align-items: center;
     gap: var(--space-xs);
@@ -88,6 +118,14 @@
     font: inherit;
     text-align: left;
     cursor: pointer;
+
+    span {
+        overflow-wrap: anywhere;
+    }
+
+    mat-icon {
+        flex: none;
+    }
 
     &:hover span {
         text-decoration: underline;

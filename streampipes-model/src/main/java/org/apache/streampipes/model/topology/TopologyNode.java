@@ -32,7 +32,8 @@ import java.util.Map;
  * @param label      display name
  * @param status     runtime status
  * @param assetIds   assets the resource belongs to, including parent assets
- * @param attributes additional values, e.g. {@code appId} or {@code protocol}
+ * @param attributes additional values, e.g. {@code appId} or {@code protocol}; the attribute {@value #CONTEXT}
+ *                   names what the resource belongs to and is shown after the type instead of in the label
  */
 @TsModel
 public record TopologyNode(String id,
@@ -42,6 +43,12 @@ public record TopologyNode(String id,
                            TopologyNodeStatus status,
                            List<String> assetIds,
                            Map<String, String> attributes) {
+
+  /**
+   * Attribute with the context of a node, e.g. the line a station's log belongs to. With it, the label only
+   * needs to name what distinguishes the node from its neighbours.
+   */
+  public static final String CONTEXT = "context";
 
   public TopologyNode withAssetIds(List<String> assetIds) {
     return new TopologyNode(id, type, elementId, label, status, assetIds, attributes);

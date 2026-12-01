@@ -209,7 +209,9 @@ export class TopologyGraphViewComponent implements OnInit {
             .open(TopologyImpactDialogComponent, {
                 panelType: PanelType.SLIDE_IN_PANEL,
                 title: this.translate.instant('Impact list'),
-                width: '60vw',
+                // Wide enough for resource, type and path side by side without
+                // horizontal scrolling.
+                width: '80vw',
                 data: { graph, nodeId },
             })
             .afterClosed()

@@ -38,9 +38,19 @@
             >
                 @for (column of layout().columns; track column.layer) {
                     <div
+                        class="topology-lane"
+                        aria-hidden="true"
+                        [style.left.px]="column.x - laneInset"
+                        [style.width.px]="column.width + 2 * laneInset"
+                        [style.height.px]="layout().height - 2 * laneInset"
+                        [style.top.px]="laneInset"
+                    ></div>
+                }
+                @for (column of layout().columns; track column.layer) {
+                    <div
                         class="topology-column-header"
                         [style.left.px]="column.x"
-                        [style.width.px]="nodeWidth"
+                        [style.width.px]="column.width"
                     >
                         <span>{{ labels.layerLabel(column.layer) }}</span>
                         <span class="topology-column-header__count">{{
@@ -109,9 +119,21 @@
                             >{{ typeIcon(positioned.node) }}</mat-icon
                         >
                         <span class="topology-node__text">
-                            <span class="topology-node__label">{{
-                                nodeLabel(positioned.node)
-                            }}</span>
+                            <!-- <wbr> after separators lets endpoint URIs and technical names wrap at _ . / : -->
+                            <span
+                                class="topology-node__label"
+                                [attr.lang]="labels.nameLanguage()"
+                            >
+                                @for (
+                                    part of labels.breakParts(
+                                        nodeLabel(positioned.node)
+                                    );
+                                    track $index
+                                ) {
+                                    <span>{{ part }}</span
+                                    ><wbr />
+                                }
+                            </span>
                             <span class="topology-node__type">{{
                                 nodeSubtitle(positioned.node)
                             }}</span>

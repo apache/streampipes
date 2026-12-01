@@ -28,11 +28,21 @@ import org.apache.streampipes.model.shared.annotation.TsModel;
  * @param icon          Material icon name
  * @param layer         column the type belongs to
  * @param contributedBy null for core types, otherwise the name of the contributing project
+ * @param detailRoute   UI route of a node's detail page with the placeholder {@value #ELEMENT_ID}, e.g.
+ *                      {@code /pipelines/details/{elementId}}, optionally with a query string such as
+ *                      {@code ?tab=machine-state}; null if the type has no detail page
  */
 @TsModel
 public record TopologyNodeType(String id,
                                String label,
                                String icon,
                                TopologyLayer layer,
-                               String contributedBy) {
+                               String contributedBy,
+                               String detailRoute) {
+
+  public static final String ELEMENT_ID = "{elementId}";
+
+  public TopologyNodeType(String id, String label, String icon, TopologyLayer layer, String contributedBy) {
+    this(id, label, icon, layer, contributedBy, null);
+  }
 }

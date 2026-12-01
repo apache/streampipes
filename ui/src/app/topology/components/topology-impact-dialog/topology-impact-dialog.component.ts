@@ -50,7 +50,10 @@ import {
     SpTableComponent,
 } from '@streampipes/shared-ui';
 import { catchError, of, switchMap, tap } from 'rxjs';
-import { TopologyLabelsService } from '../../services/topology-labels.service';
+import {
+    TopologyDetailLink,
+    TopologyLabelsService,
+} from '../../services/topology-labels.service';
 
 export interface TopologyImpactDialogResult {
     /** Node to select in the graph after the panel closes. */
@@ -171,11 +174,17 @@ export class TopologyImpactDialogComponent implements OnInit {
         } satisfies TopologyImpactDialogResult);
     }
 
+    protected detailRoute(node: TopologyNode): TopologyDetailLink | undefined {
+        return this.labels.detailRoute(node, this.typesById.get(node.type));
+    }
+
     protected open(node: TopologyNode): void {
-        const route = this.labels.detailRoute(node);
+        const route = this.detailRoute(node);
         this.dialogRef.close();
         if (route) {
-            this.router.navigate(route);
+            void this.router.navigate(route.commands, {
+                queryParams: route.queryParams,
+            });
         }
     }
 

@@ -4594,6 +4594,7 @@ export class TopologyNode {
 
 export class TopologyNodeType {
     contributedBy: string;
+    detailRoute: string;
     icon: string;
     id: string;
     label: string;
@@ -4608,6 +4609,7 @@ export class TopologyNodeType {
         }
         const instance = target || new TopologyNodeType();
         instance.contributedBy = data.contributedBy;
+        instance.detailRoute = data.detailRoute;
         instance.icon = data.icon;
         instance.id = data.id;
         instance.label = data.label;

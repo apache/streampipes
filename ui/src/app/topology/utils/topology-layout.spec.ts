@@ -103,6 +103,68 @@ describe('layoutTopology', () => {
         expect(layout.width).toBe(PADDING * 2 + 2 * NODE_WIDTH + COLUMN_GAP);
     });
 
+    it('splits a layer into columns when its nodes feed each other', () => {
+        const layout = layoutTopology(
+            graph(
+                [
+                    node('a1', 'adapter'),
+                    node('ai', 'pipeline'),
+                    node('out', 'pipeline'),
+                    node('other', 'pipeline'),
+                    node('d1', 'dataset'),
+                ],
+                [edge('a1', 'ai'), edge('ai', 'out'), edge('out', 'd1')],
+            ),
+        );
+
+        expect(layout.positions.get('ai').column).toBe(1);
+        expect(layout.positions.get('other').column).toBe(1);
+        expect(layout.positions.get('out').column).toBe(2);
+        expect(layout.positions.get('d1').column).toBe(3);
+        expect(layout.columns).toEqual([
+            { layer: 'INGEST', x: PADDING, width: NODE_WIDTH, count: 1 },
+            {
+                layer: 'PROCESS',
+                x: PADDING + NODE_WIDTH + COLUMN_GAP,
+                width: 2 * NODE_WIDTH + COLUMN_GAP,
+                count: 3,
+            },
+            {
+                layer: 'STORE',
+                x: PADDING + 3 * (NODE_WIDTH + COLUMN_GAP),
+                width: NODE_WIDTH,
+                count: 1,
+            },
+        ]);
+        expect(layout.width).toBe(
+            PADDING * 2 + 4 * NODE_WIDTH + 3 * COLUMN_GAP,
+        );
+    });
+
+    it('places a chain inside a layer from left to right and survives cycles', () => {
+        const chain = layoutTopology(
+            graph(
+                [
+                    node('p1', 'pipeline'),
+                    node('p2', 'pipeline'),
+                    node('p3', 'pipeline'),
+                ],
+                [edge('p2', 'p3'), edge('p1', 'p2'), edge('p1', 'p3')],
+            ),
+        );
+        expect(
+            ['p1', 'p2', 'p3'].map(id => chain.positions.get(id).column),
+        ).toEqual([0, 1, 2]);
+
+        const cycle = layoutTopology(
+            graph(
+                [node('p1', 'pipeline'), node('p2', 'pipeline')],
+                [edge('p1', 'p2'), edge('p2', 'p1')],
+            ),
+        );
+        expect(cycle.nodes).toHaveLength(2);
+    });
+
     it('returns an empty layout for an empty graph', () => {
         const layout = layoutTopology(graph([], []));
 

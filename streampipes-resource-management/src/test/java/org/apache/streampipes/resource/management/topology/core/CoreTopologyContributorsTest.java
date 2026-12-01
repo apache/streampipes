@@ -36,6 +36,7 @@ import org.apache.streampipes.model.topology.endpoint.EndpointResolutionModelTyp
 import org.apache.streampipes.model.topology.endpoint.EndpointResolutionResult;
 import org.apache.streampipes.model.topology.endpoint.ExternalEndpoint;
 import org.apache.streampipes.resource.management.DatasetSinks;
+import org.apache.streampipes.resource.management.topology.TopologyStreamLink;
 import org.apache.streampipes.storage.api.connect.IAdapterStorage;
 import org.apache.streampipes.storage.api.explorer.IChartStorage;
 import org.apache.streampipes.storage.api.explorer.IDashboardStorage;
@@ -49,7 +50,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
@@ -62,31 +62,34 @@ class CoreTopologyContributorsTest {
     var storage = mock(IAdapterStorage.class);
     when(storage.findAll()).thenReturn(List.of(adapter("a1", "s1", true), adapter("a2", "s2", false)));
 
-    var nodes = new AdapterTopologyContributor(storage).contribute().nodes();
+    var contribution = new AdapterTopologyContributor(storage).contribute();
+    var nodes = contribution.nodes();
 
     assertEquals("adapter:a1", nodes.get(0).id());
     assertEquals(TopologyNodeStatus.RUNNING, nodes.get(0).status());
     assertEquals(TopologyNodeStatus.STOPPED, nodes.get(1).status());
     assertEquals("org.apache.streampipes.test.adapter", nodes.get(0).attributes().get("appId"));
+    assertEquals(List.of(
+        TopologyStreamLink.produces("s1", "adapter:a1"),
+        TopologyStreamLink.produces("s2", "adapter:a2")
+    ), contribution.streams());
   }
 
   @Test
-  void shouldLinkPipelinesToAdaptersThroughStreamsAndToDatasetsThroughMeasureNames() {
-    var adapters = mock(IAdapterStorage.class);
-    when(adapters.findAll()).thenReturn(List.of(adapter("a1", "s1", true), adapter("a2", "s2", true)));
+  void shouldDeclareConsumedStreamsAndLinkDatasetsThroughMeasureNames() {
     var pipelines = mock(IPipelineStorage.class);
     var pipeline = pipeline("p1", true, PipelineHealthStatus.OK, List.of("s1", "unknown-stream"),
         List.of(datasetSink("plant/line?1"), datasetSink("plant/line?1"), otherSink()));
     when(pipelines.findAll()).thenReturn(List.of(pipeline));
 
-    var contribution = new PipelineTopologyContributor(pipelines, adapters).contribute();
+    var contribution = new PipelineTopologyContributor(pipelines).contribute();
 
     assertEquals(List.of("pipeline:p1"), contribution.nodes().stream().map(TopologyNode::id).toList());
-    assertEquals(Set.of(
-        TopologyEdge.of("adapter:a1", "pipeline:p1", "feeds"),
-        TopologyEdge.of("pipeline:p1", "dataset:plant_line_1", "writes")
-    ), Set.copyOf(contribution.edges()));
-    assertEquals(2, contribution.edges().size());
+    assertEquals(List.of(TopologyEdge.of("pipeline:p1", "dataset:plant_line_1", "writes")), contribution.edges());
+    assertEquals(List.of(
+        TopologyStreamLink.consumes("s1", "pipeline:p1"),
+        TopologyStreamLink.consumes("unknown-stream", "pipeline:p1")
+    ), contribution.streams());
   }
 
   @Test

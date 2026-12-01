@@ -194,6 +194,63 @@ class TopologyServiceTest {
     assertEquals(Set.of(A1.id()), ids(resilient.graph(TopologyQuery.all())));
   }
 
+  @Test
+  void shouldConnectStreamProducersAndConsumersAcrossContributors() {
+    var producers = streamContributor(List.of(A1, A2), List.of(
+        TopologyStreamLink.produces("s1", A1.id()),
+        TopologyStreamLink.produces("shared", A1.id()),
+        TopologyStreamLink.produces("shared", A2.id())));
+    var consumers = streamContributor(List.of(P1, P2), List.of(
+        TopologyStreamLink.consumes("s1", P1.id()),
+        TopologyStreamLink.consumes("shared", P2.id()),
+        TopologyStreamLink.consumes("no-producer", P2.id())));
+
+    var graph = new TopologyService(List.of(consumers, producers), List::of).graph(TopologyQuery.all());
+
+    assertEquals(Set.of(
+        TopologyEdge.of(A1.id(), P1.id(), CoreTopologyTypes.FEEDS),
+        TopologyEdge.of(A1.id(), P2.id(), CoreTopologyTypes.FEEDS),
+        TopologyEdge.of(A2.id(), P2.id(), CoreTopologyTypes.FEEDS)
+    ), Set.copyOf(graph.edges()));
+  }
+
+  @Test
+  void shouldKeepTheAssetsAContributorStatesNextToLinkedAssets() {
+    var ownAssets = new TopologyNode("chart:own", CHART.id(), "p2", "own", TopologyNodeStatus.NONE,
+        List.of("line-9"), Map.of());
+    var withOwnAssets = new TopologyService(List.of(contributor(List.of(ownAssets), List.of())),
+        () -> List.of(asset("plant", List.of("p2"))));
+
+    assertEquals(List.of("line-9", "plant"),
+        withOwnAssets.graph(TopologyQuery.all()).nodes().getFirst().assetIds());
+    assertEquals(Set.of("chart:own"), ids(withOwnAssets.graph(query(null, TopologyDirection.BOTH, 0, null, "line-9"))));
+  }
+
+  @Test
+  void shouldNotLetANodeFeedItselfThroughItsOwnStream() {
+    var edges = TopologyService.streamEdges(List.of(
+        TopologyStreamLink.produces("loop", P1.id()),
+        TopologyStreamLink.consumes("loop", P1.id()),
+        TopologyStreamLink.consumes("loop", P2.id()),
+        TopologyStreamLink.consumes("loop", P2.id())));
+
+    assertEquals(List.of(TopologyEdge.of(P1.id(), P2.id(), CoreTopologyTypes.FEEDS)), edges);
+  }
+
+  private static TopologyContributor streamContributor(List<TopologyNode> nodes, List<TopologyStreamLink> streams) {
+    return new TopologyContributor() {
+      @Override
+      public List<TopologyNodeType> nodeTypes() {
+        return List.of(ADAPTER, PIPELINE);
+      }
+
+      @Override
+      public TopologyContribution contribute() {
+        return new TopologyContribution(nodes, List.of(), streams);
+      }
+    };
+  }
+
   private static TopologyQuery query(String focus, TopologyDirection direction, int depth, Set<String> types,
                                      String asset) {
     return new TopologyQuery(focus, direction, depth, types, asset, TopologyQuery.DEFAULT_MAX_NODES);

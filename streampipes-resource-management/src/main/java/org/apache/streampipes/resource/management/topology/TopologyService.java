@@ -134,6 +134,7 @@ public class TopologyService {
     var nodeTypes = new LinkedHashMap<String, TopologyNodeType>();
     var nodes = new LinkedHashMap<String, TopologyNode>();
     var edges = new LinkedHashSet<TopologyEdge>();
+    var streams = new ArrayList<TopologyStreamLink>();
     var assetIndex = new AssetIndex(assets.get());
 
     for (var contributor : contributors) {
@@ -142,14 +143,16 @@ public class TopologyService {
         var contribution = contributor.contribute();
         contribution.nodes().forEach(node -> nodes.putIfAbsent(node.id(), node));
         edges.addAll(contribution.edges());
+        if (contribution.streams() != null) {
+          streams.addAll(contribution.streams());
+        }
       } catch (RuntimeException e) {
         LOG.warn("Topology contributor {} failed", contributor.getClass().getName(), e);
       }
     }
+    edges.addAll(streamEdges(streams));
 
-    nodes.replaceAll((id, node) -> node.elementId() == null
-        ? node.withAssetIds(node.assetIds() != null ? node.assetIds() : List.of())
-        : node.withAssetIds(assetIndex.assetIdsOf(node.elementId())));
+    nodes.replaceAll((id, node) -> node.withAssetIds(assetIds(node, assetIndex)));
 
     var validEdges = edges.stream()
         .filter(edge -> {
@@ -161,6 +164,36 @@ public class TopologyService {
         })
         .toList();
     return new FullGraph(nodeTypes, nodes, validEdges);
+  }
+
+  /**
+   * The assets a node belongs to: those its contributor states, e.g. for a resource that is part of
+   * an asset model without being linked to it, plus those the resource is linked to.
+   */
+  private static List<String> assetIds(TopologyNode node, AssetIndex assetIndex) {
+    var assetIds = new LinkedHashSet<String>();
+    if (node.assetIds() != null) {
+      assetIds.addAll(node.assetIds());
+    }
+    assetIds.addAll(assetIndex.assetIdsOf(node.elementId()));
+    return List.copyOf(assetIds);
+  }
+
+  /**
+   * Connects every producer of a stream to every consumer of it. A node never feeds itself.
+   */
+  static List<TopologyEdge> streamEdges(List<TopologyStreamLink> streams) {
+    var producers = new HashMap<String, List<String>>();
+    streams.stream()
+        .filter(link -> link.role() == TopologyStreamLink.Role.PRODUCES)
+        .forEach(link -> producers.computeIfAbsent(link.streamId(), key -> new ArrayList<>()).add(link.nodeId()));
+    return streams.stream()
+        .filter(link -> link.role() == TopologyStreamLink.Role.CONSUMES)
+        .flatMap(link -> producers.getOrDefault(link.streamId(), List.of()).stream()
+            .filter(producer -> !producer.equals(link.nodeId()))
+            .map(producer -> TopologyEdge.of(producer, link.nodeId(), CoreTopologyTypes.FEEDS)))
+        .distinct()
+        .toList();
   }
 
   private void addAdjacentDerivedNodes(FullGraph full, Map<String, TopologyNode> nodes) {

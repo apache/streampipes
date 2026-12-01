@@ -53,10 +53,7 @@ public class TopologyConfiguration {
 
   @Bean
   public TopologyContributor pipelineTopologyContributor(SpResourceManager resourceManager) {
-    return new PipelineTopologyContributor(
-        resourceManager.managePipelines().getDb(),
-        resourceManager.manageAdapters().getDb()
-    );
+    return new PipelineTopologyContributor(resourceManager.managePipelines().getDb());
   }
 
   @Bean

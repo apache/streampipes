@@ -18,7 +18,7 @@
 
 package org.apache.streampipes.resource.management.topology.core;
 
-import org.apache.streampipes.model.connect.adapter.AdapterDescription;
+import org.apache.streampipes.model.SpDataStream;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.pipeline.PipelineHealthStatus;
 import org.apache.streampipes.model.topology.TopologyEdge;
@@ -28,32 +28,29 @@ import org.apache.streampipes.model.topology.TopologyNodeType;
 import org.apache.streampipes.resource.management.DatasetSinks;
 import org.apache.streampipes.resource.management.topology.TopologyContribution;
 import org.apache.streampipes.resource.management.topology.TopologyContributor;
-import org.apache.streampipes.storage.api.connect.IAdapterStorage;
+import org.apache.streampipes.resource.management.topology.TopologyStreamLink;
 import org.apache.streampipes.storage.api.pipeline.IPipelineStorage;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
-import static org.apache.streampipes.resource.management.topology.CoreTopologyTypes.ADAPTER;
 import static org.apache.streampipes.resource.management.topology.CoreTopologyTypes.DATASET;
-import static org.apache.streampipes.resource.management.topology.CoreTopologyTypes.FEEDS;
 import static org.apache.streampipes.resource.management.topology.CoreTopologyTypes.PIPELINE;
 import static org.apache.streampipes.resource.management.topology.CoreTopologyTypes.WRITES;
 import static org.apache.streampipes.resource.management.topology.CoreTopologyTypes.nodeId;
 
 /**
- * Pipelines, the adapters feeding them (through the adapter's data stream) and the datasets they write.
+ * Pipelines, the data streams they read and the datasets they write. Which resource produces a
+ * stream, e.g. an adapter, is resolved by the topology service from the stream links.
  */
 public class PipelineTopologyContributor implements TopologyContributor {
 
   private final IPipelineStorage pipelineStorage;
-  private final IAdapterStorage adapterStorage;
 
-  public PipelineTopologyContributor(IPipelineStorage pipelineStorage, IAdapterStorage adapterStorage) {
+  public PipelineTopologyContributor(IPipelineStorage pipelineStorage) {
     this.pipelineStorage = pipelineStorage;
-    this.adapterStorage = adapterStorage;
   }
 
   @Override
@@ -63,15 +60,9 @@ public class PipelineTopologyContributor implements TopologyContributor {
 
   @Override
   public TopologyContribution contribute() {
-    Map<String, String> adapterByStreamId = new HashMap<>();
-    for (AdapterDescription adapter : adapterStorage.findAll()) {
-      if (adapter.getCorrespondingDataStreamElementId() != null) {
-        adapterByStreamId.put(adapter.getCorrespondingDataStreamElementId(), adapter.getElementId());
-      }
-    }
-
     var nodes = new ArrayList<TopologyNode>();
     var edges = new ArrayList<TopologyEdge>();
+    var streams = new ArrayList<TopologyStreamLink>();
     for (Pipeline pipeline : pipelineStorage.findAll()) {
       var pipelineNodeId = nodeId(PIPELINE, pipeline.getElementId());
       nodes.add(new TopologyNode(pipelineNodeId, PIPELINE.id(), pipeline.getElementId(), pipeline.getName(),
@@ -79,16 +70,16 @@ public class PipelineTopologyContributor implements TopologyContributor {
 
       if (pipeline.getStreams() != null) {
         pipeline.getStreams().stream()
-            .map(stream -> adapterByStreamId.get(stream.getElementId()))
-            .filter(adapterId -> adapterId != null)
+            .map(SpDataStream::getElementId)
+            .filter(Objects::nonNull)
             .distinct()
-            .forEach(adapterId -> edges.add(TopologyEdge.of(nodeId(ADAPTER, adapterId), pipelineNodeId, FEEDS)));
+            .forEach(streamId -> streams.add(TopologyStreamLink.consumes(streamId, pipelineNodeId)));
       }
       DatasetSinks.measureNames(pipeline).stream()
           .distinct()
           .forEach(measure -> edges.add(TopologyEdge.of(pipelineNodeId, nodeId(DATASET, measure), WRITES)));
     }
-    return new TopologyContribution(nodes, edges);
+    return new TopologyContribution(nodes, edges, streams);
   }
 
   static TopologyNodeStatus status(Pipeline pipeline) {

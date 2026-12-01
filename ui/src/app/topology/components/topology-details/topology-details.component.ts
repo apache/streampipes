@@ -48,7 +48,11 @@ import {
     FeatureCardService,
     SpStatusLabelComponent,
 } from '@streampipes/shared-ui';
-import { TopologyLabelsService } from '../../services/topology-labels.service';
+import {
+    CONTEXT_ATTRIBUTE,
+    TopologyDetailLink,
+    TopologyLabelsService,
+} from '../../services/topology-labels.service';
 
 interface Neighbour {
     node: TopologyNode;
@@ -145,12 +149,18 @@ export class TopologyDetailsComponent {
 
     /** The label split after _ . / : so the template can offer line breaks there. */
     protected readonly nameParts = computed(() =>
-        (this.node()?.label ?? '').split(/(?<=[_./:])/),
+        this.labels.breakParts(this.node()?.label),
     );
 
     protected readonly attributes = computed(() =>
-        Object.entries(this.node()?.attributes ?? {}),
+        Object.entries(this.node()?.attributes ?? {}).filter(
+            ([key]) => key !== CONTEXT_ATTRIBUTE,
+        ),
     );
+
+    protected detailRoute(node: TopologyNode): TopologyDetailLink | undefined {
+        return this.labels.detailRoute(node, this.typesById().get(node.type));
+    }
 
     protected typeLabel(node: TopologyNode): string {
         return this.labels.typeLabel(

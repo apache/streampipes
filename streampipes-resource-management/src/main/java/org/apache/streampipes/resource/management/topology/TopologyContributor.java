@@ -28,6 +28,10 @@ import java.util.List;
  * <p>Register implementations as Spring beans; all beans of this type are collected. Core resources
  * are contributed the same way. Node ids are {@code <type>:<key>}; edges may point to nodes of other
  * contributors, and edges to unknown nodes are dropped.</p>
+ *
+ * <p>A resource that publishes or reads a data stream declares it as a {@link TopologyStreamLink}
+ * instead of drawing the edge itself; the service connects producers and consumers of the same
+ * stream, whichever contributor they come from.</p>
  */
 public interface TopologyContributor {
 

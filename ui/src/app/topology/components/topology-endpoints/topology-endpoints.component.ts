@@ -52,6 +52,7 @@ import {
     PipelineElementService,
     TopologyGraph,
     TopologyNode,
+    TopologyNodeType,
     TopologyService,
 } from '@streampipes/platform-services';
 import {
@@ -124,6 +125,7 @@ export class TopologyEndpointsComponent {
     private readonly results = signal<EndpointResolutionResult[]>([]);
     private readonly connectorNames = signal(new Map<string, string>());
     private readonly nodesById = signal(new Map<string, TopologyNode>());
+    private readonly typesById = signal(new Map<string, TopologyNodeType>());
 
     protected readonly appId = signal<string | null>(null);
     protected readonly search = signal('');
@@ -230,9 +232,14 @@ export class TopologyEndpointsComponent {
     }
 
     protected open(node: TopologyNode): void {
-        const route = this.labels.detailRoute(node);
+        const route = this.labels.detailRoute(
+            node,
+            this.typesById().get(node.type),
+        );
         if (route) {
-            void this.router.navigate(route);
+            void this.router.navigate(route.commands, {
+                queryParams: route.queryParams,
+            });
         }
     }
 
@@ -261,6 +268,9 @@ export class TopologyEndpointsComponent {
                         ),
                     );
                     this.nodesById.set(this.indexNodes(graph));
+                    this.typesById.set(
+                        new Map(graph.nodeTypes.map(type => [type.id, type])),
+                    );
                     this.results.set(
                         results.filter(
                             result => result.status !== 'UNSUPPORTED',
