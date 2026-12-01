@@ -38,6 +38,7 @@ import org.apache.streampipes.model.dataset.DatasetMetadata;
 import org.apache.streampipes.model.file.FileMetadata;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.resource.management.SpResourceManager;
+import org.apache.streampipes.storage.api.exceptions.StorageException;
 import org.apache.streampipes.storage.api.pipeline.IPipelineElementTemplateStorage;
 import org.apache.streampipes.storage.api.system.IExtensionsServiceStorage;
 import org.apache.streampipes.storage.api.system.IGenericStorage;
@@ -45,7 +46,6 @@ import org.apache.streampipes.storage.api.system.IGenericStorage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
@@ -208,7 +208,7 @@ public class ResetManagement {
         genericStorage.delete((String) asset.get("_id"), (String) asset.get("_rev"));
         resourceManager.manageFavoriteCleanup().resourceDeleted(SpAssetModel.class, (String) asset.get("_id"));
       }
-    } catch (IOException e) {
+    } catch (StorageException e) {
       throw new SpRuntimeException("Could not delete assets of user %s".formatted(username));
     }
   }
@@ -241,7 +241,7 @@ public class ResetManagement {
             resourceManager.manageFavoriteCleanup().resourceDeleted(SpAssetModel.class, doc.get("_id").toString());
           }
         }
-      } catch (IOException e) {
+      } catch (StorageException e) {
         throw new RuntimeException(e);
       }
     });

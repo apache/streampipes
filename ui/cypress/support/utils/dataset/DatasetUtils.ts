@@ -83,12 +83,12 @@ export class DatasetUtils {
             .click({ force: true });
     }
 
-    public static selectCsvImportDelimiterComma() {
+    public static selectCsvImportDelimiterComma(expectedColumnCount = 7) {
         DatasetBtns.csvImportDelimiter().click();
         DatasetBtns.csvImportDelimiterComma().click();
         cy.dataCy('csv-import-column-scope', { timeout: 10000 }).should(
             'have.length',
-            7,
+            expectedColumnCount,
         );
     }
 
@@ -127,6 +127,22 @@ export class DatasetUtils {
                 detailText,
             );
         }
+    }
+
+    public static expectCsvImportUnknownColumns(columnNames: string) {
+        DatasetBtns.csvImportUnknownColumns().should('be.visible');
+        DatasetBtns.csvImportUnknownColumnNames().should(
+            'contain.text',
+            columnNames,
+        );
+    }
+
+    public static expectNoCsvImportUnknownColumns() {
+        DatasetBtns.csvImportUnknownColumns().should('not.exist');
+    }
+
+    public static ignoreCsvImportUnknownColumns() {
+        DatasetBtns.csvImportIgnoreUnknownColumnsBtn().click();
     }
 
     public static openDatasetPreview(datasetName: string) {
@@ -320,5 +336,17 @@ export class DatasetUtils {
         cy.dataCy(`dataset-preview-key-${key.toLowerCase()}`, {
             timeout: 10000,
         }).should('not.exist');
+    }
+
+    public static openDownloadDialogForSelectedDatasets(
+        datasetNames: string[],
+    ) {
+        this.goToDatasets();
+        datasetNames.forEach(name => {
+            DatasetBtns.datasetRowCheckbox(name).click();
+        });
+        DatasetBtns.multiActionSelect().click();
+        DatasetBtns.multiActionOptionDownload().click();
+        DatasetBtns.multiActionExecute().should('not.be.disabled').click();
     }
 }

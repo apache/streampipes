@@ -63,11 +63,6 @@ import { Subscription } from 'rxjs';
 import { concatMap } from 'rxjs/operators';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MatSort, MatSortHeader } from '@angular/material/sort';
-import {
-    FlexDirective,
-    LayoutAlignDirective,
-    LayoutDirective,
-} from '@ngbracket/ngx-layout/flex';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatTooltip } from '@angular/material/tooltip';
 import { MatMenuItem } from '@angular/material/menu';
@@ -93,9 +88,6 @@ type ManageableAsset = SpAssetModel & {
     imports: [
         FavoriteToggleComponent,
         SpBasicViewComponent,
-        FlexDirective,
-        LayoutAlignDirective,
-        LayoutDirective,
         MatButton,
         MatIconButton,
         MatTooltip,
@@ -242,6 +234,7 @@ export class SpAssetOverviewComponent implements OnInit, OnDestroy {
             assetName: 'New Asset',
             assetDescription: '',
             assetLinks: [],
+            imageId: undefined,
             assetId: this.idGeneratorService.generate(6),
             elementId: this.idGeneratorService.generate(24),
             appDocType: 'asset-management',
