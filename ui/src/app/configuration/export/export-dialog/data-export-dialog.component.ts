@@ -36,12 +36,6 @@ import {
     ExportConfiguration,
     ExportItem,
 } from '@streampipes/platform-services';
-import {
-    FlexDirective,
-    LayoutAlignDirective,
-    LayoutDirective,
-    LayoutGapDirective,
-} from '@ngbracket/ngx-layout/flex';
 import { MatDivider } from '@angular/material/divider';
 import { MatButton } from '@angular/material/button';
 import { MatCheckbox, MatCheckboxChange } from '@angular/material/checkbox';
@@ -78,10 +72,6 @@ type AssetExportSectionKey =
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
         SpRangeSelectionDirective,
-        FlexDirective,
-        LayoutDirective,
-        LayoutAlignDirective,
-        LayoutGapDirective,
         SpSpinnerComponent,
         MatDivider,
         MatButton,

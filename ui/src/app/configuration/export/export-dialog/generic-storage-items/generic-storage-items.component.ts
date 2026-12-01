@@ -23,11 +23,6 @@ import {
     SplitSectionComponent,
 } from '@streampipes/shared-ui';
 import { GenericStorageItemComponent } from './generic-storage-item/generic-storage-item.component';
-import {
-    FlexDirective,
-    LayoutAlignDirective,
-    LayoutDirective,
-} from '@ngbracket/ngx-layout/flex';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { FormsModule } from '@angular/forms';
@@ -42,9 +37,6 @@ import { TranslatePipe } from '@ngx-translate/core';
         SpRangeSelectionDirective,
         SplitSectionComponent,
         GenericStorageItemComponent,
-        LayoutDirective,
-        LayoutAlignDirective,
-        FlexDirective,
         MatFormField,
         MatLabel,
         MatInput,
