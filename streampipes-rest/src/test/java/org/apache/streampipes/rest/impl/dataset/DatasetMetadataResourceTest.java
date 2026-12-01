@@ -18,9 +18,13 @@
 
 package org.apache.streampipes.rest.impl.dataset;
 
+import org.apache.streampipes.audit.api.AuditOutcome;
 import org.apache.streampipes.audit.api.AuditService;
+import org.apache.streampipes.audit.events.StandardAuditEvents;
 import org.apache.streampipes.audit.events.dataset.DatasetAuditReporter;
+import org.apache.streampipes.audit.events.dataset.DatasetRenamedDetails;
 import org.apache.streampipes.dataexplorer.api.IDatasetMetadataManagement;
+import org.apache.streampipes.dataexplorer.management.DatasetNameValidator;
 import org.apache.streampipes.model.client.user.UserAccount;
 import org.apache.streampipes.model.dataset.DatasetMetadata;
 import org.apache.streampipes.model.monitoring.SpLogMessage;
@@ -40,11 +44,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class DatasetMetadataResourceTest {
@@ -54,6 +62,7 @@ class DatasetMetadataResourceTest {
 
   private IDatasetMetadataManagement management;
   private DatasetMetadataResource resource;
+  private AuditService auditService;
   private DatasetMetadata request;
 
   @BeforeEach
@@ -61,7 +70,8 @@ class DatasetMetadataResourceTest {
     management = mock(IDatasetMetadataManagement.class);
     resource = mock(DatasetMetadataResource.class, CALLS_REAL_METHODS);
     setField(AbstractDatasetResource.class, "datasetMetadataManagement", management);
-    setField(DatasetMetadataResource.class, "datasetAudit", new DatasetAuditReporter(mock(AuditService.class)));
+    auditService = mock(AuditService.class);
+    setField(DatasetMetadataResource.class, "datasetAudit", new DatasetAuditReporter(auditService));
 
     request = new DatasetMetadata();
     request.setMeasureName(NAME);
@@ -78,19 +88,20 @@ class DatasetMetadataResourceTest {
 
   @Test
   void addDataLakeCreatesDatasetWhenNameIsUnused() {
-    when(management.getExistingMeasureByName(NAME)).thenReturn(Optional.empty());
+    when(management.findExistingMeasure(request)).thenReturn(Optional.empty());
 
     var response = resource.addDataLake(request);
 
     assertEquals(HttpStatus.OK, response.getStatusCode());
     assertSame(request, response.getBody());
-    verify(resource, never()).checkPermissionByName(any(), any());
+    verify(resource, never()).hasPermission(any(), any());
   }
 
   @Test
   void addDataLakeUpdatesExistingDatasetTheCallerMayWrite() {
-    when(management.getExistingMeasureByName(NAME)).thenReturn(Optional.of(new DatasetMetadata()));
-    doReturn(true).when(resource).checkPermissionByName(NAME, "WRITE");
+    var stored = stored(NAME);
+    when(management.findExistingMeasure(request)).thenReturn(Optional.of(stored));
+    doReturn(true).when(resource).hasPermission(stored, "WRITE");
 
     var response = resource.addDataLake(request);
 
@@ -100,8 +111,9 @@ class DatasetMetadataResourceTest {
 
   @Test
   void addDataLakeRejectsExistingDatasetTheCallerMayNotWrite() {
-    when(management.getExistingMeasureByName(NAME)).thenReturn(Optional.of(new DatasetMetadata()));
-    doReturn(false).when(resource).checkPermissionByName(NAME, "WRITE");
+    var stored = stored(NAME);
+    when(management.findExistingMeasure(request)).thenReturn(Optional.of(stored));
+    doReturn(false).when(resource).hasPermission(stored, "WRITE");
 
     var response = resource.addDataLake(request);
 
@@ -109,6 +121,84 @@ class DatasetMetadataResourceTest {
     var body = assertInstanceOf(SpLogMessage.class, response.getBody());
     assertEquals("A dataset with the name 'machine-data' already exists.", body.getCause());
     verify(management, never()).createOrUpdateMeasurement(any(), any());
+  }
+
+  @Test
+  void addDataLakeChecksPermissionOfDatasetResolvedById() {
+    request.setMeasureName("other-name");
+    var stored = stored(NAME);
+    when(management.findExistingMeasure(request)).thenReturn(Optional.of(stored));
+    doReturn(false).when(resource).hasPermission(stored, "WRITE");
+
+    var response = resource.addDataLake(request);
+
+    assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+    verify(management, never()).createOrUpdateMeasurement(any(), any());
+  }
+
+  @Test
+  void updateWithChangedNameRenamesTheDatasetAndReportsIt() {
+    var stored = stored(NAME);
+    request.setMeasureName(" new name ");
+    request.setStorageName("client_table");
+    when(management.getById("id")).thenReturn(stored);
+    when(management.rename("id", " new name ")).thenReturn(stored("new name"));
+
+    var response = resource.updateDatasetMetadata("id", request);
+
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    var order = inOrder(management);
+    order.verify(management).rename("id", " new name ");
+    order.verify(management).updateMeasurement(request);
+    verify(auditService).record(
+        eq(StandardAuditEvents.DATASET_RENAME), eq(AuditOutcome.SUCCEEDED), eq(SID), eq("id"),
+        eq(new DatasetRenamedDetails(NAME, "new name")));
+    verify(auditService).record(eq(StandardAuditEvents.DATASET_EDIT), any(), eq(SID), eq("id"), any());
+  }
+
+  @Test
+  void updateWithUnchangedNameIsNotReportedAsRename() {
+    when(management.getById("id")).thenReturn(stored(NAME));
+    when(management.rename("id", NAME)).thenReturn(stored(NAME));
+
+    var response = resource.updateDatasetMetadata("id", request);
+
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    verify(management).updateMeasurement(request);
+    verify(auditService, never()).record(eq(StandardAuditEvents.DATASET_RENAME), any(), any(), any(), any());
+  }
+
+  @Test
+  void updatePassesTheDescriptionOfTheRequestToTheUpdate() {
+    request.setDescription(" Sensor data of hall 3 ");
+    when(management.getById("id")).thenReturn(stored(NAME));
+    when(management.rename("id", NAME)).thenReturn(stored(NAME));
+
+    var response = resource.updateDatasetMetadata("id", request);
+
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    verify(management).updateMeasurement(argThat(measure -> " Sensor data of hall 3 ".equals(measure.getDescription())));
+  }
+
+  @Test
+  void updateWithRejectedNameReturnsTheMessageAndStoresNothing() {
+    request.setMeasureName("other");
+    when(management.getById("id")).thenReturn(stored(NAME));
+    when(management.rename("id", "other")).thenThrow(DatasetNameValidator.nameAlreadyExists("other"));
+
+    var response = resource.updateDatasetMetadata("id", request);
+
+    assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+    assertEquals("A dataset with the name 'other' already exists.", response.getBody());
+    verify(management, never()).updateMeasurement(any());
+    verifyNoInteractions(auditService);
+  }
+
+  private DatasetMetadata stored(String name) {
+    var stored = new DatasetMetadata();
+    stored.setElementId("id");
+    stored.setMeasureName(name);
+    return stored;
   }
 
   private void setField(Class<?> owner, String name, Object value) throws Exception {

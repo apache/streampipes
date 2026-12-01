@@ -65,6 +65,16 @@ class InfluxAdministrationBackendTest {
   }
 
   @Test
+  void dropUsesTheStorageName() {
+    var client = mock(InfluxDB.class);
+    when(client.query(any(Query.class))).thenReturn(new QueryResult());
+    assertTrue(new InfluxAdministrationBackend("db", () -> client).delete(dataset()));
+    var query = ArgumentCaptor.forClass(Query.class);
+    verify(client).query(query.capture());
+    assertEquals("DROP MEASUREMENT \"machine\"", query.getValue().getCommand());
+  }
+
+  @Test
   void errorsInAnyStatementAreReportedAndClientIsReleased() {
     var client = mock(InfluxDB.class);
     var nativeResult = new QueryResult();
@@ -109,7 +119,8 @@ class InfluxAdministrationBackendTest {
 
   private DatasetMetadata dataset() {
     var dataset = new DatasetMetadata();
-    dataset.setMeasureName("machine");
+    dataset.setMeasureName("Machine data");
+    dataset.setStorageName("machine");
     return dataset;
   }
 }

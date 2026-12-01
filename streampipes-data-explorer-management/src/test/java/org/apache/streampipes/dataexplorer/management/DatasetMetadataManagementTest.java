@@ -18,8 +18,10 @@
 
 package org.apache.streampipes.dataexplorer.management;
 
+import org.apache.streampipes.dataexplorer.api.IDataExplorerManager;
 import org.apache.streampipes.manager.permission.DatasetPermissionManager;
 import org.apache.streampipes.manager.pipeline.update.ChartSchemaUpdateCoordinator;
+import org.apache.streampipes.manager.pipeline.update.DatasetSinkReferences;
 import org.apache.streampipes.model.dataset.DatasetMetadata;
 import org.apache.streampipes.model.dataset.DatasetMetadataSchemaUpdateStrategy;
 import org.apache.streampipes.model.schema.EventProperty;
@@ -36,14 +38,21 @@ import org.mockito.Mockito;
 
 import java.net.URI;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 public class DatasetMetadataManagementTest {
@@ -53,6 +62,8 @@ public class DatasetMetadataManagementTest {
   private IDatasetMetadataStorage dataLakeStorageMock;
   private DatasetPermissionManager permissionManagerMock;
   private ChartSchemaUpdateCoordinator chartSchemaUpdateCoordinator;
+  private DatasetSinkReferences sinkReferences;
+  private IDataExplorerManager dataExplorerManager;
 
   @BeforeEach
   public void setUp() {
@@ -60,30 +71,21 @@ public class DatasetMetadataManagementTest {
     IPermissionStorage permissionStorageMock = mock(IPermissionStorage.class);
     this.permissionManagerMock = new DatasetPermissionManager(permissionStorageMock);
     this.chartSchemaUpdateCoordinator = mock(ChartSchemaUpdateCoordinator.class);
+    this.sinkReferences = mock(DatasetSinkReferences.class);
+    this.dataExplorerManager = mock(IDataExplorerManager.class);
+    when(dataExplorerManager.createStorageName(any()))
+        .thenAnswer(invocation -> invocation.<String>getArgument(0).replace(" ", "_"));
   }
 
   @Test
   void deletionByIdUsesResourceDeletionManager() {
     var deletionManager = mock(ResourceDeletionManager.class);
     var management = new DatasetMetadataManagement(
-        dataLakeStorageMock, permissionManagerMock, chartSchemaUpdateCoordinator, deletionManager);
+        dataLakeStorageMock, permissionManagerMock, chartSchemaUpdateCoordinator, sinkReferences, deletionManager,
+        dataExplorerManager);
     when(dataLakeStorageMock.getElementById("dataset-1")).thenReturn(new DatasetMetadata());
 
     management.deleteMeasurement("dataset-1");
-
-    verify(deletionManager).delete(dataLakeStorageMock, "dataset-1");
-  }
-
-  @Test
-  void deletionByNameUsesResourceIdForAssetLinkCleanup() {
-    var deletionManager = mock(ResourceDeletionManager.class);
-    var management = new DatasetMetadataManagement(
-        dataLakeStorageMock, permissionManagerMock, chartSchemaUpdateCoordinator, deletionManager);
-    var dataset = new DatasetMetadata();
-    dataset.setElementId("dataset-1");
-    when(dataLakeStorageMock.getByMeasureName("temperature")).thenReturn(dataset);
-
-    assertTrue(management.deleteMeasurementByName("temperature"));
 
     verify(deletionManager).delete(dataLakeStorageMock, "dataset-1");
   }
@@ -94,7 +96,9 @@ public class DatasetMetadataManagementTest {
         dataLakeStorageMock,
         permissionManagerMock,
         chartSchemaUpdateCoordinator,
-        mock(ResourceDeletionManager.class)
+        sinkReferences,
+        mock(ResourceDeletionManager.class),
+        dataExplorerManager
     );
 
     var oldMeasure = getSampleMeasure(
@@ -125,7 +129,9 @@ public class DatasetMetadataManagementTest {
         dataLakeStorageMock,
         permissionManagerMock,
         chartSchemaUpdateCoordinator,
-        mock(ResourceDeletionManager.class)
+        sinkReferences,
+        mock(ResourceDeletionManager.class),
+        dataExplorerManager
     );
 
     var newMeasure = getNewMeasure(DatasetMetadataSchemaUpdateStrategy.UPDATE_SCHEMA);
@@ -156,7 +162,9 @@ public class DatasetMetadataManagementTest {
         dataLakeStorageMock,
         permissionManagerMock,
         chartSchemaUpdateCoordinator,
-        mock(ResourceDeletionManager.class)
+        sinkReferences,
+        mock(ResourceDeletionManager.class),
+        dataExplorerManager
     );
     var newMeasure = getNewMeasure(DatasetMetadataSchemaUpdateStrategy.EXTEND_EXISTING_SCHEMA);
 
@@ -186,7 +194,9 @@ public class DatasetMetadataManagementTest {
         dataLakeStorageMock,
         permissionManagerMock,
         chartSchemaUpdateCoordinator,
-        mock(ResourceDeletionManager.class)
+        sinkReferences,
+        mock(ResourceDeletionManager.class),
+        dataExplorerManager
     );
 
     var newMeasure = getNewMeasure(DatasetMetadataSchemaUpdateStrategy.EXTEND_EXISTING_SCHEMA);
@@ -201,6 +211,421 @@ public class DatasetMetadataManagementTest {
             + XSD.INTEGER + " -> " + XSD.STRING + ")",
         exception.getMessage()
     );
+  }
+
+  @Test
+  void newMeasurementGetsStorageNameFromBackend() {
+    var measure = getNewMeasure(DatasetMetadataSchemaUpdateStrategy.UPDATE_SCHEMA);
+    measure.setMeasureName("test measure");
+
+    var result = management().createOrUpdateMeasurement(measure, null);
+
+    assertEquals("test measure", result.getMeasureName());
+    assertEquals("test_measure", result.getStorageName());
+  }
+
+  @Test
+  void newMeasurementGetsUniqueStorageName() {
+    when(dataLakeStorageMock.findAll()).thenReturn(List.of(
+        storedMeasure("id-1", "test_measure", "test_measure"),
+        storedMeasure("id-2", "other", "test_measure_2"),
+        new DatasetMetadata()));
+    var measure = getNewMeasure(DatasetMetadataSchemaUpdateStrategy.UPDATE_SCHEMA);
+    measure.setMeasureName("test measure");
+
+    var result = management().createOrUpdateMeasurement(measure, null);
+
+    assertEquals("test measure", result.getMeasureName());
+    assertEquals("test_measure_3", result.getStorageName());
+  }
+
+  @Test
+  void newMeasurementIgnoresClientSuppliedStorageName() {
+    var measure = getNewMeasure(DatasetMetadataSchemaUpdateStrategy.UPDATE_SCHEMA);
+    measure.setStorageName("clientValue");
+
+    var result = management().createOrUpdateMeasurement(measure, null);
+
+    assertEquals("testMeasure", result.getStorageName());
+  }
+
+  @Test
+  void existingMeasurementByNameKeepsStoredStorageName() {
+    var stored = storedMeasure("id-1", "testMeasure", "physical");
+    when(dataLakeStorageMock.getByMeasureName("testMeasure")).thenReturn(stored);
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(stored);
+    var measure = getNewMeasure(DatasetMetadataSchemaUpdateStrategy.UPDATE_SCHEMA);
+    measure.setStorageName("clientValue");
+
+    var result = management().createOrUpdateMeasurement(measure, null);
+
+    assertEquals("id-1", result.getElementId());
+    assertEquals("physical", result.getStorageName());
+    verify(dataLakeStorageMock).updateElement(result);
+    verify(dataLakeStorageMock, Mockito.never()).persist(any());
+  }
+
+  @Test
+  void existingMeasurementIsResolvedByIdAndKeepsStoredNames() {
+    var stored = storedMeasure("id-1", "stored name", "physical");
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(stored);
+    var measure = getNewMeasure(DatasetMetadataSchemaUpdateStrategy.UPDATE_SCHEMA);
+    measure.setElementId("id-1");
+    measure.setMeasureName("incoming name");
+    measure.setStorageName("clientValue");
+
+    var result = management().createOrUpdateMeasurement(measure, null);
+
+    assertEquals("id-1", result.getElementId());
+    assertEquals("stored name", result.getMeasureName());
+    assertEquals("physical", result.getStorageName());
+    verify(dataLakeStorageMock).updateElement(result);
+    verify(dataLakeStorageMock, Mockito.never()).persist(any());
+    verify(dataLakeStorageMock, Mockito.never()).getByMeasureName(any());
+  }
+
+  @Test
+  void unknownIdFallsBackToName() {
+    var stored = storedMeasure("id-1", "testMeasure", "physical");
+    when(dataLakeStorageMock.getByMeasureName("testMeasure")).thenReturn(stored);
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(stored);
+    var measure = getNewMeasure(DatasetMetadataSchemaUpdateStrategy.UPDATE_SCHEMA);
+    measure.setElementId("unknown-id");
+
+    var result = management().createOrUpdateMeasurement(measure, null);
+
+    assertEquals("id-1", result.getElementId());
+    assertEquals("physical", result.getStorageName());
+  }
+
+  @Test
+  void updateMeasurementKeepsStoredStorageName() {
+    var stored = storedMeasure("id-1", "testMeasure", "physical");
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(stored);
+    var measure = getNewMeasure(DatasetMetadataSchemaUpdateStrategy.UPDATE_SCHEMA);
+    measure.setElementId("id-1");
+    measure.setStorageName("clientValue");
+
+    management().updateMeasurement(measure);
+
+    assertEquals("physical", measure.getStorageName());
+    verify(dataLakeStorageMock).updateElement(measure);
+  }
+
+  @Test
+  void resolvesIdentifierAsElementIdFirst() {
+    var byId = storedMeasure("id-1", "first", "first");
+    var byName = storedMeasure("id-2", "id-1", "second");
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(byId);
+    when(dataLakeStorageMock.getByMeasureName("id-1")).thenReturn(byName);
+
+    assertEquals(Optional.of(byId), management().resolve("id-1"));
+  }
+
+  @Test
+  void resolvesIdentifierAsCurrentNameWhenItIsNoElementId() {
+    var stored = storedMeasure("id-1", "machine data", "machine_data");
+    when(dataLakeStorageMock.getByMeasureName("machine data")).thenReturn(stored);
+
+    assertEquals(Optional.of(stored), management().resolve("machine data"));
+  }
+
+  @Test
+  void unknownOrMissingIdentifierResolvesToNothing() {
+    assertEquals(Optional.empty(), management().resolve("unknown"));
+    assertEquals(Optional.empty(), management().resolve(null));
+  }
+
+  @Test
+  void newMeasurementGetsTrimmedName() {
+    var measure = getNewMeasure(DatasetMetadataSchemaUpdateStrategy.UPDATE_SCHEMA);
+    measure.setMeasureName("  machine data ");
+
+    var result = management().createOrUpdateMeasurement(measure, null);
+
+    assertEquals("machine data", result.getMeasureName());
+    assertEquals("machine_data", result.getStorageName());
+  }
+
+  @Test
+  void newMeasurementWithInvalidNameIsRejected() {
+    var measure = getNewMeasure(DatasetMetadataSchemaUpdateStrategy.UPDATE_SCHEMA);
+    measure.setMeasureName("a/b");
+
+    var exception = assertThrows(
+        InvalidDatasetNameException.class, () -> management().createOrUpdateMeasurement(measure, null));
+
+    assertEquals(DatasetNameValidator.SLASH_IN_NAME, exception.getMessage());
+    verify(dataLakeStorageMock, never()).persist(any());
+  }
+
+  @Test
+  void existingMeasurementIsNotRevalidated() {
+    var stored = storedMeasure("id-1", "a/b", "a_b");
+    when(dataLakeStorageMock.getByMeasureName("a/b")).thenReturn(stored);
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(stored);
+    var measure = getNewMeasure(DatasetMetadataSchemaUpdateStrategy.UPDATE_SCHEMA);
+    measure.setMeasureName("a/b");
+
+    var result = management().createOrUpdateMeasurement(measure, null);
+
+    assertEquals("id-1", result.getElementId());
+    assertEquals("a/b", result.getMeasureName());
+  }
+
+  @Test
+  void untrimmedNameFindsTheExistingMeasurementWithTheTrimmedName() {
+    var stored = storedMeasure("id-1", "machine", "machine");
+    when(dataLakeStorageMock.getByMeasureName("machine")).thenReturn(stored);
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(stored);
+    var measure = getNewMeasure(DatasetMetadataSchemaUpdateStrategy.UPDATE_SCHEMA);
+    measure.setMeasureName(" machine ");
+
+    assertEquals(Optional.of(stored), management().findExistingMeasure(measure));
+
+    var result = management().createOrUpdateMeasurement(measure, null);
+
+    assertEquals("id-1", result.getElementId());
+    verify(dataLakeStorageMock, never()).persist(any());
+  }
+
+  @Test
+  void existingMeasurementWithUntrimmedNameIsFoundBeforeTheTrimmedOne() {
+    var legacy = storedMeasure("id-1", " machine ", "machine");
+    when(dataLakeStorageMock.getByMeasureName(" machine ")).thenReturn(legacy);
+    var measure = getNewMeasure(DatasetMetadataSchemaUpdateStrategy.UPDATE_SCHEMA);
+    measure.setMeasureName(" machine ");
+
+    assertEquals(Optional.of(legacy), management().findExistingMeasure(measure));
+  }
+
+  @Test
+  void renameBindsReferencesBeforeTheNameChangesAndUpdatesTheirNamesAfterwards() {
+    var stored = storedMeasure("id-1", "old", "old_table");
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(stored);
+
+    var renamed = management().rename("id-1", "  new name ");
+
+    assertEquals("new name", renamed.getMeasureName());
+    assertEquals("old_table", renamed.getStorageName());
+    assertEquals("id-1", renamed.getElementId());
+    assertEquals("old", stored.getMeasureName());
+    var order = inOrder(chartSchemaUpdateCoordinator, sinkReferences, dataLakeStorageMock);
+    order.verify(sinkReferences).updateDatasetReferences(stored);
+    order.verify(chartSchemaUpdateCoordinator).updateDatasetReferences(stored);
+    order.verify(dataLakeStorageMock).updateElement(renamed);
+    order.verify(sinkReferences).updateDatasetReferences(renamed);
+    order.verify(chartSchemaUpdateCoordinator).updateDatasetReferences(renamed);
+  }
+
+  @Test
+  void renameToTheCurrentNameChangesNothing() {
+    var stored = storedMeasure("id-1", "machine", "machine");
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(stored);
+    when(dataLakeStorageMock.getByMeasureName("machine")).thenReturn(stored);
+
+    var renamed = management().rename("id-1", " machine ");
+
+    assertEquals("machine", renamed.getMeasureName());
+    verify(dataLakeStorageMock, never()).updateElement(any());
+    verifyNoInteractions(chartSchemaUpdateCoordinator, sinkReferences);
+  }
+
+  @Test
+  void renameToTheNameOfAnotherDatasetIsRejected() {
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(storedMeasure("id-1", "machine", "machine"));
+    when(dataLakeStorageMock.getByMeasureName("robot")).thenReturn(storedMeasure("id-2", "robot", "robot"));
+
+    var exception = assertThrows(InvalidDatasetNameException.class, () -> management().rename("id-1", "robot"));
+
+    assertEquals("A dataset with the name 'robot' already exists.", exception.getMessage());
+    assertRenameChangedNothing();
+  }
+
+  @Test
+  void renameIsCaseSensitive() {
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(storedMeasure("id-1", "machine", "machine"));
+
+    assertEquals("Machine", management().rename("id-1", "Machine").getMeasureName());
+  }
+
+  @Test
+  void renameToAnInvalidNameIsRejected() {
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(storedMeasure("id-1", "machine", "machine"));
+
+    var exception = assertThrows(InvalidDatasetNameException.class, () -> management().rename("id-1", "a/b"));
+
+    assertEquals(DatasetNameValidator.SLASH_IN_NAME, exception.getMessage());
+    assertRenameChangedNothing();
+  }
+
+  @Test
+  void renameOfDatasetWithoutStorageNameIsRefused() {
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(storedMeasure("id-1", "machine", null));
+
+    var exception = assertThrows(IllegalArgumentException.class, () -> management().rename("id-1", "robot"));
+
+    assertEquals(DatasetMetadataManagement.NO_STORAGE_NAME, exception.getMessage());
+    assertRenameChangedNothing();
+  }
+
+  @Test
+  void renameOfUnknownDatasetIsRejected() {
+    assertThrows(IllegalArgumentException.class, () -> management().rename("unknown", "robot"));
+  }
+
+  @Test
+  void renameIsAbortedBeforeTheNameChangesIfReferencesCannotBeBound() {
+    var stored = storedMeasure("id-1", "old", "old");
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(stored);
+    doThrow(new IllegalStateException("storage down")).when(chartSchemaUpdateCoordinator).updateDatasetReferences(any());
+
+    assertThrows(IllegalStateException.class, () -> management().rename("id-1", "new"));
+
+    assertEquals("old", stored.getMeasureName());
+    verify(dataLakeStorageMock, never()).updateElement(any());
+  }
+
+  @Test
+  void renameIsKeptIfTheNamesInReferencesCannotBeUpdatedAfterwards() {
+    var stored = storedMeasure("id-1", "old", "old");
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(stored);
+    doNothing().doThrow(new IllegalStateException("storage down"))
+        .when(sinkReferences).updateDatasetReferences(any());
+
+    var renamed = management().rename("id-1", "new");
+
+    assertEquals("new", renamed.getMeasureName());
+    verify(dataLakeStorageMock).updateElement(renamed);
+  }
+
+  @Test
+  void updateKeepsTheStoredNameAndStorageName() {
+    var stored = storedMeasure("id-1", "machine", "machine_table");
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(stored);
+    var update = storedMeasure("id-1", "other name", "other_table");
+
+    management().updateMeasurement(update);
+
+    assertEquals("machine", update.getMeasureName());
+    assertEquals("machine_table", update.getStorageName());
+    verify(dataLakeStorageMock).updateElement(update);
+  }
+
+  @Test
+  void existingMeasurementKeepsStoredDescription() {
+    var stored = storedMeasure("id-1", "testMeasure", "physical");
+    stored.setDescription("Sensor data of hall 3");
+    when(dataLakeStorageMock.getByMeasureName("testMeasure")).thenReturn(stored);
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(stored);
+    var measure = getNewMeasure(DatasetMetadataSchemaUpdateStrategy.UPDATE_SCHEMA);
+
+    var result = management().createOrUpdateMeasurement(measure, null);
+
+    assertEquals("Sensor data of hall 3", result.getDescription());
+    verify(dataLakeStorageMock).updateElement(result);
+  }
+
+  @Test
+  void existingMeasurementWithExtendSchemaStrategyKeepsStoredDescription() {
+    var stored = storedMeasure("id-1", "testMeasure", "physical");
+    stored.setDescription("Sensor data of hall 3");
+    when(dataLakeStorageMock.getByMeasureName("testMeasure")).thenReturn(stored);
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(stored);
+    var measure = getNewMeasure(DatasetMetadataSchemaUpdateStrategy.EXTEND_EXISTING_SCHEMA);
+    measure.setDescription("other");
+
+    var result = management().createOrUpdateMeasurement(measure, null);
+
+    assertEquals("Sensor data of hall 3", result.getDescription());
+  }
+
+  @Test
+  void newMeasurementKeepsTheTrimmedDescriptionOfTheCaller() {
+    var measure = getNewMeasure(DatasetMetadataSchemaUpdateStrategy.UPDATE_SCHEMA);
+    measure.setDescription("  set at creation ");
+
+    var result = management().createOrUpdateMeasurement(measure, null);
+
+    assertEquals("set at creation", result.getDescription());
+  }
+
+  @Test
+  void updateSetsTheTrimmedDescription() {
+    var stored = storedMeasure("id-1", "machine", "machine_table");
+    stored.setDescription("old");
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(stored);
+    var update = storedMeasure("id-1", "machine", "machine_table");
+    update.setDescription("  Sensor data of hall 3 ");
+
+    management().updateMeasurement(update);
+
+    assertEquals("Sensor data of hall 3", update.getDescription());
+    verify(dataLakeStorageMock).updateElement(update);
+  }
+
+  @Test
+  void updateWithBlankOrMissingDescriptionClearsIt() {
+    var stored = storedMeasure("id-1", "machine", "machine_table");
+    stored.setDescription("old");
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(stored);
+    var blank = storedMeasure("id-1", "machine", "machine_table");
+    blank.setDescription("  ");
+    var missing = storedMeasure("id-1", "machine", "machine_table");
+
+    management().updateMeasurement(blank);
+    management().updateMeasurement(missing);
+
+    assertNull(blank.getDescription());
+    assertNull(missing.getDescription());
+  }
+
+  @Test
+  void renameKeepsTheDescription() {
+    var stored = storedMeasure("id-1", "old", "old_table");
+    stored.setDescription("Sensor data of hall 3");
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(stored);
+
+    var renamed = management().rename("id-1", "new");
+
+    assertEquals("Sensor data of hall 3", renamed.getDescription());
+  }
+
+  @Test
+  void newNameMustBeValidAndUnused() {
+    when(dataLakeStorageMock.getByMeasureName("robot")).thenReturn(storedMeasure("id-2", "robot", "robot"));
+
+    assertEquals("machine", management().validateNewName(" machine "));
+    assertEquals(
+        "A dataset with the name 'robot' already exists.",
+        assertThrows(InvalidDatasetNameException.class, () -> management().validateNewName(" robot")).getMessage());
+    assertEquals(
+        DatasetNameValidator.BLANK_NAME,
+        assertThrows(InvalidDatasetNameException.class, () -> management().validateNewName(" ")).getMessage());
+  }
+
+  private void assertRenameChangedNothing() {
+    verify(dataLakeStorageMock, never()).updateElement(any());
+    verifyNoInteractions(chartSchemaUpdateCoordinator, sinkReferences);
+  }
+
+  private DatasetMetadataManagement management() {
+    return new DatasetMetadataManagement(
+        dataLakeStorageMock,
+        permissionManagerMock,
+        chartSchemaUpdateCoordinator,
+        sinkReferences,
+        mock(ResourceDeletionManager.class),
+        dataExplorerManager
+    );
+  }
+
+  private DatasetMetadata storedMeasure(String elementId, String measureName, String storageName) {
+    var measure = getSampleMeasure(DatasetMetadataSchemaUpdateStrategy.UPDATE_SCHEMA, List.of());
+    measure.setElementId(elementId);
+    measure.setMeasureName(measureName);
+    measure.setStorageName(storageName);
+    return measure;
   }
 
   private EventProperty getEventProperty(

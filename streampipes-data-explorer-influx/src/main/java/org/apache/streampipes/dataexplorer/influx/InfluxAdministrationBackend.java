@@ -44,7 +44,7 @@ public final class InfluxAdministrationBackend implements DatasetAdministrationB
 
   @Override
   public boolean delete(DatasetMetadata dataset) {
-    return executeMutation("DROP MEASUREMENT " + identifier(dataset.getMeasureName()));
+    return executeMutation("DROP MEASUREMENT " + identifier(dataset.getStorageName()));
   }
 
   @Override
@@ -56,7 +56,7 @@ public final class InfluxAdministrationBackend implements DatasetAdministrationB
     if (endExclusive != null) {
       conditions.add("time < " + endExclusive + "ms");
     }
-    String query = "DELETE FROM " + identifier(dataset.getMeasureName());
+    String query = "DELETE FROM " + identifier(dataset.getStorageName());
     if (!conditions.isEmpty()) {
       query += " WHERE " + String.join(" AND ", conditions);
     }
@@ -78,7 +78,7 @@ public final class InfluxAdministrationBackend implements DatasetAdministrationB
     try (var client = clients.get()) {
       for (var field : fields) {
         var query = new Query("SHOW TAG VALUES ON " + identifier(database) + " FROM "
-            + identifier(dataset.getMeasureName()) + " WITH KEY = " + identifier(field), database);
+            + identifier(dataset.getStorageName()) + " WITH KEY = " + identifier(field), database);
         var result = client.query(query);
         if (hasError(result)) {
           throw new QueryExecutionException("Influx dimension lookup failed");

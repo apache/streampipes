@@ -55,6 +55,13 @@ export interface ObjectManageDialogResourceConfig<
     saveResource?: (
         resource: TResource,
     ) => Observable<unknown> | Promise<unknown>;
+    /**
+     * Opt-in error display for immediate saves. When set, a failed save keeps
+     * the dialog open and shows an error with the message returned here
+     * (undefined shows the error without a message). When not set, the error
+     * is not handled by the dialog.
+     */
+    saveErrorMessage?: (error: unknown) => string | undefined;
 }
 
 export interface ObjectManageDialogResult<

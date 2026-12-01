@@ -290,6 +290,8 @@ class DatasetEndpoint(APIEndpoint):
 
     In addition, the endpoint provides direct access to the data stored in a dataset by querying a
     specific dataset using the `get()` method.
+    The `identifier` of a dataset is either its ID (`element_id`) or its current name (`measure_name`).
+    A dataset that has been renamed is no longer reachable by its old name.
 
     Examples
     --------
@@ -455,6 +457,8 @@ class DatasetEndpoint(APIEndpoint):
         ----------
         identifier: str
             The identifier of the dataset to be queried.
+            This is either the ID of the dataset (`element_id`) or its current name (`measure_name`).
+            A dataset that has been renamed is no longer reachable by its old name.
         **kwargs: Dict[str, Any]
             Keyword arguments can be used to provide additional query parameters.
             The available query parameters are defined by the
@@ -494,6 +498,8 @@ class DatasetEndpoint(APIEndpoint):
         ----------
         identifier : str
             The identifier of the dataset into which the data will be stored.
+            This is either the ID of the dataset (`element_id`) or its current name (`measure_name`).
+            A dataset that has been renamed is no longer reachable by its old name.
         df : pandas.DataFrame
             The data to be stored, provided as a pandas DataFrame. The first column
             must be `timestamp` and all timestamp values will be cast to integers.
