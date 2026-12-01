@@ -1,0 +1,172 @@
+<!--
+~ Licensed to the Apache Software Foundation (ASF) under one or more
+~ contributor license agreements.  See the NOTICE file distributed with
+~ this work for additional information regarding copyright ownership.
+~ The ASF licenses this file to You under the Apache License, Version 2.0
+~ (the "License"); you may not use this file except in compliance with
+~ the License.  You may obtain a copy of the License at
+~
+~    http://www.apache.org/licenses/LICENSE-2.0
+~
+~ Unless required by applicable law or agreed to in writing, software
+~ distributed under the License is distributed on an "AS IS" BASIS,
+~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+~ See the License for the specific language governing permissions and
+~ limitations under the License.
+~
+-->
+
+<div class="topology-graph">
+    <div
+        #canvas
+        class="topology-canvas sp-canvas-grid sp-canvas-grid--subtle"
+        [style.--canvas-grid-scale]="scale()"
+        data-cy="topology-graph"
+        (click)="clearSelection()"
+        (wheel)="onWheel($event)"
+    >
+        <div
+            class="topology-frame"
+            [style.width.px]="layout().width * scale()"
+            [style.height.px]="layout().height * scale()"
+        >
+            <div
+                class="topology-stage"
+                [style.width.px]="layout().width"
+                [style.height.px]="layout().height"
+                [style.transform]="'scale(' + scale() + ')'"
+            >
+                @for (column of layout().columns; track column.layer) {
+                    <div
+                        class="topology-column-header"
+                        [style.left.px]="column.x"
+                        [style.width.px]="nodeWidth"
+                    >
+                        <span>{{ labels.layerLabel(column.layer) }}</span>
+                        <span class="topology-column-header__count">{{
+                            column.count
+                        }}</span>
+                    </div>
+                }
+                <svg
+                    class="topology-edges"
+                    [attr.width]="layout().width"
+                    [attr.height]="layout().height"
+                    aria-hidden="true"
+                >
+                    @for (rendered of edges(); track rendered.key) {
+                        <path
+                            class="topology-edge"
+                            [attr.d]="rendered.path"
+                            [class.topology-edge--inactive]="rendered.inactive"
+                            [class.topology-edge--highlighted]="
+                                isEdgeHighlighted(rendered.key)
+                            "
+                            [class.topology-edge--dimmed]="
+                                isEdgeDimmed(rendered)
+                            "
+                        ></path>
+                    }
+                </svg>
+                @for (positioned of layout().nodes; track positioned.node.id) {
+                    <button
+                        type="button"
+                        class="topology-node"
+                        [style.left.px]="positioned.x"
+                        [style.top.px]="positioned.y"
+                        [style.width.px]="nodeWidth"
+                        [style.height.px]="nodeHeight"
+                        [class.topology-node--selected]="
+                            selectedId() === positioned.node.id
+                        "
+                        [class.topology-node--dimmed]="
+                            isNodeDimmed(positioned.node.id)
+                        "
+                        [class.topology-node--external]="
+                            !positioned.node.elementId
+                        "
+                        [matTooltip]="positioned.node.label"
+                        [matTooltipShowDelay]="600"
+                        matTooltipPosition="above"
+                        [attr.aria-pressed]="
+                            selectedId() === positioned.node.id
+                        "
+                        [attr.aria-label]="
+                            typeLabel(positioned.node) +
+                            ': ' +
+                            positioned.node.label
+                        "
+                        [attr.data-node-id]="positioned.node.id"
+                        [attr.data-cy]="'topology-node-' + positioned.node.type"
+                        (click)="select($event, positioned.node.id)"
+                    >
+                        <mat-icon
+                            class="topology-node__icon"
+                            aria-hidden="true"
+                            [style.color]="
+                                labels.typeColor(positioned.node.type)
+                            "
+                            >{{ typeIcon(positioned.node) }}</mat-icon
+                        >
+                        <span class="topology-node__text">
+                            <span class="topology-node__label">{{
+                                nodeLabel(positioned.node)
+                            }}</span>
+                            <span class="topology-node__type">{{
+                                nodeSubtitle(positioned.node)
+                            }}</span>
+                        </span>
+                        @if (
+                            labels.statusTone(positioned.node.status);
+                            as tone
+                        ) {
+                            <sp-status-label
+                                [tone]="tone"
+                                [label]="
+                                    labels.statusLabel(positioned.node.status)
+                                "
+                                [showLabel]="false"
+                            ></sp-status-label>
+                        }
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="topology-zoom" data-cy="topology-zoom">
+        <button
+            mat-icon-button
+            type="button"
+            [disabled]="scale() <= minScale"
+            [attr.aria-label]="'Zoom out' | translate"
+            [matTooltip]="'Zoom out' | translate"
+            (click)="zoomOut()"
+        >
+            <mat-icon aria-hidden="true">remove</mat-icon>
+        </button>
+        <span class="topology-zoom__value" aria-live="polite"
+            >{{ (scale() * 100).toFixed(0) }} %</span
+        >
+        <button
+            mat-icon-button
+            type="button"
+            [disabled]="scale() >= maxScale"
+            [attr.aria-label]="'Zoom in' | translate"
+            [matTooltip]="'Zoom in' | translate"
+            (click)="zoomIn()"
+        >
+            <mat-icon aria-hidden="true">add</mat-icon>
+        </button>
+        <button
+            mat-icon-button
+            type="button"
+            data-cy="topology-fit"
+            [attr.aria-label]="'Fit to view' | translate"
+            [matTooltip]="'Fit to view' | translate"
+            (click)="fitToView()"
+        >
+            <mat-icon aria-hidden="true">fit_screen</mat-icon>
+        </button>
+    </div>
+</div>

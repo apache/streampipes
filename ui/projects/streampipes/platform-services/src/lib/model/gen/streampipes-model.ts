@@ -17,7 +17,7 @@
  * under the License.
  */
 // @ts-nocheck
-// Generated using typescript-generator version 3.2.1263 on 2026-11-27 07:19:35.
+// Generated using typescript-generator version 3.2.1263 on 2026-11-27 08:18:00.
 
 export class NamedStreamPipesEntity implements Storable {
     '@class':
@@ -2464,6 +2464,23 @@ export class GuessSchema {
     }
 }
 
+export class ImpactItem {
+    depth: number;
+    node: TopologyNode;
+    path: string[];
+
+    static fromData(data: ImpactItem, target?: ImpactItem): ImpactItem {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new ImpactItem();
+        instance.depth = data.depth;
+        instance.node = TopologyNode.fromData(data.node);
+        instance.path = __getCopyArrayFn(__identity<string>())(data.path);
+        return instance;
+    }
+}
+
 export class TransportProtocol {
     '@class':
         | 'org.apache.streampipes.model.grounding.KafkaTransportProtocol'
@@ -4501,6 +4518,104 @@ export class TimestampTranfsformationRuleDescription extends ValueTransformation
     }
 }
 
+export class TopologyEdge {
+    attributes: EndpointAttribute[];
+    relation: string;
+    source: string;
+    target: string;
+
+    static fromData(data: TopologyEdge, target?: TopologyEdge): TopologyEdge {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new TopologyEdge();
+        instance.attributes = __getCopyArrayFn(EndpointAttribute.fromData)(
+            data.attributes,
+        );
+        instance.relation = data.relation;
+        instance.source = data.source;
+        instance.target = data.target;
+        return instance;
+    }
+}
+
+export class TopologyGraph {
+    edges: TopologyEdge[];
+    nodeTypes: TopologyNodeType[];
+    nodes: TopologyNode[];
+    truncated: boolean;
+
+    static fromData(
+        data: TopologyGraph,
+        target?: TopologyGraph,
+    ): TopologyGraph {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new TopologyGraph();
+        instance.edges = __getCopyArrayFn(TopologyEdge.fromData)(data.edges);
+        instance.nodeTypes = __getCopyArrayFn(TopologyNodeType.fromData)(
+            data.nodeTypes,
+        );
+        instance.nodes = __getCopyArrayFn(TopologyNode.fromData)(data.nodes);
+        instance.truncated = data.truncated;
+        return instance;
+    }
+}
+
+export class TopologyNode {
+    assetIds: string[];
+    attributes: { [index: string]: string };
+    elementId: string;
+    id: string;
+    label: string;
+    status: TopologyNodeStatus;
+    type: string;
+
+    static fromData(data: TopologyNode, target?: TopologyNode): TopologyNode {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new TopologyNode();
+        instance.assetIds = __getCopyArrayFn(__identity<string>())(
+            data.assetIds,
+        );
+        instance.attributes = __getCopyObjectFn(__identity<string>())(
+            data.attributes,
+        );
+        instance.elementId = data.elementId;
+        instance.id = data.id;
+        instance.label = data.label;
+        instance.status = data.status;
+        instance.type = data.type;
+        return instance;
+    }
+}
+
+export class TopologyNodeType {
+    contributedBy: string;
+    icon: string;
+    id: string;
+    label: string;
+    layer: TopologyLayer;
+
+    static fromData(
+        data: TopologyNodeType,
+        target?: TopologyNodeType,
+    ): TopologyNodeType {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new TopologyNodeType();
+        instance.contributedBy = data.contributedBy;
+        instance.icon = data.icon;
+        instance.id = data.id;
+        instance.label = data.label;
+        instance.layer = data.layer;
+        return instance;
+    }
+}
+
 export class TransformOperation {
     mappingPropertyInternalName: string;
     sourceStaticProperty: string;
@@ -4873,6 +4988,12 @@ export type StreamTransformationRuleDescriptionUnion =
 
 export type TopicDefinitionUnion =
     SimpleTopicDefinition | WildcardTopicDefinition;
+
+export type TopologyLayer =
+    'SOURCE' | 'INGEST' | 'PROCESS' | 'STORE' | 'CONSUME' | 'PRESENT';
+
+export type TopologyNodeStatus =
+    'RUNNING' | 'STOPPED' | 'WARNING' | 'ERROR' | 'NONE';
 
 export type TransformationRuleDescriptionUnion =
     | AddTimestampRuleDescription

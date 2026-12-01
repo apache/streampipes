@@ -1,0 +1,117 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License.  You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ */
+
+// The toolbar stays in place; only the table scrolls.
+:host {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.topology-endpoints {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--space-md);
+    min-height: 0;
+}
+
+.topology-endpoints__table {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+}
+
+.topology-endpoints__connector {
+    width: 18rem;
+}
+
+.topology-endpoints__search {
+    width: 16rem;
+}
+
+.topology-endpoints__summary,
+.topology-endpoints__muted {
+    color: var(--fg-muted);
+    font-size: var(--font-size-sm);
+}
+
+.topology-endpoints__muted {
+    margin: 0;
+}
+
+// The toolbar sits directly below the tabs; without it, keep the page spacing.
+.topology-endpoints--no-toolbar {
+    padding-top: var(--space-lg);
+}
+
+.topology-endpoints__summary strong {
+    color: var(--color-default-text);
+    font-variant-numeric: tabular-nums;
+}
+
+.topology-endpoints__link {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: var(--space-xs);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    mat-icon {
+        flex: none;
+        color: var(--color-neutral);
+    }
+
+    &:hover .topology-endpoints__uri {
+        text-decoration: underline;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--color-primary);
+        outline-offset: 2px;
+    }
+}
+
+.topology-endpoints__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.topology-endpoints__uri {
+    line-height: 24px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.topology-endpoints__resource {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+}
+
+.topology-endpoints__actions {
+    text-align: right;
+    white-space: nowrap;
+}

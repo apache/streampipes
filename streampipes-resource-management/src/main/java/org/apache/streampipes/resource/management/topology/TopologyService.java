@@ -1,0 +1,267 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License.  You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ */
+
+package org.apache.streampipes.resource.management.topology;
+
+import org.apache.streampipes.model.assets.SpAssetModel;
+import org.apache.streampipes.model.topology.ImpactItem;
+import org.apache.streampipes.model.topology.TopologyEdge;
+import org.apache.streampipes.model.topology.TopologyGraph;
+import org.apache.streampipes.model.topology.TopologyLayer;
+import org.apache.streampipes.model.topology.TopologyNode;
+import org.apache.streampipes.model.topology.TopologyNodeType;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.NoSuchElementException;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
+
+/**
+ * Builds the topology from all contributors and answers graph and impact queries.
+ *
+ * <p>The graph is built on every request from the stored resources; there is no cache.</p>
+ */
+public class TopologyService {
+
+  private static final Logger LOG = LoggerFactory.getLogger(TopologyService.class);
+
+  private final List<TopologyContributor> contributors;
+  private final Supplier<List<SpAssetModel>> assets;
+
+  public TopologyService(List<TopologyContributor> contributors, Supplier<List<SpAssetModel>> assets) {
+    this.contributors = contributors;
+    this.assets = assets;
+  }
+
+  public TopologyGraph graph(TopologyQuery query) {
+    var full = build();
+    var nodes = new LinkedHashMap<String, TopologyNode>();
+    full.nodes().values().stream()
+        .filter(node -> query.assetId() == null || node.assetIds().contains(query.assetId()))
+        .forEach(node -> nodes.put(node.id(), node));
+    if (query.assetId() != null) {
+      addAdjacentDerivedNodes(full, nodes);
+    }
+    if (query.types() != null && !query.types().isEmpty()) {
+      nodes.values().removeIf(node -> !query.types().contains(node.type()));
+    }
+
+    var edges = full.edges().stream()
+        .filter(edge -> nodes.containsKey(edge.source()) && nodes.containsKey(edge.target()))
+        .toList();
+
+    List<TopologyNode> resultNodes;
+    List<TopologyEdge> resultEdges;
+    if (query.focusNodeId() != null) {
+      if (!nodes.containsKey(query.focusNodeId())) {
+        throw new NoSuchElementException("Unknown topology node " + query.focusNodeId());
+      }
+      var trace = trace(query.focusNodeId(), edges, query.direction(), query.depth());
+      resultNodes = trace.reached().stream().map(nodes::get).toList();
+      resultEdges = trace.edges();
+    } else {
+      resultNodes = new ArrayList<>(nodes.values());
+      resultNodes.sort(Comparator.comparingInt(node -> layerOrder(full, node)));
+      resultEdges = edges;
+    }
+
+    var truncated = resultNodes.size() > query.maxNodes();
+    if (truncated) {
+      resultNodes = resultNodes.subList(0, query.maxNodes());
+      var kept = resultNodes.stream().map(TopologyNode::id).collect(Collectors.toSet());
+      resultEdges = resultEdges.stream()
+          .filter(edge -> kept.contains(edge.source()) && kept.contains(edge.target()))
+          .toList();
+    }
+    return new TopologyGraph(new ArrayList<>(full.nodeTypes().values()), resultNodes, resultEdges, truncated);
+  }
+
+  /**
+   * Lists everything reachable from a node, with the number of hops and the path.
+   *
+   * @param direction {@link TopologyDirection#UP} or {@link TopologyDirection#DOWN}
+   * @param depth     maximum number of hops, 0 for unlimited
+   */
+  public List<ImpactItem> impact(String nodeId, TopologyDirection direction, int depth) {
+    if (direction == TopologyDirection.BOTH) {
+      throw new IllegalArgumentException("Impact needs direction up or down");
+    }
+    var full = build();
+    if (!full.nodes().containsKey(nodeId)) {
+      throw new NoSuchElementException("Unknown topology node " + nodeId);
+    }
+    var adjacency = adjacency(full.edges(), direction == TopologyDirection.DOWN);
+    var dist = new LinkedHashMap<String, Integer>();
+    var parent = new HashMap<String, String>();
+    bfs(nodeId, adjacency, depth, dist, parent);
+
+    return dist.entrySet().stream()
+        .filter(entry -> !entry.getKey().equals(nodeId))
+        .sorted(Comparator.<Map.Entry<String, Integer>>comparingInt(Map.Entry::getValue)
+            .thenComparingInt(entry -> layerOrder(full, full.nodes().get(entry.getKey()))))
+        .map(entry -> new ImpactItem(full.nodes().get(entry.getKey()), entry.getValue(),
+            path(entry.getKey(), nodeId, parent)))
+        .toList();
+  }
+
+  private FullGraph build() {
+    var nodeTypes = new LinkedHashMap<String, TopologyNodeType>();
+    var nodes = new LinkedHashMap<String, TopologyNode>();
+    var edges = new LinkedHashSet<TopologyEdge>();
+    var assetIndex = new AssetIndex(assets.get());
+
+    for (var contributor : contributors) {
+      try {
+        contributor.nodeTypes().forEach(type -> nodeTypes.putIfAbsent(type.id(), type));
+        var contribution = contributor.contribute();
+        contribution.nodes().forEach(node -> nodes.putIfAbsent(node.id(), node));
+        edges.addAll(contribution.edges());
+      } catch (RuntimeException e) {
+        LOG.warn("Topology contributor {} failed", contributor.getClass().getName(), e);
+      }
+    }
+
+    nodes.replaceAll((id, node) -> node.elementId() == null
+        ? node.withAssetIds(node.assetIds() != null ? node.assetIds() : List.of())
+        : node.withAssetIds(assetIndex.assetIdsOf(node.elementId())));
+
+    var validEdges = edges.stream()
+        .filter(edge -> {
+          var valid = nodes.containsKey(edge.source()) && nodes.containsKey(edge.target());
+          if (!valid) {
+            LOG.debug("Dropping topology edge to unknown node: {} -> {}", edge.source(), edge.target());
+          }
+          return valid;
+        })
+        .toList();
+    return new FullGraph(nodeTypes, nodes, validEdges);
+  }
+
+  private void addAdjacentDerivedNodes(FullGraph full, Map<String, TopologyNode> nodes) {
+    var kept = new HashSet<>(nodes.keySet());
+    for (var edge : full.edges()) {
+      if (kept.contains(edge.source())) {
+        addIfDerived(full.nodes().get(edge.target()), nodes);
+      }
+      if (kept.contains(edge.target())) {
+        addIfDerived(full.nodes().get(edge.source()), nodes);
+      }
+    }
+  }
+
+  private void addIfDerived(TopologyNode node, Map<String, TopologyNode> nodes) {
+    if (node != null && node.elementId() == null) {
+      nodes.putIfAbsent(node.id(), node);
+    }
+  }
+
+  private Trace trace(String focus, List<TopologyEdge> edges, TopologyDirection direction, int depth) {
+    var reached = new LinkedHashSet<String>();
+    reached.add(focus);
+    var traceEdges = new ArrayList<TopologyEdge>();
+
+    if (direction != TopologyDirection.UP) {
+      var dist = new LinkedHashMap<String, Integer>();
+      bfs(focus, adjacency(edges, true), depth, dist, new HashMap<>());
+      reached.addAll(dist.keySet());
+      edges.stream()
+          .filter(edge -> dist.containsKey(edge.source()) && dist.containsKey(edge.target())
+              && dist.get(edge.target()) == dist.get(edge.source()) + 1)
+          .forEach(traceEdges::add);
+    }
+    if (direction != TopologyDirection.DOWN) {
+      var dist = new LinkedHashMap<String, Integer>();
+      bfs(focus, adjacency(edges, false), depth, dist, new HashMap<>());
+      reached.addAll(dist.keySet());
+      edges.stream()
+          .filter(edge -> dist.containsKey(edge.source()) && dist.containsKey(edge.target())
+              && dist.get(edge.source()) == dist.get(edge.target()) + 1)
+          .filter(edge -> !traceEdges.contains(edge))
+          .forEach(traceEdges::add);
+    }
+    return new Trace(new ArrayList<>(reached), traceEdges);
+  }
+
+  private static Map<String, List<String>> adjacency(List<TopologyEdge> edges, boolean downstream) {
+    var adjacency = new HashMap<String, List<String>>();
+    for (var edge : edges) {
+      var from = downstream ? edge.source() : edge.target();
+      var to = downstream ? edge.target() : edge.source();
+      adjacency.computeIfAbsent(from, key -> new ArrayList<>()).add(to);
+    }
+    return adjacency;
+  }
+
+  private static void bfs(String start,
+                          Map<String, List<String>> adjacency,
+                          int depth,
+                          Map<String, Integer> dist,
+                          Map<String, String> parent) {
+    dist.put(start, 0);
+    var queue = new ArrayDeque<String>();
+    queue.add(start);
+    while (!queue.isEmpty()) {
+      var current = queue.poll();
+      var currentDepth = dist.get(current);
+      if (depth > 0 && currentDepth >= depth) {
+        continue;
+      }
+      for (var next : adjacency.getOrDefault(current, List.of())) {
+        if (!dist.containsKey(next)) {
+          dist.put(next, currentDepth + 1);
+          parent.put(next, current);
+          queue.add(next);
+        }
+      }
+    }
+  }
+
+  private static List<String> path(String nodeId, String origin, Map<String, String> parent) {
+    var path = new ArrayList<String>();
+    var current = parent.get(nodeId);
+    while (current != null && !current.equals(origin)) {
+      path.addFirst(current);
+      current = parent.get(current);
+    }
+    return path;
+  }
+
+  private static int layerOrder(FullGraph full, TopologyNode node) {
+    var type = node != null ? full.nodeTypes().get(node.type()) : null;
+    return type != null && type.layer() != null ? type.layer().ordinal() : TopologyLayer.values().length;
+  }
+
+  private record FullGraph(Map<String, TopologyNodeType> nodeTypes,
+                           Map<String, TopologyNode> nodes,
+                           List<TopologyEdge> edges) {
+  }
+
+  private record Trace(List<String> reached, List<TopologyEdge> edges) {
+  }
+}
