@@ -21,8 +21,12 @@ import { UserAccount } from '@streampipes/platform-services';
 import { Directive, inject } from '@angular/core';
 import { AppConstants } from '../../services/app.constants';
 import { AuthService } from '../../services/auth.service';
-import { CurrentUserService } from '@streampipes/shared-ui';
-import { TranslateService } from '@ngx-translate/core';
+import {
+    CurrentUserService,
+    JwtTokenStorageService,
+    UI_UPDATE_RELOAD,
+} from '@streampipes/shared-ui';
+import { finalize } from 'rxjs';
 
 @Directive()
 export abstract class BasicProfileSettings {
@@ -31,14 +35,15 @@ export abstract class BasicProfileSettings {
     protected currentUserService = inject(CurrentUserService);
     protected authService = inject(AuthService);
 
+    private readonly tokenStorage = inject(JwtTokenStorageService);
+    private readonly reload = inject(UI_UPDATE_RELOAD);
+
     userData: UserAccount;
     profileLoaded = false;
     profileUpdating = false;
     errorMessage: string;
 
     selectedLanguage = 'browser';
-
-    private translate = inject(TranslateService);
 
     receiveUserData() {
         this.profileService
@@ -52,20 +57,39 @@ export abstract class BasicProfileSettings {
     }
 
     saveProfileSettings() {
-        this.profileUpdating = true;
-        if (this.selectedLanguage !== this.userData.language) {
-            this.userData.language = this.selectedLanguage;
-            this.translate.use(this.selectedLanguage);
+        if (this.profileUpdating) {
+            return;
         }
+        this.profileUpdating = true;
+        this.errorMessage = '';
+        const profile = { ...this.userData, language: this.selectedLanguage };
         this.profileService
-            .updateUserProfile(this.userData)
-            .subscribe(response => {
-                this.profileUpdating = false;
-                if (response.success) {
-                    this.receiveUserData();
-                } else {
-                    this.errorMessage = response.notifications[0].title;
-                }
+            .updateUserProfile(profile)
+            .pipe(finalize(() => (this.profileUpdating = false)))
+            .subscribe({
+                next: response => {
+                    if (!response.success) {
+                        this.errorMessage = response.notifications[0].title;
+                        return;
+                    }
+                    const user = this.tokenStorage.getUser();
+                    if (user?.username !== profile.username) {
+                        return;
+                    }
+                    if ((user.language ?? 'browser') !== profile.language) {
+                        this.tokenStorage.saveUser({
+                            ...user,
+                            language: profile.language,
+                        });
+                        this.reload();
+                    } else {
+                        this.receiveUserData();
+                    }
+                },
+                error: error => {
+                    this.errorMessage =
+                        error.error?.notifications?.[0]?.title ?? error.message;
+                },
             });
     }
 
