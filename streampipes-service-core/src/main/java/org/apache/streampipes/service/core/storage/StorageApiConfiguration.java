@@ -143,7 +143,7 @@ public class StorageApiConfiguration {
 
   @Bean
   public IFavoriteStorage favoriteStorage() {
-    return new FavoriteStorageImpl();
+    return new FavoriteStorageImpl(stores);
   }
 
   @Bean

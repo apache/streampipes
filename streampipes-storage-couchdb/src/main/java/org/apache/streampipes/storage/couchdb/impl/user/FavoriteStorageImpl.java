@@ -18,94 +18,63 @@
 
 package org.apache.streampipes.storage.couchdb.impl.user;
 
+import org.apache.streampipes.couchdb.client.TypedCollection;
+import org.apache.streampipes.couchdb.client.exception.DocumentConflictException;
 import org.apache.streampipes.model.favorites.Favorite;
 import org.apache.streampipes.model.favorites.FavoriteResourceType;
 import org.apache.streampipes.storage.api.user.IFavoriteStorage;
-import org.apache.streampipes.storage.couchdb.utils.Utils;
-
-import org.lightcouch.CouchDbClient;
-import org.lightcouch.DocumentConflictException;
-import org.lightcouch.NoDocumentException;
+import org.apache.streampipes.storage.couchdb.CouchDbStores;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.List;
-import java.util.function.Supplier;
 
 public class FavoriteStorageImpl implements IFavoriteStorage {
 
-  private final Supplier<CouchDbClient> clientSupplier;
+  private final TypedCollection<Favorite> favorites;
 
-  public FavoriteStorageImpl() {
-    this(() -> Utils.getCouchDbGsonClient("favorites"));
-  }
-
-  public FavoriteStorageImpl(Supplier<CouchDbClient> clientSupplier) {
-    this.clientSupplier = clientSupplier;
+  public FavoriteStorageImpl(CouchDbStores stores) {
+    this.favorites = stores.gson("favorites").typed(Favorite.class);
   }
 
   @Override
   public List<Favorite> findAll() {
-    var client = clientSupplier.get();
-    try {
-      return client.view("_all_docs").includeDocs(true).query(Favorite.class);
-    } finally {
-      client.shutdown();
-    }
+    return favorites.findAll();
   }
 
   @Override
   public List<Favorite> findForUser(String userId) {
-    var client = clientSupplier.get();
-    try {
-      String prefix = userPrefix(userId);
-      return client.view("_all_docs")
-          .startKey(prefix)
-          .endKey(prefix + "\ufff0")
-          .includeDocs(true)
-          .query(Favorite.class);
-    } finally {
-      client.shutdown();
-    }
+    String prefix = userPrefix(userId);
+    return favorites.allDocs()
+        .startKey(prefix)
+        .endKey(prefix + "\ufff0")
+        .docs();
   }
 
   @Override
   public boolean contains(String userId, FavoriteResourceType resourceType, String resourceId) {
-    var client = clientSupplier.get();
-    try {
-      return client.contains(documentId(userId, resourceType, resourceId));
-    } finally {
-      client.shutdown();
-    }
+    return favorites.exists(documentId(userId, resourceType, resourceId));
   }
 
   @Override
   public void add(Favorite favorite) {
     favorite.setElementId(documentId(favorite.getUserId(), favorite.getResourceType(), favorite.getResourceId()));
-    var client = clientSupplier.get();
     try {
-      client.save(favorite);
+      favorites.create(favorite);
     } catch (DocumentConflictException e) {
-      client.find(Favorite.class, favorite.getElementId());
-    } finally {
-      client.shutdown();
+      favorites.get(favorite.getElementId());
     }
   }
 
   @Override
   public void remove(String userId, FavoriteResourceType resourceType, String resourceId) {
-    var client = clientSupplier.get();
+    String id = documentId(userId, resourceType, resourceId);
     try {
-      var favorite = client.find(Favorite.class, documentId(userId, resourceType, resourceId));
-      client.remove(favorite);
-    } catch (NoDocumentException e) {
-     
+      favorites.delete(id);
     } catch (DocumentConflictException e) {
-      if (client.contains(documentId(userId, resourceType, resourceId))) {
+      if (favorites.exists(id)) {
         throw e;
       }
-    } finally {
-      client.shutdown();
     }
   }
 
