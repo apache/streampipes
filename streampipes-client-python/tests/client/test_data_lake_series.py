@@ -17,6 +17,7 @@
 from unittest import TestCase
 from unittest.mock import MagicMock, call, patch
 
+import pandas as pd
 from pydantic import ValidationError
 
 from streampipes.client import StreamPipesClient
@@ -200,6 +201,15 @@ class TestDataLakeSeries(TestCase):
         self.assertEqual(result.query_status, "TOO_MUCH_DATA")
         self.assertEqual(result.total, 2000)
         self.assertTrue(result.to_pandas().empty)
+
+    def test_from_pandas_sends_epoch_milliseconds(self):
+        timestamps = pd.to_datetime(["2026-12-02T12:00:00.123Z", "2026-12-02T12:00:01.456Z"])
+        epoch_millis = [1796212800123, 1796212801456]
+        for column in (timestamps, timestamps.tz_convert(None), timestamps.as_unit("us"), epoch_millis):
+            with self.subTest(column=column):
+                result = QueryResult.from_pandas(pd.DataFrame({"timestamp": column, "value": [1.5, 2.5]}))
+                self.assertEqual(result.all_data_series[0].rows, [[1796212800123, 1.5], [1796212801456, 2.5]])
+                self.assertEqual(result.last_timestamp, 1796212801456)
 
     def test_to_pandas_preserves_headers(self):
         result = QueryResult.model_validate(
