@@ -108,27 +108,35 @@
                     </th>
                     <td mat-cell *matCellDef="let row">
                         @if (row.uri && row.groupStart) {
-                            <button
-                                type="button"
-                                class="topology-endpoints__link"
-                                [matTooltip]="'Show in graph' | translate"
-                                matTooltipPosition="above"
-                                (click)="showInGraph(row.endpointNodeId)"
-                            >
-                                <mat-icon aria-hidden="true">{{
-                                    row.direction === 'OUTBOUND'
-                                        ? 'output'
-                                        : 'lan'
-                                }}</mat-icon>
-                                <span class="topology-endpoints__text">
-                                    <span class="topology-endpoints__uri">{{
-                                        row.uri
-                                    }}</span>
-                                    <span class="topology-endpoints__muted">{{
-                                        endpointSubtitle(row)
-                                    }}</span>
+                            @if (row.endpoint; as endpoint) {
+                                <button
+                                    type="button"
+                                    class="topology-endpoints__link"
+                                    [matTooltip]="'Show in graph' | translate"
+                                    matTooltipPosition="above"
+                                    (click)="showInGraph(endpoint.id)"
+                                >
+                                    <mat-icon aria-hidden="true">{{
+                                        types().icon(endpoint)
+                                    }}</mat-icon>
+                                    <ng-container
+                                        *ngTemplateOutlet="
+                                            endpointText;
+                                            context: { $implicit: row }
+                                        "
+                                    ></ng-container>
+                                </button>
+                            } @else {
+                                <!-- Not in the loaded graph, e.g. resolved after it was built -->
+                                <span class="topology-endpoints__link">
+                                    <ng-container
+                                        *ngTemplateOutlet="
+                                            endpointText;
+                                            context: { $implicit: row }
+                                        "
+                                    ></ng-container>
                                 </span>
-                            </button>
+                            }
                         } @else if (!row.uri) {
                             <span class="topology-endpoints__muted">{{
                                 'No endpoint' | translate
@@ -143,19 +151,13 @@
                     </th>
                     <td mat-cell *matCellDef="let row">
                         <span class="topology-endpoints__resource">
-                            <mat-icon
-                                aria-hidden="true"
-                                [style.color]="
-                                    labels.typeColor(
-                                        row.resource?.type ?? 'adapter'
-                                    )
-                                "
-                                >{{
-                                    row.resourceNodeId.startsWith('adapter:')
-                                        ? 'power'
-                                        : 'play_arrow'
-                                }}</mat-icon
-                            >
+                            @if (row.resource; as resource) {
+                                <mat-icon
+                                    aria-hidden="true"
+                                    [style.color]="types().color(resource)"
+                                    >{{ types().icon(resource) }}</mat-icon
+                                >
+                            }
                             <span>{{ row.resourceLabel }}</span>
                         </span>
                     </td>
@@ -211,7 +213,7 @@
                                 [attr.aria-label]="'Show in graph' | translate"
                                 [matTooltip]="'Show in graph' | translate"
                                 matTooltipPosition="above"
-                                (click)="showInGraph(row.resourceNodeId)"
+                                (click)="showInGraph(row.resource.id)"
                             >
                                 <mat-icon aria-hidden="true">hub</mat-icon>
                             </button>
@@ -254,3 +256,12 @@
         </p>
     }
 </div>
+
+<ng-template #endpointText let-row>
+    <span class="topology-endpoints__text">
+        <span class="topology-endpoints__uri">{{ row.uri }}</span>
+        <span class="topology-endpoints__muted">{{
+            endpointSubtitle(row)
+        }}</span>
+    </span>
+</ng-template>

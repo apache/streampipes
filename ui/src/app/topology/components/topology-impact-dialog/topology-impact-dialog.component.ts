@@ -41,7 +41,6 @@ import {
     ImpactItem,
     TopologyGraph,
     TopologyNode,
-    TopologyNodeType,
     TopologyService,
 } from '@streampipes/platform-services';
 import {
@@ -50,21 +49,15 @@ import {
     SpTableComponent,
 } from '@streampipes/shared-ui';
 import { catchError, of, switchMap, tap } from 'rxjs';
+import { TopologyLabelsService } from '../../services/topology-labels.service';
 import {
-    TopologyDetailLink,
-    TopologyLabelsService,
-} from '../../services/topology-labels.service';
+    TopologyTypeCount,
+    TopologyTypes,
+} from '../../services/topology-types';
 
 export interface TopologyImpactDialogResult {
     /** Node to select in the graph after the panel closes. */
     selectNodeId?: string;
-}
-
-interface TypeSummary {
-    typeId: string;
-    label: string;
-    icon: string;
-    count: number;
 }
 
 /**
@@ -107,7 +100,7 @@ export class TopologyImpactDialogComponent implements OnInit {
     protected readonly direction = signal<'down' | 'up'>('down');
     protected readonly loading = signal(true);
     protected readonly failed = signal(false);
-    protected readonly summary = signal<TypeSummary[]>([]);
+    protected readonly summary = signal<TopologyTypeCount[]>([]);
     protected readonly dataSource = new MatTableDataSource<ImpactItem>([]);
     protected readonly displayedColumns = [
         'resource',
@@ -120,15 +113,13 @@ export class TopologyImpactDialogComponent implements OnInit {
 
     protected origin: TopologyNode | undefined;
     private nodesById = new Map<string, TopologyNode>();
-    private typesById = new Map<string, TopologyNodeType>();
+    protected types: TopologyTypes;
 
     private readonly direction$ = toObservable(this.direction);
 
     ngOnInit(): void {
         this.nodesById = new Map(this.graph.nodes.map(node => [node.id, node]));
-        this.typesById = new Map(
-            this.graph.nodeTypes.map(type => [type.id, type]),
-        );
+        this.types = this.labels.forTypes(this.graph.nodeTypes);
         this.origin = this.nodesById.get(this.nodeId);
 
         this.direction$
@@ -149,17 +140,11 @@ export class TopologyImpactDialogComponent implements OnInit {
             )
             .subscribe(items => {
                 this.dataSource.data = items;
-                this.summary.set(this.summarize(items));
+                this.summary.set(
+                    this.types.counts(items.map(item => item.node)),
+                );
                 this.loading.set(false);
             });
-    }
-
-    protected typeLabel(node: TopologyNode): string {
-        return this.labels.typeLabel(node.type, this.typesById.get(node.type));
-    }
-
-    protected typeIcon(node: TopologyNode): string {
-        return this.typesById.get(node.type)?.icon ?? 'circle';
     }
 
     protected pathLabel(item: ImpactItem): string {
@@ -174,12 +159,8 @@ export class TopologyImpactDialogComponent implements OnInit {
         } satisfies TopologyImpactDialogResult);
     }
 
-    protected detailRoute(node: TopologyNode): TopologyDetailLink | undefined {
-        return this.labels.detailRoute(node, this.typesById.get(node.type));
-    }
-
     protected open(node: TopologyNode): void {
-        const route = this.detailRoute(node);
+        const route = this.types.route(node);
         this.dialogRef.close();
         if (route) {
             void this.router.navigate(route.commands, {
@@ -190,20 +171,5 @@ export class TopologyImpactDialogComponent implements OnInit {
 
     protected close(): void {
         this.dialogRef.close();
-    }
-
-    private summarize(items: ImpactItem[]): TypeSummary[] {
-        const counts = new Map<string, number>();
-        items.forEach(item =>
-            counts.set(item.node.type, (counts.get(item.node.type) ?? 0) + 1),
-        );
-        return this.graph.nodeTypes
-            .filter(type => counts.has(type.id))
-            .map(type => ({
-                typeId: type.id,
-                label: this.labels.typeLabel(type.id, type),
-                icon: type.icon,
-                count: counts.get(type.id),
-            }));
     }
 }

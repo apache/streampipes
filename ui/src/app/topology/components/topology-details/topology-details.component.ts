@@ -50,20 +50,12 @@ import {
 } from '@streampipes/shared-ui';
 import {
     CONTEXT_ATTRIBUTE,
-    TopologyDetailLink,
     TopologyLabelsService,
 } from '../../services/topology-labels.service';
 
 interface Neighbour {
     node: TopologyNode;
     attributes: EndpointAttribute[];
-}
-
-interface TypeCount {
-    typeId: string;
-    label: string;
-    icon: string;
-    count: number;
 }
 
 @Component({
@@ -109,8 +101,8 @@ export class TopologyDetailsComponent {
         () => new Map(this.graph().nodes.map(node => [node.id, node])),
     );
 
-    private readonly typesById = computed(
-        () => new Map(this.graph().nodeTypes.map(type => [type.id, type])),
+    protected readonly types = computed(() =>
+        this.labels.forTypes(this.graph().nodeTypes),
     );
 
     protected readonly node = computed(() =>
@@ -137,14 +129,8 @@ export class TopologyDetailsComponent {
             .filter(neighbour => neighbour.node !== undefined),
     );
 
-    protected readonly typeCounts = computed<TypeCount[]>(() =>
-        this.graph().nodeTypes.map(type => ({
-            typeId: type.id,
-            label: this.labels.typeLabel(type.id, type),
-            icon: type.icon,
-            count: this.graph().nodes.filter(node => node.type === type.id)
-                .length,
-        })),
+    protected readonly typeCounts = computed(() =>
+        this.types().counts(this.graph().nodes, true),
     );
 
     /** The label split after _ . / : so the template can offer line breaks there. */
@@ -157,21 +143,6 @@ export class TopologyDetailsComponent {
             ([key]) => key !== CONTEXT_ATTRIBUTE,
         ),
     );
-
-    protected detailRoute(node: TopologyNode): TopologyDetailLink | undefined {
-        return this.labels.detailRoute(node, this.typesById().get(node.type));
-    }
-
-    protected typeLabel(node: TopologyNode): string {
-        return this.labels.typeLabel(
-            node.type,
-            this.typesById().get(node.type),
-        );
-    }
-
-    protected typeIcon(node: TopologyNode): string {
-        return this.typesById().get(node.type)?.icon ?? 'circle';
-    }
 
     /** Feature cards are registered per resource type with the same ids. */
     protected hasPreview(node: TopologyNode): boolean {

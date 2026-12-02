@@ -93,6 +93,13 @@
     }
 }
 
+// An endpoint that is not in the loaded graph: text only, aligned with the
+// linked endpoints next to it.
+span.topology-endpoints__link {
+    padding-left: calc(24px + var(--space-xs));
+    cursor: default;
+}
+
 .topology-endpoints__text {
     display: flex;
     flex-direction: column;

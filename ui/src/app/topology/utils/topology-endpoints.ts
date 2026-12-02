@@ -22,6 +22,7 @@ import {
     EndpointResolutionModelType,
     EndpointResolutionResult,
     EndpointResolutionStatus,
+    TopologyGraph,
     TopologyNode,
 } from '@streampipes/platform-services';
 
@@ -41,12 +42,12 @@ export interface EndpointRow {
     uri: string | null;
     protocol?: string;
     direction?: EndpointDirection;
-    /** Topology node id of the endpoint, for "show in graph". */
-    endpointNodeId?: string;
+    /** The endpoint's node in the loaded graph, if it is there. */
+    endpoint?: TopologyNode;
     /** First row of its endpoint group; only that row shows the endpoint. */
     groupStart: boolean;
     groupSize: number;
-    resourceNodeId: string;
+    /** The adapter's or pipeline's node in the loaded graph, if it is there. */
     resource?: TopologyNode;
     resourceLabel: string;
     attributes: EndpointAttribute[];
@@ -82,23 +83,73 @@ export function connectorOptions(
 }
 
 /**
+ * Where the resources and endpoints of resolution results are in a loaded
+ * graph. Nodes are found through the graph rather than by building their ids,
+ * so the rows follow however the backend names its nodes.
+ */
+export interface EndpointGraphIndex {
+    /** Resources by element id (adapter or pipeline id). */
+    resources: Map<string, TopologyNode>;
+    /** Endpoint nodes by URI and the element id of the resource they connect to. */
+    endpoints: Map<string, TopologyNode>;
+}
+
+export function indexEndpointGraph(
+    graph: TopologyGraph,
+    isEndpoint: (typeId: string) => boolean,
+): EndpointGraphIndex {
+    const nodesById = new Map(graph.nodes.map(node => [node.id, node]));
+    const index: EndpointGraphIndex = {
+        resources: new Map(),
+        endpoints: new Map(),
+    };
+    // Resources connected to an endpoint come first, so they win if another
+    // node happens to share their element id.
+    graph.edges.forEach(edge => {
+        const source = nodesById.get(edge.source);
+        const target = nodesById.get(edge.target);
+        if (!source || !target) {
+            return;
+        }
+        const [endpoint, resource] = isEndpoint(source.type)
+            ? [source, target]
+            : [target, source];
+        if (isEndpoint(endpoint.type) && resource.elementId) {
+            index.endpoints.set(
+                endpointKey(endpoint.label, resource.elementId),
+                endpoint,
+            );
+            index.resources.set(resource.elementId, resource);
+        }
+    });
+    graph.nodes
+        .filter(node => node.elementId && !isEndpoint(node.type))
+        .forEach(node => {
+            if (!index.resources.has(node.elementId)) {
+                index.resources.set(node.elementId, node);
+            }
+        });
+    return index;
+}
+
+function endpointKey(uri: string, resourceElementId: string): string {
+    return `${uri}\n${resourceElementId}`;
+}
+
+/**
  * One row per endpoint and resource, sorted and grouped by endpoint URI.
  * Failed resolutions get a row without endpoint at the end.
  */
 export function buildEndpointRows(
     results: EndpointResolutionResult[],
-    nodesById: Map<string, TopologyNode>,
+    graph: EndpointGraphIndex,
     search = '',
 ): EndpointRow[] {
     const rows: EndpointRow[] = [];
     results.forEach(result => {
-        const resourceNodeId =
-            (result.resourceType === 'ADAPTER' ? 'adapter:' : 'pipeline:') +
-            result.resourceId;
-        const resource = nodesById.get(resourceNodeId);
+        const resource = graph.resources.get(result.resourceId);
         const base = {
             resultId: result.elementId,
-            resourceNodeId,
             resource,
             resourceLabel: resource?.label ?? result.resourceId,
             status: result.status,
@@ -117,10 +168,9 @@ export function buildEndpointRows(
                 uri: endpoint.uri,
                 protocol: endpoint.protocol,
                 direction: endpoint.direction,
-                endpointNodeId:
-                    (endpoint.direction === 'OUTBOUND'
-                        ? 'outbound-endpoint:'
-                        : 'inbound-endpoint:') + endpoint.uri,
+                endpoint: graph.endpoints.get(
+                    endpointKey(endpoint.uri, result.resourceId),
+                ),
                 attributes: endpoint.attributes ?? [],
             }),
         );

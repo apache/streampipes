@@ -17,11 +17,13 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { EndpointResolutionResult } from '@streampipes/platform-services';
 import {
-    EndpointResolutionResult,
-    TopologyNode,
-} from '@streampipes/platform-services';
-import { buildEndpointRows, connectorOptions } from './topology-endpoints';
+    buildEndpointRows,
+    connectorOptions,
+    indexEndpointGraph,
+} from './topology-endpoints';
+import { edge, graph, node } from './topology-test-data';
 
 function result(
     resourceId: string,
@@ -46,16 +48,35 @@ function result(
     } as EndpointResolutionResult;
 }
 
-function node(id: string, label: string): TopologyNode {
-    return { id, type: id.split(':')[0], label } as TopologyNode;
+const isEndpoint = (typeId: string) => typeId.endsWith('-endpoint');
+
+// Node ids deliberately differ from the backend's <type>:<key> scheme: rows
+// must find their nodes through the graph, not by building ids.
+const PLC = node('n-plc', 'inbound-endpoint', 'opc.tcp://plc:4840');
+const OVEN = node('n-oven', 'inbound-endpoint', 'opc.tcp://oven:4840');
+
+function adapter(nodeId: string, elementId: string, label: string) {
+    return { ...node(nodeId, 'adapter', label), elementId };
 }
 
 describe('buildEndpointRows', () => {
-    const nodes = new Map([
-        ['adapter:a1', node('adapter:a1', 'Press 2')],
-        ['adapter:a2', node('adapter:a2', 'Press 1')],
-        ['adapter:a3', node('adapter:a3', 'Oven')],
-    ]);
+    const nodes = indexEndpointGraph(
+        graph(
+            [
+                PLC,
+                OVEN,
+                adapter('n-a1', 'a1', 'Press 2'),
+                adapter('n-a2', 'a2', 'Press 1'),
+                adapter('n-a3', 'a3', 'Oven'),
+            ],
+            [
+                edge('n-plc', 'n-a1'),
+                edge('n-plc', 'n-a2'),
+                edge('n-oven', 'n-a3'),
+            ],
+        ),
+        isEndpoint,
+    );
 
     it('groups rows by endpoint and sorts resources inside a group', () => {
         const rows = buildEndpointRows(
@@ -74,9 +95,8 @@ describe('buildEndpointRows', () => {
         ]);
         expect(rows.map(row => row.groupStart)).toEqual([true, true, false]);
         expect(rows.map(row => row.groupSize)).toEqual([1, 2, 0]);
-        expect(rows[1].endpointNodeId).toBe(
-            'inbound-endpoint:opc.tcp://plc:4840',
-        );
+        expect(rows[1].endpoint).toBe(PLC);
+        expect(rows[1].resource.id).toBe('n-a2');
     });
 
     it('lists failed resolutions without endpoint at the end', () => {
@@ -103,13 +123,29 @@ describe('buildEndpointRows', () => {
         expect(buildEndpointRows(results, nodes, 'none')).toHaveLength(2);
     });
 
-    it('falls back to the resource id without a topology node', () => {
+    it('falls back to the resource id and plain text without graph nodes', () => {
         const rows = buildEndpointRows(
             [result('gone', ['opc.tcp://plc:4840'])],
-            new Map(),
+            nodes,
         );
 
         expect(rows[0].resourceLabel).toBe('gone');
+        expect(rows[0].resource).toBeUndefined();
+        expect(rows[0].endpoint).toBeUndefined();
+    });
+
+    it('finds a resource without endpoint edges by its element id', () => {
+        const index = indexEndpointGraph(
+            graph([adapter('n-a9', 'a9', 'Mixer')], []),
+            isEndpoint,
+        );
+
+        const rows = buildEndpointRows(
+            [result('a9', [], { status: 'FAILED' })],
+            index,
+        );
+
+        expect(rows[0].resource.id).toBe('n-a9');
     });
 });
 

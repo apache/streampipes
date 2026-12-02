@@ -101,8 +101,8 @@ export class TopologyGraphComponent {
     /** Refit on resize until the user zooms by hand. */
     private readonly autoFit = signal(true);
 
-    private readonly typesById = computed(
-        () => new Map(this.graph().nodeTypes.map(type => [type.id, type])),
+    protected readonly types = computed(() =>
+        this.labels.forTypes(this.graph().nodeTypes),
     );
 
     private readonly nodesById = computed(
@@ -161,21 +161,6 @@ export class TopologyGraphComponent {
 
     protected nodeLabel(node: TopologyNode): string {
         return this.labels.nodeLabel(node);
-    }
-
-    protected nodeSubtitle(node: TopologyNode): string {
-        return this.labels.nodeSubtitle(node, this.typesById().get(node.type));
-    }
-
-    protected typeIcon(node: TopologyNode): string {
-        return this.typesById().get(node.type)?.icon ?? 'circle';
-    }
-
-    protected typeLabel(node: TopologyNode): string {
-        return this.labels.typeLabel(
-            node.type,
-            this.typesById().get(node.type),
-        );
     }
 
     protected isNodeDimmed(id: string): boolean {

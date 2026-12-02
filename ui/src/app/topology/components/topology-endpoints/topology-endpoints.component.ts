@@ -27,7 +27,7 @@ import {
     untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MatIconButton } from '@angular/material/button';
@@ -50,9 +50,7 @@ import {
     AdapterService,
     EndpointResolutionResult,
     PipelineElementService,
-    TopologyGraph,
     TopologyNode,
-    TopologyNodeType,
     TopologyService,
 } from '@streampipes/platform-services';
 import {
@@ -63,11 +61,14 @@ import {
 } from '@streampipes/shared-ui';
 import { catchError, forkJoin, of, Subscription } from 'rxjs';
 import { TopologyLabelsService } from '../../services/topology-labels.service';
+import { TopologyTypes } from '../../services/topology-types';
 import {
     buildEndpointRows,
     connectorOptions,
     ConnectorOption,
+    EndpointGraphIndex,
     EndpointRow,
+    indexEndpointGraph,
 } from '../../utils/topology-endpoints';
 
 interface AttributeColumn {
@@ -84,6 +85,7 @@ interface AttributeColumn {
     templateUrl: './topology-endpoints.component.html',
     styleUrls: ['./topology-endpoints.component.scss'],
     imports: [
+        NgTemplateOutlet,
         DatePipe,
         FormsModule,
         MatIconButton,
@@ -124,8 +126,11 @@ export class TopologyEndpointsComponent {
     protected readonly failed = signal(false);
     private readonly results = signal<EndpointResolutionResult[]>([]);
     private readonly connectorNames = signal(new Map<string, string>());
-    private readonly nodesById = signal(new Map<string, TopologyNode>());
-    private readonly typesById = signal(new Map<string, TopologyNodeType>());
+    private readonly graphIndex = signal<EndpointGraphIndex>({
+        resources: new Map(),
+        endpoints: new Map(),
+    });
+    protected readonly types = signal<TopologyTypes>(this.labels.forTypes([]));
     private loadSubscription?: Subscription;
 
     protected readonly appId = signal<string | null>(null);
@@ -153,7 +158,7 @@ export class TopologyEndpointsComponent {
     protected readonly rows = computed<EndpointRow[]>(() =>
         buildEndpointRows(
             this.results().filter(result => result.appId === this.appId()),
-            this.nodesById(),
+            this.graphIndex(),
             this.search(),
         ),
     );
@@ -217,13 +222,11 @@ export class TopologyEndpointsComponent {
             : '';
     }
 
+    /** Protocol and type of the endpoint; just the protocol if its node is not in the graph. */
     protected endpointSubtitle(row: EndpointRow): string {
-        const type = this.labels.typeLabel(
-            row.direction === 'OUTBOUND'
-                ? 'outbound-endpoint'
-                : 'inbound-endpoint',
-        );
-        return row.protocol ? `${row.protocol} · ${type}` : type;
+        return row.endpoint
+            ? this.types().subtitle(row.endpoint)
+            : (row.protocol ?? '');
     }
 
     protected showInGraph(nodeId: string): void {
@@ -233,10 +236,7 @@ export class TopologyEndpointsComponent {
     }
 
     protected open(node: TopologyNode): void {
-        const route = this.labels.detailRoute(
-            node,
-            this.typesById().get(node.type),
-        );
+        const route = this.types().route(node);
         if (route) {
             void this.router.navigate(route.commands, {
                 queryParams: route.queryParams,
@@ -270,9 +270,11 @@ export class TopologyEndpointsComponent {
                             ]),
                         ),
                     );
-                    this.nodesById.set(this.indexNodes(graph));
-                    this.typesById.set(
-                        new Map(graph.nodeTypes.map(type => [type.id, type])),
+                    this.types.set(this.labels.forTypes(graph.nodeTypes));
+                    this.graphIndex.set(
+                        indexEndpointGraph(graph, typeId =>
+                            this.labels.isEndpoint(typeId),
+                        ),
                     );
                     this.results.set(
                         results.filter(
@@ -292,9 +294,5 @@ export class TopologyEndpointsComponent {
                     this.loading.set(false);
                 },
             });
-    }
-
-    private indexNodes(graph: TopologyGraph): Map<string, TopologyNode> {
-        return new Map(graph.nodes.map(node => [node.id, node]));
     }
 }

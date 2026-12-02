@@ -25,14 +25,14 @@
                         class="topology-impact__origin-icon"
                         aria-hidden="true"
                         [style.color]="labels.typeColor(current.type)"
-                        >{{ typeIcon(current) }}</mat-icon
+                        >{{ types.icon(current) }}</mat-icon
                     >
                     <div class="topology-impact__origin">
                         <h3 data-cy="topology-impact-origin">
                             {{ current.label }}
                         </h3>
                         <span class="topology-impact__muted">{{
-                            typeLabel(current)
+                            types.label(current)
                         }}</span>
                     </div>
                     <mat-button-toggle-group
@@ -109,7 +109,7 @@
                                     [style.color]="
                                         labels.typeColor(item.node.type)
                                     "
-                                    >{{ typeIcon(item.node) }}</mat-icon
+                                    >{{ types.icon(item.node) }}</mat-icon
                                 >
                                 <span>{{ item.node.label }}</span>
                             </button>
@@ -125,7 +125,7 @@
                             {{ 'Type' | translate }}
                         </th>
                         <td mat-cell *matCellDef="let item">
-                            {{ typeLabel(item.node) }}
+                            {{ types.label(item.node) }}
                         </td>
                     </ng-container>
                     <ng-container matColumnDef="depth">
@@ -178,7 +178,7 @@
                             *matCellDef="let item"
                             class="topology-impact__actions"
                         >
-                            @if (detailRoute(item.node)) {
+                            @if (types.route(item.node)) {
                                 <button
                                     mat-icon-button
                                     type="button"

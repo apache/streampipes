@@ -23,9 +23,11 @@
                 class="topology-details__icon"
                 aria-hidden="true"
                 [style.color]="labels.typeColor(current.type)"
-                >{{ typeIcon(current) }}</mat-icon
+                >{{ types().icon(current) }}</mat-icon
             >
-            <span class="topology-details__type">{{ typeLabel(current) }}</span>
+            <span class="topology-details__type">{{
+                types().label(current)
+            }}</span>
             @if (hasPreview(current)) {
                 <button
                     mat-icon-button
@@ -111,7 +113,7 @@
                 <mat-icon aria-hidden="true">call_split</mat-icon>
                 <span>{{ 'Show impact' | translate }}</span>
             </button>
-            @if (detailRoute(current); as route) {
+            @if (types().route(current); as route) {
                 <a
                     mat-flat-button
                     class="btn-secondary"
@@ -237,7 +239,7 @@
         <mat-icon
             aria-hidden="true"
             [style.color]="labels.typeColor(neighbour.node.type)"
-            >{{ typeIcon(neighbour.node) }}</mat-icon
+            >{{ types().icon(neighbour.node) }}</mat-icon
         >
         <span class="topology-details__neighbour-text">
             <span class="topology-details__neighbour-label">{{

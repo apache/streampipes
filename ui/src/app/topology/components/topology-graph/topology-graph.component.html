@@ -102,7 +102,7 @@
                             selectedId() === positioned.node.id
                         "
                         [attr.aria-label]="
-                            typeLabel(positioned.node) +
+                            types().label(positioned.node) +
                             ': ' +
                             positioned.node.label
                         "
@@ -116,7 +116,7 @@
                             [style.color]="
                                 labels.typeColor(positioned.node.type)
                             "
-                            >{{ typeIcon(positioned.node) }}</mat-icon
+                            >{{ types().icon(positioned.node) }}</mat-icon
                         >
                         <span class="topology-node__text">
                             <!-- <wbr> after separators lets endpoint URIs and technical names wrap at _ . / : -->
@@ -135,7 +135,7 @@
                                 }
                             </span>
                             <span class="topology-node__type">{{
-                                nodeSubtitle(positioned.node)
+                                types().subtitle(positioned.node)
                             }}</span>
                         </span>
                         @if (

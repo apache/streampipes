@@ -25,6 +25,7 @@ import {
     TopologyNodeType,
 } from '@streampipes/platform-services';
 import { SpStatusTone } from '@streampipes/shared-ui';
+import { TopologyTypes } from './topology-types';
 
 const ELEMENT_ID_PLACEHOLDER = '{elementId}';
 
@@ -45,6 +46,11 @@ export interface TopologyDetailLink {
 @Injectable({ providedIn: 'root' })
 export class TopologyLabelsService {
     private translate = inject(TranslateService);
+
+    /** The types of one loaded graph; build it once per graph. */
+    forTypes(nodeTypes: TopologyNodeType[]): TopologyTypes {
+        return new TopologyTypes(nodeTypes ?? [], this);
+    }
 
     typeLabel(typeId: string, type?: TopologyNodeType): string {
         switch (typeId) {
