@@ -29,8 +29,12 @@ import org.apache.streampipes.model.topology.TopologyNodeType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -39,28 +43,58 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
  * Builds the topology from all contributors and answers graph and impact queries.
  *
- * <p>The graph is built on every request from the stored resources; there is no cache.</p>
+ * <p>Building reads every contributor's resources, so the assembled graph is kept as a snapshot for
+ * {@link #DEFAULT_MAX_AGE} and shared by graph and impact queries. Not every resource announces its
+ * changes (charts, dashboards, assets and contributed resources do not), so the snapshot expires instead
+ * of being kept until it is invalidated. {@link #invalidate()} drops it earlier, e.g. after an adapter
+ * was saved or endpoints were resolved, and when a caller asks for the current state.</p>
  */
 public class TopologyService {
+
+  public static final Duration DEFAULT_MAX_AGE = Duration.ofSeconds(30);
 
   private static final Logger LOG = LoggerFactory.getLogger(TopologyService.class);
 
   private final List<TopologyContributor> contributors;
   private final Supplier<List<SpAssetModel>> assets;
+  private final Duration maxAge;
+  private final Clock clock;
+
+  private final Object buildLock = new Object();
+  private final AtomicLong generation = new AtomicLong();
+  private volatile Snapshot snapshot;
 
   public TopologyService(List<TopologyContributor> contributors, Supplier<List<SpAssetModel>> assets) {
+    this(contributors, assets, DEFAULT_MAX_AGE, Clock.systemUTC());
+  }
+
+  public TopologyService(List<TopologyContributor> contributors,
+                         Supplier<List<SpAssetModel>> assets,
+                         Duration maxAge,
+                         Clock clock) {
     this.contributors = contributors;
     this.assets = assets;
+    this.maxAge = maxAge;
+    this.clock = clock;
+  }
+
+  /**
+   * Drops the snapshot, so the next query builds the graph from the stored resources.
+   */
+  public void invalidate() {
+    generation.incrementAndGet();
+    snapshot = null;
   }
 
   public TopologyGraph graph(TopologyQuery query) {
-    var full = build();
+    var full = current();
     var nodes = new LinkedHashMap<String, TopologyNode>();
     full.nodes().values().stream()
         .filter(node -> query.assetId() == null || node.assetIds().contains(query.assetId()))
@@ -112,7 +146,7 @@ public class TopologyService {
     if (direction == TopologyDirection.BOTH) {
       throw new IllegalArgumentException("Impact needs direction up or down");
     }
-    var full = build();
+    var full = current();
     if (!full.nodes().containsKey(nodeId)) {
       throw new NoSuchElementException("Unknown topology node " + nodeId);
     }
@@ -128,6 +162,34 @@ public class TopologyService {
         .map(entry -> new ImpactItem(full.nodes().get(entry.getKey()), entry.getValue(),
             path(entry.getKey(), nodeId, parent)))
         .toList();
+  }
+
+  /**
+   * The snapshot if it is younger than the maximum age, otherwise a newly built graph. Concurrent
+   * callers wait for one build instead of building in parallel. A build that overlapped with
+   * {@link #invalidate()} is returned to its caller but not kept, since it may miss the change.
+   */
+  private FullGraph current() {
+    var current = snapshot;
+    if (isFresh(current)) {
+      return current.graph();
+    }
+    synchronized (buildLock) {
+      current = snapshot;
+      if (isFresh(current)) {
+        return current.graph();
+      }
+      var startedGeneration = generation.get();
+      var graph = build();
+      if (generation.get() == startedGeneration) {
+        snapshot = new Snapshot(graph, clock.instant());
+      }
+      return graph;
+    }
+  }
+
+  private boolean isFresh(Snapshot current) {
+    return current != null && current.builtAt().plus(maxAge).isAfter(clock.instant());
   }
 
   private FullGraph build() {
@@ -163,7 +225,8 @@ public class TopologyService {
           return valid;
         })
         .toList();
-    return new FullGraph(nodeTypes, nodes, validEdges);
+    // Shared by all queries until the snapshot expires, so it must not change.
+    return new FullGraph(Collections.unmodifiableMap(nodeTypes), Collections.unmodifiableMap(nodes), validEdges);
   }
 
   /**
@@ -288,6 +351,9 @@ public class TopologyService {
   private static int layerOrder(FullGraph full, TopologyNode node) {
     var type = node != null ? full.nodeTypes().get(node.type()) : null;
     return type != null && type.layer() != null ? type.layer().ordinal() : TopologyLayer.values().length;
+  }
+
+  private record Snapshot(FullGraph graph, Instant builtAt) {
   }
 
   private record FullGraph(Map<String, TopologyNodeType> nodeTypes,

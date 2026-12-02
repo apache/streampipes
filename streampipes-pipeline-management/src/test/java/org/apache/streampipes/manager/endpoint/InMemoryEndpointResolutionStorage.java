@@ -38,6 +38,13 @@ class InMemoryEndpointResolutionStorage implements IEndpointResolutionStorage {
   }
 
   @Override
+  public List<EndpointResolutionResult> findByIdPrefix(String prefix) {
+    return documents.values().stream()
+        .filter(result -> result.getElementId().startsWith(prefix))
+        .toList();
+  }
+
+  @Override
   public Tuple2<Boolean, String> persist(EndpointResolutionResult element) {
     if (documents.containsKey(element.getElementId())) {
       throw new IllegalStateException("Document exists: " + element.getElementId());

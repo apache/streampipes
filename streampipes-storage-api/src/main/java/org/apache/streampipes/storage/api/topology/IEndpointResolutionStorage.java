@@ -21,5 +21,14 @@ package org.apache.streampipes.storage.api.topology;
 import org.apache.streampipes.model.topology.endpoint.EndpointResolutionResult;
 import org.apache.streampipes.storage.api.core.CRUDStorage;
 
+import java.util.List;
+
 public interface IEndpointResolutionStorage extends CRUDStorage<EndpointResolutionResult> {
+
+  /**
+   * The results whose id starts with the given prefix, e.g. all sink results of one pipeline
+   * ({@link EndpointResolutionResult#sinkKeyPrefix(String)}), read as a key range instead of the whole
+   * collection.
+   */
+  List<EndpointResolutionResult> findByIdPrefix(String prefix);
 }

@@ -22,6 +22,7 @@ import org.apache.streampipes.audit.api.AuditOutcome;
 import org.apache.streampipes.audit.events.pipeline.PipelineAuditRecorder;
 import org.apache.streampipes.commons.exceptions.NoSuitableSepasAvailableException;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestManager;
+import org.apache.streampipes.manager.event.PipelineDeletedEvent;
 import org.apache.streampipes.manager.event.PipelineSavedEvent;
 import org.apache.streampipes.manager.execution.status.PipelineStatusManager;
 import org.apache.streampipes.manager.matching.PipelineVerificationHandlerV2;
@@ -170,6 +171,7 @@ public class PipelineResource extends AbstractAuthGuardedRestResource {
   @PreAuthorize("this.hasWriteAuthority() and hasPermission(#pipelineId, 'WRITE')")
   public Message delete(@PathVariable("pipelineId") String pipelineId) {
     pipelineManager.deletePipeline(pipelineId);
+    eventPublisher.publishEvent(new PipelineDeletedEvent(pipelineId));
     return Notifications.success("Pipeline deleted");
   }
 

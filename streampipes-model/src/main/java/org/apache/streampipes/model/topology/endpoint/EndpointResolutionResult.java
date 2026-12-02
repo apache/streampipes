@@ -81,7 +81,14 @@ public class EndpointResolutionResult implements Storable {
   }
 
   public static String sinkKey(String pipelineId, String sinkElementId) {
-    return SINK_KEY_PREFIX + pipelineId + ":" + sinkElementId;
+    return sinkKeyPrefix(pipelineId) + sinkElementId;
+  }
+
+  /**
+   * Common prefix of the keys of all sink results of a pipeline.
+   */
+  public static String sinkKeyPrefix(String pipelineId) {
+    return SINK_KEY_PREFIX + pipelineId + ":";
   }
 
   @Override

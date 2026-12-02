@@ -113,7 +113,8 @@ public class EndpointResolutionManager {
    */
   public void resolvePipelineSinks(String pipelineId, boolean force) {
     var pipeline = pipelineStorage.getElementById(pipelineId);
-    var previousResults = resultStorage.findAll().stream()
+    // A pipeline id may itself contain ':', so the prefix can match other pipelines too.
+    var previousResults = resultStorage.findByIdPrefix(EndpointResolutionResult.sinkKeyPrefix(pipelineId)).stream()
         .filter(result -> result.getResourceType() == EndpointResolutionModelType.DATA_SINK)
         .filter(result -> Objects.equals(result.getResourceId(), pipelineId))
         .collect(Collectors.toMap(EndpointResolutionResult::getElementId, Function.identity()));

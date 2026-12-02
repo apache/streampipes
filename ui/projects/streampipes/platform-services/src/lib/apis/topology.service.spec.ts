@@ -40,6 +40,19 @@ describe('TopologyService', () => {
 
     afterEach(() => http.verify());
 
+    it('asks for a fresh graph only when requested', () => {
+        service.getGraph({ fresh: true }).subscribe();
+
+        const request = http.expectOne(r => r.url === base);
+        expect(request.request.params.get('fresh')).toBe('true');
+        request.flush({
+            nodeTypes: [],
+            nodes: [],
+            edges: [],
+            truncated: false,
+        });
+    });
+
     it('requests the graph with only the given query parameters', () => {
         let nodes = -1;
         service
@@ -50,6 +63,7 @@ describe('TopologyService', () => {
         expect(request.request.params.get('asset')).toBe('line-1');
         expect(request.request.params.get('types')).toBe('adapter,chart');
         expect(request.request.params.has('focus')).toBe(false);
+        expect(request.request.params.has('fresh')).toBe(false);
         request.flush({
             nodeTypes: [],
             nodes: [{ id: 'adapter:a1' }],

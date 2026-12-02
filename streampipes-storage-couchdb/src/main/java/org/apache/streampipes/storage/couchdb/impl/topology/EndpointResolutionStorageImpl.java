@@ -23,12 +23,29 @@ import org.apache.streampipes.storage.api.topology.IEndpointResolutionStorage;
 import org.apache.streampipes.storage.couchdb.CouchDbStores;
 import org.apache.streampipes.storage.couchdb.impl.core.DefaultCrudStorage;
 
+import java.util.List;
+
 public class EndpointResolutionStorageImpl extends DefaultCrudStorage<EndpointResolutionResult>
     implements IEndpointResolutionStorage {
 
   static final String DB_NAME = "endpoint-resolutions";
 
+  private static final String ID_RANGE_END = "\ufff0";
+
   public EndpointResolutionStorageImpl(CouchDbStores stores) {
     super(stores.gson(DB_NAME), EndpointResolutionResult.class);
+  }
+
+  /**
+   * Reads the id range {@code [prefix, prefix + U+FFF0]} of {@code _all_docs}, which covers every id
+   * starting with the prefix.
+   */
+  @Override
+  public List<EndpointResolutionResult> findByIdPrefix(String prefix) {
+    return collection(EndpointResolutionResult.class)
+        .allDocs()
+        .startKey(prefix)
+        .endKey(prefix + ID_RANGE_END)
+        .docs();
   }
 }

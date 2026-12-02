@@ -29,6 +29,7 @@ import {
     untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { MatButton } from '@angular/material/button';
@@ -58,7 +59,7 @@ import {
     TopologyImpactDialogComponent,
     TopologyImpactDialogResult,
 } from '../topology-impact-dialog/topology-impact-dialog.component';
-import { traceLineage } from '../../utils/topology-trace';
+import { indexEdges, traceLineage } from '../../utils/topology-trace';
 
 interface AssetOption {
     id: string;
@@ -113,13 +114,19 @@ export class TopologyGraphViewComponent implements OnInit {
     protected readonly assetId = signal<string | null>(null);
 
     private impactOpen = false;
+    private loadSubscription?: Subscription;
+
+    /** Built once per loaded graph, so each selection only walks its own lineage. */
+    private readonly edgeIndex = computed(() =>
+        indexEdges(this.graph()?.edges ?? []),
+    );
 
     protected readonly lineage = computed(() => {
         const graph = this.graph();
         const selected = this.selectedId();
         return graph && selected
             ? traceLineage(
-                  graph.edges,
+                  this.edgeIndex(),
                   selected,
                   this.direction(),
                   this.depth(),
@@ -145,9 +152,11 @@ export class TopologyGraphViewComponent implements OnInit {
     });
 
     constructor() {
+        // Opening the page and reloading show the current state; filter
+        // changes may use the server's short-lived snapshot.
         effect(() => {
             this.refresh();
-            untracked(() => this.load());
+            untracked(() => this.load(true));
         });
     }
 
@@ -171,11 +180,14 @@ export class TopologyGraphViewComponent implements OnInit {
         }
     }
 
-    protected load(): void {
+    protected load(fresh = false): void {
         this.loading.set(true);
         this.failed.set(false);
-        this.topologyService
-            .getGraph({ asset: this.assetId() ?? undefined })
+        // A newer load wins: otherwise a slow response for the previous asset
+        // filter could arrive last and replace the graph.
+        this.loadSubscription?.unsubscribe();
+        this.loadSubscription = this.topologyService
+            .getGraph({ asset: this.assetId() ?? undefined, fresh })
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
                 next: graph => {

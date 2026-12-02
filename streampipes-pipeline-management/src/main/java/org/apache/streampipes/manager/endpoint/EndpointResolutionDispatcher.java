@@ -18,7 +18,9 @@
 
 package org.apache.streampipes.manager.endpoint;
 
+import org.apache.streampipes.manager.event.AdapterDeletedEvent;
 import org.apache.streampipes.manager.event.AdapterSavedEvent;
+import org.apache.streampipes.manager.event.PipelineDeletedEvent;
 import org.apache.streampipes.manager.event.PipelineSavedEvent;
 
 import org.slf4j.Logger;
@@ -43,19 +45,37 @@ public class EndpointResolutionDispatcher implements AutoCloseable {
 
   private final EndpointResolutionManager manager;
   private final ExecutorService executor;
+  private final Runnable afterTask;
   private final Set<String> queued = ConcurrentHashMap.newKeySet();
 
   public EndpointResolutionDispatcher(EndpointResolutionManager manager) {
+    this(manager, () -> {
+    });
+  }
+
+  /**
+   * @param afterTask runs after each resolution task, also a failed one, which may have stored some
+   *                  results; e.g. to drop views built from the stored results
+   */
+  public EndpointResolutionDispatcher(EndpointResolutionManager manager, Runnable afterTask) {
     this(manager, Executors.newSingleThreadExecutor(runnable -> {
       var thread = new Thread(runnable, "endpoint-resolution");
       thread.setDaemon(true);
       return thread;
-    }));
+    }), afterTask);
   }
 
   public EndpointResolutionDispatcher(EndpointResolutionManager manager, ExecutorService executor) {
+    this(manager, executor, () -> {
+    });
+  }
+
+  public EndpointResolutionDispatcher(EndpointResolutionManager manager,
+                                      ExecutorService executor,
+                                      Runnable afterTask) {
     this.manager = manager;
     this.executor = executor;
+    this.afterTask = afterTask;
   }
 
   @EventListener
@@ -65,6 +85,23 @@ public class EndpointResolutionDispatcher implements AutoCloseable {
 
   @EventListener
   public void onPipelineSaved(PipelineSavedEvent event) {
+    pipelineChanged(event.pipelineId());
+  }
+
+  /**
+   * The resolution task reads the adapter again and removes its result when it no longer exists.
+   */
+  @EventListener
+  public void onAdapterDeleted(AdapterDeletedEvent event) {
+    adapterChanged(event.adapterId());
+  }
+
+  /**
+   * The resolution task reads the pipeline again and removes the results of its sinks when it no
+   * longer exists.
+   */
+  @EventListener
+  public void onPipelineDeleted(PipelineDeletedEvent event) {
     pipelineChanged(event.pipelineId());
   }
 
@@ -99,11 +136,21 @@ public class EndpointResolutionDispatcher implements AutoCloseable {
           task.run();
         } catch (RuntimeException e) {
           LOG.warn("Endpoint resolution task {} failed", key, e);
+        } finally {
+          runAfterTask(key);
         }
       });
     } catch (RuntimeException e) {
       queued.remove(key);
       LOG.warn("Could not schedule endpoint resolution task {}", key, e);
+    }
+  }
+
+  private void runAfterTask(String key) {
+    try {
+      afterTask.run();
+    } catch (RuntimeException e) {
+      LOG.warn("Follow-up of endpoint resolution task {} failed", key, e);
     }
   }
 

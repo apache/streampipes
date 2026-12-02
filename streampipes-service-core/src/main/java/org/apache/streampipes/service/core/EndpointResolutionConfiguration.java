@@ -24,6 +24,7 @@ import org.apache.streampipes.manager.endpoint.EndpointResolutionDispatcher;
 import org.apache.streampipes.manager.endpoint.EndpointResolutionManager;
 import org.apache.streampipes.manager.execution.endpoint.ExtensionsServiceEndpointGenerator;
 import org.apache.streampipes.resource.management.SpResourceManager;
+import org.apache.streampipes.resource.management.topology.TopologyService;
 import org.apache.streampipes.storage.api.topology.IEndpointResolutionStorage;
 import org.apache.streampipes.svcdiscovery.api.ISpServiceDiscovery;
 
@@ -53,8 +54,12 @@ public class EndpointResolutionConfiguration {
     );
   }
 
+  /**
+   * Resolved endpoints are part of the topology, so its snapshot is dropped after each resolution.
+   */
   @Bean(destroyMethod = "close")
-  public EndpointResolutionDispatcher endpointResolutionDispatcher(EndpointResolutionManager manager) {
-    return new EndpointResolutionDispatcher(manager);
+  public EndpointResolutionDispatcher endpointResolutionDispatcher(EndpointResolutionManager manager,
+                                                                   TopologyService topologyService) {
+    return new EndpointResolutionDispatcher(manager, topologyService::invalidate);
   }
 }

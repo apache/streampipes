@@ -72,6 +72,11 @@ public class TopologyConfiguration {
   }
 
   @Bean
+  public TopologyCacheInvalidation topologyCacheInvalidation(TopologyService topologyService) {
+    return new TopologyCacheInvalidation(topologyService);
+  }
+
+  @Bean
   public TopologyService topologyService(List<TopologyContributor> contributors, SpResourceManager resourceManager) {
     return new TopologyService(contributors, () -> resourceManager.manageAssets().findAll());
   }

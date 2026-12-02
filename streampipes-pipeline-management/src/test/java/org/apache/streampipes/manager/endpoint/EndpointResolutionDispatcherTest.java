@@ -18,7 +18,9 @@
 
 package org.apache.streampipes.manager.endpoint;
 
+import org.apache.streampipes.manager.event.AdapterDeletedEvent;
 import org.apache.streampipes.manager.event.AdapterSavedEvent;
+import org.apache.streampipes.manager.event.PipelineDeletedEvent;
 import org.apache.streampipes.manager.event.PipelineSavedEvent;
 
 import org.junit.jupiter.api.Test;
@@ -28,6 +30,7 @@ import java.util.Deque;
 import java.util.List;
 import java.util.concurrent.AbstractExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.doThrow;
@@ -55,6 +58,35 @@ class EndpointResolutionDispatcherTest {
     dispatcher.adapterChanged("adapter-1");
     executor.runAll();
     verify(manager, times(2)).resolveAdapter("adapter-1", false);
+  }
+
+  @Test
+  void shouldResolveDeletedResourcesSoThatTheirResultsAreRemoved() {
+    var manager = mock(EndpointResolutionManager.class);
+    var executor = new ManualExecutor();
+    var dispatcher = new EndpointResolutionDispatcher(manager, executor);
+
+    dispatcher.onAdapterDeleted(new AdapterDeletedEvent("adapter-1"));
+    dispatcher.onPipelineDeleted(new PipelineDeletedEvent("pipeline-1"));
+    executor.runAll();
+
+    verify(manager).resolveAdapter("adapter-1", false);
+    verify(manager).resolvePipelineSinks("pipeline-1", false);
+  }
+
+  @Test
+  void shouldRunTheFollowUpAfterEachTaskAlsoAfterAFailure() {
+    var manager = mock(EndpointResolutionManager.class);
+    doThrow(new IllegalStateException("boom")).when(manager).refreshResource("broken");
+    var executor = new ManualExecutor();
+    var followUps = new AtomicInteger();
+    var dispatcher = new EndpointResolutionDispatcher(manager, executor, followUps::incrementAndGet);
+
+    dispatcher.adapterChanged("adapter-1");
+    dispatcher.refresh("broken");
+    executor.runAll();
+
+    assertEquals(2, followUps.get());
   }
 
   @Test

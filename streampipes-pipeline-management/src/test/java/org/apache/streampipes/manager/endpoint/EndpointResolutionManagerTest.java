@@ -267,6 +267,19 @@ class EndpointResolutionManagerTest {
   }
 
   @Test
+  void shouldRemoveSinkResultsOfDeletedPipeline() throws Exception {
+    when(pipelineStorage.getElementById("pipeline-1"))
+        .thenReturn(pipeline("pipeline-1", sink("mqtt-sink", MQTT_SINK_APP_ID)));
+    when(client.resolve(any(), any())).thenReturn(EndpointResolutionResponse.of(List.of()));
+    manager.resolvePipelineSinks("pipeline-1", false);
+
+    when(pipelineStorage.getElementById("pipeline-1")).thenReturn(null);
+    manager.resolvePipelineSinks("pipeline-1", false);
+
+    assertTrue(resultStorage.documents.isEmpty());
+  }
+
+  @Test
   void shouldReconcileResolveNewAndRemoveOrphanedResults() throws Exception {
     when(client.resolve(any(), any())).thenReturn(EndpointResolutionResponse.of(List.of()));
     var adapter = opcUaAdapter("adapter-1", "opc.tcp://plc:4840", "1-a");

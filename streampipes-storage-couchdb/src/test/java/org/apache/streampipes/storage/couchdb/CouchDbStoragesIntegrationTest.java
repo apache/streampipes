@@ -30,6 +30,7 @@ import org.apache.streampipes.model.dataset.DatasetMetadata;
 import org.apache.streampipes.model.file.FileMetadata;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.schema.EventSchema;
+import org.apache.streampipes.model.topology.endpoint.EndpointResolutionResult;
 import org.apache.streampipes.storage.api.exceptions.StorageConflictException;
 import org.apache.streampipes.storage.api.exceptions.StorageException;
 import org.apache.streampipes.storage.api.exceptions.StorageNotFoundException;
@@ -40,6 +41,7 @@ import org.apache.streampipes.storage.couchdb.impl.pipeline.PipelineStorageImpl;
 import org.apache.streampipes.storage.couchdb.impl.system.FileMetadataStorageImpl;
 import org.apache.streampipes.storage.couchdb.impl.system.GenericStorageImpl;
 import org.apache.streampipes.storage.couchdb.impl.system.ImageStorageImpl;
+import org.apache.streampipes.storage.couchdb.impl.topology.EndpointResolutionStorageImpl;
 import org.apache.streampipes.storage.couchdb.impl.user.PermissionStorageImpl;
 import org.apache.streampipes.storage.couchdb.impl.user.UserStorage;
 import org.apache.streampipes.storage.couchdb.utils.CouchDbViewGenerator;
@@ -218,6 +220,23 @@ public class CouchDbStoragesIntegrationTest {
     assertEquals("temperature", datasets.getByMeasureName("temperature").getMeasureName());
     assertNull(datasets.getByMeasureName("unknown"));
     assertEquals(2, datasets.findAll().size());
+  }
+
+  @Test
+  public void endpointResolutionStorageFindsSinkResultsByIdPrefix() {
+    var storage = new EndpointResolutionStorageImpl(stores);
+    for (var id : List.of(EndpointResolutionResult.sinkKey("p1", "s1"), EndpointResolutionResult.sinkKey("p1", "s2"),
+        EndpointResolutionResult.sinkKey("p10", "s1"), EndpointResolutionResult.adapterKey("a1"))) {
+      var result = new EndpointResolutionResult();
+      result.setElementId(id);
+      storage.persist(result);
+    }
+
+    assertEquals(List.of(EndpointResolutionResult.sinkKey("p1", "s1"), EndpointResolutionResult.sinkKey("p1", "s2")),
+        storage.findByIdPrefix(EndpointResolutionResult.sinkKeyPrefix("p1")).stream()
+            .map(EndpointResolutionResult::getElementId)
+            .toList());
+    assertEquals(List.of(), storage.findByIdPrefix(EndpointResolutionResult.sinkKeyPrefix("unknown")));
   }
 
   @Test

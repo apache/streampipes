@@ -35,6 +35,8 @@ export interface TopologyGraphQuery {
     depth?: number;
     types?: string[];
     asset?: string;
+    /** Build from the stored resources instead of the server's short-lived snapshot. */
+    fresh?: boolean;
 }
 
 /**
@@ -61,6 +63,9 @@ export class TopologyService {
         }
         if (query.asset) {
             params = params.set('asset', query.asset);
+        }
+        if (query.fresh) {
+            params = params.set('fresh', 'true');
         }
         return this.http
             .get(this.baseUrl, { params })

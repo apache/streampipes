@@ -61,7 +61,7 @@ import {
     SpStatusLabelComponent,
     SpTableComponent,
 } from '@streampipes/shared-ui';
-import { catchError, forkJoin, of } from 'rxjs';
+import { catchError, forkJoin, of, Subscription } from 'rxjs';
 import { TopologyLabelsService } from '../../services/topology-labels.service';
 import {
     buildEndpointRows,
@@ -126,6 +126,7 @@ export class TopologyEndpointsComponent {
     private readonly connectorNames = signal(new Map<string, string>());
     private readonly nodesById = signal(new Map<string, TopologyNode>());
     private readonly typesById = signal(new Map<string, TopologyNodeType>());
+    private loadSubscription?: Subscription;
 
     protected readonly appId = signal<string | null>(null);
     protected readonly search = signal('');
@@ -246,9 +247,11 @@ export class TopologyEndpointsComponent {
     private load(): void {
         this.loading.set(true);
         this.failed.set(false);
-        forkJoin({
+        // A newer load wins, so a slow earlier response cannot replace it.
+        this.loadSubscription?.unsubscribe();
+        this.loadSubscription = forkJoin({
             results: this.topologyService.getEndpointResolutions(),
-            graph: this.topologyService.getGraph(),
+            graph: this.topologyService.getGraph({ fresh: true }),
             adapters: this.adapterService
                 .getAdapterDescriptions()
                 .pipe(catchError(() => of([]))),

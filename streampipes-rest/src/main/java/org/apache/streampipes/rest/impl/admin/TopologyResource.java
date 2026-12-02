@@ -27,6 +27,7 @@ import org.apache.streampipes.rest.core.base.impl.AbstractAuthGuardedRestResourc
 import org.apache.streampipes.rest.security.AuthConstants;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -60,7 +61,10 @@ public class TopologyResource extends AbstractAuthGuardedRestResource {
                                    @RequestParam(value = "direction", defaultValue = "both") String direction,
                                    @RequestParam(value = "depth", defaultValue = "0") int depth,
                                    @RequestParam(value = "types", required = false) String types,
-                                   @RequestParam(value = "asset", required = false) String asset) {
+                                   @RequestParam(value = "asset", required = false) String asset,
+                                   @Parameter(description = "Build the graph from the stored resources instead of "
+                                       + "the snapshot of up to 30 seconds")
+                                   @RequestParam(value = "fresh", defaultValue = "false") boolean fresh) {
     var query = new TopologyQuery(
         blankToNull(focus),
         parseDirection(direction),
@@ -69,6 +73,9 @@ public class TopologyResource extends AbstractAuthGuardedRestResource {
         blankToNull(asset),
         TopologyQuery.DEFAULT_MAX_NODES
     );
+    if (fresh) {
+      topologyService.invalidate();
+    }
     try {
       return topologyService.graph(query);
     } catch (NoSuchElementException e) {
