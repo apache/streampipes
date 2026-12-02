@@ -14,6 +14,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
+import asyncio
+
 from confluent_kafka import Consumer
 
 
@@ -48,5 +50,6 @@ class KafkaMessageFetcher:
     async def __anext__(self):
         msg = None
         while not msg:
-            msg = self.consumer.poll(0.1)
+            # poll() blocks its thread, so run it in a worker to keep other streams and tasks on the loop running.
+            msg = await asyncio.to_thread(self.consumer.poll, 0.1)
         return KafkaMessage(msg.value())
