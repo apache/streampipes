@@ -219,6 +219,7 @@ public class DatasetMetadataManagement implements IDatasetMetadataManagement {
   }
 
   /**
+   * A name that equals the current name, ignoring surrounding whitespace, changes nothing and is not validated.
    * References are bound to the element ID while the old name is still valid, so that a failure before the name is
    * stored leaves everything consistent. The names shown in the references are updated afterwards; the ID is
    * authoritative, so a failure there only leaves outdated display texts and does not undo the rename.
@@ -229,10 +230,10 @@ public class DatasetMetadataManagement implements IDatasetMetadataManagement {
     if (existingMeasure == null) {
       throw new IllegalArgumentException(UNKNOWN_DATASET);
     }
-    var name = nameValidator.validate(newName);
-    if (name.equals(existingMeasure.getMeasureName())) {
+    if (isCurrentName(newName, existingMeasure)) {
       return existingMeasure;
     }
+    var name = nameValidator.validate(newName);
     if (getExistingMeasureByName(name).isPresent()) {
       throw DatasetNameValidator.nameAlreadyExists(name);
     }
@@ -253,6 +254,15 @@ public class DatasetMetadataManagement implements IDatasetMetadataManagement {
           elementId, name, e);
     }
     return renamedMeasure;
+  }
+
+  /**
+   * An unchanged name is not validated: datasets that were created before the current naming rules, for example with
+   * a name that equals their own ID, must stay editable.
+   */
+  private static boolean isCurrentName(String newName, DatasetMetadata existingMeasure) {
+    var currentName = existingMeasure.getMeasureName();
+    return newName != null && (newName.equals(currentName) || newName.strip().equals(currentName));
   }
 
   private void updateReferences(DatasetMetadata measure) {

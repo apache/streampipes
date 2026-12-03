@@ -432,6 +432,36 @@ public class DatasetMetadataManagementTest {
   }
 
   @Test
+  void renameToTheCurrentNameIsNotValidatedIfTheNameIsTheOwnId() {
+    var stored = storedMeasure("machine", "machine", "machine");
+    when(dataLakeStorageMock.getElementById("machine")).thenReturn(stored);
+    when(dataLakeStorageMock.getByMeasureName("machine")).thenReturn(stored);
+
+    assertEquals(stored, management().rename("machine", "machine"));
+    assertEquals(stored, management().rename("machine", " machine "));
+    assertRenameChangedNothing();
+  }
+
+  @Test
+  void renameToTheCurrentNameIsNotValidatedIfTheNameBreaksTheRules() {
+    var stored = storedMeasure("id-1", " line/1 ", "line_1");
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(stored);
+
+    assertEquals(stored, management().rename("id-1", " line/1 "));
+    assertRenameChangedNothing();
+  }
+
+  @Test
+  void renameWithoutNameIsRejected() {
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(storedMeasure("id-1", "machine", "machine"));
+
+    var exception = assertThrows(InvalidDatasetNameException.class, () -> management().rename("id-1", null));
+
+    assertEquals(DatasetNameValidator.BLANK_NAME, exception.getMessage());
+    assertRenameChangedNothing();
+  }
+
+  @Test
   void renameToTheNameOfAnotherDatasetIsRejected() {
     when(dataLakeStorageMock.getElementById("id-1")).thenReturn(storedMeasure("id-1", "machine", "machine"));
     when(dataLakeStorageMock.getByMeasureName("robot")).thenReturn(storedMeasure("id-2", "robot", "robot"));
