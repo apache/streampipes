@@ -27,19 +27,24 @@ import org.apache.streampipes.extensions.api.connect.context.IAdapterGuessSchema
 import org.apache.streampipes.extensions.api.connect.context.IAdapterRuntimeContext;
 import org.apache.streampipes.extensions.api.extractor.IAdapterParameterExtractor;
 import org.apache.streampipes.extensions.api.extractor.IStaticPropertyExtractor;
+import org.apache.streampipes.extensions.api.runtime.SupportsEndpointResolution;
 import org.apache.streampipes.extensions.api.runtime.SupportsRuntimeConfig;
 import org.apache.streampipes.extensions.connectors.opcua.client.ConnectedOpcUaClient;
 import org.apache.streampipes.extensions.connectors.opcua.client.OpcUaClientProvider;
+import org.apache.streampipes.extensions.connectors.opcua.config.OpcUaEndpointResolver;
 import org.apache.streampipes.extensions.connectors.opcua.config.SharedUserConfiguration;
 import org.apache.streampipes.extensions.connectors.opcua.config.SpOpcUaConfigExtractor;
 import org.apache.streampipes.extensions.connectors.opcua.utils.OpcUaUtils;
 import org.apache.streampipes.model.connect.guess.SampleData;
 import org.apache.streampipes.model.extensions.ExtensionAssetType;
 import org.apache.streampipes.model.staticproperty.StaticProperty;
+import org.apache.streampipes.model.topology.endpoint.ExternalEndpoint;
 import org.apache.streampipes.sdk.builder.adapter.AdapterConfigurationBuilder;
 import org.apache.streampipes.sdk.helpers.Locales;
 
-public class OpcUaAlarmAdapter implements StreamPipesAdapter, SupportsRuntimeConfig {
+import java.util.List;
+
+public class OpcUaAlarmAdapter implements StreamPipesAdapter, SupportsRuntimeConfig, SupportsEndpointResolution {
 
   public static final String ID = "org.apache.streampipes.connect.iiot.adapters.opcua-alarms";
 
@@ -131,5 +136,10 @@ public class OpcUaAlarmAdapter implements StreamPipesAdapter, SupportsRuntimeCon
     }
 
     connectedClient = null;
+  }
+
+  @Override
+  public List<ExternalEndpoint> resolveEndpoints(IStaticPropertyExtractor extractor) {
+    return OpcUaEndpointResolver.resolveAlarmAdapter(extractor);
   }
 }
