@@ -1401,6 +1401,7 @@
   "To delete a site, please remove the site from all assets.": "Aby usunąć witrynę, należy ją usunąć ze wszystkich zasobów.",
   "To enable the map view, a map provider needs to be configured. Admins can configure map providers under Settings -> Sites.": "Aby włączyć widok mapy, należy skonfigurować dostawcę map. Administratorzy mogą to zrobić w Ustawienia -> Lokalizacje.",
   "Toggle sidebar menu": "Pokaż lub ukryj menu boczne",
+  "Token": "Token",
   "Tooltip": "Podpowiedź",
   "Tooltip Content": "Zawartość podpowiedzi",
   "Top N": "Top N",

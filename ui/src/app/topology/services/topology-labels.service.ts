@@ -236,6 +236,8 @@ export class TopologyLabelsService {
                 return this.translate.instant('Username and password');
             case 'CERTIFICATE':
                 return this.translate.instant('Certificate');
+            case 'TOKEN':
+                return this.translate.instant('Token');
             case 'PULL':
                 return this.translate.instant('Pull');
             case 'SUBSCRIPTION':
