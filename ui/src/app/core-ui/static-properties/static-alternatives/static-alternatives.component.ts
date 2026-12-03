@@ -33,7 +33,6 @@ import {
     StaticPropertyUnion,
 } from '@streampipes/platform-services';
 import { ConfigurationInfo } from '../../../connect/model/ConfigurationInfo';
-import { FlexDirective, LayoutDirective } from '@ngbracket/ngx-layout/flex';
 import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { MatTooltip } from '@angular/material/tooltip';
 import { NgTemplateOutlet } from '@angular/common';
@@ -47,17 +46,11 @@ export type AlternativeRenderCtx = {
 
 @Component({
     selector: 'sp-app-static-alternatives',
+    host: { class: 'flex-row' },
     templateUrl: './static-alternatives.component.html',
     styleUrls: ['./static-alternatives.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [
-        FlexDirective,
-        LayoutDirective,
-        MatRadioGroup,
-        MatRadioButton,
-        MatTooltip,
-        NgTemplateOutlet,
-    ],
+    imports: [MatRadioGroup, MatRadioButton, MatTooltip, NgTemplateOutlet],
 })
 export class StaticAlternativesComponent
     extends AbstractStaticPropertyRenderer<StaticPropertyAlternatives>
@@ -111,6 +104,7 @@ export class StaticAlternativesComponent
                 alternative.elementId === event.value.elementId;
             this.checkFireCompleted(alternative);
         });
+        this.applyCompletedConfiguration(this.alternativeCompleted());
         this.changeDetectorRef.detectChanges();
     }
 
@@ -136,22 +130,18 @@ export class StaticAlternativesComponent
     }
 
     alternativeCompleted(): boolean {
+        const selected = this.staticProperty.alternatives.find(
+            al => al.selected,
+        );
         return (
-            this.staticProperty.alternatives.find(al => {
-                if (al.selected && al.staticProperty === null) {
-                    return true;
-                } else {
-                    if (al.staticProperty === null) {
-                        return false;
-                    } else {
-                        return this.completedAlternativeConfigurations.find(
-                            c =>
-                                c.staticPropertyInternalName ===
-                                al.staticProperty.internalName,
-                        ).configured;
-                    }
-                }
-            }) !== undefined
+            !!selected &&
+            (!selected.staticProperty ||
+                this.completedAlternativeConfigurations.some(
+                    c =>
+                        c.staticPropertyInternalName ===
+                            selected.staticProperty.internalName &&
+                        c.configured,
+                ))
         );
     }
 }

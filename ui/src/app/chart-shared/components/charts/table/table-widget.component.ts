@@ -37,12 +37,14 @@ import { MatPaginator, PageEvent } from '@angular/material/paginator';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { FormsModule } from '@angular/forms';
 import { BaseDataExplorerWidgetDirective } from '../base/base-data-explorer-widget.directive';
-import { TableWidgetModel } from './model/table-widget.model';
+import {
+    isValidHighlightRange,
+    TableWidgetModel,
+} from './model/table-widget.model';
 import {
     DataExplorerField,
     SpQueryResult,
 } from '@streampipes/platform-services';
-import { FlexDirective, LayoutDirective } from '@ngbracket/ngx-layout/flex';
 import { NoDataInDateRangeComponent } from '../base/no-data/no-data-in-date-range.component';
 import { TooMuchDataComponent } from '../base/too-much-data/too-much-data.component';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -104,12 +106,11 @@ const TIMESTAMP_MASK = 'yyyy-mm-dd HH:mm:ss.SSS';
 
 @Component({
     selector: 'sp-data-explorer-table-widget',
+    host: { class: 'flex-row' },
     templateUrl: './table-widget.component.html',
     styleUrls: ['./table-widget.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
-        LayoutDirective,
-        FlexDirective,
         NgStyle,
         NgClass,
         CdkDropList,
@@ -925,7 +926,7 @@ export class TableWidgetComponent extends BaseDataExplorerWidgetDirective<TableW
         if (!this.isHighlightedColumn(column)) return {};
         const highlightValue = this.getHighlightStrength(row[column], column);
         if (highlightValue === undefined) return {};
-        const intensity = Math.round(8 + highlightValue * 26);
+        const intensity = Math.round(highlightValue * 100);
         const color = this.getHighlightColor(column);
         return {
             background: `color-mix(in srgb, ${color} ${intensity}%, var(--color-bg-0))`,
@@ -1235,11 +1236,23 @@ export class TableWidgetComponent extends BaseDataExplorerWidgetDirective<TableW
         const bool = this.toBoolean(value);
         if (bool !== undefined) return bool ? 1 : 0;
         const n = this.toNumber(value);
-        const stats = this.numericColumnStats[column];
+        const field = this.getFieldByColumnName(column);
+        const customRange =
+            this.dataExplorerWidget.visualizationConfig
+                .highlightedColumnRanges?.[
+                `${field?.fullDbName}:${field?.sourceIndex}`
+            ];
+        const stats =
+            customRange && isValidHighlightRange(customRange)
+                ? customRange
+                : this.numericColumnStats[column];
         if (n === undefined || !stats) return undefined;
         return stats.max === stats.min
             ? 0.5
-            : (n - stats.min) / (stats.max - stats.min);
+            : Math.max(
+                  0,
+                  Math.min(1, (n - stats.min) / (stats.max - stats.min)),
+              );
     }
 
     private getFieldByColumnName(
