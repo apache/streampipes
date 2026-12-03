@@ -149,6 +149,35 @@ class TestDataLakeSeries(TestCase):
 
     @patch("streampipes.client.client.Session", autospec=True)
     @patch("streampipes.client.client.StreamPipesClient._get_server_version", autospec=True)
+    def test_grouped_to_pandas_keeps_tag_columns(self, server_version: MagicMock, http_session: MagicMock):
+        server_version.return_value = {"backendVersion": "0.x.y"}
+        headers = ["time", "mean_temperature"]
+        series = [
+            {"total": 2, "headers": headers, "tags": {"sensorId": "flowrate01"}, "rows": [[1, 40.1], [2, 40.3]]},
+            {"total": 1, "headers": headers, "tags": {"sensorId": "flowrate02"}, "rows": [[1, 47.8]]},
+        ]
+        query_result = {
+            "total": 3,
+            "headers": headers,
+            "spQueryStatus": "OK",
+            "allDataSeries": series,
+            "sourceIndex": 0,
+            "lastTimestamp": 2,
+        }
+
+        result_pd = self.get_result_as_panda(http_session, query_result)
+
+        self.assertEqual(
+            result_pd.to_dict("list"),
+            {
+                "timestamp": [1, 2, 1],
+                "mean_temperature": [40.1, 40.3, 47.8],
+                "sensorId": ["flowrate01", "flowrate01", "flowrate02"],
+            },
+        )
+
+    @patch("streampipes.client.client.Session", autospec=True)
+    @patch("streampipes.client.client.StreamPipesClient._get_server_version", autospec=True)
     def test_different_headers_exception(self, server_version: MagicMock, http_session: MagicMock):
 
         server_version.return_value = {"backendVersion": "0.x.y"}

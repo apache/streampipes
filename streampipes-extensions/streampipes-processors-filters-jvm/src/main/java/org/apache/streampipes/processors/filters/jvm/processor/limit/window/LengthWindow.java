@@ -57,11 +57,10 @@ public class LengthWindow implements Window {
 
   @Override
   public void onTrigger() {
-    if (events.size() == 1) {
-      if (eventSelection == EventSelection.FIRST) {
-        emit(events.get(0));
-      }
-    } else if (events.size() == windowSize) {
+    if (events.size() == 1 && eventSelection == EventSelection.FIRST) {
+      emit(events.get(0));
+    }
+    if (events.size() == windowSize) {
       if (eventSelection == EventSelection.LAST) {
         emit(events.get(windowSize - 1));
       } else if (eventSelection == EventSelection.ALL) {
