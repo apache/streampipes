@@ -21,6 +21,10 @@ export class ChartBtns {
         return cy.dataCy('refresh-data-lake-measures');
     }
 
+    public static dataSetSelect() {
+        return cy.dataCy('data-explorer-select-data-set', { timeout: 10000 });
+    }
+
     public static saveChartButton() {
         return cy.dataCy('save-chart-btn', { timeout: 10000 });
     }

@@ -21,12 +21,12 @@ package org.apache.streampipes.manager.endpoint;
 import org.apache.streampipes.commons.exceptions.NoServiceEndpointsAvailableException;
 import org.apache.streampipes.commons.exceptions.SpConfigurationException;
 import org.apache.streampipes.manager.api.extensions.IExtensionsServiceEndpointGenerator;
+import org.apache.streampipes.model.dataset.DatasetSinkBinding;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.topology.endpoint.EndpointResolutionModelType;
 import org.apache.streampipes.model.topology.endpoint.EndpointResolutionRequest;
 import org.apache.streampipes.model.topology.endpoint.EndpointResolutionResult;
 import org.apache.streampipes.model.topology.endpoint.EndpointResolutionStatus;
-import org.apache.streampipes.resource.management.DatasetSinks;
 import org.apache.streampipes.storage.api.connect.IAdapterStorage;
 import org.apache.streampipes.storage.api.pipeline.IPipelineStorage;
 import org.apache.streampipes.storage.api.topology.IEndpointResolutionStorage;
@@ -173,7 +173,7 @@ public class EndpointResolutionManager {
     }
     var targets = new LinkedHashMap<String, EndpointResolutionTarget>();
     pipeline.getActions().stream()
-        .filter(sink -> !DatasetSinks.isDatasetSink(sink))
+        .filter(sink -> !DatasetSinkBinding.isDatasetSink(sink))
         .map(sink -> EndpointResolutionTarget.forSink(pipeline, sink))
         .filter(target -> target.sinkElementId() != null)
         .forEach(target -> targets.putIfAbsent(target.key(), target));

@@ -18,8 +18,8 @@
 
 <sp-overview-card
     [title]="dataset().name"
+    [description]="dataset().description"
     [titleClickable]="true"
-    [reserveDescription]="false"
     [accentColor]="accentColor()"
     (titleClick)="showDetails.emit()"
     data-cy="dataset-overview-card"

@@ -48,7 +48,7 @@ class ResetManagementTest {
     when(resourceManager.getCoreConfigurationStorage()).thenReturn(configStorage);
     when(resourceManager.getAuditService()).thenReturn(auditService);
     when(configStorage.get()).thenReturn(storedConfig);
-    return new ResetManagement(null, null, null, null, null, resourceManager, null, null);
+    return new ResetManagement(null, null, null, null, null, resourceManager, null);
   }
 
   /**

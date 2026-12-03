@@ -53,7 +53,8 @@ public class TopologyConfiguration {
 
   @Bean
   public TopologyContributor pipelineTopologyContributor(SpResourceManager resourceManager) {
-    return new PipelineTopologyContributor(resourceManager.managePipelines().getDb());
+    return new PipelineTopologyContributor(
+        resourceManager.managePipelines().getDb(), resourceManager.manageDataLakeMeasures().getDb());
   }
 
   @Bean
@@ -63,7 +64,8 @@ public class TopologyConfiguration {
 
   @Bean
   public TopologyContributor chartTopologyContributor(SpResourceManager resourceManager) {
-    return new ChartTopologyContributor(resourceManager.manageCharts().getDb());
+    return new ChartTopologyContributor(
+        resourceManager.manageCharts().getDb(), resourceManager.manageDataLakeMeasures().getDb());
   }
 
   @Bean

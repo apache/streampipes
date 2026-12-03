@@ -30,6 +30,13 @@ class DatasetMetadata(Resource):
     A dataset is a reusable collection of data stored by StreamPipes.
     This resource describes such a dataset (name, timestamp field, schema, producing pipeline)
     and is returned by the `all()` method of the dataset endpoint.
+
+    A dataset is identified by its `element_id`. The `measure_name` is the dataset's current name,
+    which is unique but can be changed. The `storage_name` is the name of the underlying table in the
+    time-series store; it is assigned by StreamPipes when the dataset is created and never changes.
+    It is `None` if the StreamPipes instance does not provide it.
+    The optional `description` is free text set by the user in the StreamPipes UI.
+
     It defines the data model used by the resource container (`model.container.Datasets`).
     It inherits from Pydantic's BaseModel to get all its superpowers,
     which are used to parse, validate the API response, and to easily switch between
@@ -59,6 +66,8 @@ class DatasetMetadata(Resource):
 
     element_id: StrictStr | None = None
     measure_name: StrictStr
+    storage_name: StrictStr | None = None
+    description: StrictStr | None = None
     timestamp_field: StrictStr
     event_schema: EventSchema | None = None
     pipeline_id: StrictStr | None = None

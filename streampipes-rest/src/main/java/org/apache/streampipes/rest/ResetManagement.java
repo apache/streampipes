@@ -30,7 +30,6 @@ import org.apache.streampipes.manager.file.FileManager;
 import org.apache.streampipes.manager.pipeline.PipelineCacheManager;
 import org.apache.streampipes.manager.pipeline.PipelineCanvasMetadataCacheManager;
 import org.apache.streampipes.manager.pipeline.PipelineManager;
-import org.apache.streampipes.manager.pipeline.update.ChartSchemaUpdateCoordinator;
 import org.apache.streampipes.model.configuration.SystemNotificationConfig;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
 import org.apache.streampipes.model.dataset.DatasetMetadata;
@@ -57,7 +56,6 @@ public class ResetManagement {
   private final WorkerRestClient workerRestClient;
   private final IExtensionsServiceStorage extensionsServiceStorage;
   private final ExtensionServiceRequestManager requestManager;
-  private final ChartSchemaUpdateCoordinator chartSchemaUpdateCoordinator;
   private final PipelineManager pipelineManager;
   private final SpResourceManager resourceManager;
   private final IPipelineElementTemplateStorage pipelineElementTemplateStorage;
@@ -68,8 +66,7 @@ public class ResetManagement {
                          ExtensionServiceRequestManager requestManager,
                          PipelineManager pipelineManager,
                          SpResourceManager resourceManager,
-                         IPipelineElementTemplateStorage pipelineElementTemplateStorage,
-                         ChartSchemaUpdateCoordinator chartSchemaUpdateCoordinator) {
+                         IPipelineElementTemplateStorage pipelineElementTemplateStorage) {
     this.workerRestClient = workerRestClient;
     this.genericStorage = genericStorage;
     this.extensionsServiceStorage = extensionsServiceStorage;
@@ -77,7 +74,6 @@ public class ResetManagement {
     this.pipelineManager = pipelineManager;
     this.resourceManager = resourceManager;
     this.pipelineElementTemplateStorage = pipelineElementTemplateStorage;
-    this.chartSchemaUpdateCoordinator = chartSchemaUpdateCoordinator;
   }
 
   private static final Logger logger = LoggerFactory.getLogger(ResetManagement.class);
@@ -171,20 +167,15 @@ public class ResetManagement {
   }
 
   private void removeAllDataInDataLake() {
-    var datasetMetadataManagement = new DataExplorerDispatcher()
-        .getSchemaManagement(
-            chartSchemaUpdateCoordinator,
-            resourceManager.managePermissions().getDb(),
-            resourceManager.manageDataLakeMeasures().getDb(),
-            resourceManager.getResourceDeletionManager());
+    var datasetMetadataManagement = new DataExplorerDispatcher().getSchemaManagement(resourceManager);
     var dataExplorerQueryManagement = new DataExplorerDispatcher()
         .getDatasetServices(datasetMetadataManagement).administration();
     List<DatasetMetadata> allMeasurements = datasetMetadataManagement.getAllMeasurements();
     allMeasurements.forEach(measurement -> {
-      boolean isSuccessDataLake = dataExplorerQueryManagement.deleteData(measurement.getMeasureName());
+      boolean isSuccessDataLake = dataExplorerQueryManagement.deleteData(measurement);
 
       if (isSuccessDataLake) {
-        datasetMetadataManagement.deleteMeasurementByName(measurement.getMeasureName());
+        datasetMetadataManagement.deleteMeasurement(measurement.getElementId());
       }
     });
   }

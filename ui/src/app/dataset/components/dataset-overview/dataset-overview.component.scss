@@ -16,6 +16,24 @@
  *
  */
 
+/* Lets the name column take the remaining width and truncate the description,
+   because a table column otherwise grows to fit text that does not wrap. */
+.dataset-name-cell {
+    width: 100%;
+    max-width: 0;
+}
+
+.dataset-name-cell small {
+    max-width: 100%;
+}
+
+.dataset-name-content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    box-sizing: border-box;
+}
+
 .dataset-name-copy-button {
     width: 24px;
     height: 24px;

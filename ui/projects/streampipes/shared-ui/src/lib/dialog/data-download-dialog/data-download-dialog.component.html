@@ -35,11 +35,14 @@
                                 class="flex-row flex-wrap gap-sm"
                                 data-cy="download-selected-datasets"
                             >
-                                @for (name of measurementNames; track name) {
+                                @for (
+                                    dataset of datasets;
+                                    track dataset.identifier
+                                ) {
                                     <div>
                                         <sp-label
                                             tone="neutral"
-                                            [labelText]="name"
+                                            [labelText]="dataset.name"
                                         ></sp-label>
                                     </div>
                                 }
