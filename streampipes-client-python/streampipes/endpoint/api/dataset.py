@@ -502,7 +502,7 @@ class DatasetEndpoint(APIEndpoint):
             A dataset that has been renamed is no longer reachable by its old name.
         df : pandas.DataFrame
             The data to be stored, provided as a pandas DataFrame. The first column
-            must be `timestamp` and all timestamp values will be cast to integers.
+            must be `timestamp`, given as epoch milliseconds or pandas datetimes.
         ignore_schema_mismatch: bool
             Defines if mismatching events should be stored.
         batch_size:

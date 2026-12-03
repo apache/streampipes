@@ -47,7 +47,11 @@ public final class DatasetSinkBinding {
   }
 
   public static List<DataSinkInvocation> datasetSinks(Pipeline pipeline) {
-    return pipeline.getActions().stream().filter(DatasetSinkBinding::isDatasetSink).toList();
+    return Optional.ofNullable(pipeline.getActions())
+        .stream()
+        .flatMap(List::stream)
+        .filter(DatasetSinkBinding::isDatasetSink)
+        .toList();
   }
 
   public static Optional<String> getDatasetName(DataSinkInvocation sink) {

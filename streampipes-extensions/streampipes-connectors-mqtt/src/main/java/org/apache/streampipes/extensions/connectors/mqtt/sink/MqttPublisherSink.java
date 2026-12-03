@@ -18,21 +18,27 @@
 package org.apache.streampipes.extensions.connectors.mqtt.sink;
 
 import org.apache.streampipes.commons.exceptions.SpRuntimeException;
+import org.apache.streampipes.extensions.api.extractor.IStaticPropertyExtractor;
 import org.apache.streampipes.extensions.api.pe.IStreamPipesDataSink;
 import org.apache.streampipes.extensions.api.pe.config.IDataSinkConfiguration;
 import org.apache.streampipes.extensions.api.pe.context.EventSinkRuntimeContext;
 import org.apache.streampipes.extensions.api.pe.param.IDataSinkParameters;
+import org.apache.streampipes.extensions.api.runtime.SupportsEndpointResolution;
 import org.apache.streampipes.extensions.connectors.mqtt.shared.MqttConnectUtils;
+import org.apache.streampipes.extensions.connectors.mqtt.shared.MqttEndpointResolver;
 import org.apache.streampipes.extensions.connectors.mqtt.shared.MqttPublisher;
 import org.apache.streampipes.model.DataSinkType;
 import org.apache.streampipes.model.extensions.ExtensionAssetType;
 import org.apache.streampipes.model.runtime.Event;
+import org.apache.streampipes.model.topology.endpoint.ExternalEndpoint;
 import org.apache.streampipes.sdk.builder.DataSinkBuilder;
 import org.apache.streampipes.sdk.builder.StreamRequirementsBuilder;
 import org.apache.streampipes.sdk.builder.sink.DataSinkConfiguration;
 import org.apache.streampipes.sdk.helpers.Locales;
 
-public class MqttPublisherSink implements IStreamPipesDataSink {
+import java.util.List;
+
+public class MqttPublisherSink implements IStreamPipesDataSink, SupportsEndpointResolution {
     public static final String ID = "org.apache.streampipes.sinks.brokers.jvm.mqtt";
 
     private static final int DEFAULT_MQTT_PORT = 1883;
@@ -91,5 +97,10 @@ public class MqttPublisherSink implements IStreamPipesDataSink {
     @Override
     public void onPipelineStopped() {
         this.mqttClient.disconnect();
+    }
+
+    @Override
+    public List<ExternalEndpoint> resolveEndpoints(IStaticPropertyExtractor extractor) {
+        return MqttEndpointResolver.resolveSink(extractor);
     }
 }

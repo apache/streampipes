@@ -1,0 +1,126 @@
+<!--
+~ Licensed to the Apache Software Foundation (ASF) under one or more
+~ contributor license agreements.  See the NOTICE file distributed with
+~ this work for additional information regarding copyright ownership.
+~ The ASF licenses this file to You under the Apache License, Version 2.0
+~ (the "License"); you may not use this file except in compliance with
+~ the License.  You may obtain a copy of the License at
+~
+~    http://www.apache.org/licenses/LICENSE-2.0
+~
+~ Unless required by applicable law or agreed to in writing, software
+~ distributed under the License is distributed on an "AS IS" BASIS,
+~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+~ See the License for the specific language governing permissions and
+~ limitations under the License.
+~
+-->
+
+<div class="topology-page">
+    <sp-secondary-toolbar [borderTop]="false">
+        <div class="flex-row flex-wrap items-center gap-sm form-field-small">
+            <mat-form-field
+                class="topology-toolbar__search"
+                color="accent"
+                appearance="outline"
+            >
+                <input
+                    matInput
+                    data-cy="topology-search"
+                    [placeholder]="'Search resources' | translate"
+                    [attr.aria-label]="'Search resources' | translate"
+                    [ngModel]="search()"
+                    (ngModelChange)="search.set($event)"
+                />
+                <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+            </mat-form-field>
+            <mat-form-field
+                class="topology-toolbar__asset"
+                color="accent"
+                appearance="outline"
+            >
+                <mat-select
+                    data-cy="topology-asset"
+                    [attr.aria-label]="'Asset' | translate"
+                    [placeholder]="'All assets' | translate"
+                    [value]="assetId()"
+                    (selectionChange)="changeAsset($event.value)"
+                >
+                    <mat-option [value]="null">
+                        {{ 'All assets' | translate }}
+                    </mat-option>
+                    @for (option of assetOptions(); track option.id) {
+                        <mat-option [value]="option.id">
+                            {{ option.label }}
+                        </mat-option>
+                    }
+                </mat-select>
+            </mat-form-field>
+            <button
+                mat-flat-button
+                class="btn-tertiary"
+                type="button"
+                data-cy="topology-reset"
+                (click)="reset()"
+            >
+                <mat-icon aria-hidden="true">restart_alt</mat-icon>
+                <span>{{ 'Reset' | translate }}</span>
+            </button>
+        </div>
+    </sp-secondary-toolbar>
+
+    @if (loading()) {
+        <mat-progress-bar
+            mode="indeterminate"
+            data-cy="topology-loading"
+            [attr.aria-label]="'Loading topology' | translate"
+        />
+    }
+    @if (failed()) {
+        <sp-alert-banner
+            type="error"
+            [title]="'The topology could not be loaded.' | translate"
+        ></sp-alert-banner>
+    }
+    @if (graph()?.truncated) {
+        <sp-alert-banner
+            type="warning"
+            [title]="
+                'The topology is too large to show completely.' | translate
+            "
+            [description]="'Filter by asset to see all resources.' | translate"
+        ></sp-alert-banner>
+    }
+
+    @if (graph(); as current) {
+        @if (current.nodes.length === 0) {
+            <p class="topology-page__empty" data-cy="topology-empty">
+                {{
+                    'No resources yet. Adapters, pipelines, datasets, charts and dashboards appear here once they exist.'
+                        | translate
+                }}
+            </p>
+        } @else {
+            <div class="topology-page__workspace">
+                <sp-topology-graph
+                    class="topology-page__graph"
+                    [graph]="current"
+                    [selectedId]="selectedId()"
+                    [lineage]="lineage()"
+                    [matches]="matches()"
+                    (nodeSelected)="selectNode($event)"
+                ></sp-topology-graph>
+                <sp-topology-details
+                    class="topology-page__details"
+                    [graph]="current"
+                    [nodeId]="selectedId()"
+                    [(direction)]="direction"
+                    [(depth)]="depth"
+                    (nodeSelected)="selectNode($event)"
+                    (impactRequested)="showImpact(current)"
+                    (closed)="selectNode(null)"
+                ></sp-topology-details>
+            </div>
+        }
+    }
+</div>
