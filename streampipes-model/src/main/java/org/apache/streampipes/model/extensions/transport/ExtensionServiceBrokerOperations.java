@@ -60,6 +60,8 @@ public class ExtensionServiceBrokerOperations {
       operation("ADAPTER_DOCUMENTATION_ASSET", "adapter-documentation-asset");
   public static final ExtensionServiceBrokerOperation OUTPUT_SCHEMA =
       operation("OUTPUT_SCHEMA", "output-schema");
+  public static final ExtensionServiceBrokerOperation ENDPOINT_RESOLUTION =
+      operation("ENDPOINT_RESOLUTION", "endpoint-resolution");
 
   private ExtensionServiceBrokerOperations() {
   }

@@ -20,6 +20,7 @@ package org.apache.streampipes.rest.impl.connect;
 
 import org.apache.streampipes.connect.management.management.AdapterMasterManagement;
 import org.apache.streampipes.connect.management.management.CompactAdapterManagement;
+import org.apache.streampipes.manager.event.AdapterSavedEvent;
 import org.apache.streampipes.model.client.user.DefaultPrivilege;
 import org.apache.streampipes.model.client.user.DefaultRole;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
@@ -31,6 +32,7 @@ import org.apache.streampipes.storage.api.pipeline.IPipelineElementDescriptionSt
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -57,6 +59,7 @@ class CompactAdapterResourceTest {
   private AdapterMasterManagement adapterManagement;
   private CompactAdapterManagement compactAdapterManagement;
   private IPipelineElementDescriptionStorage descriptionStorage;
+  private ApplicationEventPublisher eventPublisher;
   private CompactAdapterResource resource;
 
   @BeforeEach
@@ -64,6 +67,7 @@ class CompactAdapterResourceTest {
     adapterManagement = mock(AdapterMasterManagement.class);
     compactAdapterManagement = mock(CompactAdapterManagement.class);
     descriptionStorage = mock(IPipelineElementDescriptionStorage.class);
+    eventPublisher = mock(ApplicationEventPublisher.class);
 
     var adapterDescription = new AdapterDescription();
     adapterDescription.setElementId(ADAPTER_ID);
@@ -81,6 +85,7 @@ class CompactAdapterResourceTest {
     resource.managementService = adapterManagement;
     setField(resource, "compactAdapterManagement", compactAdapterManagement);
     setField(resource, "descriptionStorage", descriptionStorage);
+    setField(resource, "eventPublisher", eventPublisher);
     // No persist pipeline template is stored, so the persist step ends with an exception.
     setField(resource, "pipelineTemplateStorage", mock(ICompactPipelineTemplateStorage.class));
   }
@@ -98,7 +103,7 @@ class CompactAdapterResourceTest {
 
     assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
     assertNull(response.getBody());
-    verifyNoInteractions(compactAdapterManagement, adapterManagement, descriptionStorage);
+    verifyNoInteractions(compactAdapterManagement, adapterManagement, descriptionStorage, eventPublisher);
   }
 
   @Test
@@ -110,6 +115,7 @@ class CompactAdapterResourceTest {
     assertEquals(HttpStatus.OK, response.getStatusCode());
     verify(adapterManagement).addAdapter(any(), eq(ADAPTER_ID), eq(USER_SID));
     verify(adapterManagement).startAdapter(ADAPTER_ID, USER_SID);
+    verify(eventPublisher).publishEvent(new AdapterSavedEvent(ADAPTER_ID));
     verifyNoInteractions(descriptionStorage);
   }
 

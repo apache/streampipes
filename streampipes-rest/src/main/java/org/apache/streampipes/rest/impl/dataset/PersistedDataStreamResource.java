@@ -17,10 +17,10 @@
  */
 package org.apache.streampipes.rest.impl.dataset;
 
-import org.apache.streampipes.dataexplorer.influx.sanitize.MeasureNameSanitizer;
 import org.apache.streampipes.model.dataset.DatasetMetadata;
 import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.model.pipeline.Pipeline;
+import org.apache.streampipes.resource.management.DatasetSinks;
 import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.rest.impl.dashboard.AbstractPipelineExtractionResource;
 import org.apache.streampipes.rest.security.AuthConstants;
@@ -40,9 +40,6 @@ import java.util.List;
 @RequestMapping("/api/v3/datalake/pipelines")
 public class PersistedDataStreamResource extends AbstractPipelineExtractionResource<DatasetMetadata> {
 
-  private static final String DatasetAppId = "org.apache.streampipes.sinks.internal.jvm.dataset";
-  private static final String MeasureFieldInternalName = "db_measurement";
-
   public PersistedDataStreamResource(SpResourceManager resourceManager) {
     super(resourceManager);
   }
@@ -55,20 +52,16 @@ public class PersistedDataStreamResource extends AbstractPipelineExtractionResou
                  + "visible to the current user.",
              tags = {"Data Lake"})
   public List<DatasetMetadata> getPersistedDataStreams() {
-    return extract(new ArrayList<>(), DatasetAppId);
+    return extract(new ArrayList<>(), DatasetSinks.APP_ID);
   }
 
   @Override
   protected DatasetMetadata convert(Pipeline pipeline, DataSinkInvocation sink) {
-
-    var measureName = extractFieldValue(sink, MeasureFieldInternalName);
-    var sanitizedMeasureName = new MeasureNameSanitizer().sanitize(measureName);
-
     DatasetMetadata measure = new DatasetMetadata();
     measure.setEventSchema(sink.getInputStreams().get(0).getEventSchema());
     measure.setPipelineId(pipeline.getPipelineId());
     measure.setPipelineName(pipeline.getName());
-    measure.setMeasureName(sanitizedMeasureName);
+    measure.setMeasureName(DatasetSinks.measureName(sink).orElse(null));
     return measure;
   }
 
