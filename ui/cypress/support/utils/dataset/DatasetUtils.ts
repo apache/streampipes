@@ -83,12 +83,12 @@ export class DatasetUtils {
             .click({ force: true });
     }
 
-    public static selectCsvImportDelimiterComma() {
+    public static selectCsvImportDelimiterComma(expectedColumnCount = 7) {
         DatasetBtns.csvImportDelimiter().click();
         DatasetBtns.csvImportDelimiterComma().click();
         cy.dataCy('csv-import-column-scope', { timeout: 10000 }).should(
             'have.length',
-            7,
+            expectedColumnCount,
         );
     }
 

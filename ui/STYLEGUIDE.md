@@ -121,6 +121,9 @@ consuming component. It works without a workspace and projects arbitrary content
 The toolbar supplies the shared surface, bottom divider, and compact spacing.
 The consumer owns control layout, accessible labels, and behavior. Set
 `[padding]="false"` when projecting a component that already supplies spacing.
+Directly below page tabs, set `[borderTop]="false"` and add no spacing above
+the toolbar: the tab divider is its top edge, as with the table toolbar on the
+Pipelines page (`sp-table [noToolbarBorderTop]="true"`).
 An empty toolbar is hidden. `sp-workspace-container` uses this component internally;
 existing content marked with `workspaceToolbar` needs no changes.
 

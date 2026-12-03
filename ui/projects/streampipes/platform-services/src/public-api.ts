@@ -94,3 +94,4 @@ export * from './lib/services/pipeline-element-icon-text.service';
 
 export * from './lib/model/audit/audit.model';
 export * from './lib/apis/audit.service';
+export * from './lib/apis/topology.service';
