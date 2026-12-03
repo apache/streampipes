@@ -109,6 +109,15 @@ public final class ExtensionServiceRequestTargets {
         topic(ExtensionServiceBrokerOperations.RUNTIME_OPTIONS, appId));
   }
 
+  public static ExtensionServiceRequestTarget endpointResolution(SpServiceRegistration service) {
+    return forService(
+        service,
+        ExtensionServiceBrokerOperations.ENDPOINT_RESOLUTION,
+        path("api", "v1", "worker", "endpoints"),
+        topic(ExtensionServiceBrokerOperations.ENDPOINT_RESOLUTION)
+    );
+  }
+
   public static ExtensionServiceRequestTarget adapterSampleData(SpServiceRegistration service) {
     return forService(
         service,

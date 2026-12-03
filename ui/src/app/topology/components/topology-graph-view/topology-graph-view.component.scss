@@ -1,0 +1,67 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License.  You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ */
+
+// The page host gives this view the remaining height; the workspace takes
+// what the toolbar and banners leave, so the page itself does not scroll.
+:host {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.topology-page {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--space-md);
+    min-height: 0;
+}
+
+.topology-page__workspace {
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    min-height: 24rem;
+    border: 1px solid var(--color-bg-3);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+}
+
+.topology-page__graph {
+    height: 100%;
+}
+
+.topology-page__empty {
+    color: var(--fg-muted);
+}
+
+.topology-toolbar__search {
+    width: 16rem;
+}
+
+.topology-toolbar__asset {
+    width: 16rem;
+}
+
+@media (max-width: 960px) {
+    .topology-page__workspace {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(20rem, 1fr) auto;
+    }
+}
