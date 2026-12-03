@@ -21,10 +21,7 @@ package org.apache.streampipes.resource.management;
 import org.apache.streampipes.model.dataset.DatasetMetadata;
 import org.apache.streampipes.model.dataset.DatasetSummaryDto;
 import org.apache.streampipes.model.dataset.RetentionTimeConfig;
-import org.apache.streampipes.model.graph.DataSinkInvocation;
-import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.resource.ResourceSummaryDto;
-import org.apache.streampipes.model.staticproperty.FreeTextStaticProperty;
 import org.apache.streampipes.resource.management.permission.SpPermissionEvaluator;
 import org.apache.streampipes.storage.api.explorer.IDatasetMetadataStorage;
 import org.apache.streampipes.storage.api.pipeline.IPipelineStorage;
@@ -33,14 +30,9 @@ import org.springframework.security.core.Authentication;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 public class DatasetMetadataResourceManager extends AbstractResourceManager<IDatasetMetadataStorage> {
-
-  private static final String DATASET_APP_ID = "org.apache.streampipes.sinks.internal.jvm.dataset";
-  private static final String MEASURE_FIELD_INTERNAL_NAME = "db_measurement";
-  private static final List<String> FORBIDDEN_MEASURE_NAME_CHARS = List.of("/", "?", "=", "\"");
 
   private final IPipelineStorage pipelineStorage;
   private final SpPermissionEvaluator permissionEvaluator;
@@ -89,9 +81,7 @@ public class DatasetMetadataResourceManager extends AbstractResourceManager<IDat
   private Map<String, List<PipelineInfo>> getVisiblePipelinesByMeasure(Authentication auth) {
     return pipelineStorage.findAll().stream()
         .filter(pipeline -> permissionEvaluator.hasPermission(auth, pipeline.getPipelineId(), "READ"))
-        .flatMap(pipeline -> extractSinks(pipeline).stream()
-            .map(this::getMeasureName)
-            .flatMap(Optional::stream)
+        .flatMap(pipeline -> DatasetSinks.measureNames(pipeline).stream()
             .map(measureName -> new PipelineMeasure(
                 measureName,
                 new PipelineInfo(pipeline.getName(), pipeline.isRunning())
@@ -104,27 +94,6 @@ public class DatasetMetadataResourceManager extends AbstractResourceManager<IDat
     return measure != null
         && measure.getElementId() != null
         && permissionEvaluator.hasPermission(auth, measure.getElementId(), "READ");
-  }
-
-  private List<DataSinkInvocation> extractSinks(Pipeline pipeline) {
-    return pipeline.getActions().stream()
-        .filter(sink -> DATASET_APP_ID.equals(sink.getAppId()))
-        .toList();
-  }
-
-  private Optional<String> getMeasureName(DataSinkInvocation sink) {
-    return sink.getStaticProperties().stream()
-        .filter(sp -> MEASURE_FIELD_INTERNAL_NAME.equals(sp.getInternalName()))
-        .filter(FreeTextStaticProperty.class::isInstance)
-        .map(FreeTextStaticProperty.class::cast)
-        .map(FreeTextStaticProperty::getValue)
-        .findFirst()
-        .map(this::sanitizeMeasureName);
-  }
-
-  private String sanitizeMeasureName(String measureName) {
-    return FORBIDDEN_MEASURE_NAME_CHARS.stream()
-        .reduce(measureName, (currentName, forbiddenChar) -> currentName.replace(forbiddenChar, "_"));
   }
 
   private boolean hasRetention(RetentionTimeConfig retentionTime) {

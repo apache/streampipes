@@ -1,0 +1,70 @@
+<!--
+~ Licensed to the Apache Software Foundation (ASF) under one or more
+~ contributor license agreements.  See the NOTICE file distributed with
+~ this work for additional information regarding copyright ownership.
+~ The ASF licenses this file to You under the Apache License, Version 2.0
+~ (the "License"); you may not use this file except in compliance with
+~ the License.  You may obtain a copy of the License at
+~
+~    http://www.apache.org/licenses/LICENSE-2.0
+~
+~ Unless required by applicable law or agreed to in writing, software
+~ distributed under the License is distributed on an "AS IS" BASIS,
+~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+~ See the License for the specific language governing permissions and
+~ limitations under the License.
+~
+-->
+
+<sp-basic-view [hideNavbar]="true" [padding]="true">
+    <sp-page-header
+        [title]="'Topology' | translate"
+        icon="hub"
+        iconColor="var(--color-primary)"
+    >
+        <div pageActions class="flex-row items-center gap-sm">
+            <button
+                mat-flat-button
+                class="btn-secondary"
+                type="button"
+                data-cy="topology-refresh-endpoints"
+                (click)="refreshEndpoints()"
+            >
+                <mat-icon aria-hidden="true">sync</mat-icon>
+                <span>{{ 'Refresh endpoints' | translate }}</span>
+            </button>
+            <button
+                mat-icon-button
+                type="button"
+                data-cy="topology-reload"
+                [attr.aria-label]="'Reload' | translate"
+                [matTooltip]="'Reload' | translate"
+                matTooltipPosition="above"
+                (click)="reload()"
+            >
+                <mat-icon aria-hidden="true">refresh</mat-icon>
+            </button>
+        </div>
+    </sp-page-header>
+
+    <sp-page-nav-tabs
+        [spNavigationItems]="tabs"
+        [activeLink]="view()"
+        [ariaLabel]="'Topology' | translate"
+    ></sp-page-nav-tabs>
+
+    <div class="topology-host__content">
+        @switch (view()) {
+            @case ('endpoints') {
+                <sp-topology-endpoints
+                    [refresh]="refreshCount()"
+                ></sp-topology-endpoints>
+            }
+            @default {
+                <sp-topology-graph-view
+                    [refresh]="refreshCount()"
+                ></sp-topology-graph-view>
+            }
+        }
+    </div>
+</sp-basic-view>
