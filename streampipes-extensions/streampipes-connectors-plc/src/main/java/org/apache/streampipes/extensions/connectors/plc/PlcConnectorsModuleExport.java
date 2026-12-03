@@ -29,6 +29,7 @@ import org.apache.streampipes.extensions.connectors.plc.adapter.migration.Plc4xM
 import org.apache.streampipes.extensions.connectors.plc.adapter.migration.Plc4xS7AdapterMigrationV1;
 import org.apache.streampipes.extensions.connectors.plc.adapter.modbus.Plc4xModbusAdapter;
 import org.apache.streampipes.extensions.connectors.plc.adapter.s7.Plc4xS7Adapter;
+import org.apache.streampipes.extensions.connectors.plc.cache.HealthCheckedPlcConnectionManager;
 
 import org.apache.plc4x.java.api.PlcDriverManager;
 import org.apache.plc4x.java.api.exceptions.PlcConnectionException;
@@ -45,11 +46,11 @@ public class PlcConnectorsModuleExport implements IExtensionModuleExport {
   public List<StreamPipesAdapter> adapters() {
     var env = Environments.getEnvironment();
     var driverManager = PlcDriverManager.getDefault();
-    var cachedConnectionManager =  PlcConnectionCache.getBuilder()
+    var cachedConnectionManager = new HealthCheckedPlcConnectionManager(PlcConnectionCache.getBuilder()
         .withConnectionFactory(driverManager.getConnectionFactory())
         .withMaxWaitTime(env.getPlc4xMaxWaitTimeMs().getValueOrDefault(), TimeUnit.MILLISECONDS)
         .withMaxLeaseTime(env.getPlc4xMaxLeaseTimeMs().getValueOrDefault(), TimeUnit.MILLISECONDS)
-        .build();
+        .build());
     var adapters = new ArrayList<>(List.of(
         new Plc4xModbusAdapter(cachedConnectionManager),
         new Plc4xS7Adapter(cachedConnectionManager)

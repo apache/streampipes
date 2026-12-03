@@ -21,6 +21,7 @@ package org.apache.streampipes.extensions.connectors.plc.adapter.generic.connect
 import org.apache.streampipes.extensions.api.connect.IEventCollector;
 import org.apache.streampipes.extensions.api.monitoring.IExtensionsLogger;
 import org.apache.streampipes.extensions.connectors.plc.adapter.generic.model.Plc4xConnectionSettings;
+import org.apache.streampipes.extensions.connectors.plc.cache.HealthCheckedPlcConnectionManager;
 
 import org.apache.plc4x.java.api.PlcConnection;
 import org.apache.plc4x.java.api.PlcConnectionFactory;
@@ -34,6 +35,8 @@ import org.apache.plc4x.java.utils.cache.PlcConnectionCache;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
@@ -45,6 +48,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.after;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
@@ -128,6 +132,8 @@ class ContinuousPlcRequestReaderTest {
       verify(logger).error(error.capture());
       assertFalse(error.getValue().getMessage().contains("password"));
       assertFalse(error.getValue().getMessage().contains("secret"));
+      // The error is only a message carrier; a stack trace would point at the reader itself.
+      assertEquals(0, error.getValue().getStackTrace().length);
       listener.onTrigger(trigger);
       verify(logger).info(anyString(), anyString());
       verify(collector).collect(Map.of("value", 42));
@@ -185,6 +191,79 @@ class ContinuousPlcRequestReaderTest {
   }
 
   @Test
+  void recoversFromAConnectionThatReportsEveryTagAsInternalError() throws Exception {
+    var broken = connection(request(CompletableFuture.completedFuture(failedResponse())));
+    var fresh = connection(request(CompletableFuture.completedFuture(response())));
+    when(factory.getConnection(URL)).thenReturn(broken, fresh);
+    try (var manager = new HealthCheckedPlcConnectionManager(cache()); var reader = reader(manager)) {
+      var listener = start(reader);
+      listener.onTrigger(trigger);
+
+      var error = ArgumentCaptor.forClass(Exception.class);
+      verify(logger).error(error.capture());
+      assertTrue(error.getValue().getMessage().contains("INTERNAL_ERROR: value"));
+      verify(broken).close();
+      verify(collector, never()).collect(any());
+
+      // The event pump backs off for a second after a failed read.
+      Thread.sleep(1100);
+      listener.onTrigger(trigger);
+      verify(collector).collect(Map.of("value", 42));
+      verify(logger).info(anyString(), anyString());
+      verify(factory, times(2)).getConnection(URL);
+    }
+  }
+
+  @Test
+  void doesNotSuggestALongerPollingIntervalWhileTheConnectionIsDown() {
+    try (var reader = reader(factory)) {
+      var batch = mock(TagBatch.class);
+      reader.onError(batch, new IllegalStateException("Connect timed out"));
+      reader.onFetchSkipped(batch, 9632, 1);
+      verify(logger, never()).warn(anyString(), anyString());
+
+      reader.onTagsFetched(batch, response());
+      reader.onFetchSkipped(batch, 1200, 1);
+      verify(logger).warn(anyString(), contains("polling interval"));
+    }
+  }
+
+  @Test
+  void emitsNoEventWhenNoTagCouldBeRead() {
+    try (var reader = reader(factory)) {
+      assertThrows(PlcReadFailedException.class, () -> reader.onTagsFetched(mock(TagBatch.class), failedResponse()));
+      verify(collector, never()).collect(any());
+    }
+  }
+
+  @Test
+  void reportsPartiallyFailedTagsOnlyWhenTheyChange() {
+    var nodes = Map.of("ok", "%I0.0:BOOL", "bad", "%I0.1:BOOL");
+    var partial = mock(PlcReadResponse.class);
+    when(partial.getResponseCode("ok")).thenReturn(PlcResponseCode.OK);
+    when(partial.getResponseCode("bad")).thenReturn(PlcResponseCode.INVALID_ADDRESS);
+    var values = mock(PlcValue.class);
+    when(partial.getAsPlcValue()).thenReturn(values);
+    when(values.getValue("ok")).thenReturn(mock(PlcValue.class));
+    when(partial.getObject("ok")).thenReturn(true);
+    try (var reader = new ContinuousPlcRequestReader(factory, new Plc4xConnectionSettings(URL, 100, nodes),
+        collector, "adapter-id", logger, trigger)) {
+      var batch = mock(TagBatch.class);
+      reader.onTagsFetched(batch, partial);
+      reader.onTagsFetched(batch, partial);
+
+      verify(collector, times(2)).collect(Map.of("ok", true));
+      verify(logger).warn(anyString(), contains("INVALID_ADDRESS: bad"));
+
+      when(partial.getResponseCode("bad")).thenReturn(PlcResponseCode.OK);
+      when(values.getValue("bad")).thenReturn(mock(PlcValue.class));
+      when(partial.getObject("bad")).thenReturn(false);
+      reader.onTagsFetched(batch, partial);
+      verify(logger).info(anyString(), anyString());
+    }
+  }
+
+  @Test
   void propagatesStartupFailureAndClosesTrigger() {
     doThrow(new IllegalStateException("Cannot start")).when(trigger).start(any());
     try (var reader = reader(factory)) {
@@ -230,6 +309,13 @@ class ContinuousPlcRequestReaderTest {
     var request = mock(PlcReadRequest.class);
     when(request.execute()).thenAnswer(invocation -> future);
     return request;
+  }
+
+  private PlcReadResponse failedResponse() {
+    var response = mock(PlcReadResponse.class);
+    when(response.getTagNames()).thenReturn(new LinkedHashSet<>(List.of("value")));
+    when(response.getResponseCode("value")).thenReturn(PlcResponseCode.INTERNAL_ERROR);
+    return response;
   }
 
   private PlcReadResponse response() {

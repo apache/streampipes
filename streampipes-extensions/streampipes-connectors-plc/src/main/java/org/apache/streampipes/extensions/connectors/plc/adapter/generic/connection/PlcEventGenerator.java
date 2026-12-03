@@ -21,15 +21,17 @@ package org.apache.streampipes.extensions.connectors.plc.adapter.generic.connect
 import org.apache.plc4x.java.api.messages.PlcReadResponse;
 import org.apache.plc4x.java.api.types.PlcResponseCode;
 import org.apache.plc4x.java.api.value.PlcValue;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 public class PlcEventGenerator {
 
-  private static final Logger LOG = LoggerFactory.getLogger(PlcEventGenerator.class);
+  private static final int MAX_LISTED_TAGS = 5;
 
   private final Map<String, String> nodes;
 
@@ -54,10 +56,43 @@ public class PlcEventGenerator {
         } else {
           event.put(key, response.getObject(key));
         }
-      } else {
-        LOG.error("Error[{}]: {}", key, response.getResponseCode(key).name());
       }
     }
     return event;
+  }
+
+  /**
+   * Returns the configured tags the response has no value for, with their response codes,
+   * sorted by tag name. Tags missing from the response count as {@code INTERNAL_ERROR}.
+   */
+  public Map<String, PlcResponseCode> failedTags(PlcReadResponse response) {
+    var failed = new TreeMap<String, PlcResponseCode>();
+    for (String key : nodes.keySet()) {
+      var code = response.getResponseCode(key);
+      if (code != PlcResponseCode.OK) {
+        failed.put(key, code == null ? PlcResponseCode.INTERNAL_ERROR : code);
+      }
+    }
+    return failed;
+  }
+
+  public boolean allTagsFailed(Map<String, PlcResponseCode> failedTags) {
+    return !nodes.isEmpty() && failedTags.size() == nodes.size();
+  }
+
+  /**
+   * Summarizes failed tags by response code, e.g. {@code INTERNAL_ERROR: tag1, tag2 (+3 more)}.
+   */
+  public static String describe(Map<String, PlcResponseCode> failedTags) {
+    var byCode = new TreeMap<String, List<String>>();
+    failedTags.forEach((tag, code) -> byCode.computeIfAbsent(code.name(), c -> new ArrayList<>()).add(tag));
+    return byCode.entrySet().stream()
+        .map(entry -> {
+          var tags = entry.getValue();
+          var listed = String.join(", ", tags.subList(0, Math.min(tags.size(), MAX_LISTED_TAGS)));
+          var more = tags.size() > MAX_LISTED_TAGS ? " (+" + (tags.size() - MAX_LISTED_TAGS) + " more)" : "";
+          return entry.getKey() + ": " + listed + more;
+        })
+        .collect(Collectors.joining("; "));
   }
 }

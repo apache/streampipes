@@ -52,6 +52,10 @@ public class OneTimePlcRequestReader {
       }
       var readRequest = requestProvider.makeReadRequest(plcConnection, settings.nodes());
       var readResponse = readRequest.execute().get(5000, TimeUnit.MILLISECONDS);
+      var failedTags = eventGenerator.failedTags(readResponse);
+      if (eventGenerator.allTagsFailed(failedTags)) {
+        throw new AdapterException(new PlcReadFailedException(failedTags).getMessage());
+      }
       return eventGenerator.makeEvent(readResponse);
     }
   }

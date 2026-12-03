@@ -24,6 +24,7 @@ import org.apache.streampipes.extensions.connectors.plc.adapter.generic.model.Pl
 
 import org.apache.plc4x.java.api.PlcConnectionFactory;
 import org.apache.plc4x.java.api.messages.PlcReadResponse;
+import org.apache.plc4x.java.api.types.PlcResponseCode;
 import org.apache.plc4x.java.tools.eventpump.EventPump;
 import org.apache.plc4x.java.tools.eventpump.TagBatch;
 import org.apache.plc4x.java.tools.eventpump.triggers.TimerTrigger;
@@ -42,6 +43,7 @@ public class ContinuousPlcRequestReader implements AutoCloseable, TagBatch.TagBa
   private final Map<String, String> nodes;
   private boolean failed;
   private boolean closed;
+  private Map<String, PlcResponseCode> partiallyFailedTags = Map.of();
 
   public ContinuousPlcRequestReader(PlcConnectionFactory connectionFactory,
                                     Plc4xConnectionSettings settings,
@@ -98,6 +100,13 @@ public class ContinuousPlcRequestReader implements AutoCloseable, TagBatch.TagBa
       return;
     }
     refreshRequest(batch);
+    var failedTags = eventGenerator.failedTags(response);
+    if (eventGenerator.allTagsFailed(failedTags)) {
+      // Thrown back into the event pump, which backs off and reports it through onError. An event
+      // without any value would only carry the timestamp, so none is emitted.
+      throw new PlcReadFailedException(failedTags);
+    }
+    reportPartialFailures(failedTags);
     collector.collect(eventGenerator.makeEvent(response));
     if (failed) {
       failed = false;
@@ -113,15 +122,31 @@ public class ContinuousPlcRequestReader implements AutoCloseable, TagBatch.TagBa
     refreshRequest(batch);
     if (!failed) {
       failed = true;
-      // Driver exception messages can contain connection URLs and credentials.
-      logger.error(new IllegalStateException("PLC read failed (" + error.getClass().getSimpleName()
+      // Driver exception messages can contain connection URLs and credentials; ours only tag names and codes.
+      var reason = error instanceof PlcReadFailedException ? error.getMessage() : error.getClass().getSimpleName();
+      logger.error(new ReadFailure("PLC read failed (" + reason
           + "). The event pump will retry with exponential backoff."));
+    }
+  }
+
+  private void reportPartialFailures(Map<String, PlcResponseCode> failedTags) {
+    // Logged when the set of failing tags changes rather than on every poll.
+    if (!failedTags.equals(partiallyFailedTags)) {
+      partiallyFailedTags = Map.copyOf(failedTags);
+      if (failedTags.isEmpty()) {
+        logger.info("All PLC tags readable", "All configured tags are being read again.");
+      } else {
+        logger.warn("Some PLC tags could not be read",
+            "These tags are missing from the events: " + PlcEventGenerator.describe(failedTags));
+      }
     }
   }
 
   @Override
   public synchronized void onFetchSkipped(TagBatch batch, long lastFetchDurationMs, long consecutiveSkips) {
-    if (!closed && consecutiveSkips == 1) {
+    // While the adapter is failing, a fetch is usually just waiting for the connection to come back.
+    // The outage is already reported, and advising a longer polling interval would be misleading.
+    if (!closed && !failed && consecutiveSkips == 1) {
       logger.warn("PLC poll skipped", "The previous read is still running. Consider increasing the polling interval.");
     }
   }
@@ -137,6 +162,17 @@ public class ContinuousPlcRequestReader implements AutoCloseable, TagBatch.TagBa
     if (!closed) {
       closed = true;
       pump.close();
+    }
+  }
+
+  /**
+   * Carries a read failure to the adapter log. It is created here rather than thrown, so a stack
+   * trace would only point at this reader; leaving it out keeps the service log to one line.
+   */
+  static final class ReadFailure extends RuntimeException {
+
+    ReadFailure(String message) {
+      super(message, null, false, false);
     }
   }
 }

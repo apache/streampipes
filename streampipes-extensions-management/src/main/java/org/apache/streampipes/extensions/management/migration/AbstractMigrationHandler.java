@@ -18,6 +18,8 @@
 
 package org.apache.streampipes.extensions.management.migration;
 
+import org.apache.streampipes.extensions.api.assets.AssetResolver;
+import org.apache.streampipes.extensions.api.assets.DefaultAssetResolver;
 import org.apache.streampipes.extensions.api.extractor.IParameterExtractor;
 import org.apache.streampipes.extensions.api.migration.IModelMigrator;
 import org.apache.streampipes.extensions.management.init.DeclarersSingleton;
@@ -117,16 +119,36 @@ public abstract class AbstractMigrationHandler<
     }
   }
 
-  private static <T extends VersionedNamedStreamPipesEntity> T updateLabels(T migratedElement) {
+  private T updateLabels(T migratedElement) {
     if (migratedElement.isIncludesLocales()) {
       try {
         boolean replaceTitles = !(migratedElement instanceof AdapterDescription);
-        migratedElement = new LabelGenerator<>(migratedElement, replaceTitles).generateLabels();
+        var assetResolver = getAssetResolver(migratedElement.getAppId());
+        migratedElement = new LabelGenerator<>(migratedElement, replaceTitles, assetResolver).generateLabels();
       } catch (IOException e) {
         LOG.error("Failed to generate labels for migrated element: %s".formatted(migratedElement.getAppId()), e);
       }
     }
     return migratedElement;
+  }
+
+  /**
+   * Uses the asset resolver of the registered declarer, since extensions may load their
+   * locales from a location other than a folder named after the app id.
+   */
+  private AssetResolver getAssetResolver(String appId) {
+    var declarers = DeclarersSingleton.getInstance();
+    var adapter = declarers.getAdapterMap().get(appId);
+    AssetResolver assetResolver = null;
+    if (adapter != null) {
+      assetResolver = adapter.declareConfig().getAssetResolver();
+    } else {
+      var declarer = declarers.getDeclarers().get(appId);
+      if (declarer != null) {
+        assetResolver = declarer.declareConfig().getAssetResolver();
+      }
+    }
+    return assetResolver != null ? assetResolver : new DefaultAssetResolver(appId);
   }
 
   protected abstract ExT getPropertyExtractor(T pipelineElementDescription);
