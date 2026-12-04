@@ -1405,6 +1405,7 @@
   "To delete a site, please remove the site from all assets.": null,
   "To enable the map view, a map provider needs to be configured. Admins can configure map providers under Settings -> Sites.": null,
   "Toggle sidebar menu": "Toggle sidebar menu",
+  "Token": null,
   "Tooltip": null,
   "Tooltip Content": null,
   "Top N": null,

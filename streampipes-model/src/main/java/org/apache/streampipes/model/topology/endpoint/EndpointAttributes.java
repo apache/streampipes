@@ -31,6 +31,7 @@ public final class EndpointAttributes {
   public static final String AUTH_ANONYMOUS = "ANONYMOUS";
   public static final String AUTH_USERNAME_PASSWORD = "USERNAME_PASSWORD";
   public static final String AUTH_CERTIFICATE = "CERTIFICATE";
+  public static final String AUTH_TOKEN = "TOKEN";
 
   /** Value {@code true} or {@code false}. */
   public static final String TLS = "tls";
