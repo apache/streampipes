@@ -20,6 +20,8 @@ package org.apache.streampipes.rest.impl;
 
 import org.apache.streampipes.model.client.user.ServiceAccount;
 import org.apache.streampipes.model.client.user.UserAccount;
+import org.apache.streampipes.resource.management.FavoriteCleanupManager;
+import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.storage.api.user.IUserStorage;
 import org.apache.streampipes.user.management.util.PasswordUtil;
 
@@ -52,7 +54,9 @@ class UserAccountUpdateTest {
 
   @BeforeEach
   void setUp() {
-    var proxy = new ProxyFactory(new UserResource(null, users));
+    var resourceManager = mock(SpResourceManager.class);
+    when(resourceManager.manageFavoriteCleanup()).thenReturn(mock(FavoriteCleanupManager.class));
+    var proxy = new ProxyFactory(new UserResource(null, users, resourceManager));
     proxy.addAdvisor(AuthorizationManagerBeforeMethodInterceptor.preAuthorize());
     resource = (UserResource) proxy.getProxy();
     authenticate("ROLE_ADMIN");
