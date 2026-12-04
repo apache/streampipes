@@ -38,10 +38,12 @@ import org.apache.streampipes.model.dataset.DatasetMetadata;
 import org.apache.streampipes.model.file.FileMetadata;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.resource.management.SpResourceManager;
+import org.apache.streampipes.resource.management.topology.TopologyService;
 import org.apache.streampipes.storage.api.exceptions.StorageException;
 import org.apache.streampipes.storage.api.pipeline.IPipelineElementTemplateStorage;
 import org.apache.streampipes.storage.api.system.IExtensionsServiceStorage;
 import org.apache.streampipes.storage.api.system.IGenericStorage;
+import org.apache.streampipes.storage.api.topology.IEndpointResolutionStorage;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -62,6 +64,8 @@ public class ResetManagement {
   private final PipelineManager pipelineManager;
   private final SpResourceManager resourceManager;
   private final IPipelineElementTemplateStorage pipelineElementTemplateStorage;
+  private final IEndpointResolutionStorage endpointResolutionStorage;
+  private final TopologyService topologyService;
 
   public ResetManagement(WorkerRestClient workerRestClient,
                          IGenericStorage genericStorage,
@@ -70,7 +74,9 @@ public class ResetManagement {
                          PipelineManager pipelineManager,
                          SpResourceManager resourceManager,
                          IPipelineElementTemplateStorage pipelineElementTemplateStorage,
-                         ChartSchemaUpdateCoordinator chartSchemaUpdateCoordinator) {
+                         ChartSchemaUpdateCoordinator chartSchemaUpdateCoordinator,
+                         IEndpointResolutionStorage endpointResolutionStorage,
+                         TopologyService topologyService) {
     this.workerRestClient = workerRestClient;
     this.genericStorage = genericStorage;
     this.extensionsServiceStorage = extensionsServiceStorage;
@@ -79,6 +85,8 @@ public class ResetManagement {
     this.resourceManager = resourceManager;
     this.pipelineElementTemplateStorage = pipelineElementTemplateStorage;
     this.chartSchemaUpdateCoordinator = chartSchemaUpdateCoordinator;
+    this.endpointResolutionStorage = endpointResolutionStorage;
+    this.topologyService = topologyService;
   }
 
   private static final Logger logger = LoggerFactory.getLogger(ResetManagement.class);
@@ -100,6 +108,8 @@ public class ResetManagement {
 
     stopAndDeleteAllAdapters(workerRestClient, extensionsServiceStorage, requestManager);
 
+    clearEndpointResolutions();
+
     deleteAllFiles();
 
     removeAllDataInDataLake();
@@ -115,6 +125,8 @@ public class ResetManagement {
     clearGenericStorage();
 
     disableSystemNotification();
+
+    topologyService.invalidate();
 
     logger.info("Resetting the system was completed");
   }
@@ -218,6 +230,16 @@ public class ResetManagement {
         .findAll()
         .forEach(pipelineElementTemplateStorage::deleteElement);
 
+  }
+
+  /**
+   * Removes the stored endpoint results. Pipelines and adapters are deleted above without the events
+   * that remove their results, so the results would otherwise outlive the reset.
+   */
+  void clearEndpointResolutions() {
+    endpointResolutionStorage
+        .findAll()
+        .forEach(endpointResolutionStorage::deleteElement);
   }
 
   private void clearGenericStorage() {

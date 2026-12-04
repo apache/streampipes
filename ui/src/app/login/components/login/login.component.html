@@ -73,6 +73,7 @@
                     }
                     @if (authenticationFailed) {
                         <sp-alert-banner
+                            data-cy="login-failed"
                             type="error"
                             [title]="'Please try again' | translate"
                             [description]="

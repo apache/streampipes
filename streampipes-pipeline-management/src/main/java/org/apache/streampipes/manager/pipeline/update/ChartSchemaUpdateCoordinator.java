@@ -25,6 +25,7 @@ import org.apache.streampipes.model.dataset.DatasetMetadata;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.schema.EventProperty;
 import org.apache.streampipes.model.schema.EventSchema;
+import org.apache.streampipes.resource.management.DatasetSinks;
 import org.apache.streampipes.serializers.json.JacksonSerializer;
 import org.apache.streampipes.storage.api.explorer.IChartStorage;
 
@@ -61,7 +62,7 @@ public class ChartSchemaUpdateCoordinator {
   }
 
   public List<ChartSchemaUpdateInfo> checkChartMigrations(Pipeline pipeline, EventSchema updatedSchema) {
-    var measureNames = MeasurementUpdateUtils.extractMeasureNames(pipeline);
+    var measureNames = DatasetSinks.measureNames(pipeline);
     return checkChartMigrations(measureNames, updatedSchema);
   }
 
@@ -76,7 +77,7 @@ public class ChartSchemaUpdateCoordinator {
 
   public void updateCharts(Pipeline pipeline,
                            EventSchema updatedSchema) {
-    var measureNames = MeasurementUpdateUtils.extractMeasureNames(pipeline);
+    var measureNames = DatasetSinks.measureNames(pipeline);
     updateCharts(measureNames, updatedSchema);
   }
 

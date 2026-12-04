@@ -17,11 +17,8 @@
 -->
 
 <div class="flex-col flex-100">
-    <div class="flex-col flex-100">
-        <sp-basic-inner-panel
-            [panelTitle]="'Service Selection' | translate"
-            outerMargin="20px 0px"
-        >
+    <div class="flex-col flex-100 gap-lg mt-lg mb-lg">
+        <sp-basic-inner-panel [panelTitle]="'Service Selection' | translate">
             <sp-adapter-deployment-settings
                 [deploymentConfiguration]="
                     adapterDescription.deploymentConfiguration
@@ -30,10 +27,7 @@
             </sp-adapter-deployment-settings>
         </sp-basic-inner-panel>
 
-        <sp-basic-inner-panel
-            [panelTitle]="'Basic Settings' | translate"
-            outerMargin="20px 0px"
-        >
+        <sp-basic-inner-panel [panelTitle]="'Basic Settings' | translate">
             <div header class="flex-row justify-end items-center flex-100">
                 <div class="flex-row justify-end items-center flex-100">
                     @if (availableTemplates && availableTemplates.length > 0) {

@@ -17,6 +17,7 @@
 from unittest import TestCase
 from unittest.mock import MagicMock, call, patch
 
+import pandas as pd
 from pydantic import ValidationError
 
 from streampipes.client import StreamPipesClient
@@ -148,6 +149,35 @@ class TestDataLakeSeries(TestCase):
 
     @patch("streampipes.client.client.Session", autospec=True)
     @patch("streampipes.client.client.StreamPipesClient._get_server_version", autospec=True)
+    def test_grouped_to_pandas_keeps_tag_columns(self, server_version: MagicMock, http_session: MagicMock):
+        server_version.return_value = {"backendVersion": "0.x.y"}
+        headers = ["time", "mean_temperature"]
+        series = [
+            {"total": 2, "headers": headers, "tags": {"sensorId": "flowrate01"}, "rows": [[1, 40.1], [2, 40.3]]},
+            {"total": 1, "headers": headers, "tags": {"sensorId": "flowrate02"}, "rows": [[1, 47.8]]},
+        ]
+        query_result = {
+            "total": 3,
+            "headers": headers,
+            "spQueryStatus": "OK",
+            "allDataSeries": series,
+            "sourceIndex": 0,
+            "lastTimestamp": 2,
+        }
+
+        result_pd = self.get_result_as_panda(http_session, query_result)
+
+        self.assertEqual(
+            result_pd.to_dict("list"),
+            {
+                "timestamp": [1, 2, 1],
+                "mean_temperature": [40.1, 40.3, 47.8],
+                "sensorId": ["flowrate01", "flowrate01", "flowrate02"],
+            },
+        )
+
+    @patch("streampipes.client.client.Session", autospec=True)
+    @patch("streampipes.client.client.StreamPipesClient._get_server_version", autospec=True)
     def test_different_headers_exception(self, server_version: MagicMock, http_session: MagicMock):
 
         server_version.return_value = {"backendVersion": "0.x.y"}
@@ -200,6 +230,15 @@ class TestDataLakeSeries(TestCase):
         self.assertEqual(result.query_status, "TOO_MUCH_DATA")
         self.assertEqual(result.total, 2000)
         self.assertTrue(result.to_pandas().empty)
+
+    def test_from_pandas_sends_epoch_milliseconds(self):
+        timestamps = pd.to_datetime(["2026-12-02T12:00:00.123Z", "2026-12-02T12:00:01.456Z"])
+        epoch_millis = [1796212800123, 1796212801456]
+        for column in (timestamps, timestamps.tz_convert(None), timestamps.as_unit("us"), epoch_millis):
+            with self.subTest(column=column):
+                result = QueryResult.from_pandas(pd.DataFrame({"timestamp": column, "value": [1.5, 2.5]}))
+                self.assertEqual(result.all_data_series[0].rows, [[1796212800123, 1.5], [1796212801456, 2.5]])
+                self.assertEqual(result.last_timestamp, 1796212801456)
 
     def test_to_pandas_preserves_headers(self):
         result = QueryResult.model_validate(

@@ -44,16 +44,22 @@
 
 .section-outline {
     border: 1px solid var(--color-border-subtle);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     padding: var(--space-xs) var(--space-lg);
 }
 
 .section-outline-compact {
-    border-radius: var(--radius-xs);
+    border-radius: var(--radius-sm);
 }
 
 .section-outer-compact {
     padding: var(--space-xs);
+}
+
+/* An outlined level-3 box needs room between its border and the heading mark
+   and content, on both sides. */
+.section-outline.section-outer-compact {
+    padding: var(--space-sm) var(--space-md);
 }
 
 .header-actions {

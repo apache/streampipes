@@ -62,7 +62,9 @@
                         [class.menu-item-selected]="item.link === activePage"
                         [attr.data-cy]="'navigation-icon-' + item.link"
                         (click)="go(item.link)"
-                        [title]="collapsed() ? item.title : null"
+                        [attr.title]="
+                            collapsed() ? (item.title | translate) : null
+                        "
                         [attr.aria-current]="
                             item.link === activePage ? 'page' : null
                         "
@@ -136,7 +138,11 @@
                                         'navigation-icon-' + item.link
                                     "
                                     (click)="go(item.link)"
-                                    [title]="collapsed() ? item.title : null"
+                                    [attr.title]="
+                                        collapsed()
+                                            ? (item.title | translate)
+                                            : null
+                                    "
                                     [attr.aria-current]="
                                         item.link === activePage ? 'page' : null
                                     "
