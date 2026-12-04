@@ -15,7 +15,6 @@
 # limitations under the License.
 #
 
-from itertools import chain
 from typing import Any, Literal
 
 import pandas as pd
@@ -43,6 +42,7 @@ class QueryResult(Resource):
         to be used when creating a pandas Dataframe.
 
         It contains only the "header rows" (the column names) and "rows" that contain the actual data.
+        Grouped results get one extra column per group tag, so rows from different groups stay distinguishable.
 
         Returns
         -------
@@ -68,10 +68,14 @@ class QueryResult(Resource):
         else:
             raise StreamPipesUnsupportedDataSeries(f"Unsupported headers {self.headers}")
 
-        return {
-            "headers": headers,
-            "rows": list(chain.from_iterable([series.rows for series in self.all_data_series])),
-        }
+        # Same layout as the server's dataset export: sorted tag columns after the data columns.
+        tag_columns = sorted({tag for series in self.all_data_series for tag in series.tags or {}} - set(headers))
+        rows = [
+            row + [(series.tags or {}).get(tag) for tag in tag_columns]
+            for series in self.all_data_series
+            for row in series.rows
+        ]
+        return {"headers": headers + tag_columns, "rows": rows}
 
     total: StrictInt
     headers: list[StrictStr] | None
@@ -109,7 +113,8 @@ class QueryResult(Resource):
         Parameters
         ----------
         df : pd.DataFrame
-            The DataFrame to convert into a QueryResult.
+            The DataFrame to convert into a QueryResult. Its first column must be `timestamp`,
+            given as epoch milliseconds or pandas datetimes. Timezone-naive datetimes are treated as UTC.
         source_index : int, optional
             Source index of the query result (default is 0).
         for_id : str, optional
@@ -131,7 +136,11 @@ class QueryResult(Resource):
         if headers[0] != "timestamp":
             raise StreamPipesUnsupportedDataSeries(f"First column must be 'timestamp', got {headers[0]!r}")
 
-        df["timestamp"] = df["timestamp"].astype("int64")
+        timestamps = df["timestamp"]
+        # StreamPipes stores epoch milliseconds, but pandas datetimes cast to their own unit (often nanoseconds).
+        if pd.api.types.is_datetime64_any_dtype(timestamps):
+            timestamps = timestamps.dt.as_unit("ms")
+        df["timestamp"] = timestamps.astype("int64")
         rows = df.astype(object).to_numpy().tolist()
         data_series = DataSeries(total=len(rows), headers=headers, rows=rows, tags=None)
 

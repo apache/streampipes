@@ -24,6 +24,7 @@ import org.apache.streampipes.extensions.management.connect.AdapterDescriptionMa
 import org.apache.streampipes.extensions.management.connect.AdapterWorkerRequestManagement;
 import org.apache.streampipes.extensions.management.connect.AdapterWorkerSampleDataRequestManagement;
 import org.apache.streampipes.extensions.management.connect.RuntimeResolvableManagement;
+import org.apache.streampipes.extensions.management.endpoint.EndpointResolutionManagement;
 import org.apache.streampipes.extensions.management.migration.AdapterMigrationHandler;
 import org.apache.streampipes.extensions.management.migration.DataProcessorMigrationHandler;
 import org.apache.streampipes.extensions.management.migration.DataSinkMigrationHandler;
@@ -44,6 +45,7 @@ import org.apache.streampipes.nats.extensions.operation.connect.AdapterAssetOper
 import org.apache.streampipes.nats.extensions.operation.connect.AdapterStateChangeOperationHandler;
 import org.apache.streampipes.nats.extensions.operation.connect.RuntimeOptionsOperationHandler;
 import org.apache.streampipes.nats.extensions.operation.connect.SampleDataOperationHandler;
+import org.apache.streampipes.nats.extensions.operation.endpoint.EndpointResolutionOperationHandler;
 import org.apache.streampipes.nats.extensions.operation.function.FunctionStopOperationHandler;
 import org.apache.streampipes.nats.extensions.operation.migration.MigrationOperationHandler;
 import org.apache.streampipes.nats.extensions.operation.monitoring.ExtensionInstanceHealthOperationHandler;
@@ -293,6 +295,7 @@ public class ExtensionBrokerRequestReceiver {
                 dataSinkPipelineElementManagement
             ),
             new RuntimeOptionsOperationHandler(objectMapper, runtimeResolvableManagement),
+            new EndpointResolutionOperationHandler(objectMapper, new EndpointResolutionManagement()),
             new SampleDataOperationHandler(objectMapper, sampleDataRequestManagement),
             new OutputSchemaOperationHandler(
                 objectMapper,

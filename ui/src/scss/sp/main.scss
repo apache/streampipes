@@ -18,6 +18,10 @@
 
 @use '../custom-theme/custom-variables' as customThemeVars;
 
+// Loaded here rather than from ui/src/scss/main.scss so that downstream UIs
+// that build their own style entry from the sp/ partials pick it up too.
+@use './canvas';
+
 html {
     font-size: 90%;
 }

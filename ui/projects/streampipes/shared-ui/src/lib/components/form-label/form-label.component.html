@@ -17,12 +17,13 @@
   -->
 
 <div
-    [fxLayout]="level === 3 ? 'row' : 'column'"
-    [fxLayoutAlign]="level === 3 ? 'start center' : 'start start'"
     class="label-title"
-    [class.text-lg]="level === 1"
-    [class.text-md]="level === 2"
-    [class.text-sm]="level === 3"
+    [class.flex-row]="level === 3"
+    [class.flex-col]="level !== 3"
+    [class.items-center]="level === 3"
+    [class.items-start]="level !== 3"
+    [class.text-md]="level === 1"
+    [class.text-sm]="level !== 1"
     [class.label-title-3]="level === 3"
     [ngStyle]="{ margin: margin }"
     [matTooltip]="tooltip"
@@ -30,11 +31,7 @@
     {{ label }}
     @if (description) {
         @if (level !== 3) {
-            <div
-                class="label-description"
-                [class.text-md]="level === 1"
-                [class.text-sm]="level === 2"
-            >
+            <div class="label-description text-sm">
                 {{ description }}
             </div>
         } @else {

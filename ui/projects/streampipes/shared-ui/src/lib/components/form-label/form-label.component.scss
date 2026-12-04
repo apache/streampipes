@@ -16,10 +16,10 @@
  *
  */
 
+/* Field labels sit below every section title: sm (md at level 1), 600. */
 .label-title {
     font-family: var(--font-emphasized), sans-serif;
-    font-weight: 700;
-    display: inline-block;
+    font-weight: var(--font-weight-semibold);
 }
 
 .label-title-3 {
@@ -29,5 +29,5 @@
 .label-description {
     font-family: var(--font-emphasized), sans-serif;
     color: var(--fg-muted);
-    font-weight: 300;
+    font-weight: var(--font-weight-regular);
 }

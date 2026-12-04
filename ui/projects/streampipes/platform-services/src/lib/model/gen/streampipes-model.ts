@@ -17,7 +17,7 @@
  * under the License.
  */
 // @ts-nocheck
-// Generated using typescript-generator version 3.2.1263 on 2026-11-08 22:30:44.
+// Generated using typescript-generator version 3.2.1263 on 2026-11-27 08:18:00.
 
 export class NamedStreamPipesEntity implements Storable {
     '@class':
@@ -1671,6 +1671,110 @@ export class EdgeValidationStatus {
     }
 }
 
+export class EndpointAttribute {
+    key: string;
+    label: string;
+    value: string;
+
+    static fromData(
+        data: EndpointAttribute,
+        target?: EndpointAttribute,
+    ): EndpointAttribute {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new EndpointAttribute();
+        instance.key = data.key;
+        instance.label = data.label;
+        instance.value = data.value;
+        return instance;
+    }
+}
+
+export class EndpointResolutionRequest {
+    appId: string;
+    modelType: EndpointResolutionModelType;
+    staticProperties: StaticPropertyUnion[];
+
+    static fromData(
+        data: EndpointResolutionRequest,
+        target?: EndpointResolutionRequest,
+    ): EndpointResolutionRequest {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new EndpointResolutionRequest();
+        instance.appId = data.appId;
+        instance.modelType = data.modelType;
+        instance.staticProperties = __getCopyArrayFn(
+            StaticProperty.fromDataUnion,
+        )(data.staticProperties);
+        return instance;
+    }
+}
+
+export class EndpointResolutionResponse {
+    endpoints: ExternalEndpoint[];
+    supported: boolean;
+
+    static fromData(
+        data: EndpointResolutionResponse,
+        target?: EndpointResolutionResponse,
+    ): EndpointResolutionResponse {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new EndpointResolutionResponse();
+        instance.endpoints = __getCopyArrayFn(ExternalEndpoint.fromData)(
+            data.endpoints,
+        );
+        instance.supported = data.supported;
+        return instance;
+    }
+}
+
+export class EndpointResolutionResult implements Storable {
+    appId: string;
+    checkedAt: number;
+    elementId: string;
+    endpoints: ExternalEndpoint[];
+    error: string;
+    resolvedAt: number;
+    resourceId: string;
+    resourceRev: string;
+    resourceType: EndpointResolutionModelType;
+    rev: string;
+    sinkElementId: string;
+    status: EndpointResolutionStatus;
+    version: number;
+
+    static fromData(
+        data: EndpointResolutionResult,
+        target?: EndpointResolutionResult,
+    ): EndpointResolutionResult {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new EndpointResolutionResult();
+        instance.appId = data.appId;
+        instance.checkedAt = data.checkedAt;
+        instance.elementId = data.elementId;
+        instance.endpoints = __getCopyArrayFn(ExternalEndpoint.fromData)(
+            data.endpoints,
+        );
+        instance.error = data.error;
+        instance.resolvedAt = data.resolvedAt;
+        instance.resourceId = data.resourceId;
+        instance.resourceRev = data.resourceRev;
+        instance.resourceType = data.resourceType;
+        instance.rev = data.rev;
+        instance.sinkElementId = data.sinkElementId;
+        instance.status = data.status;
+        instance.version = data.version;
+        return instance;
+    }
+}
+
 export interface EndpointSelectable {
     correspondingPipeline: string;
     detachPath: string;
@@ -2139,6 +2243,30 @@ export class ExtensionItemInstallationRequest {
     }
 }
 
+export class ExternalEndpoint {
+    attributes: EndpointAttribute[];
+    direction: EndpointDirection;
+    protocol: string;
+    uri: string;
+
+    static fromData(
+        data: ExternalEndpoint,
+        target?: ExternalEndpoint,
+    ): ExternalEndpoint {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new ExternalEndpoint();
+        instance.attributes = __getCopyArrayFn(EndpointAttribute.fromData)(
+            data.attributes,
+        );
+        instance.direction = data.direction;
+        instance.protocol = data.protocol;
+        instance.uri = data.uri;
+        return instance;
+    }
+}
+
 export class FieldStatusInfo {
     additionalInfo: string;
     fieldStatus: FieldStatus;
@@ -2332,6 +2460,23 @@ export class GuessSchema {
         instance.updateNotifications = __getCopyArrayFn(Notification.fromData)(
             data.updateNotifications,
         );
+        return instance;
+    }
+}
+
+export class ImpactItem {
+    depth: number;
+    node: TopologyNode;
+    path: string[];
+
+    static fromData(data: ImpactItem, target?: ImpactItem): ImpactItem {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new ImpactItem();
+        instance.depth = data.depth;
+        instance.node = TopologyNode.fromData(data.node);
+        instance.path = __getCopyArrayFn(__identity<string>())(data.path);
         return instance;
     }
 }
@@ -3970,6 +4115,7 @@ export class SpAsset {
     assetSite: AssetSite;
     assetType: AssetType;
     assets: SpAsset[];
+    imageId: string;
     labelIds: string[];
 
     static fromData(data: SpAsset, target?: SpAsset): SpAsset {
@@ -3989,6 +4135,7 @@ export class SpAsset {
         instance.assetSite = AssetSite.fromData(data.assetSite);
         instance.assetType = AssetType.fromData(data.assetType);
         instance.assets = __getCopyArrayFn(SpAsset.fromData)(data.assets);
+        instance.imageId = data.imageId;
         instance.labelIds = __getCopyArrayFn(__identity<string>())(
             data.labelIds,
         );
@@ -4371,6 +4518,106 @@ export class TimestampTranfsformationRuleDescription extends ValueTransformation
     }
 }
 
+export class TopologyEdge {
+    attributes: EndpointAttribute[];
+    relation: string;
+    source: string;
+    target: string;
+
+    static fromData(data: TopologyEdge, target?: TopologyEdge): TopologyEdge {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new TopologyEdge();
+        instance.attributes = __getCopyArrayFn(EndpointAttribute.fromData)(
+            data.attributes,
+        );
+        instance.relation = data.relation;
+        instance.source = data.source;
+        instance.target = data.target;
+        return instance;
+    }
+}
+
+export class TopologyGraph {
+    edges: TopologyEdge[];
+    nodeTypes: TopologyNodeType[];
+    nodes: TopologyNode[];
+    truncated: boolean;
+
+    static fromData(
+        data: TopologyGraph,
+        target?: TopologyGraph,
+    ): TopologyGraph {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new TopologyGraph();
+        instance.edges = __getCopyArrayFn(TopologyEdge.fromData)(data.edges);
+        instance.nodeTypes = __getCopyArrayFn(TopologyNodeType.fromData)(
+            data.nodeTypes,
+        );
+        instance.nodes = __getCopyArrayFn(TopologyNode.fromData)(data.nodes);
+        instance.truncated = data.truncated;
+        return instance;
+    }
+}
+
+export class TopologyNode {
+    assetIds: string[];
+    attributes: { [index: string]: string };
+    elementId: string;
+    id: string;
+    label: string;
+    status: TopologyNodeStatus;
+    type: string;
+
+    static fromData(data: TopologyNode, target?: TopologyNode): TopologyNode {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new TopologyNode();
+        instance.assetIds = __getCopyArrayFn(__identity<string>())(
+            data.assetIds,
+        );
+        instance.attributes = __getCopyObjectFn(__identity<string>())(
+            data.attributes,
+        );
+        instance.elementId = data.elementId;
+        instance.id = data.id;
+        instance.label = data.label;
+        instance.status = data.status;
+        instance.type = data.type;
+        return instance;
+    }
+}
+
+export class TopologyNodeType {
+    contributedBy: string;
+    detailRoute: string;
+    icon: string;
+    id: string;
+    label: string;
+    layer: TopologyLayer;
+
+    static fromData(
+        data: TopologyNodeType,
+        target?: TopologyNodeType,
+    ): TopologyNodeType {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new TopologyNodeType();
+        instance.contributedBy = data.contributedBy;
+        instance.detailRoute = data.detailRoute;
+        instance.icon = data.icon;
+        instance.id = data.id;
+        instance.label = data.label;
+        instance.layer = data.layer;
+        return instance;
+    }
+}
+
 export class TransformOperation {
     mappingPropertyInternalName: string;
     sourceStaticProperty: string;
@@ -4627,6 +4874,12 @@ export type DatasetMetadataSchemaUpdateStrategy =
 
 export type EdgeValidationStatusType = 'COMPLETE' | 'INCOMPLETE' | 'INVALID';
 
+export type EndpointDirection = 'INBOUND' | 'OUTBOUND';
+
+export type EndpointResolutionModelType = 'ADAPTER' | 'DATA_SINK';
+
+export type EndpointResolutionStatus = 'OK' | 'UNSUPPORTED' | 'FAILED';
+
 export type EventPropertyUnion =
     EventPropertyList | EventPropertyNested | EventPropertyPrimitive;
 
@@ -4737,6 +4990,12 @@ export type StreamTransformationRuleDescriptionUnion =
 
 export type TopicDefinitionUnion =
     SimpleTopicDefinition | WildcardTopicDefinition;
+
+export type TopologyLayer =
+    'SOURCE' | 'INGEST' | 'PROCESS' | 'STORE' | 'CONSUME' | 'PRESENT';
+
+export type TopologyNodeStatus =
+    'RUNNING' | 'STOPPED' | 'WARNING' | 'ERROR' | 'NONE';
 
 export type TransformationRuleDescriptionUnion =
     | AddTimestampRuleDescription

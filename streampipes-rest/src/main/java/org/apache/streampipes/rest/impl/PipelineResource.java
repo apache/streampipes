@@ -22,6 +22,8 @@ import org.apache.streampipes.audit.api.AuditOutcome;
 import org.apache.streampipes.audit.events.pipeline.PipelineAuditRecorder;
 import org.apache.streampipes.commons.exceptions.NoSuitableSepasAvailableException;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestManager;
+import org.apache.streampipes.manager.event.PipelineDeletedEvent;
+import org.apache.streampipes.manager.event.PipelineSavedEvent;
 import org.apache.streampipes.manager.execution.status.PipelineStatusManager;
 import org.apache.streampipes.manager.matching.PipelineVerificationHandlerV2;
 import org.apache.streampipes.manager.matching.output.OutputSchemaUnavailableException;
@@ -65,6 +67,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -103,13 +106,16 @@ public class PipelineResource extends AbstractAuthGuardedRestResource {
   private final PipelineAuditRecorder pipelineAudit;
   private final SpResourceManager resourceManager;
   private final IPipelineElementDescriptionStorage descriptionStorage;
+  private final ApplicationEventPublisher eventPublisher;
 
   public PipelineResource(ExtensionServiceRequestManager requestManager,
                           SpResourceManager resourceManager,
                           IChartStorage chartStorage,
-                          IPipelineElementDescriptionStorage descriptionStorage) {
+                          IPipelineElementDescriptionStorage descriptionStorage,
+                          ApplicationEventPublisher eventPublisher) {
     this.resourceManager = resourceManager;
     this.descriptionStorage = descriptionStorage;
+    this.eventPublisher = eventPublisher;
     this.compactPipelineManagement = new CompactPipelineManagement(
         resourceManager.getServiceDiscovery(),
         descriptionStorage,
@@ -149,8 +155,11 @@ public class PipelineResource extends AbstractAuthGuardedRestResource {
   @GetMapping(
       path = "{pipelineId}/status",
       produces = MediaType.APPLICATION_JSON_VALUE)
-  @Operation(summary = "Get the pipeline status of a given pipeline", tags = {"Pipeline"})
-  @PreAuthorize("this.hasReadAuthority()")
+  @Operation(summary = "Get the pipeline status of a given pipeline",
+             description = "Returns up to five recent status messages for the requested pipeline. "
+                 + "Returns an empty list when no messages are available.",
+             tags = {"Pipeline"})
+  @PreAuthorize("this.hasReadAuthority() and hasPermission(#pipelineId, 'READ')")
   public List<PipelineStatusMessage> getPipelineStatus(@PathVariable("pipelineId") String pipelineId) {
     return PipelineStatusManager.getPipelineStatus(pipelineId, 5);
   }
@@ -162,6 +171,7 @@ public class PipelineResource extends AbstractAuthGuardedRestResource {
   @PreAuthorize("this.hasWriteAuthority() and hasPermission(#pipelineId, 'WRITE')")
   public Message delete(@PathVariable("pipelineId") String pipelineId) {
     pipelineManager.deletePipeline(pipelineId);
+    eventPublisher.publishEvent(new PipelineDeletedEvent(pipelineId));
     return Notifications.success("Pipeline deleted");
   }
 
@@ -217,6 +227,7 @@ public class PipelineResource extends AbstractAuthGuardedRestResource {
   public ResponseEntity<SuccessMessage> addPipeline(@RequestBody Pipeline pipeline) {
 
     String pipelineId = pipelineManager.addPipeline(getAuthenticatedUserSid(), pipeline);
+    eventPublisher.publishEvent(new PipelineSavedEvent(pipelineId));
     SuccessMessage message = Notifications.success("Pipeline stored");
     message.addNotification(new Notification("id", pipelineId));
     return ok(message);
@@ -331,6 +342,7 @@ public class PipelineResource extends AbstractAuthGuardedRestResource {
       pipelineAudit.edited(getAuthenticatedUserSid(), pipelineId, AuditOutcome.FAILED, changes);
       throw e;
     }
+    eventPublisher.publishEvent(new PipelineSavedEvent(pipelineId));
     SuccessMessage message = Notifications.success("Pipeline modified");
     message.addNotification(new Notification("id", pipelineId));
     return ok(message);

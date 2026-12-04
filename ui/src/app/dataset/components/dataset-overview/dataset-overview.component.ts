@@ -17,6 +17,7 @@
  */
 
 import { DatePipe } from '@angular/common';
+import { CdkCopyToClipboard } from '@angular/cdk/clipboard';
 import {
     AfterViewInit,
     Component,
@@ -72,18 +73,10 @@ import { DataRetentionLogDialogComponent } from '../../dialog/data-retention-log
 import { UserPrivilege } from '../../../core/auth/user-privilege.enum';
 import { UserRole } from '../../../core/auth/user-role.enum';
 import { CsvImportDialogComponent } from '../../dialog/csv-import-dialog/csv-import-dialog.component';
-import {
-    FlexDirective,
-    FlexOrderDirective,
-    LayoutAlignDirective,
-    LayoutDirective,
-    LayoutGapDirective,
-} from '@ngbracket/ngx-layout/flex';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatTooltip } from '@angular/material/tooltip';
 import { MatIcon } from '@angular/material/icon';
 import { AsyncPipe, NgStyle, NgTemplateOutlet } from '@angular/common';
-import { StyleDirective } from '@ngbracket/ngx-layout/extended';
 import { MatMenuItem } from '@angular/material/menu';
 import { catchError, of, Subscription } from 'rxjs';
 import { DatasetLastEventLabelComponent } from './dataset-last-event-label/dataset-last-event-label.component';
@@ -96,13 +89,10 @@ import { DatasetOverviewCardComponent } from './dataset-overview-card/dataset-ov
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
         DatePipe,
-        LayoutDirective,
-        LayoutAlignDirective,
-        FlexDirective,
+        CdkCopyToClipboard,
         MatIconButton,
         MatTooltip,
         MatIcon,
-        LayoutGapDirective,
         MatSort,
         MatColumnDef,
         MatHeaderCellDef,
@@ -111,9 +101,7 @@ import { DatasetOverviewCardComponent } from './dataset-overview-card/dataset-ov
         MatCellDef,
         MatCell,
         SpSpinnerComponent,
-        FlexOrderDirective,
         NgStyle,
-        StyleDirective,
         MatMenuItem,
         MatButton,
         TranslatePipe,
@@ -155,7 +143,14 @@ export class DatasetOverviewComponent
         resourceIdKey: 'elementId',
     };
 
+    readonly downloadDatasetActionOption: SpTableMultiActionOption = {
+        value: 'download',
+        label: this.translateService.instant('Download selected'),
+        icon: 'download',
+    };
+
     readonly bulkDatasetActionOptions: SpTableMultiActionOption[] = [
+        this.downloadDatasetActionOption,
         {
             value: 'truncate',
             label: this.translateService.instant('Truncate selected'),
@@ -168,9 +163,19 @@ export class DatasetOverviewComponent
         },
     ];
 
+    readonly readOnlyDatasetActionOptions: SpTableMultiActionOption[] = [
+        this.downloadDatasetActionOption,
+    ];
+
     executeSelectedDatasetAction(
         event: SpTableMultiActionExecuteEvent<DatasetOverviewEntry>,
     ): void {
+        if (event.action === 'download' && event.selectedRows.length) {
+            this.openMultiDownloadDialog(
+                event.selectedRows.map(dataset => dataset.name),
+            );
+            return;
+        }
         if (
             !this.writeAccess ||
             !event.selectedRows.length ||
@@ -379,6 +384,19 @@ export class DatasetOverviewComponent
             data: {
                 dataDownloadDialogModel: {
                     measureName: datasetName,
+                },
+            },
+        });
+    }
+
+    openMultiDownloadDialog(datasetNames: string[]): void {
+        this.dialogService.open(DataDownloadDialogComponent, {
+            panelType: PanelType.SLIDE_IN_PANEL,
+            title: this.translateService.instant('Download data'),
+            width: '50vw',
+            data: {
+                dataDownloadDialogModel: {
+                    measureNames: datasetNames,
                 },
             },
         });
