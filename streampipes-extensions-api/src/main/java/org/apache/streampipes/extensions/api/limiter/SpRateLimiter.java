@@ -22,7 +22,6 @@ import org.apache.streampipes.commons.environment.Environment;
 import org.apache.streampipes.commons.environment.Environments;
 import org.apache.streampipes.commons.prometheus.spratelimiter.SpRateLimiterStats;
 
-import com.google.common.util.concurrent.RateLimiter;
 import com.sun.management.OperatingSystemMXBean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,7 +33,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * A singleton rate limiter implementation for StreamPipes extensions.
- * This class provides rate limiting functionality using Google Guava's RateLimiter.
+ * This class provides rate limiting functionality based on {@link SmoothRateLimiter}.
  * It supports configurable permits per second and warmup periods.
  */
 public enum SpRateLimiter {
@@ -47,7 +46,7 @@ public enum SpRateLimiter {
   private static final TimeUnit DEFAULT_TIME_UNIT = TimeUnit.MILLISECONDS;
   private final Environment env = Environments.getEnvironment();
 
-  private volatile RateLimiter rateLimiter;
+  private volatile SmoothRateLimiter rateLimiter;
 
   private double rateLimiterAverageWaitTime = 0.0;
   
@@ -117,9 +116,7 @@ public enum SpRateLimiter {
   public void createRateLimiter(double permitsPerSecond, long warmupPeriod, TimeUnit unit) {
     if (this.rateLimiter == null) {
       validateParameters(permitsPerSecond, warmupPeriod, unit);
-      this.rateLimiter = warmupPeriod == 0
-          ? RateLimiter.create(permitsPerSecond)
-          : RateLimiter.create(permitsPerSecond, warmupPeriod, unit);
+      this.rateLimiter = new SmoothRateLimiter(permitsPerSecond, warmupPeriod, unit);
       LOG.info("RateLimiter created with {} permits per second, warmup period: {} {}",
           permitsPerSecond, warmupPeriod, unit);
     } else {
@@ -161,9 +158,9 @@ public enum SpRateLimiter {
       boolean acquired;
       do {
         long remaining = Math.max(0, timeoutNanos - (System.nanoTime() - started));
-        // Guava sleeps until the reserved permit is ready, rather than rounding
-        // every short wait up to a polling interval. Bound its uninterruptible
-        // sleep so cancellation is observed within at most one short attempt.
+        // The limiter sleeps until the reserved permit is ready, rather than rounding
+        // every short wait up to a polling interval. Short attempts keep the overall
+        // timeout accurate while permits that are due soon are still granted.
         long attemptNanos = Math.min(remaining, TimeUnit.MILLISECONDS.toNanos(10));
         acquired = limiter.tryAcquire(permits, attemptNanos, TimeUnit.NANOSECONDS);
         if (Thread.interrupted()) {

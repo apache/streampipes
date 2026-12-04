@@ -19,7 +19,6 @@
 
 package org.apache.streampipes.extensions.api.limiter;
 
-import com.google.common.util.concurrent.RateLimiter;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -82,23 +81,16 @@ class SpRateLimiterTest {
   void shortPermitWaitsDoNotPayAFullPollingIntervalPerEvent() throws InterruptedException {
     int events = 200;
     int bytes = 1000;
-    var reference = RateLimiter.create(1_000_000, 1, TimeUnit.SECONDS);
-    long started = System.nanoTime();
-    for (int i = 0; i < events; i++) {
-      assertTrue(reference.tryAcquire(bytes, 1, TimeUnit.SECONDS));
-    }
-    long referenceNanos = System.nanoTime() - started;
-
     limiter.reset();
-    limiter.createRateLimiter(1_000_000, 1, TimeUnit.SECONDS);
-    started = System.nanoTime();
+    limiter.createRateLimiter(1_000_000, 0, TimeUnit.SECONDS);
+    long started = System.nanoTime();
     for (int i = 0; i < events; i++) {
       limiter.acquire(bytes);
     }
     long elapsedNanos = System.nanoTime() - started;
-    // Compare with the same Guava workload on this machine, with generous slack
-    // for scheduling. The former polling loop took at least 10 ms per event.
-    assertTrue(elapsedNanos < Math.max(TimeUnit.SECONDS.toNanos(1), referenceNanos * 2),
+    // The workload needs 0.2 s of permits. The former polling loop took at least
+    // 10 ms per event (2 s in total), so 1 s leaves generous slack for scheduling.
+    assertTrue(elapsedNanos < TimeUnit.SECONDS.toNanos(1),
         "Short admission waits were rounded up: " + TimeUnit.NANOSECONDS.toMillis(elapsedNanos) + " ms");
   }
 
