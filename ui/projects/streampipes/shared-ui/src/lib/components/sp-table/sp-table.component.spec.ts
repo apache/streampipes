@@ -706,11 +706,13 @@ describe('SpTableComponent card view', () => {
         expect(table.selectedRows.map(row => row._id)).toEqual(['r1', 'r14']);
 
         inputs[7].dispatchEvent(
-            new MouseEvent('mouseover', {
+            new MouseEvent('click', {
                 bubbles: true,
+                cancelable: true,
                 shiftKey: true,
             }),
         );
+        await fixture.whenStable();
         fixture.detectChanges();
         expect(table.selectedRows.map(row => row._id)).toEqual([
             'r1',

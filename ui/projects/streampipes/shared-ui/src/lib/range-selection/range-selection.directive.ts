@@ -48,7 +48,6 @@ export class SpRangeSelectionDirective
     private inputs: HTMLInputElement[] = [];
     private anchor?: HTMLInputElement;
     private anchorChecked = false;
-    private pointed?: HTMLInputElement;
     private applyingRange = false;
     private destroyed = false;
     private observer?: MutationObserver;
@@ -73,28 +72,6 @@ export class SpRangeSelectionDirective
         this.destroyed = true;
         this.observer?.disconnect();
         this.host.removeEventListener('click', this.onClick, true);
-    }
-
-    @HostListener('mouseover', ['$event'])
-    onMouseOver(event: MouseEvent): void {
-        this.syncInputs();
-        this.pointed = this.inputAt(event.target);
-        if (event.shiftKey && this.pointed) {
-            this.applyRange(this.pointed);
-        }
-    }
-
-    @HostListener('mouseleave')
-    @HostListener('window:blur')
-    clearPointer(): void {
-        this.pointed = undefined;
-    }
-
-    @HostListener('document:keydown', ['$event'])
-    onShift(event: KeyboardEvent): void {
-        if (event.key === 'Shift' && !event.repeat && this.pointed) {
-            this.applyRange(this.pointed);
-        }
     }
 
     @HostListener('keydown', ['$event'])
@@ -217,7 +194,6 @@ export class SpRangeSelectionDirective
         ) {
             this.inputs = inputs;
             this.resetAnchor();
-            this.pointed = undefined;
         }
     }
 

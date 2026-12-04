@@ -139,19 +139,14 @@ describe('SpRangeSelectionDirective', () => {
         expect(selected()).toEqual([1, 2, 3, 4, 5]);
     });
 
-    it('selects on Shift hover without toggling the endpoint on a subsequent click', async () => {
+    it('does not select on Shift hover or a bare Shift press while pointing', async () => {
         await click(1);
         hover(7);
-        expect(selected()).toEqual([1, 2, 3, 4, 5, 6, 7]);
-        await click(7, true);
-        expect(selected()).toEqual([1, 2, 3, 4, 5, 6, 7]);
-    });
-
-    it('selects when Shift is pressed while already pointing at a checkbox', async () => {
-        await click(1);
         hover(5, false);
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' }));
         fixture.detectChanges();
+        expect(selected()).toEqual([1]);
+        await click(5, true);
         expect(selected()).toEqual([1, 2, 3, 4, 5]);
     });
 

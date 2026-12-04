@@ -408,7 +408,7 @@ Check the examples to see how to add table actions.
 
 ##### Checkbox range selection
 
-`sp-table` supports Shift-click, Shift-hover and Shift-Space range selection when
+`sp-table` supports Shift-click and Shift-Space range selection when
 `showSelectionCheckboxes` is enabled. Arrow keys move checkbox focus; Shift+Arrow
 extends the range, and Space toggles the focused checkbox. The last ordinary activation sets the anchor;
 its checked state determines whether the range is selected or deselected. Ranges
