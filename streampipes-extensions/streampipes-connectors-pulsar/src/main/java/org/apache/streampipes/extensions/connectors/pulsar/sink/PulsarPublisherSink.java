@@ -34,7 +34,6 @@ import org.apache.streampipes.sdk.helpers.EpRequirements;
 import org.apache.streampipes.sdk.helpers.Labels;
 import org.apache.streampipes.sdk.helpers.Locales;
 
-import com.google.common.annotations.VisibleForTesting;
 import org.apache.pulsar.client.api.ClientBuilder;
 import org.apache.pulsar.client.api.Producer;
 import org.apache.pulsar.client.api.PulsarClient;
@@ -59,7 +58,6 @@ public class PulsarPublisherSink implements IStreamPipesDataSink {
     this.clientBuilder = PulsarClient.builder();
   }
 
-  @VisibleForTesting
   public PulsarPublisherSink(ClientBuilder pulsarClientBuilder) {
     this.clientBuilder = pulsarClientBuilder;
   }

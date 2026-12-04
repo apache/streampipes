@@ -22,7 +22,6 @@ import org.apache.streampipes.extensions.management.init.DeclarersSingleton;
 import org.apache.streampipes.model.loadbalancer.ServiceLoadDataReport;
 import org.apache.streampipes.model.loadbalancer.Usage;
 
-import com.google.common.util.concurrent.AtomicDouble;
 import com.sun.management.OperatingSystemMXBean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,6 +31,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.DoubleAdder;
 
 /**
  * Service Load Data Report Generator Responsible for collecting and calculating service CPU and
@@ -54,7 +54,7 @@ public class ServiceLoadDataReportGenerator {
   private final ScheduledExecutorService executorService;
 
   // Thread-safe CPU usage statistics
-  private final AtomicDouble cpuUsageSum = new AtomicDouble(0.0);
+  private final DoubleAdder cpuUsageSum = new DoubleAdder();
   private final AtomicLong cpuUsageCount = new AtomicLong(0);
 
   // Initialization state
@@ -236,7 +236,7 @@ public class ServiceLoadDataReportGenerator {
     try {
       double cpuLoad = getCpuLoadValue();
       if (!Double.isNaN(cpuLoad) && cpuLoad >= 0) {
-        cpuUsageSum.addAndGet(Math.max(cpuLoad, 0));
+        cpuUsageSum.add(Math.max(cpuLoad, 0));
         cpuUsageCount.incrementAndGet();
       }
     } catch (Exception e) {
@@ -282,10 +282,10 @@ public class ServiceLoadDataReportGenerator {
       return 0.0;
     }
 
-    double usage = cpuUsageSum.get() / count;
+    double usage = cpuUsageSum.sum() / count;
 
     // Reset counters
-    cpuUsageSum.set(0.0);
+    cpuUsageSum.reset();
     cpuUsageCount.set(0);
 
     return usage;
@@ -338,7 +338,7 @@ public class ServiceLoadDataReportGenerator {
    * @return CPU usage statistics
    */
   public String getCpuUsageStats() {
-    return String.format("CPU Usage: sum=%.2f, count=%d", cpuUsageSum.get(), cpuUsageCount.get());
+    return String.format("CPU Usage: sum=%.2f, count=%d", cpuUsageSum.sum(), cpuUsageCount.get());
   }
 
   // Backward compatible static methods
