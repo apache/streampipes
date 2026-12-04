@@ -29,7 +29,6 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
 import { MatIconButton } from '@angular/material/button';
 import { MatFormField, MatPrefix } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
@@ -61,6 +60,7 @@ import {
 } from '@streampipes/shared-ui';
 import { catchError, forkJoin, of, Subscription } from 'rxjs';
 import { TopologyLabelsService } from '../../services/topology-labels.service';
+import { TopologyNavigationService } from '../../services/topology-navigation.service';
 import { TopologyTypes } from '../../services/topology-types';
 import {
     buildEndpointRows,
@@ -118,7 +118,7 @@ export class TopologyEndpointsComponent {
     private topologyService = inject(TopologyService);
     private adapterService = inject(AdapterService);
     private pipelineElementService = inject(PipelineElementService);
-    private router = inject(Router);
+    private navigation = inject(TopologyNavigationService);
     private translate = inject(TranslateService);
     private destroyRef = inject(DestroyRef);
 
@@ -230,18 +230,11 @@ export class TopologyEndpointsComponent {
     }
 
     protected showInGraph(nodeId: string): void {
-        void this.router.navigate(['topology', 'graph'], {
-            queryParams: { node: nodeId },
-        });
+        this.navigation.showInGraph(nodeId);
     }
 
     protected open(node: TopologyNode): void {
-        const route = this.types().route(node);
-        if (route) {
-            void this.router.navigate(route.commands, {
-                queryParams: route.queryParams,
-            });
-        }
+        this.navigation.open(node, this.types());
     }
 
     private load(): void {
