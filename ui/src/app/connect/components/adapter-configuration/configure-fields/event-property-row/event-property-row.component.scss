@@ -79,3 +79,15 @@
 mat-icon.flex-row {
     display: flex;
 }
+
+.property-names {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.property-label,
+.runtime-names {
+    min-width: 0;
+    max-width: 100%;
+}
