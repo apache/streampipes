@@ -126,6 +126,73 @@
             }
         </div>
 
+        @if (nodeFindings().length > 0) {
+            <section
+                class="topology-details__section"
+                data-cy="topology-details-findings"
+            >
+                <h4>
+                    {{ 'Findings' | translate }}
+                    <span class="topology-details__count">{{
+                        nodeFindings().length
+                    }}</span>
+                </h4>
+                @for (item of nodeFindings(); track $index) {
+                    <div class="topology-details__finding">
+                        <div class="topology-details__finding-head">
+                            <sp-status-label
+                                [tone]="
+                                    labels.severityTone(item.finding.severity)
+                                "
+                                [label]="
+                                    labels.severityLabel(item.finding.severity)
+                                "
+                                [showLabel]="false"
+                            ></sp-status-label>
+                            <span class="topology-details__finding-rule">{{
+                                item.ruleLabel
+                            }}</span>
+                        </div>
+                        <span class="topology-details__type">{{
+                            item.text
+                        }}</span>
+                        @if (item.related.length > 0) {
+                            <span class="topology-details__finding-related">
+                                <span class="topology-details__type"
+                                    >{{ item.relatedLabel }}:</span
+                                >
+                                @for (
+                                    neighbour of item.related;
+                                    track neighbour.node.id
+                                ) {
+                                    <button
+                                        type="button"
+                                        class="topology-details__finding-node"
+                                        (click)="
+                                            nodeSelected.emit(neighbour.node.id)
+                                        "
+                                    >
+                                        <mat-icon
+                                            aria-hidden="true"
+                                            [style.color]="
+                                                labels.typeColor(
+                                                    neighbour.node.type
+                                                )
+                                            "
+                                            >{{
+                                                types().icon(neighbour.node)
+                                            }}</mat-icon
+                                        >
+                                        <span>{{ neighbour.node.label }}</span>
+                                    </button>
+                                }
+                            </span>
+                        }
+                    </div>
+                }
+            </section>
+        }
+
         <section class="topology-details__section">
             <h4>{{ 'Highlight in graph' | translate }}</h4>
             <mat-button-toggle-group
