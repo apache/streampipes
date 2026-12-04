@@ -61,7 +61,7 @@
         <google-maps-services.version>2.2.0</google-maps-services.version>
         <graalvm.js.version>25.0.2</graalvm.js.version>
         <grpc.version>1.85.1</grpc.version>
-        <guava.version>33.7.2-jre</guava.version>
+        <guava.version>33.8.0-jre</guava.version>
         <hadoop.version>3.4.3</hadoop.version>
         <hadoop-mapreduce-client-core.version>3.4.3</hadoop-mapreduce-client-core.version>
         <jjwt.version>0.11.2</jjwt.version>
@@ -102,7 +102,7 @@
         <maven-plugin-annotations.version>3.16.0</maven-plugin-annotations.version>
         <plexus-component-annotations.version>2.2.0</plexus-component-annotations.version>
         <plexus-interactivity-api.version>1.6.0</plexus-interactivity-api.version>
-        <plexus-utils.version>4.0.3</plexus-utils.version>
+        <plexus-utils.version>4.2.0</plexus-utils.version>
 
 
         <!-- dependency convergence -->
@@ -133,7 +133,7 @@
         <checksum-maven-plugin.version>1.11</checksum-maven-plugin.version>
         <cyclonedx-maven-plugin.version>2.9.3</cyclonedx-maven-plugin.version>
         <checkstyle.version>14.3.0</checkstyle.version>
-        <extra-enforcer-rules.version>1.8.0</extra-enforcer-rules.version>
+        <extra-enforcer-rules.version>1.13.0</extra-enforcer-rules.version>
         <formatter-maven-plugin.version>2.29.0</formatter-maven-plugin.version>
         <maven-checkstyle-plugin.version>3.3.1</maven-checkstyle-plugin.version>
         <maven-shade-plugin.version>3.6.0</maven-shade-plugin.version>

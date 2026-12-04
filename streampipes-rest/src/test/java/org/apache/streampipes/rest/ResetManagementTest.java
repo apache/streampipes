@@ -23,10 +23,14 @@ import org.apache.streampipes.model.configuration.GeneralConfig;
 import org.apache.streampipes.model.configuration.SpCoreConfiguration;
 import org.apache.streampipes.model.configuration.SystemNotificationConfig;
 import org.apache.streampipes.model.configuration.SystemNotificationType;
+import org.apache.streampipes.model.topology.endpoint.EndpointResolutionResult;
 import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.storage.api.system.ISpCoreConfigurationStorage;
+import org.apache.streampipes.storage.api.topology.IEndpointResolutionStorage;
 
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -36,19 +40,21 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Tests for the system notification step of the {@link ResetManagement} class.
+ * Tests for single steps of the {@link ResetManagement} class.
  */
 class ResetManagementTest {
 
   private final ISpCoreConfigurationStorage configStorage = mock(ISpCoreConfigurationStorage.class);
   private final AuditService auditService = mock(AuditService.class);
+  private final IEndpointResolutionStorage endpointResolutionStorage = mock(IEndpointResolutionStorage.class);
 
   ResetManagement newResetManagement(SpCoreConfiguration storedConfig) {
     var resourceManager = mock(SpResourceManager.class);
     when(resourceManager.getCoreConfigurationStorage()).thenReturn(configStorage);
     when(resourceManager.getAuditService()).thenReturn(auditService);
     when(configStorage.get()).thenReturn(storedConfig);
-    return new ResetManagement(null, null, null, null, null, resourceManager, null, null);
+    return new ResetManagement(
+        null, null, null, null, null, resourceManager, null, null, endpointResolutionStorage, null);
   }
 
   /**
@@ -88,5 +94,21 @@ class ResetManagementTest {
     newResetManagement(null).clearAuditLog();
 
     verify(auditService).clear();
+  }
+
+  /**
+   * Adapters and pipelines are deleted without the events that remove their endpoint results, so the
+   * reset has to remove the results itself.
+   */
+  @Test
+  void testClearEndpointResolutions_deletesAllStoredResults() {
+    var adapterResult = new EndpointResolutionResult();
+    var sinkResult = new EndpointResolutionResult();
+    when(endpointResolutionStorage.findAll()).thenReturn(List.of(adapterResult, sinkResult));
+
+    newResetManagement(null).clearEndpointResolutions();
+
+    verify(endpointResolutionStorage).deleteElement(adapterResult);
+    verify(endpointResolutionStorage).deleteElement(sinkResult);
   }
 }

@@ -1,0 +1,256 @@
+<!--
+~ Licensed to the Apache Software Foundation (ASF) under one or more
+~ contributor license agreements.  See the NOTICE file distributed with
+~ this work for additional information regarding copyright ownership.
+~ The ASF licenses this file to You under the Apache License, Version 2.0
+~ (the "License"); you may not use this file except in compliance with
+~ the License.  You may obtain a copy of the License at
+~
+~    http://www.apache.org/licenses/LICENSE-2.0
+~
+~ Unless required by applicable law or agreed to in writing, software
+~ distributed under the License is distributed on an "AS IS" BASIS,
+~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+~ See the License for the specific language governing permissions and
+~ limitations under the License.
+~
+-->
+
+<aside class="topology-details" data-cy="topology-details" aria-live="polite">
+    @if (node(); as current) {
+        <div class="topology-details__header">
+            <mat-icon
+                class="topology-details__icon"
+                aria-hidden="true"
+                [style.color]="labels.typeColor(current.type)"
+                >{{ types().icon(current) }}</mat-icon
+            >
+            <span class="topology-details__type">{{
+                types().label(current)
+            }}</span>
+            @if (hasPreview(current)) {
+                <button
+                    mat-icon-button
+                    type="button"
+                    data-cy="topology-preview"
+                    [attr.aria-label]="'Preview' | translate"
+                    [matTooltip]="'Preview' | translate"
+                    matTooltipPosition="above"
+                    (click)="openPreview(current)"
+                >
+                    <mat-icon aria-hidden="true">preview</mat-icon>
+                </button>
+            }
+            <button
+                mat-icon-button
+                type="button"
+                data-cy="topology-details-close"
+                [attr.aria-label]="'Close' | translate"
+                [matTooltip]="'Close' | translate"
+                matTooltipPosition="above"
+                (click)="closed.emit()"
+            >
+                <mat-icon aria-hidden="true">close</mat-icon>
+            </button>
+        </div>
+        <!-- <wbr> after separators lets long technical names wrap at _ . / : -->
+        <h3 class="topology-details__name" data-cy="topology-details-label">
+            @for (part of nameParts(); track $index) {
+                <span>{{ part }}</span
+                ><wbr />
+            }
+        </h3>
+        @if (labels.context(current); as context) {
+            <span
+                class="topology-details__context"
+                data-cy="topology-details-context"
+                >{{ context }}</span
+            >
+        }
+
+        @if (labels.statusTone(current.status); as tone) {
+            <sp-status-label
+                [tone]="tone"
+                [label]="labels.statusLabel(current.status)"
+            ></sp-status-label>
+        }
+
+        @if (attributes().length > 0) {
+            <dl class="topology-details__attributes">
+                @for (attribute of attributes(); track attribute[0]) {
+                    <dt>
+                        {{ labels.attributeLabel(attribute[0], attribute[0]) }}
+                    </dt>
+                    <dd>
+                        @if (showsConnectorIcon(attribute[0], attribute[1])) {
+                            <img
+                                class="topology-details__connector-icon"
+                                [src]="connectorIconUrl(attribute[1])"
+                                [alt]="attribute[1]"
+                                [matTooltip]="attribute[1]"
+                                (error)="iconFailed(attribute[1])"
+                            />
+                        } @else {
+                            {{
+                                labels.attributeValue(
+                                    attribute[0],
+                                    attribute[1]
+                                )
+                            }}
+                        }
+                    </dd>
+                }
+            </dl>
+        }
+
+        <div class="flex-row flex-wrap items-center gap-sm">
+            <button
+                mat-flat-button
+                type="button"
+                data-cy="topology-show-impact"
+                (click)="impactRequested.emit()"
+            >
+                <mat-icon aria-hidden="true">call_split</mat-icon>
+                <span>{{ 'Show impact' | translate }}</span>
+            </button>
+            @if (types().route(current); as route) {
+                <a
+                    mat-flat-button
+                    class="btn-secondary"
+                    [routerLink]="route.commands"
+                    [queryParams]="route.queryParams"
+                >
+                    <mat-icon aria-hidden="true">open_in_new</mat-icon>
+                    <span>{{ 'Open' | translate }}</span>
+                </a>
+            }
+        </div>
+
+        <section class="topology-details__section">
+            <h4>{{ 'Highlight in graph' | translate }}</h4>
+            <mat-button-toggle-group
+                class="topology-details__direction"
+                [hideSingleSelectionIndicator]="true"
+                data-cy="topology-direction"
+                [attr.aria-label]="'Direction' | translate"
+                [value]="direction()"
+                (change)="direction.set($event.value)"
+            >
+                <mat-button-toggle value="up">
+                    {{ 'Upstream' | translate }}
+                </mat-button-toggle>
+                <mat-button-toggle value="both">
+                    {{ 'Both' | translate }}
+                </mat-button-toggle>
+                <mat-button-toggle value="down">
+                    {{ 'Downstream' | translate }}
+                </mat-button-toggle>
+            </mat-button-toggle-group>
+            <mat-form-field
+                class="form-field-small"
+                color="accent"
+                appearance="outline"
+                subscriptSizing="dynamic"
+            >
+                <mat-select
+                    [attr.aria-label]="'Depth' | translate"
+                    [value]="depth()"
+                    (selectionChange)="depth.set($event.value)"
+                >
+                    <mat-option [value]="0">
+                        {{ 'All levels' | translate }}
+                    </mat-option>
+                    @for (option of depthOptions; track option) {
+                        <mat-option [value]="option">
+                            {{ option }}
+                        </mat-option>
+                    }
+                </mat-select>
+            </mat-form-field>
+        </section>
+
+        <section class="topology-details__section">
+            <h4>
+                {{ 'Upstream' | translate }}
+                <span class="topology-details__count">{{
+                    upstream().length
+                }}</span>
+            </h4>
+            @for (neighbour of upstream(); track $index) {
+                <ng-container
+                    *ngTemplateOutlet="
+                        neighbourItem;
+                        context: { $implicit: neighbour }
+                    "
+                ></ng-container>
+            } @empty {
+                <p class="topology-details__empty">{{ 'None' | translate }}</p>
+            }
+        </section>
+
+        <section class="topology-details__section">
+            <h4>
+                {{ 'Downstream' | translate }}
+                <span class="topology-details__count">{{
+                    downstream().length
+                }}</span>
+            </h4>
+            @for (neighbour of downstream(); track $index) {
+                <ng-container
+                    *ngTemplateOutlet="
+                        neighbourItem;
+                        context: { $implicit: neighbour }
+                    "
+                ></ng-container>
+            } @empty {
+                <p class="topology-details__empty">{{ 'None' | translate }}</p>
+            }
+        </section>
+    } @else {
+        <h3>{{ 'Landscape' | translate }}</h3>
+        <dl class="topology-details__counts" data-cy="topology-landscape">
+            @for (count of typeCounts(); track count.typeId) {
+                <dt>
+                    <mat-icon
+                        aria-hidden="true"
+                        [style.color]="labels.typeColor(count.typeId)"
+                        >{{ count.icon }}</mat-icon
+                    >
+                    {{ count.label }}
+                </dt>
+                <dd>{{ count.count }}</dd>
+            }
+        </dl>
+        <p class="topology-details__empty">
+            {{
+                'Select a resource to trace where its data comes from and where it goes.'
+                    | translate
+            }}
+        </p>
+    }
+</aside>
+
+<ng-template #neighbourItem let-neighbour>
+    <button
+        type="button"
+        class="topology-details__neighbour"
+        (click)="nodeSelected.emit(neighbour.node.id)"
+    >
+        <mat-icon
+            aria-hidden="true"
+            [style.color]="labels.typeColor(neighbour.node.type)"
+            >{{ types().icon(neighbour.node) }}</mat-icon
+        >
+        <span class="topology-details__neighbour-text">
+            <span class="topology-details__neighbour-label">{{
+                neighbour.node.label
+            }}</span>
+            @for (attribute of neighbour.attributes; track attribute.key) {
+                <span class="topology-details__neighbour-attribute">
+                    {{ labels.attributeLabel(attribute.key, attribute.label) }}:
+                    {{ labels.attributeValue(attribute.key, attribute.value) }}
+                </span>
+            }
+        </span>
+    </button>
+</ng-template>

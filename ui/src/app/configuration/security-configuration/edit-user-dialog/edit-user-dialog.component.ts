@@ -42,7 +42,6 @@ import {
 } from '@streampipes/platform-services';
 import {
     AbstractControl,
-    FormControl,
     FormsModule,
     ReactiveFormsModule,
     UntypedFormBuilder,
@@ -122,21 +121,27 @@ export class EditUserDialogComponent implements OnInit {
     emailChanged = false;
     emailConfigured = false;
     formAvailable = false;
+    saving = false;
 
     ngOnInit(): void {
         this.initRoleFilter();
-        this.loadInitialData();
         this.cloneUser();
+        this.loadInitialData();
     }
 
     save() {
+        if (this.parentForm.invalid || this.saving) {
+            return;
+        }
+        this.saving = true;
         this.registrationError = undefined;
 
         const saveCallback = () => this.close(true);
         const errorCallback = (error: any) => {
-            this.registrationError = error.error.notifications
-                ? error.error.notifications[0].title
-                : this.translateService.instant('Unknown error');
+            this.saving = false;
+            this.registrationError =
+                error.error?.notifications?.[0]?.title ??
+                this.translateService.instant('Unknown error');
         };
 
         if (!this.isUserAccount || !this.isExternalProvider) {
@@ -183,7 +188,10 @@ export class EditUserDialogComponent implements OnInit {
 
         if (this.editMode) {
             const update$ = this.isUserAccount
-                ? this.userService.updateUser(this.clonedUser as UserAccount)
+                ? this.userService.updateUser(
+                      this.clonedUser as UserAccount,
+                      this.parentForm.get('password')?.value || undefined,
+                  )
                 : this.userService.updateService(
                       this.clonedUser as ServiceAccount,
                   );
@@ -196,7 +204,7 @@ export class EditUserDialogComponent implements OnInit {
                 } else {
                     saveCallback();
                 }
-            });
+            }, errorCallback);
         } else {
             const create$ = this.isUserAccount
                 ? this.userService.createUser(this.clonedUser as UserAccount)
@@ -274,26 +282,19 @@ export class EditUserDialogComponent implements OnInit {
             ];
         }
 
-        this.parentForm = this.fb.group(form, {
-            validators:
-                this.editMode || !this.isUserAccount
-                    ? null
-                    : this.checkPasswords,
-        });
-
-        if (!this.editMode && this.clonedUser instanceof UserAccount) {
-            if (this.emailConfigured) {
-                this.parentForm.addControl(
-                    'sendPasswordToUser',
-                    new FormControl(this.sendPasswordToUser),
-                );
+        if (this.isUserAccount && !this.isExternalProvider) {
+            form['password'] = [
+                '',
+                this.editMode ? Validators.pattern(/\S/) : Validators.required,
+            ];
+            form['repeatPassword'] = [''];
+            if (!this.editMode && this.emailConfigured) {
+                form['sendPasswordToUser'] = [this.sendPasswordToUser];
             }
-            this.parentForm.addControl(
-                'password',
-                new FormControl(null, [Validators.required]),
-            );
-            this.parentForm.addControl('repeatPassword', new FormControl(null));
         }
+        this.parentForm = this.fb.group(form, {
+            validators: this.checkPasswords,
+        });
 
         if (this.isExternalProvider) {
             this.parentForm.get('username')?.disable();
