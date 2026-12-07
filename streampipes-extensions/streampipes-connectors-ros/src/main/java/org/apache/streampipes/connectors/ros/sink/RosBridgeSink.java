@@ -18,15 +18,19 @@
 
 package org.apache.streampipes.connectors.ros.sink;
 
+import org.apache.streampipes.connectors.ros.config.RosEndpointResolver;
 import org.apache.streampipes.dataformat.JsonDataFormatDefinition;
 import org.apache.streampipes.dataformat.SpDataFormatDefinition;
+import org.apache.streampipes.extensions.api.extractor.IStaticPropertyExtractor;
 import org.apache.streampipes.extensions.api.pe.IStreamPipesDataSink;
 import org.apache.streampipes.extensions.api.pe.config.IDataSinkConfiguration;
 import org.apache.streampipes.extensions.api.pe.context.EventSinkRuntimeContext;
 import org.apache.streampipes.extensions.api.pe.param.IDataSinkParameters;
+import org.apache.streampipes.extensions.api.runtime.SupportsEndpointResolution;
 import org.apache.streampipes.model.DataSinkType;
 import org.apache.streampipes.model.extensions.ExtensionAssetType;
 import org.apache.streampipes.model.runtime.Event;
+import org.apache.streampipes.model.topology.endpoint.ExternalEndpoint;
 import org.apache.streampipes.sdk.builder.DataSinkBuilder;
 import org.apache.streampipes.sdk.builder.StreamRequirementsBuilder;
 import org.apache.streampipes.sdk.builder.sink.DataSinkConfiguration;
@@ -38,11 +42,13 @@ import edu.wpi.rail.jrosbridge.Ros;
 import edu.wpi.rail.jrosbridge.Topic;
 import edu.wpi.rail.jrosbridge.messages.Message;
 
+import java.util.List;
+
 import static org.apache.streampipes.connectors.ros.config.RosConfig.ROS_HOST_KEY;
 import static org.apache.streampipes.connectors.ros.config.RosConfig.ROS_PORT_KEY;
 import static org.apache.streampipes.connectors.ros.config.RosConfig.TOPIC_KEY;
 
-public class RosBridgeSink implements IStreamPipesDataSink {
+public class RosBridgeSink implements IStreamPipesDataSink, SupportsEndpointResolution {
 
   public static final String ID = "org.apache.streampipes.connectors.ros.sink";
 
@@ -96,5 +102,10 @@ public class RosBridgeSink implements IStreamPipesDataSink {
   @Override
   public void onPipelineStopped() {
     ros.disconnect();
+  }
+
+  @Override
+  public List<ExternalEndpoint> resolveEndpoints(IStaticPropertyExtractor extractor) {
+    return RosEndpointResolver.resolveSink(extractor);
   }
 }

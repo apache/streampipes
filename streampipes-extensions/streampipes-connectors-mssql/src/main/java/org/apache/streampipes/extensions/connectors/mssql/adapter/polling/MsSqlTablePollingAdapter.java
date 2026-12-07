@@ -29,13 +29,16 @@ import org.apache.streampipes.extensions.api.connect.context.IAdapterGuessSchema
 import org.apache.streampipes.extensions.api.connect.context.IAdapterRuntimeContext;
 import org.apache.streampipes.extensions.api.extractor.IAdapterParameterExtractor;
 import org.apache.streampipes.extensions.api.extractor.IStaticPropertyExtractor;
+import org.apache.streampipes.extensions.api.runtime.SupportsEndpointResolution;
 import org.apache.streampipes.extensions.api.runtime.SupportsRuntimeConfig;
+import org.apache.streampipes.extensions.connectors.mssql.adapter.MsSqlEndpointResolver;
 import org.apache.streampipes.extensions.management.connect.PullAdapterScheduler;
 import org.apache.streampipes.extensions.management.connect.adapter.util.PollingSettings;
 import org.apache.streampipes.model.connect.guess.SampleData;
 import org.apache.streampipes.model.extensions.ExtensionAssetType;
 import org.apache.streampipes.model.staticproperty.RuntimeResolvableOneOfStaticProperty;
 import org.apache.streampipes.model.staticproperty.StaticProperty;
+import org.apache.streampipes.model.topology.endpoint.ExternalEndpoint;
 import org.apache.streampipes.sdk.builder.adapter.AdapterConfigurationBuilder;
 import org.apache.streampipes.sdk.builder.adapter.SampleDataBuilder;
 import org.apache.streampipes.sdk.helpers.Labels;
@@ -63,7 +66,7 @@ import static org.apache.streampipes.extensions.connectors.mssql.adapter.polling
 import static org.apache.streampipes.extensions.connectors.mssql.adapter.polling.MsSqlTablePollingConfig.TRUST_SERVER_CERTIFICATE_KEY;
 import static org.apache.streampipes.extensions.connectors.mssql.adapter.polling.MsSqlTablePollingConfig.USERNAME_KEY;
 
-public class MsSqlTablePollingAdapter implements StreamPipesAdapter, IPullAdapter, SupportsRuntimeConfig {
+public class MsSqlTablePollingAdapter implements StreamPipesAdapter, IPullAdapter, SupportsRuntimeConfig, SupportsEndpointResolution {
 
   public static final String ID = "org.apache.streampipes.connect.cdc.adapter.mssql.polling";
 
@@ -200,5 +203,10 @@ public class MsSqlTablePollingAdapter implements StreamPipesAdapter, IPullAdapte
   @Override
   public PollingSettings getPollingInterval() {
     return PollingSettings.from(TimeUnit.SECONDS, pollingIntervalSeconds);
+  }
+
+  @Override
+  public List<ExternalEndpoint> resolveEndpoints(IStaticPropertyExtractor extractor) {
+    return MsSqlEndpointResolver.resolvePollingAdapter(extractor);
   }
 }

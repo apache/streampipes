@@ -90,6 +90,20 @@ class EndpointResolutionDispatcherTest {
   }
 
   @Test
+  void shouldResolveUnsupportedResultsAgainOnRequest() {
+    var manager = mock(EndpointResolutionManager.class);
+    var executor = new ManualExecutor();
+    var dispatcher = new EndpointResolutionDispatcher(manager, executor);
+
+    dispatcher.recheckUnsupported();
+    dispatcher.recheckUnsupported();
+    assertEquals(1, executor.tasks.size(), "requests are merged while one is queued");
+    executor.runAll();
+
+    verify(manager).resolveUnsupported();
+  }
+
+  @Test
   void shouldKeepWorkingAfterFailingTask() {
     var manager = mock(EndpointResolutionManager.class);
     doThrow(new IllegalStateException("boom")).when(manager).refreshResource("broken");

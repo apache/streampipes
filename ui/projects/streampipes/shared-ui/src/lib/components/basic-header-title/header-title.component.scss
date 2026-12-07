@@ -16,27 +16,65 @@
  *
  */
 
+/* The heading mark: a solid, rounded bar in the primary role that spans the
+   whole heading block, title and description, so both read as one unit. One
+   geometry everywhere (tokens in sp/_variables.scss); the title is set in 700
+   to balance it. */
 .header-title {
+    --mark-width: var(--heading-mark-width);
+    --mark-gap: var(--heading-mark-gap);
+
+    position: relative;
+    display: block;
+    min-width: 0;
     font-family: var(--font-emphasized), sans-serif;
-    font-weight: 700;
-    display: inline-block;
-    padding-left: 12px;
-    border-left: 4px solid transparent;
-    border-image: linear-gradient(
-            to bottom,
-            var(--color-primary),
-            var(--color-primary-dark)
-        )
-        1;
+    padding-inline-start: calc(var(--mark-width) + var(--mark-gap));
 }
 
-.compact {
-    padding-left: 6px;
-    border-left: 3px solid transparent;
+/* Next to the small level-3 title the full mark looks detached and heavy. */
+.header-title--level-3 {
+    --mark-width: var(--heading-mark-width-compact);
+    --mark-gap: var(--heading-mark-gap-compact);
 }
 
-.header-description {
-    font-family: var(--font-emphasized), sans-serif;
-    color: var(--fg-muted);
-    font-weight: 300;
+.header-title::before {
+    content: '';
+    position: absolute;
+    inset-block: 2px;
+    inset-inline-start: 0;
+    width: var(--mark-width);
+    border-radius: var(--heading-mark-radius);
+    background: var(--heading-mark-color);
+}
+
+.header-title__text {
+    font-weight: var(--font-weight-bold);
+    line-height: 1.25;
+}
+
+/* Section titles stay below the page title (xl): level 1 and 2 are lg. */
+.header-title--level-1 .header-title__text,
+.header-title--level-2 .header-title__text {
+    font-size: var(--font-size-lg);
+}
+
+.header-title--level-3 .header-title__text {
+    font-size: var(--font-size-md);
+}
+
+.header-title__description {
+    margin-top: var(--space-2xs);
+    color: var(--mat-sys-on-surface-variant);
+    font-weight: var(--font-weight-regular);
+    line-height: 1.4;
+}
+
+.header-title__description {
+    font-size: var(--font-size-sm);
+}
+
+@media (forced-colors: active) {
+    .header-title::before {
+        background: CanvasText;
+    }
 }

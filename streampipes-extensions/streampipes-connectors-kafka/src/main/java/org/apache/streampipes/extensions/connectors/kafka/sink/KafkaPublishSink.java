@@ -20,18 +20,22 @@ package org.apache.streampipes.extensions.connectors.kafka.sink;
 
 import org.apache.streampipes.commons.exceptions.SpRuntimeException;
 import org.apache.streampipes.dataformat.JsonDataFormatDefinition;
+import org.apache.streampipes.extensions.api.extractor.IStaticPropertyExtractor;
 import org.apache.streampipes.extensions.api.monitoring.IExtensionsLogger;
 import org.apache.streampipes.extensions.api.pe.IStreamPipesDataSink;
 import org.apache.streampipes.extensions.api.pe.config.IDataSinkConfiguration;
 import org.apache.streampipes.extensions.api.pe.context.EventSinkRuntimeContext;
 import org.apache.streampipes.extensions.api.pe.param.IDataSinkParameters;
+import org.apache.streampipes.extensions.api.runtime.SupportsEndpointResolution;
 import org.apache.streampipes.extensions.connectors.kafka.shared.kafka.KafkaConfigExtractor;
 import org.apache.streampipes.extensions.connectors.kafka.shared.kafka.KafkaConfigProvider;
+import org.apache.streampipes.extensions.connectors.kafka.shared.kafka.KafkaEndpointResolver;
 import org.apache.streampipes.extensions.connectors.kafka.shared.kafka.KafkaKeyResolver;
 import org.apache.streampipes.messaging.kafka.SpKafkaProducer;
 import org.apache.streampipes.model.DataSinkType;
 import org.apache.streampipes.model.extensions.ExtensionAssetType;
 import org.apache.streampipes.model.runtime.Event;
+import org.apache.streampipes.model.topology.endpoint.ExternalEndpoint;
 import org.apache.streampipes.sdk.builder.DataSinkBuilder;
 import org.apache.streampipes.sdk.builder.StreamRequirementsBuilder;
 import org.apache.streampipes.sdk.builder.sink.DataSinkConfiguration;
@@ -43,9 +47,10 @@ import org.apache.streampipes.sdk.helpers.Locales;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.List;
 import java.util.Map;
 
-public class KafkaPublishSink implements IStreamPipesDataSink {
+public class KafkaPublishSink implements IStreamPipesDataSink, SupportsEndpointResolution {
 
   public static final String ID = "org.apache.streampipes.sinks.brokers.jvm.kafka";
   private static final Logger LOG = LoggerFactory.getLogger(KafkaPublishSink.class);
@@ -124,5 +129,10 @@ public class KafkaPublishSink implements IStreamPipesDataSink {
   @Override
   public void onPipelineStopped() {
     this.producer.disconnect();
+  }
+
+  @Override
+  public List<ExternalEndpoint> resolveEndpoints(IStaticPropertyExtractor extractor) {
+    return KafkaEndpointResolver.resolveSink(extractor);
   }
 }

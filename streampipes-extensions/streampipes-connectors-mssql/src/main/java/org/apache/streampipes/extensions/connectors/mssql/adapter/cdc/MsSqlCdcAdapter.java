@@ -29,11 +29,14 @@ import org.apache.streampipes.extensions.api.connect.context.IAdapterRuntimeCont
 import org.apache.streampipes.extensions.api.extractor.IAdapterParameterExtractor;
 import org.apache.streampipes.extensions.api.extractor.IStaticPropertyExtractor;
 import org.apache.streampipes.extensions.api.monitoring.IExtensionsLogger;
+import org.apache.streampipes.extensions.api.runtime.SupportsEndpointResolution;
 import org.apache.streampipes.extensions.api.runtime.SupportsRuntimeConfig;
+import org.apache.streampipes.extensions.connectors.mssql.adapter.MsSqlEndpointResolver;
 import org.apache.streampipes.model.connect.guess.SampleData;
 import org.apache.streampipes.model.extensions.ExtensionAssetType;
 import org.apache.streampipes.model.staticproperty.RuntimeResolvableOneOfStaticProperty;
 import org.apache.streampipes.model.staticproperty.StaticProperty;
+import org.apache.streampipes.model.topology.endpoint.ExternalEndpoint;
 import org.apache.streampipes.sdk.builder.adapter.AdapterConfigurationBuilder;
 import org.apache.streampipes.sdk.builder.adapter.SampleDataBuilder;
 import org.apache.streampipes.sdk.helpers.Labels;
@@ -57,6 +60,7 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.CountDownLatch;
@@ -74,7 +78,7 @@ import static org.apache.streampipes.extensions.connectors.mssql.adapter.cdc.MsS
 import static org.apache.streampipes.extensions.connectors.mssql.adapter.cdc.MsSqlCdcAdapterConfig.TRUST_SERVER_CERTIFICATE_KEY;
 import static org.apache.streampipes.extensions.connectors.mssql.adapter.cdc.MsSqlCdcAdapterConfig.USERNAME_KEY;
 
-public class MsSqlCdcAdapter implements StreamPipesAdapter, SupportsRuntimeConfig {
+public class MsSqlCdcAdapter implements StreamPipesAdapter, SupportsRuntimeConfig, SupportsEndpointResolution {
 
   private static final Logger LOG = LoggerFactory.getLogger(MsSqlCdcAdapter.class);
 
@@ -412,5 +416,10 @@ public class MsSqlCdcAdapter implements StreamPipesAdapter, SupportsRuntimeConfi
     }
 
     return new AdapterException(throwable.getMessage(), throwable);
+  }
+
+  @Override
+  public List<ExternalEndpoint> resolveEndpoints(IStaticPropertyExtractor extractor) {
+    return MsSqlEndpointResolver.resolveCdcAdapter(extractor);
   }
 }
