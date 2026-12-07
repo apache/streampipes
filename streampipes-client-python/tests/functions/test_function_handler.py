@@ -14,11 +14,16 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
+import asyncio
 import os
+import threading
+import time
 from json.encoder import JSONEncoder
 from typing import Any
 from unittest import TestCase
 from unittest.mock import AsyncMock, MagicMock, call, patch
+
+from confluent_kafka import Consumer
 
 from streampipes.client.client import StreamPipesClient, StreamPipesClientConfig
 from streampipes.client.credential_provider import StreamPipesApiKeyCredentials
@@ -26,9 +31,13 @@ from streampipes.functions.broker.broker_handler import (
     SupportedBroker,
     UnsupportedBrokerError,
 )
+from streampipes.functions.broker.kafka.kafka_message_fetcher import (
+    KafkaMessageFetcher,
+)
 from streampipes.functions.function_handler import FunctionHandler
 from streampipes.functions.registration import Registration
 from streampipes.functions.streampipes_function import StreamPipesFunction
+from streampipes.functions.utils.async_iter_handler import AsyncIterHandler
 from streampipes.functions.utils.data_stream_generator import (
     RuntimeType,
     create_data_stream,
@@ -393,6 +402,39 @@ class TestFunctionHandler(TestCase):
         self.assertTrue(test_function.stopped)
 
         self.assertListEqual(output_events, [{"number": i, "timestamp": 0} for i in range(len(self.test_stream_data1))])
+
+    def test_idle_kafka_stream_does_not_block_other_streams(self):
+        def blocking_consumer(data: list[dict[str, Any]]) -> MagicMock:
+            messages = [TestKafkaMessage(item) for item in data]
+
+            def poll(timeout: float) -> TestKafkaMessage | None:
+                # confluent_kafka.Consumer.poll blocks the calling thread until the timeout expires.
+                if messages:
+                    return messages.pop(0)
+                time.sleep(timeout)
+                return None
+
+            consumer = MagicMock(spec=Consumer)
+            consumer.poll.side_effect = poll
+            return consumer
+
+        async def first_message() -> tuple[str, bytes]:
+            messages = AsyncIterHandler.combine_async_messages(
+                {
+                    "idle": KafkaMessageFetcher(blocking_consumer([])),
+                    "busy": KafkaMessageFetcher(blocking_consumer([{"number": 1}])),
+                }
+            )
+            stream_id, message = await anext(messages)
+            return stream_id, message.data
+
+        result: list[tuple[str, bytes]] = []
+        # A blocked event loop cannot time itself out, so the test waits from another thread.
+        worker = threading.Thread(target=lambda: result.append(asyncio.run(first_message())), daemon=True)
+        worker.start()
+        worker.join(timeout=2)
+
+        self.assertEqual(result, [("busy", b'{"number": 1}')])
 
     @patch("streampipes.endpoint.api.data_stream.DataStreamEndpoint.put", autospec=True)
     @patch("streampipes.endpoint.api.data_stream.DataStreamEndpoint.get", autospec=True)
