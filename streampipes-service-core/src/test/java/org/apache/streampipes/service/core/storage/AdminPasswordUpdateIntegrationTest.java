@@ -20,6 +20,8 @@ package org.apache.streampipes.service.core.storage;
 import org.apache.streampipes.couchdb.client.CouchServer;
 import org.apache.streampipes.manager.setup.design.UserDesignDocument;
 import org.apache.streampipes.model.client.user.UserAccount;
+import org.apache.streampipes.resource.management.FavoriteCleanupManager;
+import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.rest.impl.UserResource;
 import org.apache.streampipes.storage.api.user.IPermissionStorage;
 import org.apache.streampipes.storage.api.user.IRoleStorage;
@@ -48,6 +50,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 @EnabledIfSystemProperty(named = "streampipes.couchdb.integration", matches = "true")
 class AdminPasswordUpdateIntegrationTest {
@@ -81,7 +84,10 @@ class AdminPasswordUpdateIntegrationTest {
             "admin", null, AuthorityUtils.createAuthorityList("ROLE_ADMIN")));
         var edits = users.getAllUserAccounts().getFirst();
         edits.setPassword("new password");
-        var result = new UserResource(null, users).updateUserAccountDetails(user.getPrincipalId(), true, edits);
+        var resourceManager = mock(SpResourceManager.class);
+        when(resourceManager.manageFavoriteCleanup()).thenReturn(mock(FavoriteCleanupManager.class));
+        var resource = new UserResource(null, users, resourceManager);
+        var result = resource.updateUserAccountDetails(user.getPrincipalId(), true, edits);
         assertEquals(HttpStatus.OK, result.getStatusCode());
 
         assertThrows(BadCredentialsException.class, () -> provider.authenticate(oldLogin));
