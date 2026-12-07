@@ -27,12 +27,15 @@ import org.apache.streampipes.extensions.api.connect.context.IAdapterGuessSchema
 import org.apache.streampipes.extensions.api.connect.context.IAdapterRuntimeContext;
 import org.apache.streampipes.extensions.api.extractor.IAdapterParameterExtractor;
 import org.apache.streampipes.extensions.api.extractor.IStaticPropertyExtractor;
+import org.apache.streampipes.extensions.api.runtime.SupportsEndpointResolution;
 import org.apache.streampipes.extensions.api.runtime.SupportsRuntimeConfig;
+import org.apache.streampipes.extensions.connectors.pulsar.PulsarEndpointResolver;
 import org.apache.streampipes.extensions.management.connect.adapter.BrokerEventProcessor;
 import org.apache.streampipes.extensions.management.connect.adapter.parser.Parsers;
 import org.apache.streampipes.model.connect.guess.SampleData;
 import org.apache.streampipes.model.extensions.ExtensionAssetType;
 import org.apache.streampipes.model.staticproperty.StaticProperty;
+import org.apache.streampipes.model.topology.endpoint.ExternalEndpoint;
 import org.apache.streampipes.sdk.builder.adapter.AdapterConfigurationBuilder;
 import org.apache.streampipes.sdk.helpers.Labels;
 import org.apache.streampipes.sdk.helpers.Locales;
@@ -53,7 +56,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
-public class PulsarProtocol implements StreamPipesAdapter, SupportsRuntimeConfig {
+public class PulsarProtocol implements StreamPipesAdapter, SupportsRuntimeConfig, SupportsEndpointResolution {
 
   private static final Logger LOG = LoggerFactory.getLogger(PulsarProtocol.class);
 
@@ -166,5 +169,10 @@ public class PulsarProtocol implements StreamPipesAdapter, SupportsRuntimeConfig
       throw new ParseException("Failed to fetch messages.", e);
     }
     return extractor.selectedParser().getSampleData(new ByteArrayInputStream(elements.get(0)));
+  }
+
+  @Override
+  public List<ExternalEndpoint> resolveEndpoints(IStaticPropertyExtractor extractor) {
+    return PulsarEndpointResolver.resolveAdapter(extractor);
   }
 }

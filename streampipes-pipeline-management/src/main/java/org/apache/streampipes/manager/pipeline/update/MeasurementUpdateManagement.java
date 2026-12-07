@@ -26,6 +26,7 @@ import org.apache.streampipes.model.dataset.MeasurementUpdateInfo;
 import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.schema.EventSchema;
+import org.apache.streampipes.resource.management.DatasetSinks;
 import org.apache.streampipes.storage.api.pipeline.IPipelineStorage;
 
 import java.util.List;
@@ -52,7 +53,7 @@ public class MeasurementUpdateManagement {
 
   List<MeasurementUpdateInfo> checkPipelineMigrations(Pipeline storedPipeline,
                                                       Pipeline updatedPipeline) {
-    return MeasurementUpdateUtils.getDatasetSinks(updatedPipeline)
+    return DatasetSinks.datasetSinks(updatedPipeline)
         .stream()
         .map(updatedSink -> makeUpdateInfo(storedPipeline, updatedSink))
         .flatMap(Optional::stream)
@@ -68,7 +69,7 @@ public class MeasurementUpdateManagement {
       return Optional.empty();
     } else {
       var measurementUpdateInfo = new MeasurementUpdateInfo();
-      measurementUpdateInfo.setMeasurementName(MeasurementUpdateUtils.extractMeasureName(updatedSink).orElse(null));
+      measurementUpdateInfo.setMeasurementName(DatasetSinks.measureName(updatedSink).orElse(null));
       measurementUpdateInfo.setCriticalMeasurementFieldChanges(criticalFieldChanges);
       measurementUpdateInfo.setChartSchemaUpdateInfos(chartSchemaUpdateInfos);
       return Optional.of(measurementUpdateInfo);
@@ -77,7 +78,7 @@ public class MeasurementUpdateManagement {
 
   private List<CriticalMeasurementFieldChange> findCriticalMeasurementFieldChanges(Pipeline storedPipeline,
                                                                                    DataSinkInvocation updatedSink) {
-    return MeasurementUpdateUtils.getDatasetSinkById(storedPipeline, updatedSink.getElementId())
+    return DatasetSinks.datasetSinkById(storedPipeline, updatedSink.getElementId())
         .flatMap(storedSink -> getFirstInputStreamSchema(storedSink)
             .flatMap(existingSchema -> getFirstInputStreamSchema(updatedSink)
                 .map(updatedSchema -> MeasurementChangeDetector.findCriticalMeasurementFieldChanges(
@@ -90,7 +91,7 @@ public class MeasurementUpdateManagement {
   private List<ChartSchemaUpdateInfo> findChartSchemaUpdateInfos(DataSinkInvocation updatedSink) {
     return getFirstInputStreamSchema(updatedSink)
         .map(updatedSchema -> chartSchemaUpdateCoordinator.checkChartMigrations(
-            MeasurementUpdateUtils.extractMeasureName(updatedSink).stream().collect(Collectors.toSet()),
+            DatasetSinks.measureName(updatedSink).stream().collect(Collectors.toSet()),
             updatedSchema
         ))
         .orElse(List.of());

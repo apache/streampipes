@@ -18,6 +18,8 @@
 
 package org.apache.streampipes.dataexplorer.iotdb.sanitize;
 
+import org.apache.streampipes.dataexplorer.api.MeasureNameRules;
+
 /**
  * Ensures that measurement names comply with IoTDB path specifications.
  * <p>
@@ -38,12 +40,6 @@ public class MeasureNameSanitizerIotDb {
    * @return The sanitized measurement name with non-compliant characters replaced by underscores
    */
   public String sanitize(String measureName) {
-    
-    // matches any character that is not a word character (\w, equivalent to [a-zA-Z0-9_]) or
-    // a Chinese character (\u2E80-\u9FFF).
-    // according to https://iotdb.apache.org/UserGuide/latest/Basic-Concept/Data-Model-and-Terminology.html#path
-    String allowedCharacterPattern = "[^\\w\\u2E80-\\u9FFF]";
-
-    return measureName.replaceAll(allowedCharacterPattern, "_");
+    return MeasureNameRules.iotDb(measureName);
   }
 }

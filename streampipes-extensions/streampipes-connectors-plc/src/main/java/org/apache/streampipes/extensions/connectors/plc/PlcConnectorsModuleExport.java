@@ -48,7 +48,7 @@ public class PlcConnectorsModuleExport implements IExtensionModuleExport {
         .withMaxWaitTime(Duration.ofMillis(env.getPlc4xMaxWaitTimeMs().getValueOrDefault()))
         .withMaxLeaseTime(Duration.ofMillis(env.getPlc4xMaxLeaseTimeMs().getValueOrDefault()))
         .build();
-    var adapters = new ArrayList<>(List.of(
+    List<StreamPipesAdapter> adapters = new ArrayList<>(List.of(
         new Plc4xModbusAdapter(cachedConnectionManager),
         new Plc4xS7Adapter(cachedConnectionManager)
     ));

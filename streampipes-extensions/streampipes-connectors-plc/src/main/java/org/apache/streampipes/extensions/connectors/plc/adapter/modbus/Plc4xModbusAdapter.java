@@ -28,6 +28,8 @@ import org.apache.streampipes.extensions.api.connect.context.IAdapterGuessSchema
 import org.apache.streampipes.extensions.api.connect.context.IAdapterRuntimeContext;
 import org.apache.streampipes.extensions.api.extractor.IAdapterParameterExtractor;
 import org.apache.streampipes.extensions.api.extractor.IStaticPropertyExtractor;
+import org.apache.streampipes.extensions.api.runtime.SupportsEndpointResolution;
+import org.apache.streampipes.extensions.connectors.plc.adapter.PlcEndpointResolver;
 import org.apache.streampipes.extensions.management.connect.PullAdapterScheduler;
 import org.apache.streampipes.extensions.management.connect.adapter.util.PollingSettings;
 import org.apache.streampipes.model.connect.guess.SampleData;
@@ -35,6 +37,7 @@ import org.apache.streampipes.model.extensions.ExtensionAssetType;
 import org.apache.streampipes.model.staticproperty.CollectionStaticProperty;
 import org.apache.streampipes.model.staticproperty.StaticProperty;
 import org.apache.streampipes.model.staticproperty.StaticPropertyGroup;
+import org.apache.streampipes.model.topology.endpoint.ExternalEndpoint;
 import org.apache.streampipes.sdk.StaticProperties;
 import org.apache.streampipes.sdk.builder.adapter.AdapterConfigurationBuilder;
 import org.apache.streampipes.sdk.builder.adapter.SampleDataBuilder;
@@ -66,7 +69,7 @@ import java.util.concurrent.TimeUnit;
  *     This concrete adapter is planned for removal after the 0.99.0 release.
  */
 @Deprecated(since = "0.99.0", forRemoval = true)
-public class Plc4xModbusAdapter implements StreamPipesAdapter, IPullAdapter {
+public class Plc4xModbusAdapter implements StreamPipesAdapter, IPullAdapter, SupportsEndpointResolution {
 
   private static final Logger LOG = LoggerFactory.getLogger(Plc4xModbusAdapter.class);
   /**
@@ -314,4 +317,8 @@ public class Plc4xModbusAdapter implements StreamPipesAdapter, IPullAdapter {
                             .build();
   }
 
+  @Override
+  public List<ExternalEndpoint> resolveEndpoints(IStaticPropertyExtractor extractor) {
+    return PlcEndpointResolver.resolveModbus(extractor);
+  }
 }

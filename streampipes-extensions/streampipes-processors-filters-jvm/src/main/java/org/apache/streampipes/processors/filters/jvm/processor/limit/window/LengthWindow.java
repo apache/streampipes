@@ -29,6 +29,7 @@ public class LengthWindow implements Window {
   private EventSelection eventSelection;
   private SpOutputCollector outputCollector;
   private List<Event> events;
+  private int count;
 
   public LengthWindow(Integer windowSize,
                       EventSelection eventSelection,
@@ -46,29 +47,35 @@ public class LengthWindow implements Window {
 
   @Override
   public void onEvent(Event event) {
-    events.add(event);
-    onTrigger();
+    if (eventSelection == EventSelection.ALL) {
+      events.add(event);
+      if (events.size() == windowSize) {
+        events.forEach(this::emit);
+        events.clear();
+      }
+      return;
+    }
+
+    count++;
+    if ((eventSelection == EventSelection.FIRST && count == 1)
+        || (eventSelection == EventSelection.LAST && count == windowSize)) {
+      emit(event);
+    }
+    if (count == windowSize) {
+      count = 0;
+    }
   }
 
   @Override
   public void destroy() {
+    count = 0;
     events.clear();
   }
 
   @Override
   public void onTrigger() {
-    if (events.size() == 1) {
-      if (eventSelection == EventSelection.FIRST) {
-        emit(events.get(0));
-      }
-    } else if (events.size() == windowSize) {
-      if (eventSelection == EventSelection.LAST) {
-        emit(events.get(windowSize - 1));
-      } else if (eventSelection == EventSelection.ALL) {
-        events.forEach(this::emit);
-      }
-      events.clear();
-    }
+    // Length windows are event-driven and emit when events arrive,
+    // so there is nothing to do on external triggers.
   }
 
   private void emit(Event e) {

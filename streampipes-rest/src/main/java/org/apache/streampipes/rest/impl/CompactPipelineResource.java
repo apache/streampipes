@@ -19,6 +19,7 @@
 package org.apache.streampipes.rest.impl;
 
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestManager;
+import org.apache.streampipes.manager.event.PipelineSavedEvent;
 import org.apache.streampipes.manager.pipeline.PipelineManager;
 import org.apache.streampipes.manager.pipeline.compact.CompactPipelineManagement;
 import org.apache.streampipes.model.message.Notification;
@@ -31,6 +32,7 @@ import org.apache.streampipes.rest.core.base.impl.AbstractAuthGuardedRestResourc
 import org.apache.streampipes.rest.security.AuthConstants;
 import org.apache.streampipes.storage.api.pipeline.IPipelineElementDescriptionStorage;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -48,10 +50,13 @@ public class CompactPipelineResource extends AbstractAuthGuardedRestResource {
   private final CompactPipelineManagement compactPipelineManagement;
   private final ExtensionServiceRequestManager requestManager;
   private final PipelineManager pipelineManager;
+  private final ApplicationEventPublisher eventPublisher;
 
   public CompactPipelineResource(ExtensionServiceRequestManager requestManager,
                                  SpResourceManager resourceManager,
-                                 IPipelineElementDescriptionStorage descriptionStorage) {
+                                 IPipelineElementDescriptionStorage descriptionStorage,
+                                 ApplicationEventPublisher eventPublisher) {
+    this.eventPublisher = eventPublisher;
     this.compactPipelineManagement = new CompactPipelineManagement(
         resourceManager.getServiceDiscovery(),
         descriptionStorage,
@@ -78,6 +83,7 @@ public class CompactPipelineResource extends AbstractAuthGuardedRestResource {
     var pipelineGenerationResult = compactPipelineManagement.makePipeline(compactPipeline);
     if (pipelineGenerationResult.allPipelineElementsValid()) {
       String pipelineId = pipelineManager.addPipeline(getAuthenticatedUserSid(), pipelineGenerationResult.pipeline());
+      eventPublisher.publishEvent(new PipelineSavedEvent(pipelineId));
       if (compactPipeline.createOptions().start()) {
         try {
           PipelineOperationStatus status = pipelineManager.startPipeline(
