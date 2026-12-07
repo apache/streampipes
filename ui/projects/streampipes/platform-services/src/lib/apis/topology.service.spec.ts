@@ -99,4 +99,27 @@ describe('TopologyService', () => {
         expect(requests[1].request.params.has('resourceId')).toBe(false);
         requests.forEach(r => r.flush(null));
     });
+
+    it('requests the findings, fresh only when asked', () => {
+        let rules: string[] = [];
+        service
+            .getFindings()
+            .subscribe(findings => (rules = findings.rules.map(r => r.id)));
+        service.getFindings(true).subscribe();
+
+        const requests = http.match(r => r.url === base + '/findings');
+        expect(requests[0].request.params.has('fresh')).toBe(false);
+        expect(requests[1].request.params.get('fresh')).toBe('true');
+        requests.forEach(r =>
+            r.flush({
+                rules: [{ id: 'broken-chain', label: 'Broken chain' }],
+                failedRules: [],
+                findings: [],
+                nodeTypes: [],
+                nodes: [],
+            }),
+        );
+
+        expect(rules).toEqual(['broken-chain']);
+    });
 });

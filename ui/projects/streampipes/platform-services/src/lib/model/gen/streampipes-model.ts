@@ -4539,6 +4539,88 @@ export class TopologyEdge {
     }
 }
 
+export class TopologyFinding {
+    message: string;
+    nodeId: string;
+    reason: string;
+    relatedNodeIds: string[];
+    rule: string;
+    severity: TopologyFindingSeverity;
+
+    static fromData(
+        data: TopologyFinding,
+        target?: TopologyFinding,
+    ): TopologyFinding {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new TopologyFinding();
+        instance.message = data.message;
+        instance.nodeId = data.nodeId;
+        instance.reason = data.reason;
+        instance.relatedNodeIds = __getCopyArrayFn(__identity<string>())(
+            data.relatedNodeIds,
+        );
+        instance.rule = data.rule;
+        instance.severity = data.severity;
+        return instance;
+    }
+}
+
+export class TopologyFindingRuleDescription {
+    contributedBy: string;
+    description: string;
+    id: string;
+    label: string;
+
+    static fromData(
+        data: TopologyFindingRuleDescription,
+        target?: TopologyFindingRuleDescription,
+    ): TopologyFindingRuleDescription {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new TopologyFindingRuleDescription();
+        instance.contributedBy = data.contributedBy;
+        instance.description = data.description;
+        instance.id = data.id;
+        instance.label = data.label;
+        return instance;
+    }
+}
+
+export class TopologyFindings {
+    failedRules: string[];
+    findings: TopologyFinding[];
+    nodeTypes: TopologyNodeType[];
+    nodes: TopologyNode[];
+    rules: TopologyFindingRuleDescription[];
+
+    static fromData(
+        data: TopologyFindings,
+        target?: TopologyFindings,
+    ): TopologyFindings {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new TopologyFindings();
+        instance.failedRules = __getCopyArrayFn(__identity<string>())(
+            data.failedRules,
+        );
+        instance.findings = __getCopyArrayFn(TopologyFinding.fromData)(
+            data.findings,
+        );
+        instance.nodeTypes = __getCopyArrayFn(TopologyNodeType.fromData)(
+            data.nodeTypes,
+        );
+        instance.nodes = __getCopyArrayFn(TopologyNode.fromData)(data.nodes);
+        instance.rules = __getCopyArrayFn(
+            TopologyFindingRuleDescription.fromData,
+        )(data.rules);
+        return instance;
+    }
+}
+
 export class TopologyGraph {
     edges: TopologyEdge[];
     nodeTypes: TopologyNodeType[];
@@ -4990,6 +5072,8 @@ export type StreamTransformationRuleDescriptionUnion =
 
 export type TopicDefinitionUnion =
     SimpleTopicDefinition | WildcardTopicDefinition;
+
+export type TopologyFindingSeverity = 'ERROR' | 'WARNING' | 'INFO';
 
 export type TopologyLayer =
     'SOURCE' | 'INGEST' | 'PROCESS' | 'STORE' | 'CONSUME' | 'PRESENT';
