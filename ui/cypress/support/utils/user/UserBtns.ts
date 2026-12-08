@@ -17,6 +17,14 @@
  */
 
 export class UserBtns {
+    public static loginError() {
+        return cy.dataCy('login-failed');
+    }
+
+    public static accountMenuBtn() {
+        return cy.dataCy('sp-user-preferences');
+    }
+
     public static editUserBtn(name: string) {
         cy.dataCy(`user-edit-${name}`).click();
     }
@@ -27,6 +35,14 @@ export class UserBtns {
 
     public static groupCheckbox(group: string) {
         return cy.dataCy('group-' + group).children();
+    }
+
+    public static passwordInput() {
+        return cy.dataCy('new-user-password');
+    }
+
+    public static repeatPasswordInput() {
+        return cy.dataCy('new-user-password-repeat');
     }
 
     public static saveEditUserBtn() {

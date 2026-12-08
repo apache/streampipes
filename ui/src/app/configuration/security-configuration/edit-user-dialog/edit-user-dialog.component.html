@@ -98,12 +98,18 @@
                             </sp-form-field>
                         }
                     </sp-split-section>
-                    @if (!editMode && isUserAccount) {
+                    @if (isUserAccount && !isExternalProvider) {
                         <sp-split-section
                             [level]="3"
                             [title]="'Password' | translate"
+                            [subtitle]="
+                                editMode
+                                    ? ('Leave blank to keep the current password.'
+                                      | translate)
+                                    : ''
+                            "
                         >
-                            @if (emailConfigured) {
+                            @if (!editMode && emailConfigured) {
                                 <mat-checkbox
                                     formControlName="sendPasswordToUser"
                                     >{{
@@ -114,7 +120,11 @@
                             }
                             <sp-form-field
                                 [level]="3"
-                                [label]="'Initial password' | translate"
+                                [label]="
+                                    editMode
+                                        ? ('New password' | translate)
+                                        : ('Initial password' | translate)
+                                "
                             >
                                 <mat-form-field color="accent">
                                     <input
@@ -122,7 +132,8 @@
                                         class="flex-1"
                                         type="password"
                                         matInput
-                                        required
+                                        autocomplete="new-password"
+                                        [required]="!editMode"
                                         data-cy="new-user-password"
                                     />
                                 </mat-form-field>
@@ -137,7 +148,8 @@
                                         class="flex-1"
                                         type="password"
                                         matInput
-                                        required
+                                        autocomplete="new-password"
+                                        [required]="!editMode"
                                         data-cy="new-user-password-repeat"
                                     />
                                 </mat-form-field>
@@ -256,6 +268,7 @@
                         (click)="save()"
                         style="margin-right: 10px"
                         [disabled]="
+                            saving ||
                             parentForm.invalid ||
                             (isExternalProvider && isExternallyManagedRoles)
                         "

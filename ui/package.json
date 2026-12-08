@@ -96,7 +96,7 @@
     "@angular/build": "^22.2.5",
     "@angular/cli": "^22.2.5",
     "@angular/compiler-cli": "^22.2.4",
-    "@cyclonedx/cyclonedx-npm": "^6.0.1",
+    "@cyclonedx/cyclonedx-npm": "^7.0.1",
     "@eslint/eslintrc": "^3.3.1",
     "@eslint/js": "^10.0.1",
     "@types/leaflet": "^1.9.0",

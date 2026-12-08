@@ -91,7 +91,9 @@
     margin: 0;
     color: var(--color-default-text);
     font-family: var(--font-emphasized), sans-serif;
-    font-size: var(--font-size-2xl);
+    /* One page-title size for every variant; section titles step down from
+       here (DESIGN.md, "Typography"). */
+    font-size: var(--font-size-xl);
     font-weight: var(--font-weight-bold);
     line-height: var(--line-height-tight);
     text-wrap: balance;
@@ -121,7 +123,6 @@
 
 :host(.page-header-workspace) {
     .page-header__title {
-        font-size: var(--font-size-xl);
         overflow-wrap: anywhere;
     }
 

@@ -34,6 +34,15 @@ class EndpointUrisTest {
   }
 
   @Test
+  void shouldBuildUriFromSeparateHostAndPort() {
+    assertEquals("pulsar://broker.plant.local:6651", EndpointUris.ofHostAndPort("pulsar", " Broker.Plant.local ", 6651, 6650));
+    assertEquals("pulsar://broker:6650", EndpointUris.ofHostAndPort("pulsar", "broker", null, 6650));
+    assertEquals("pulsar://broker:7000", EndpointUris.ofHostAndPort("pulsar", "pulsar://broker:7000", 6651, 6650));
+    assertEquals("ws://robot", EndpointUris.ofHostAndPort("ws", "robot", 0, -1));
+    assertNull(EndpointUris.ofHostAndPort("ws", " ", 9090, -1));
+  }
+
+  @Test
   void shouldAddDefaultPortOnlyWhenMissing() {
     assertEquals("opc.tcp://plc-01:4840", EndpointUris.of("opc.tcp://plc-01", 4840));
     assertEquals("opc.tcp://plc-01:4841", EndpointUris.of("opc.tcp://plc-01:4841", 4840));

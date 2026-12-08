@@ -43,6 +43,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -165,6 +166,44 @@ public class EndpointResolutionManager {
 
     previousResults.values().forEach(this::deleteIfPresent);
     return new ReconciliationResult(seen.size(), resolved, previousResults.size());
+  }
+
+  /**
+   * Resolves the results stored as unsupported again, e.g. after an extensions service registered,
+   * which may bring a resolver its predecessor did not have. Results are otherwise resolved only
+   * when their adapter or pipeline changes, so these would stay unsupported. Results whose adapter
+   * or sink no longer exists are removed.
+   *
+   * @return the number of results resolved again
+   */
+  public int resolveUnsupported() {
+    var resolved = 0;
+    for (var result : resultStorage.findAll()) {
+      if (result.getStatus() != EndpointResolutionStatus.UNSUPPORTED) {
+        continue;
+      }
+      var target = currentTarget(result);
+      if (target.isEmpty()) {
+        deleteIfPresent(result);
+      } else if (resolveIfNeeded(target.get(), result, true)) {
+        resolved++;
+      }
+    }
+    return resolved;
+  }
+
+  /**
+   * The adapter or sink a stored result belongs to, as it is stored now.
+   */
+  private Optional<EndpointResolutionTarget> currentTarget(EndpointResolutionResult result) {
+    if (result.getResourceType() == EndpointResolutionModelType.ADAPTER) {
+      return Optional.ofNullable(adapterStorage.getElementById(result.getResourceId()))
+          .map(EndpointResolutionTarget::forAdapter);
+    }
+    return Optional.ofNullable(pipelineStorage.getElementById(result.getResourceId()))
+        .flatMap(pipeline -> sinkTargets(pipeline).stream()
+            .filter(target -> target.key().equals(result.getElementId()))
+            .findFirst());
   }
 
   private List<EndpointResolutionTarget> sinkTargets(Pipeline pipeline) {

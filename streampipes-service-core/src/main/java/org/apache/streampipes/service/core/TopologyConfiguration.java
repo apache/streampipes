@@ -27,6 +27,14 @@ import org.apache.streampipes.resource.management.topology.core.DashboardTopolog
 import org.apache.streampipes.resource.management.topology.core.DatasetTopologyContributor;
 import org.apache.streampipes.resource.management.topology.core.EndpointTopologyContributor;
 import org.apache.streampipes.resource.management.topology.core.PipelineTopologyContributor;
+import org.apache.streampipes.resource.management.topology.finding.TopologyFindingRule;
+import org.apache.streampipes.resource.management.topology.finding.TopologyFindingService;
+import org.apache.streampipes.resource.management.topology.finding.core.BrokenChainRule;
+import org.apache.streampipes.resource.management.topology.finding.core.ChartOnMissingDataRule;
+import org.apache.streampipes.resource.management.topology.finding.core.OrphanedDatasetRule;
+import org.apache.streampipes.resource.management.topology.finding.core.SharedEndpointRule;
+import org.apache.streampipes.resource.management.topology.finding.core.StaleDatasetRule;
+import org.apache.streampipes.resource.management.topology.finding.core.UnusedAdapterRule;
 import org.apache.streampipes.storage.api.topology.IEndpointResolutionStorage;
 
 import org.springframework.context.annotation.Bean;
@@ -36,7 +44,8 @@ import java.util.List;
 
 /**
  * Wires the topology: the core contributors and the service that combines them with every other
- * {@link TopologyContributor} bean, e.g. from projects extending StreamPipes.
+ * {@link TopologyContributor} bean, e.g. from projects extending StreamPipes, and the core finding rules
+ * together with every other {@link TopologyFindingRule} bean.
  */
 @Configuration
 public class TopologyConfiguration {
@@ -81,5 +90,41 @@ public class TopologyConfiguration {
   @Bean
   public TopologyService topologyService(List<TopologyContributor> contributors, SpResourceManager resourceManager) {
     return new TopologyService(contributors, () -> resourceManager.manageAssets().findAll());
+  }
+
+  @Bean
+  public TopologyFindingRule brokenChainRule() {
+    return new BrokenChainRule();
+  }
+
+  @Bean
+  public TopologyFindingRule staleDatasetRule() {
+    return new StaleDatasetRule();
+  }
+
+  @Bean
+  public TopologyFindingRule chartOnMissingDataRule() {
+    return new ChartOnMissingDataRule();
+  }
+
+  @Bean
+  public TopologyFindingRule sharedEndpointRule() {
+    return new SharedEndpointRule();
+  }
+
+  @Bean
+  public TopologyFindingRule unusedAdapterRule() {
+    return new UnusedAdapterRule();
+  }
+
+  @Bean
+  public TopologyFindingRule orphanedDatasetRule() {
+    return new OrphanedDatasetRule();
+  }
+
+  @Bean
+  public TopologyFindingService topologyFindingService(TopologyService topologyService,
+                                                       List<TopologyFindingRule> rules) {
+    return new TopologyFindingService(topologyService, rules);
   }
 }

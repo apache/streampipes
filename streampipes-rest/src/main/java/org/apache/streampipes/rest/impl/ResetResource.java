@@ -25,6 +25,7 @@ import org.apache.streampipes.model.client.user.PrincipalType;
 import org.apache.streampipes.model.message.Notifications;
 import org.apache.streampipes.model.message.SuccessMessage;
 import org.apache.streampipes.resource.management.SpResourceManager;
+import org.apache.streampipes.resource.management.topology.TopologyService;
 import org.apache.streampipes.rest.ResetManagement;
 import org.apache.streampipes.rest.core.base.impl.AbstractAuthGuardedRestResource;
 import org.apache.streampipes.rest.security.AuthConstants;
@@ -32,6 +33,7 @@ import org.apache.streampipes.storage.api.pipeline.IPipelineElementTemplateStora
 import org.apache.streampipes.storage.api.system.IExtensionsServiceStorage;
 import org.apache.streampipes.storage.api.system.IGenericStorage;
 import org.apache.streampipes.storage.api.system.ITransformationScriptTemplateStorage;
+import org.apache.streampipes.storage.api.topology.IEndpointResolutionStorage;
 
 import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.context.annotation.Conditional;
@@ -60,7 +62,9 @@ public class ResetResource extends AbstractAuthGuardedRestResource {
                        ITransformationScriptTemplateStorage templateStorage,
                        IPipelineElementTemplateStorage pipelineElementTemplateStorage,
                        IExtensionsServiceStorage extensionsServiceStorage,
-                       IGenericStorage genericStorage) {
+                       IGenericStorage genericStorage,
+                       IEndpointResolutionStorage endpointResolutionStorage,
+                       TopologyService topologyService) {
     this.resourceManager = resourceManager;
     this.templateStorage = templateStorage;
     var pipelineManager = new PipelineManager(
@@ -73,7 +77,9 @@ public class ResetResource extends AbstractAuthGuardedRestResource {
         requestManager,
         pipelineManager,
         resourceManager,
-        pipelineElementTemplateStorage
+        pipelineElementTemplateStorage,
+        endpointResolutionStorage,
+        topologyService
     );
   }
 

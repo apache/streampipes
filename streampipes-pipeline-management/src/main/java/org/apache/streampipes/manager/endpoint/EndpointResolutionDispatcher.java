@@ -20,6 +20,7 @@ package org.apache.streampipes.manager.endpoint;
 
 import org.apache.streampipes.manager.event.AdapterDeletedEvent;
 import org.apache.streampipes.manager.event.AdapterSavedEvent;
+import org.apache.streampipes.manager.event.ExtensionsServiceRegisteredEvent;
 import org.apache.streampipes.manager.event.PipelineDeletedEvent;
 import org.apache.streampipes.manager.event.PipelineSavedEvent;
 
@@ -27,10 +28,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.event.EventListener;
 
+import java.time.Duration;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Runs endpoint resolution in the background, one task at a time.
@@ -42,6 +46,11 @@ import java.util.concurrent.Executors;
 public class EndpointResolutionDispatcher implements AutoCloseable {
 
   private static final Logger LOG = LoggerFactory.getLogger(EndpointResolutionDispatcher.class);
+
+  /**
+   * A service registers before it accepts requests, so its results are resolved again a little later.
+   */
+  static final Duration REGISTRATION_DELAY = Duration.ofSeconds(30);
 
   private final EndpointResolutionManager manager;
   private final ExecutorService executor;
@@ -76,6 +85,24 @@ public class EndpointResolutionDispatcher implements AutoCloseable {
     this.manager = manager;
     this.executor = executor;
     this.afterTask = afterTask;
+  }
+
+  /**
+   * A newly registered service may bring resolvers its predecessor did not have: resolve the results
+   * stored as unsupported again once the service is up.
+   */
+  @EventListener
+  public void onExtensionsServiceRegistered(ExtensionsServiceRegisteredEvent event) {
+    CompletableFuture
+        .delayedExecutor(REGISTRATION_DELAY.toMillis(), TimeUnit.MILLISECONDS)
+        .execute(this::recheckUnsupported);
+  }
+
+  public void recheckUnsupported() {
+    submit("unsupported", () -> {
+      var resolved = manager.resolveUnsupported();
+      LOG.debug("Resolved {} unsupported endpoint results again", resolved);
+    });
   }
 
   @EventListener
