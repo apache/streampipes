@@ -61,6 +61,44 @@
         "dev: build iiot extensions"
       ],
       "problemMatcher": []
+    },
+    {
+      "label": "dev: seed demo data",
+      "type": "shell",
+      "command": "python3 installer/all-in-one/bin/seed-demo.py || { printf '\\nSeeding failed. Press Enter to close this terminal. '; read -r _; }",
+      "windows": {
+        "command": "python installer/all-in-one/bin/seed-demo.py || pause",
+        "options": {
+          "shell": {
+            "executable": "cmd.exe",
+            "args": [
+              "/d",
+              "/c"
+            ]
+          }
+        }
+      },
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "SP_SEED_BACKEND_URL": "${input:seedCoreUrl}/streampipes-backend",
+          "SP_SEED_TIMEOUT_SECONDS": "120"
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "close": true
+      },
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "seedCoreUrl",
+      "type": "promptString",
+      "description": "URL of the running StreamPipes core to seed with the demo scenario",
+      "default": "http://localhost:8030"
     }
   ]
 }
