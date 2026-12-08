@@ -21,10 +21,10 @@ package org.apache.streampipes.smp.generator;
 import org.apache.streampipes.smp.model.AssetModel;
 import org.apache.streampipes.smp.util.DirectoryManager;
 
-import com.google.common.base.Charsets;
 import org.apache.commons.io.FileUtils;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 
 public class DocumentationResourceGenerator extends ResourceGenerator {
@@ -56,7 +56,7 @@ public class DocumentationResourceGenerator extends ResourceGenerator {
         FileUtils.writeStringToFile(
             targetPath.resolve(extensionsElement.getAppId() + ".md").toFile(),
             documentationFileContents,
-            Charsets.UTF_8);
+            StandardCharsets.UTF_8);
       }
     }
   }

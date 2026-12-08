@@ -28,4 +28,9 @@ export class TopologyUtils {
         TopologyBtns.nodesOfType(type).contains(label).click();
         TopologyBtns.detailsLabel().should('have.text', label);
     }
+
+    public static goToFindings() {
+        cy.visit('#/topology/findings');
+        TopologyBtns.findings().should('be.visible');
+    }
 }

@@ -38,7 +38,7 @@ public final class NatsEndpointResolver {
   public static final String DEFAULT_SCHEME = "nats";
   public static final int DEFAULT_PORT = 4222;
 
-  public static final String ATTR_SUBJECT = "subject";
+  public static final String ATTR_SUBJECT = EndpointAttributes.SUBJECT;
   public static final String ATTR_AUTHENTICATION = EndpointAttributes.AUTHENTICATION;
   public static final String ATTR_TLS = EndpointAttributes.TLS;
 
