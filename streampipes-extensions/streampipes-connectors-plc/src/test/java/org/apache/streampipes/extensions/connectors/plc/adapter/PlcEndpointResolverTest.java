@@ -22,6 +22,7 @@ import org.apache.streampipes.extensions.api.extractor.IStaticPropertyExtractor;
 import org.apache.streampipes.extensions.connectors.plc.adapter.generic.model.Plc4xLabels;
 import org.apache.streampipes.extensions.connectors.plc.adapter.modbus.Plc4xModbusAdapter;
 import org.apache.streampipes.extensions.connectors.plc.adapter.s7.Plc4xS7Adapter;
+import org.apache.streampipes.extensions.connectors.plc.adapter.sunspec.SunSpecLabels;
 import org.apache.streampipes.model.topology.endpoint.EndpointAttribute;
 import org.apache.streampipes.model.topology.endpoint.EndpointDirection;
 import org.apache.streampipes.model.topology.endpoint.ExternalEndpoint;
@@ -60,6 +61,22 @@ class PlcEndpointResolverTest {
     assertEquals("modbus-tcp://press-2.plant:5020", endpoint.getUri());
     assertEquals("Modbus TCP", endpoint.getProtocol());
     assertEquals("3", value(endpoint, PlcEndpointResolver.ATTR_UNIT_ID));
+  }
+
+  @Test
+  void shouldResolveSunSpecAsTheModbusDevice() {
+    var extractor = mock(IStaticPropertyExtractor.class);
+    when(extractor.singleValueParameter(SunSpecLabels.HOST, String.class)).thenReturn("192.168.1.50");
+    when(extractor.singleValueParameter(SunSpecLabels.PORT, Integer.class)).thenReturn(502);
+    when(extractor.singleValueParameter(SunSpecLabels.UNIT_ID, Integer.class)).thenReturn(126);
+    when(extractor.singleValueParameter(SunSpecLabels.POLLING_INTERVAL, Integer.class)).thenReturn(5000);
+
+    var endpoint = PlcEndpointResolver.resolveSunSpec(extractor).get(0);
+
+    assertEquals("modbus-tcp://192.168.1.50:502", endpoint.getUri(), "the same endpoint as the Modbus adapters");
+    assertEquals("SunSpec (Modbus TCP)", endpoint.getProtocol());
+    assertEquals("126", value(endpoint, PlcEndpointResolver.ATTR_UNIT_ID));
+    assertEquals("5000", value(endpoint, PlcEndpointResolver.ATTR_POLLING_INTERVAL));
   }
 
   @Test
