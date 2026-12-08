@@ -180,12 +180,13 @@
                         </div>
                     }
                     @if (getGenericStorageAppDocTypes().length > 0) {
-                        <div class="mt-md flex-col">
+                        <div spRangeSelection class="mt-md flex-col">
                             @for (
                                 exportItem of getGenericStorageAppDocTypes();
                                 track exportItem.resourceId
                             ) {
                                 <mat-checkbox
+                                    spRangeSelectionItem
                                     [checked]="exportItem.selected"
                                     (change)="changeItem($event, exportItem)"
                                 >
