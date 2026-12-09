@@ -55,12 +55,13 @@ def validate_broker_url(value):
 def output_subject(context, stream):
     metadata = context.call("stream.get", context.client.request_json,
                             "GET", f"api/v2/streams/{quote(stream, safe='')}")
-    grounding = metadata.get("eventGrounding", {})
-    protocols = grounding.get("transportProtocols", [])
-    protocol = protocols[0] if protocols else grounding.get("transportProtocol", {})
-    if not protocol.get("@class", "").endswith(".NatsTransportProtocol"):
-        raise EvaluationError("latency_requires_nats_output_transport")
-    subject = protocol.get("topicDefinition", {}).get("actualTopicName")
+    grounding = metadata.get("eventGrounding") or {}
+    topic = grounding.get("topicDefinition")
+    if topic is None:
+        # Servers before topic-only groundings list transport protocols; the first one is used.
+        protocols = grounding.get("transportProtocols") or [{}]
+        topic = protocols[0].get("topicDefinition")
+    subject = (topic or {}).get("actualTopicName")
     if not isinstance(subject, str) or not subject or any(c.isspace() or c in "*>" for c in subject):
         raise EvaluationError("latency_invalid_output_subject")
     return subject
