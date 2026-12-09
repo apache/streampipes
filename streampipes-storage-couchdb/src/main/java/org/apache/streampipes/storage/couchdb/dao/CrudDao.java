@@ -33,6 +33,7 @@ import java.util.Optional;
 public class CrudDao {
 
   protected static final String ALL_DOCS = "_all_docs";
+  private static final String RESERVED_ID_PREFIX = "_";
 
   protected final CouchDbStore store;
 
@@ -68,7 +69,15 @@ public class CrudDao {
     }
   }
 
+  /**
+   * Finds a stored document by its ID. A missing ID and an ID that starts with an underscore find nothing: CouchDB
+   * reserves these IDs for its own endpoints and documents ({@code _all_docs}, {@code _design/...}), which are never
+   * stored domain objects. IDs often come from callers, so they are answered here instead of being sent to CouchDB.
+   */
   public <T> Optional<T> find(String id, Class<T> clazz) {
+    if (id == null || id.isEmpty() || id.startsWith(RESERVED_ID_PREFIX)) {
+      return Optional.empty();
+    }
     return collection(clazz).find(id);
   }
 

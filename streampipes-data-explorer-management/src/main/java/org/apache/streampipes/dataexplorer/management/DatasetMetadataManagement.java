@@ -51,6 +51,14 @@ public class DatasetMetadataManagement implements IDatasetMetadataManagement {
 
   private static final Logger LOG = LoggerFactory.getLogger(DatasetMetadataManagement.class);
 
+  /**
+   * Guards the steps that check that a name or storage name is free and then store it. The storage has no
+   * uniqueness constraint, so without it two concurrent requests could both find the same name free. The lock is
+   * shared by all instances because callers create their own; it only protects a single core instance. It is held
+   * for these steps only, never while pipelines or charts are scanned.
+   */
+  private static final Object NAME_LOCK = new Object();
+
   private final IDatasetMetadataStorage dataLakeStorage;
   private final ResourceDeletionManager resourceDeletionManager;
   private final DatasetPermissionManager permissionManager;
@@ -90,7 +98,7 @@ public class DatasetMetadataManagement implements IDatasetMetadataManagement {
    * according to the update strategy defined by the measurement.
    * The existing measurement is resolved as described in {@link #findExistingMeasure(DatasetMetadata)}. Its name,
    * storage name and description are kept; the description of an existing measurement is only changed through
-   * {@link #updateMeasurement(DatasetMetadata)}. The name of a new measurement must be valid according to
+   * {@link #updateMeasurement(DatasetMetadata)} and {@link #updateDetails(String, String, String)}. The name of a new measurement must be valid according to
    * {@link DatasetNameValidator}, it gets a storage name that is unique among all measurements.
    */
   @Override
@@ -99,21 +107,31 @@ public class DatasetMetadataManagement implements IDatasetMetadataManagement {
 
     setDefaultUpdateStrategyIfNoneProvided(measure);
 
+    // Only the creation is guarded: an existing measure is looked up first without the lock, so that sinks that
+    // register an existing dataset do not wait for each other.
     var existingMeasure = findExistingMeasure(measure);
-
     if (existingMeasure.isEmpty()) {
-      measure.setMeasureName(nameValidator.validate(measure.getMeasureName()));
-      measure.setElementId(UUID.randomUUID().toString());
-      measure.setStorageName(createUniqueStorageName(measure.getMeasureName()));
-      measure.setDescription(normalizeDescription(measure.getDescription()));
-      setSchemaVersionAndStoreMeasurement(measure);
-      permissionManager.makeAndPersistDataLakePermission(measure.getElementId(), principalSid);
-
-    } else {
-      handleExistingMeasurement(measure, existingMeasure.get());
+      synchronized (NAME_LOCK) {
+        existingMeasure = findExistingMeasure(measure);
+        if (existingMeasure.isEmpty()) {
+          createMeasurement(measure, principalSid);
+          return measure;
+        }
+      }
     }
+    handleExistingMeasurement(measure, existingMeasure.get());
 
     return measure;
+  }
+
+  private void createMeasurement(DatasetMetadata measure,
+                                 String principalSid) {
+    measure.setMeasureName(nameValidator.validate(measure.getMeasureName()));
+    measure.setElementId(UUID.randomUUID().toString());
+    measure.setStorageName(createUniqueStorageName(measure.getMeasureName()));
+    measure.setDescription(normalizeDescription(measure.getDescription()));
+    setSchemaVersionAndStoreMeasurement(measure);
+    permissionManager.makeAndPersistDataLakePermission(measure.getElementId(), principalSid);
   }
 
   /**
@@ -218,42 +236,95 @@ public class DatasetMetadataManagement implements IDatasetMetadataManagement {
     return validName;
   }
 
-  /**
-   * A name that equals the current name, ignoring surrounding whitespace, changes nothing and is not validated.
-   * References are bound to the element ID while the old name is still valid, so that a failure before the name is
-   * stored leaves everything consistent. The names shown in the references are updated afterwards; the ID is
-   * authoritative, so a failure there only leaves outdated display texts and does not undo the rename.
-   */
   @Override
   public DatasetMetadata rename(String elementId, String newName) {
-    var existingMeasure = dataLakeStorage.getElementById(elementId);
-    if (existingMeasure == null) {
-      throw new IllegalArgumentException(UNKNOWN_DATASET);
-    }
-    if (isCurrentName(newName, existingMeasure)) {
-      return existingMeasure;
-    }
-    var name = nameValidator.validate(newName);
-    if (getExistingMeasureByName(name).isPresent()) {
-      throw DatasetNameValidator.nameAlreadyExists(name);
-    }
-    if (existingMeasure.getStorageName() == null) {
-      throw new IllegalArgumentException(NO_STORAGE_NAME);
+    return applyDetails(elementId, true, newName, false, null);
+  }
+
+  @Override
+  public DatasetMetadata updateDetails(String elementId, String newName, String description) {
+    return applyDetails(elementId, newName != null, newName, description != null, description);
+  }
+
+  /**
+   * Stores a new name and a new description in one write, so that a request is applied completely or not at all.
+   * <p>
+   * A name that equals the current name, ignoring surrounding whitespace, changes nothing and is not validated.
+   * References are bound to the element ID while the old name is still valid, so that a failure before the name is
+   * stored leaves everything consistent. The names shown in the references are updated afterwards, only for
+   * references that are bound to the ID: a reference that merely carries the new name, for example one left behind
+   * by a deleted dataset of that name, must not be bound to this dataset by the rename. The ID is authoritative, so
+   * a failure there only leaves outdated display texts and does not undo the rename.
+   * <p>
+   * The references are rewritten outside the lock, which only covers checking that the name is free and storing it.
+   */
+  private DatasetMetadata applyDetails(String elementId,
+                                       boolean nameGiven,
+                                       String newName,
+                                       boolean descriptionGiven,
+                                       String description) {
+    var existingMeasure = getExistingMeasure(elementId);
+    var rename = nameGiven && !isCurrentName(newName, existingMeasure);
+    if (!rename) {
+      return descriptionGiven ? storeDescription(existingMeasure, description) : existingMeasure;
     }
 
+    var name = validateRename(existingMeasure, newName);
     updateReferences(existingMeasure);
 
-    var renamedMeasure = new DatasetMetadata(existingMeasure);
-    renamedMeasure.setMeasureName(name);
-    dataLakeStorage.updateElement(renamedMeasure);
+    DatasetMetadata renamedMeasure;
+    synchronized (NAME_LOCK) {
+      var currentMeasure = getExistingMeasure(elementId);
+      validateRename(currentMeasure, name);
+      renamedMeasure = new DatasetMetadata(currentMeasure);
+      renamedMeasure.setMeasureName(name);
+      if (descriptionGiven) {
+        renamedMeasure.setDescription(normalizeDescription(description));
+      }
+      dataLakeStorage.updateElement(renamedMeasure);
+    }
 
     try {
-      updateReferences(renamedMeasure);
+      sinkReferences.updateBoundDatasetReferences(renamedMeasure);
+      chartSchemaUpdateCoordinator.updateBoundDatasetReferences(renamedMeasure);
     } catch (RuntimeException e) {
       LOG.error("Dataset {} was renamed to '{}', but the name shown in its pipelines and charts could not be updated",
           elementId, name, e);
     }
     return renamedMeasure;
+  }
+
+  private DatasetMetadata getExistingMeasure(String elementId) {
+    var existingMeasure = dataLakeStorage.getElementById(elementId);
+    if (existingMeasure == null) {
+      throw new IllegalArgumentException(UNKNOWN_DATASET);
+    }
+    return existingMeasure;
+  }
+
+  /**
+   * Returns the trimmed new name if the measure can be renamed to it.
+   */
+  private String validateRename(DatasetMetadata measure, String newName) {
+    var name = nameValidator.validate(newName);
+    if (getExistingMeasureByName(name).isPresent()) {
+      throw DatasetNameValidator.nameAlreadyExists(name);
+    }
+    if (measure.getStorageName() == null) {
+      throw new IllegalArgumentException(NO_STORAGE_NAME);
+    }
+    return name;
+  }
+
+  private DatasetMetadata storeDescription(DatasetMetadata existingMeasure, String description) {
+    var newDescription = normalizeDescription(description);
+    if (Objects.equals(newDescription, existingMeasure.getDescription())) {
+      return existingMeasure;
+    }
+    var updatedMeasure = new DatasetMetadata(existingMeasure);
+    updatedMeasure.setDescription(newDescription);
+    dataLakeStorage.updateElement(updatedMeasure);
+    return updatedMeasure;
   }
 
   /**

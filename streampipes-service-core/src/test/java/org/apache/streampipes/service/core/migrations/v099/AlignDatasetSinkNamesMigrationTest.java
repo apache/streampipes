@@ -62,7 +62,7 @@ class AlignDatasetSinkNamesMigrationTest {
 
   @Test
   void rewritesSinkNameToTheDatasetThatWasCreatedUnderTheSanitizedName() throws IOException {
-    var pipeline = pipeline("pipeline-1", sink("a?b", null));
+    var pipeline = pipeline("pipeline-1", legacySink("a?b"));
     when(pipelineStorage.findAll()).thenReturn(List.of(pipeline));
     when(datasetStorage.findAll()).thenReturn(List.of(dataset("a_b")));
 
@@ -75,7 +75,7 @@ class AlignDatasetSinkNamesMigrationTest {
 
   @Test
   void secondRunFindsNothingToDo() throws IOException {
-    var pipeline = pipeline("pipeline-1", sink("a?b", null));
+    var pipeline = pipeline("pipeline-1", legacySink("a?b"));
     when(pipelineStorage.findAll()).thenReturn(List.of(pipeline));
     when(datasetStorage.findAll()).thenReturn(List.of(dataset("a_b")));
 
@@ -86,7 +86,7 @@ class AlignDatasetSinkNamesMigrationTest {
 
   @Test
   void keepsSinkWhoseNameMatchesADatasetExactly() throws IOException {
-    var pipeline = pipeline("pipeline-1", sink("a?b", null));
+    var pipeline = pipeline("pipeline-1", legacySink("a?b"));
     when(pipelineStorage.findAll()).thenReturn(List.of(pipeline));
     when(datasetStorage.findAll()).thenReturn(List.of(dataset("a?b"), dataset("a_b")));
 
@@ -99,7 +99,7 @@ class AlignDatasetSinkNamesMigrationTest {
 
   @Test
   void keepsSinkWithoutAnyDataset() throws IOException {
-    var pipeline = pipeline("pipeline-1", sink("a?b", null));
+    var pipeline = pipeline("pipeline-1", legacySink("a?b"));
     when(pipelineStorage.findAll()).thenReturn(List.of(pipeline));
     when(datasetStorage.findAll()).thenReturn(List.of(dataset("other")));
 
@@ -112,7 +112,7 @@ class AlignDatasetSinkNamesMigrationTest {
 
   @Test
   void keepsBoundSinksAndOtherSinks() {
-    var otherSink = sink("a?b", null);
+    var otherSink = legacySink("a?b");
     otherSink.setAppId("org.apache.streampipes.sinks.other");
     when(pipelineStorage.findAll()).thenReturn(List.of(
         pipeline("pipeline-1", sink("a?b", "dataset-id")), pipeline("pipeline-2", otherSink)));
@@ -122,9 +122,22 @@ class AlignDatasetSinkNamesMigrationTest {
   }
 
   @Test
+  void keepsUnboundSinkThatWasConfiguredAfterSinksCouldBeBound() throws IOException {
+    var pipeline = pipeline("pipeline-1", sink("a?b", null));
+    when(pipelineStorage.findAll()).thenReturn(List.of(pipeline));
+    when(datasetStorage.findAll()).thenReturn(List.of(dataset("a_b")));
+
+    assertFalse(migration.shouldExecute());
+    migration.executeMigration();
+
+    assertEquals(Optional.of("a?b"), DatasetSinkBinding.getDatasetName(pipeline.getActions().get(0)));
+    verify(pipelineStorage, never()).updateElement(any());
+  }
+
+  @Test
   void continuesAfterAFailedPipelineAndReportsTheFailure() {
-    var failing = pipeline("pipeline-1", sink("a?b", null));
-    var succeeding = pipeline("pipeline-2", sink("c?d", null));
+    var failing = pipeline("pipeline-1", legacySink("a?b"));
+    var succeeding = pipeline("pipeline-2", legacySink("c?d"));
     when(pipelineStorage.findAll()).thenReturn(List.of(failing, succeeding));
     when(datasetStorage.findAll()).thenReturn(List.of(dataset("a_b"), dataset("c_d")));
     doThrow(new IllegalStateException("conflict")).when(pipelineStorage).updateElement(failing);
@@ -141,6 +154,15 @@ class AlignDatasetSinkNamesMigrationTest {
     pipeline.setName(pipelineId);
     pipeline.setActions(List.of(sink));
     return pipeline;
+  }
+
+  private DataSinkInvocation legacySink(String name) {
+    var sink = new DataSinkInvocation();
+    sink.setAppId(DatasetSinkBinding.APP_ID);
+    var properties = new ArrayList<StaticProperty>();
+    properties.add(FreeTextStaticProperty.of(DatasetSinkBinding.DATASET_NAME_KEY, name));
+    sink.setStaticProperties(properties);
+    return sink;
   }
 
   private DataSinkInvocation sink(String name, String datasetId) {

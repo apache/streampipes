@@ -42,6 +42,15 @@ import java.util.stream.Collectors;
  * so a sink configured with "a?b" owns the dataset "a_b". Sinks now register the name as configured. This migration
  * rewrites the configured name of such sinks to the name of their existing dataset, so that they keep writing to it
  * instead of creating a second dataset.
+ * <p>
+ * Only sinks that were configured before sinks could be bound to a dataset are touched: they are the ones without
+ * the dataset ID property. A sink configured afterwards carries the property and means its name literally, so its
+ * name is never rewritten, even if a dataset with the sanitized name exists. Once the sink migration of the
+ * extension service or a pipeline start has added the property, a sink is no longer considered here.
+ * <p>
+ * Core migrations run while the core starts, before extension services can register and migrate their sinks, so
+ * every legacy sink is seen on the first start after the upgrade. A pipeline whose update fails in that run is
+ * reported; it is only picked up again if its sinks still lack the property at the next start.
  */
 public class AlignDatasetSinkNamesMigration implements Migration {
 
@@ -90,7 +99,9 @@ public class AlignDatasetSinkNamesMigration implements Migration {
     }
     if (!failedPipelines.isEmpty()) {
       throw new IOException(
-          "Could not align the dataset sink names of the pipelines %s; the migration is retried on the next start"
+          ("Could not align the dataset sink names of the pipelines %s. They are aligned on the next start only if "
+              + "their sinks were not migrated or started in between; otherwise set the dataset name of these sinks "
+              + "to the name of their existing dataset before starting them")
               .formatted(failedPipelines));
     }
   }
@@ -103,11 +114,12 @@ public class AlignDatasetSinkNamesMigration implements Migration {
   }
 
   /**
-   * Returns the name of the dataset an unbound sink created under its sanitized name, empty if a dataset with
-   * exactly the configured name exists or if there is no dataset with the sanitized name either.
+   * Returns the name of the dataset a legacy sink created under its sanitized name, empty if the sink is not a
+   * legacy sink, if a dataset with exactly the configured name exists or if there is no dataset with the sanitized
+   * name either.
    */
   private Optional<String> findLegacyDatasetName(DataSinkInvocation sink, Set<String> datasetNames) {
-    if (DatasetSinkBinding.getDatasetId(sink).isPresent()) {
+    if (DatasetSinkBinding.hasDatasetIdProperty(sink)) {
       return Optional.empty();
     }
     return DatasetSinkBinding.getDatasetName(sink)

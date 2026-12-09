@@ -45,7 +45,7 @@ describe('DatasetOverviewComponent', () => {
             storageName: 'machine_data',
             description: 'Hall 3',
         } as DatasetMetadata;
-        const updateMeasurement = vi.fn(() => of(undefined as void));
+        const updateMeasurementDetails = vi.fn(() => of(undefined as void));
         const afterClosed = new Subject<boolean | undefined>();
         const open = vi.fn(
             (_component: unknown, _config: { data: ManageDialogData }) => ({
@@ -56,7 +56,7 @@ describe('DatasetOverviewComponent', () => {
         Object.assign(component, {
             datasetRestService: {
                 getMeasurement: () => of(dataset),
-                updateMeasurement,
+                updateMeasurementDetails,
             },
             dialogService: { open },
             translateService: { instant: (key: string) => key },
@@ -72,7 +72,7 @@ describe('DatasetOverviewComponent', () => {
             data,
             resourceConfig: data.resourceConfig,
             dataset,
-            updateMeasurement,
+            updateMeasurementDetails,
             afterClosed,
             loadAvailableDatasets,
         };
@@ -92,18 +92,34 @@ describe('DatasetOverviewComponent', () => {
         );
     });
 
-    it('saves the dataset through the update request', () => {
-        const { resourceConfig, data, updateMeasurement } = setup();
+    it('sends only a changed name', () => {
+        const { resourceConfig, data, updateMeasurementDetails } = setup();
         data.resource.measureName = 'Renamed';
 
         resourceConfig.saveResource?.(data.resource);
 
-        expect(updateMeasurement).toHaveBeenCalledWith(
-            expect.objectContaining({
-                elementId: 'dataset-id',
-                measureName: 'Renamed',
-            }),
-        );
+        expect(updateMeasurementDetails).toHaveBeenCalledWith('dataset-id', {
+            name: 'Renamed',
+        });
+    });
+
+    it('sends only a changed description, empty to clear it', () => {
+        const { resourceConfig, data, updateMeasurementDetails } = setup();
+        data.resource.description = '';
+
+        resourceConfig.saveResource?.(data.resource);
+
+        expect(updateMeasurementDetails).toHaveBeenCalledWith('dataset-id', {
+            description: '',
+        });
+    });
+
+    it('does not update the dataset when only permissions are saved', () => {
+        const { resourceConfig, data, updateMeasurementDetails } = setup();
+
+        resourceConfig.saveResource?.(data.resource);
+
+        expect(updateMeasurementDetails).not.toHaveBeenCalled();
     });
 
     it('reloads the datasets only after a save', () => {

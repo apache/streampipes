@@ -25,6 +25,13 @@ import { Observable } from 'rxjs';
 
 export type ObjectManageDialogSaveMode = 'deferred' | 'immediate';
 
+/**
+ * Result of `saveResource` when the resource had no changes and nothing was
+ * stored. The dialog then goes on with permissions and asset links, but does
+ * not report the resource as saved.
+ */
+export const OBJECT_MANAGE_RESOURCE_UNCHANGED = 'resource-unchanged';
+
 export interface ObjectManageDialogResource {
     _id?: string;
     elementId?: string;
@@ -52,6 +59,11 @@ export interface ObjectManageDialogResourceConfig<
     assetLinkType?: string;
     assetLinkCheckboxLabel?: string;
     resolveAssetLinks?: (resource: TResource) => Promise<LinkageData[]>;
+    /**
+     * Stores the resource in an immediate save. Resolve to `false` to abort
+     * the save, to `OBJECT_MANAGE_RESOURCE_UNCHANGED` if nothing had to be
+     * stored; any other value means the resource was stored.
+     */
     saveResource?: (
         resource: TResource,
     ) => Observable<unknown> | Promise<unknown>;

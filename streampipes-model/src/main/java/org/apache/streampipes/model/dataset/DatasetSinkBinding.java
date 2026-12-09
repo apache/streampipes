@@ -69,6 +69,14 @@ public final class DatasetSinkBinding {
     return property(sink, DATASET_ID_KEY).map(FreeTextStaticProperty::getValue).filter(id -> !id.isBlank());
   }
 
+  /**
+   * Tells whether the sink carries the property that holds the bound dataset ID, whatever its value. Sinks that
+   * were configured before the property existed do not carry it until they are migrated or bound.
+   */
+  public static boolean hasDatasetIdProperty(DataSinkInvocation sink) {
+    return property(sink, DATASET_ID_KEY).isPresent();
+  }
+
   public static void setDatasetId(DataSinkInvocation sink, String datasetId) {
     ensureDatasetIdProperty(sink).setValue(datasetId);
   }

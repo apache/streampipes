@@ -28,6 +28,7 @@ import org.apache.streampipes.dataexplorer.management.DatasetNameValidator;
 import org.apache.streampipes.model.client.user.UserAccount;
 import org.apache.streampipes.model.dataset.DatasetMetadata;
 import org.apache.streampipes.model.monitoring.SpLogMessage;
+import org.apache.streampipes.storage.api.exceptions.StorageConflictException;
 import org.apache.streampipes.user.management.model.PrincipalUserDetails;
 
 import org.junit.jupiter.api.AfterEach;
@@ -48,6 +49,7 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -191,6 +193,94 @@ class DatasetMetadataResourceTest {
     assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
     assertEquals("A dataset with the name 'other' already exists.", response.getBody());
     verify(management, never()).updateMeasurement(any());
+    verifyNoInteractions(auditService);
+  }
+
+  @Test
+  void updateThatConflictsWithAnotherChangeIsReportedAsConflict() {
+    when(management.getById("id")).thenReturn(stored(NAME));
+    when(management.rename("id", NAME)).thenReturn(stored(NAME));
+    doThrow(new StorageConflictException("conflict")).when(management).updateMeasurement(request);
+
+    var response = resource.updateDatasetMetadata("id", request);
+
+    assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
+  }
+
+  @Test
+  void detailsUpdateIsAppliedInOneStepAndReportsTheRename() {
+    when(management.getById("id")).thenReturn(stored(NAME));
+    var updated = stored("new name");
+    updated.setDescription("Hall 3");
+    when(management.updateDetails("id", "new name", "Hall 3")).thenReturn(updated);
+
+    var response = resource.updateDatasetDetails("id", new DatasetDetailsUpdate("new name", "Hall 3"));
+
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    verify(management).updateDetails("id", "new name", "Hall 3");
+    verify(management, never()).rename(any(), any());
+    verify(management, never()).updateMeasurement(any());
+    verify(auditService).record(
+        eq(StandardAuditEvents.DATASET_RENAME), eq(AuditOutcome.SUCCEEDED), eq(SID), eq("id"),
+        eq(new DatasetRenamedDetails(NAME, "new name")));
+    verify(auditService).record(eq(StandardAuditEvents.DATASET_EDIT), any(), eq(SID), eq("id"), any());
+  }
+
+  @Test
+  void detailsUpdateWithOnlyAChangedDescriptionIsReportedAsEditOnly() {
+    when(management.getById("id")).thenReturn(stored(NAME));
+    var updated = stored(NAME);
+    updated.setDescription("Hall 3");
+    when(management.updateDetails("id", null, "Hall 3")).thenReturn(updated);
+
+    var response = resource.updateDatasetDetails("id", new DatasetDetailsUpdate(null, "Hall 3"));
+
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    verify(auditService, never()).record(eq(StandardAuditEvents.DATASET_RENAME), any(), any(), any(), any());
+    verify(auditService).record(eq(StandardAuditEvents.DATASET_EDIT), any(), eq(SID), eq("id"), any());
+  }
+
+  @Test
+  void detailsUpdateThatChangesNothingIsNotReported() {
+    var stored = stored(NAME);
+    when(management.getById("id")).thenReturn(stored);
+    when(management.updateDetails("id", NAME, null)).thenReturn(stored);
+
+    var response = resource.updateDatasetDetails("id", new DatasetDetailsUpdate(NAME, null));
+
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    verifyNoInteractions(auditService);
+  }
+
+  @Test
+  void detailsUpdateOfUnknownDatasetIsNotFound() {
+    var response = resource.updateDatasetDetails("id", new DatasetDetailsUpdate("new name", null));
+
+    assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+    verify(management, never()).updateDetails(any(), any(), any());
+  }
+
+  @Test
+  void detailsUpdateWithRejectedNameReturnsTheMessage() {
+    when(management.getById("id")).thenReturn(stored(NAME));
+    when(management.updateDetails("id", "other", "Hall 3"))
+        .thenThrow(DatasetNameValidator.nameAlreadyExists("other"));
+
+    var response = resource.updateDatasetDetails("id", new DatasetDetailsUpdate("other", "Hall 3"));
+
+    assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+    assertEquals("A dataset with the name 'other' already exists.", response.getBody());
+    verifyNoInteractions(auditService);
+  }
+
+  @Test
+  void detailsUpdateThatConflictsWithAnotherChangeIsReportedAsConflict() {
+    when(management.getById("id")).thenReturn(stored(NAME));
+    when(management.updateDetails("id", "new name", null)).thenThrow(new StorageConflictException("conflict"));
+
+    var response = resource.updateDatasetDetails("id", new DatasetDetailsUpdate("new name", null));
+
+    assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
     verifyNoInteractions(auditService);
   }
 

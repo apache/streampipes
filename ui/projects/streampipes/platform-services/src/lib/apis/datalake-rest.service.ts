@@ -27,6 +27,7 @@ import {
 import { Observable, of } from 'rxjs';
 import { DatasetMetadata, SpQueryResult } from '../model/gen/streampipes-model';
 import { map } from 'rxjs/operators';
+import { DatasetDetailsUpdate } from '../model/datalake/dataset-details-update.model';
 import { DatalakeQueryParameters } from '../model/datalake/DatalakeQueryParameters';
 import { NGX_LOADING_BAR_IGNORED } from '@ngx-loading-bar/http-client';
 import {
@@ -103,13 +104,17 @@ export class DatalakeRestService {
     }
 
     /**
-     * Updates the dataset metadata. A changed measureName renames the dataset;
-     * the storage name is assigned by the server and cannot be changed.
+     * Changes the name and the description of a dataset and nothing else that
+     * is stored for it. A field that is left out stays unchanged; a changed
+     * name renames the dataset.
      */
-    updateMeasurement(dataset: DatasetMetadata): Observable<void> {
-        return this.http.put<void>(
-            `${this.dataLakeMeasureUrl}/${encodeURIComponent(dataset.elementId)}`,
-            dataset,
+    updateMeasurementDetails(
+        elementId: string,
+        details: DatasetDetailsUpdate,
+    ): Observable<void> {
+        return this.http.patch<void>(
+            `${this.dataLakeMeasureUrl}/${encodeURIComponent(elementId)}`,
+            details,
         );
     }
 

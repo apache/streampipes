@@ -85,23 +85,43 @@ public class ChartSchemaUpdateCoordinator {
   public void updateCharts(DatasetMetadata dataset) {
     widgetStorage
         .findAll()
-        .forEach(widget -> updateChart(widget, dataset, true));
+        .forEach(widget -> updateChart(widget, dataset, getMatchingSourceConfigs(widget, List.of(dataset)), true));
   }
 
   /**
    * Rewrites every source config that references the dataset: it is bound to the dataset ID, and its dataset name
-   * and embedded dataset copy are replaced by the current ones.
+   * and embedded dataset copy are replaced by the current ones. A source config without a dataset ID, or with the ID
+   * of a dataset that no longer exists, is matched by its dataset name.
    */
   public void updateDatasetReferences(DatasetMetadata dataset) {
     widgetStorage
         .findAll()
-        .forEach(widget -> updateChart(widget, dataset, false));
+        .forEach(widget -> updateChart(widget, dataset, getMatchingSourceConfigs(widget, List.of(dataset)), false));
+  }
+
+  /**
+   * Replaces the dataset name and embedded dataset copy of every source config that is bound to the ID of the
+   * dataset. Source configs are never matched by name, so one that only happens to carry the name of the dataset is
+   * left alone.
+   */
+  public void updateBoundDatasetReferences(DatasetMetadata dataset) {
+    var datasetId = Optional.of(dataset.getElementId());
+    widgetStorage
+        .findAll()
+        .forEach(widget -> updateChart(
+            widget,
+            dataset,
+            ChartDatasetReference.sourceConfigs(widget)
+                .stream()
+                .filter(sourceConfig -> ChartDatasetReference.getDatasetId(sourceConfig).equals(datasetId))
+                .toList(),
+            false));
   }
 
   private void updateChart(DataExplorerWidgetModel widget,
                            DatasetMetadata dataset,
+                           List<Map<String, Object>> matchingSourceConfigs,
                            boolean checkSchema) {
-    var matchingSourceConfigs = getMatchingSourceConfigs(widget, List.of(dataset));
     if (matchingSourceConfigs.isEmpty()) {
       return;
     }

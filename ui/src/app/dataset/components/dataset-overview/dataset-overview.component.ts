@@ -39,6 +39,7 @@ import {
 } from '@angular/material/table';
 import { DatasetOverviewEntry } from './dataset-overview-entry';
 import {
+    DatasetDetailsUpdate,
     DatasetMetadata,
     DatalakeRestService,
     DatasetSummaryDto,
@@ -51,6 +52,7 @@ import {
     DialogRef,
     DialogService,
     LocalStorageService,
+    OBJECT_MANAGE_RESOURCE_UNCHANGED,
     ObjectManageDialogComponent,
     ObjectManageDialogResourceConfig,
     PanelType,
@@ -85,6 +87,24 @@ import { MatMenuItem } from '@angular/material/menu';
 import { catchError, of, Subscription } from 'rxjs';
 import { DatasetLastEventLabelComponent } from './dataset-last-event-label/dataset-last-event-label.component';
 import { DatasetOverviewCardComponent } from './dataset-overview-card/dataset-overview-card.component';
+
+/**
+ * Returns the name and description that differ from the loaded dataset,
+ * undefined if neither was changed.
+ */
+export function changedDatasetDetails(
+    loaded: DatasetMetadata,
+    edited: DatasetMetadata,
+): DatasetDetailsUpdate | undefined {
+    const details: DatasetDetailsUpdate = {};
+    if (edited.measureName !== loaded.measureName) {
+        details.name = edited.measureName;
+    }
+    if ((edited.description ?? '') !== (loaded.description ?? '')) {
+        details.description = edited.description ?? '';
+    }
+    return Object.keys(details).length > 0 ? details : undefined;
+}
 
 /**
  * The backend answers a rejected dataset update with the plain message as body.
@@ -479,9 +499,22 @@ export class DatasetOverviewComponent
                         descriptionLabel: 'Description',
                         nameProperty: 'measureName',
                         assetLinkType: 'dataset',
-                        // a changed name renames the dataset
-                        saveResource: resource =>
-                            this.datasetRestService.updateMeasurement(resource),
+                        // Only the name and the description are sent, and only
+                        // if they changed: the dialog works on a copy that may
+                        // be older than the stored dataset. A changed name
+                        // renames the dataset.
+                        saveResource: resource => {
+                            const details = changedDatasetDetails(
+                                dataset,
+                                resource,
+                            );
+                            return details
+                                ? this.datasetRestService.updateMeasurementDetails(
+                                      dataset.elementId,
+                                      details,
+                                  )
+                                : of(OBJECT_MANAGE_RESOURCE_UNCHANGED);
+                        },
                         saveErrorMessage: error => toSaveErrorMessage(error),
                     };
 

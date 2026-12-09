@@ -70,4 +70,15 @@ public interface IDatasetMetadataManagement {
    *                                  renamed, or if the new name breaks a naming rule or is used by another measure
    */
   DatasetMetadata rename(String elementId, String newName);
+
+  /**
+   * Changes the name and the description of a measure in one step and keeps everything else as stored. A value
+   * that is {@code null} is left unchanged. The name is changed as in {@link #rename(String, String)}; the
+   * description is trimmed, a blank description clears it.
+   *
+   * @return the measure as it is stored afterwards
+   * @throws IllegalArgumentException with a message for the user if the measure does not exist or cannot be
+   *                                  renamed, or if the new name breaks a naming rule or is used by another measure
+   */
+  DatasetMetadata updateDetails(String elementId, String newName, String description);
 }

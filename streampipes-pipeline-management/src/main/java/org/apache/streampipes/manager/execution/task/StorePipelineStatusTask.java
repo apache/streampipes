@@ -21,6 +21,7 @@ package org.apache.streampipes.manager.execution.task;
 import org.apache.streampipes.commons.prometheus.pipelines.PipelinesStats;
 import org.apache.streampipes.manager.execution.PipelineExecutionInfo;
 import org.apache.streampipes.manager.pipeline.PipelineElementUserCleaner;
+import org.apache.streampipes.model.dataset.DatasetSinkBinding;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.pipeline.PipelineHealthStatus;
 import org.apache.streampipes.resource.management.SpResourceManager;
@@ -32,6 +33,7 @@ import org.slf4j.LoggerFactory;
 
 import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 
 public class StorePipelineStatusTask implements PipelineExecutionTask {
 
@@ -76,9 +78,55 @@ public class StorePipelineStatusTask implements PipelineExecutionTask {
     pipelinesStats.updatePipelineHealthState(pipeline.getElementId(),pipeline.getName(), pipeline.getHealthStatus().toString());
     try {
       pipelineStorage.updateElement(pipeline);
-    } catch (StorageConflictException dce) {
-      LOG.error("Could not update pipeline {}", pipeline.getPipelineId(), dce);
+    } catch (StorageConflictException conflict) {
+      storeOnLatestRevision(pipeline, conflict);
     }
+  }
+
+  /**
+   * The stored pipeline changed while it was starting. The pipeline is running by now, so its state is stored on top
+   * of the latest revision instead of being dropped: a pipeline that runs but is stored as stopped could not be
+   * stopped anymore.
+   * <p>
+   * The started pipeline is stored as a whole, because the start resolved the endpoints and group IDs that are
+   * needed to stop it. The one change that is expected during a start is the rename of a dataset the pipeline
+   * writes to, which rewrites the dataset name of its sinks; that name is taken over from the latest revision.
+   * Any other change that was stored during the start is replaced by the started pipeline.
+   */
+  private void storeOnLatestRevision(Pipeline pipeline,
+                                     StorageConflictException conflict) {
+    var latest = pipelineStorage.getElementById(pipeline.getElementId());
+    if (latest == null) {
+      LOG.error("Could not store the state of pipeline {}, it no longer exists", pipeline.getPipelineId(), conflict);
+      return;
+    }
+    LOG.warn("Pipeline {} was changed while it was starting, storing its state on the latest revision",
+        pipeline.getPipelineId());
+    keepRenamedDatasetNames(pipeline, latest);
+    pipeline.setRev(latest.getRev());
+    try {
+      pipelineStorage.updateElement(pipeline);
+    } catch (StorageConflictException secondConflict) {
+      LOG.error("Could not update pipeline {}", pipeline.getPipelineId(), secondConflict);
+    }
+  }
+
+  /**
+   * Takes over the dataset name of every sink that is bound to the same dataset in both revisions.
+   */
+  private void keepRenamedDatasetNames(Pipeline pipeline,
+                                       Pipeline latest) {
+    var latestSinks = DatasetSinkBinding.datasetSinks(latest);
+    DatasetSinkBinding.datasetSinks(pipeline).forEach(sink -> {
+      var datasetId = DatasetSinkBinding.getDatasetId(sink);
+      latestSinks
+          .stream()
+          .filter(latestSink -> Objects.equals(latestSink.getElementId(), sink.getElementId()))
+          .filter(latestSink -> datasetId.isPresent() && DatasetSinkBinding.getDatasetId(latestSink).equals(datasetId))
+          .findFirst()
+          .flatMap(DatasetSinkBinding::getDatasetName)
+          .ifPresent(datasetName -> DatasetSinkBinding.setDatasetName(sink, datasetName));
+    });
   }
 
   private void setPipelineStopped(Pipeline pipeline) {

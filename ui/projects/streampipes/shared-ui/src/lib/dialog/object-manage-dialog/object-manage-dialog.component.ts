@@ -68,6 +68,7 @@ import { CdkCopyToClipboard } from '@angular/cdk/clipboard';
 import { MatDivider } from '@angular/material/divider';
 import { TranslatePipe } from '@ngx-translate/core';
 import {
+    OBJECT_MANAGE_RESOURCE_UNCHANGED,
     ObjectManageDialogResource,
     ObjectManageDialogResourceConfig,
     ObjectManageDialogResult,
@@ -172,6 +173,14 @@ export class ObjectManageDialogComponent<
     saveFailed = false;
     /** Message of a failed save, see `saveErrorMessage` in the resource config. */
     saveError?: string;
+    /**
+     * An immediate save stores the resource, its permissions and its asset
+     * links one after the other. True if the failed save stored the resource
+     * before a later step failed.
+     */
+    savedPartly = false;
+    /** True once any save of this dialog stored the resource. */
+    private resourceSaved = false;
     private assetRestoreInterval?: ReturnType<typeof setInterval>;
 
     @ViewChild(AssetLinkConfigurationComponent)
@@ -410,15 +419,18 @@ export class ObjectManageDialogComponent<
         }
 
         this.saveFailed = false;
+        this.savedPartly = false;
         this.saveError = undefined;
+        const attempt = { resourceStored: false };
         let saved: boolean;
         try {
-            saved = await this.saveImmediately(result);
+            saved = await this.saveImmediately(result, attempt);
         } catch (error) {
             if (!this.resourceConfig.saveErrorMessage) {
                 throw error;
             }
             this.saveFailed = true;
+            this.savedPartly = attempt.resourceStored;
             this.saveError = this.resourceConfig.saveErrorMessage(error);
             return;
         }
@@ -429,6 +441,14 @@ export class ObjectManageDialogComponent<
 
     close(result?: ObjectManageDialogResult<TResource> | boolean) {
         this.dialogRef.close(result);
+    }
+
+    /**
+     * Closes without saving. If an earlier save stored the resource but
+     * failed afterwards, the opener is told to reload.
+     */
+    cancel() {
+        this.close(this.resourceSaved ? true : undefined);
     }
 
     get availableUsers(): ShortUserInfo[] {
@@ -458,11 +478,16 @@ export class ObjectManageDialogComponent<
 
     private async saveImmediately(
         result: ObjectManageDialogResult<TResource>,
+        attempt: { resourceStored: boolean },
     ): Promise<boolean> {
         this.touchResource(result.resource);
-        const saved = await this.saveResource(result.resource);
-        if (!saved) {
+        const outcome = await this.saveResource(result.resource);
+        if (outcome === false) {
             return false;
+        }
+        if (outcome !== OBJECT_MANAGE_RESOURCE_UNCHANGED) {
+            attempt.resourceStored = true;
+            this.resourceSaved = true;
         }
 
         if (result.permission) {
@@ -517,18 +542,20 @@ export class ObjectManageDialogComponent<
         );
     }
 
-    private async saveResource(resource: TResource): Promise<boolean> {
+    /**
+     * Returns what `saveResource` of the resource config resolved to, see
+     * there; without a `saveResource` nothing is stored.
+     */
+    private async saveResource(resource: TResource): Promise<unknown> {
         const saveResource = this.resourceConfig.saveResource;
         if (!saveResource) {
-            return true;
+            return OBJECT_MANAGE_RESOURCE_UNCHANGED;
         }
 
         const saveResult = saveResource(resource);
-        if (isObservable(saveResult)) {
-            return (await firstValueFrom(saveResult)) !== false;
-        } else {
-            return (await saveResult) !== false;
-        }
+        return isObservable(saveResult)
+            ? firstValueFrom(saveResult)
+            : saveResult;
     }
 
     private getResourceName(resource: TResource = this.resource): string {

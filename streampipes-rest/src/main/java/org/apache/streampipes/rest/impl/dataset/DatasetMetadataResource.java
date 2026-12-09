@@ -26,14 +26,17 @@ import org.apache.streampipes.model.dataset.DatasetSummaryDto;
 import org.apache.streampipes.model.monitoring.SpLogMessage;
 import org.apache.streampipes.model.resource.ResourceSummaryDto;
 import org.apache.streampipes.resource.management.SpResourceManager;
+import org.apache.streampipes.storage.api.exceptions.StorageConflictException;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -168,9 +171,62 @@ public class DatasetMetadataResource extends AbstractDatasetResource {
         return ok();
       } catch (IllegalArgumentException e) {
         return badRequest(e.getMessage());
+      } catch (StorageConflictException e) {
+        return conflict();
       }
     }
     return badRequest();
+  }
+
+  /**
+   * Changes the name and the description of the dataset without touching anything else that is stored for it. A
+   * field that is missing in the request is left unchanged; a changed name renames the dataset.
+   */
+  @Operation(
+      summary = "Update the name and description of a dataset",
+      description = "Changes only the given fields. A changed name renames the dataset; a blank description "
+          + "clears it.",
+      tags = {"Datasets"}
+  )
+  @PatchMapping(path = "{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
+  @PreAuthorize("this.hasWriteAuthority() and hasPermission(#elementId, 'WRITE')")
+  public ResponseEntity<?> updateDatasetDetails(
+      @PathVariable("id") String elementId,
+      @RequestBody DatasetDetailsUpdate details) {
+    try {
+      var storedMeasure = this.datasetMetadataManagement.getById(elementId);
+      if (storedMeasure == null) {
+        return notFound();
+      }
+      var updatedMeasure = this.datasetMetadataManagement.updateDetails(
+          elementId, details.name(), details.description());
+      reportChangedDetails(storedMeasure, updatedMeasure);
+      return ok();
+    } catch (IllegalArgumentException e) {
+      return badRequest(e.getMessage());
+    } catch (StorageConflictException e) {
+      return conflict();
+    }
+  }
+
+  private void reportChangedDetails(DatasetMetadata storedMeasure,
+                                    DatasetMetadata updatedMeasure) {
+    var elementId = updatedMeasure.getElementId();
+    var renamed = !Objects.equals(storedMeasure.getMeasureName(), updatedMeasure.getMeasureName());
+    if (renamed) {
+      datasetAudit.renamed(
+          getAuthenticatedUserSid(), elementId, storedMeasure.getMeasureName(), updatedMeasure.getMeasureName());
+    }
+    if (renamed || !Objects.equals(storedMeasure.getDescription(), updatedMeasure.getDescription())) {
+      datasetAudit.edited(getAuthenticatedUserSid(), elementId);
+    }
+  }
+
+  /**
+   * The dataset was changed by someone else between reading and storing it.
+   */
+  private ResponseEntity<String> conflict() {
+    return error("The dataset was changed in the meantime. Reload it and try again.", HttpStatus.CONFLICT.value());
   }
 
   @DeleteMapping(path = "{id}", produces = MediaType.APPLICATION_JSON_VALUE)
