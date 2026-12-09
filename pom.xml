@@ -39,7 +39,7 @@
     <url>https://streampipes.apache.org</url>
 
     <properties>
-        <spring-boot.version>4.1.2</spring-boot.version>
+        <spring-boot.version>4.2.0</spring-boot.version>
         <plc4x.version>0.13.1</plc4x.version>
 
         <apache-poi.version>6.0.0</apache-poi.version>
