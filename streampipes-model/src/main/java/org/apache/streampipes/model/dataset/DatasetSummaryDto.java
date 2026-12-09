@@ -22,6 +22,7 @@ import java.util.List;
 
 public record DatasetSummaryDto(String elementId,
                                 String measureName,
+                                String description,
                                 boolean retentionConfigured,
                                 String lastExport,
                                 Boolean lastRetentionStatus,

@@ -40,6 +40,7 @@ class DatasetAuditReporterTest {
 
     reporter.created("user-1", "dataset-1");
     reporter.edited("user-1", "dataset-1");
+    reporter.renamed("user-1", "dataset-1", "old name", "new name");
     reporter.deleted("user-1", "dataset-1");
 
     assertEquals(List.of(
@@ -47,6 +48,8 @@ class DatasetAuditReporterTest {
             "user-1", "dataset-1", new DatasetCreatedDetails()),
         new AuditRecord(StandardAuditEvents.DATASET_EDIT, AuditOutcome.SUCCEEDED,
             "user-1", "dataset-1", new DatasetEditedDetails()),
+        new AuditRecord(StandardAuditEvents.DATASET_RENAME, AuditOutcome.SUCCEEDED,
+            "user-1", "dataset-1", new DatasetRenamedDetails("old name", "new name")),
         new AuditRecord(StandardAuditEvents.DATASET_DELETE, AuditOutcome.SUCCEEDED,
             "user-1", "dataset-1", new DatasetDeletedDetails())
     ), auditService.records);

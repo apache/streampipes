@@ -71,7 +71,6 @@ class DatasetQueryServiceTest {
 
   private DatasetQueryService service() {
     when(catalog.getById("catalog-id")).thenReturn(dataset);
-    when(catalog.getExistingMeasureByName("physical")).thenReturn(Optional.of(dataset));
     when(backend.capabilities()).thenReturn(new InfluxQueryCompiler("db").capabilities());
     return new DatasetQueryService(catalog, backend);
   }
@@ -109,7 +108,7 @@ class DatasetQueryServiceTest {
         new QueryBatch(List.of("time", "value"), Map.of(), List.of(List.of(2L, 20)))));
     when(backend.open(eq(dataset), any())).thenReturn(cursor);
 
-    var result = service.queryByName("physical", QuerySpec.builder().select("value").build(),
+    var result = service.query(dataset, QuerySpec.builder().select("value").build(),
         QueryExecutionOptions.defaults());
 
     assertEquals(2, result.getTotal());
@@ -124,7 +123,7 @@ class DatasetQueryServiceTest {
     var service = service();
     var cursor = new Cursor(List.of(batch("a", 1, 2), batch("b", 3, 4), batch("c", 5)));
     when(backend.open(eq(dataset), any())).thenReturn(cursor);
-    var result = service.queryByName("physical", QuerySpec.builder().select("*").limit(2).build(),
+    var result = service.query(dataset, QuerySpec.builder().select("*").limit(2).build(),
         new QueryExecutionOptions(false, OptionalInt.of(2), false));
     assertEquals(SpQueryStatus.TOO_MUCH_DATA, result.getSpQueryStatus());
     assertEquals(3, result.getTotal());
@@ -139,9 +138,9 @@ class DatasetQueryServiceTest {
         List.of(Arrays.asList(1L, null), List.of(2L, 3)));
     when(backend.open(eq(dataset), any())).thenAnswer(invocation -> new Cursor(List.of(rows)));
     var spec = QuerySpec.builder().select("value").build();
-    assertNull(service.queryByName("physical", spec, QueryExecutionOptions.defaults())
+    assertNull(service.query(dataset, spec, QueryExecutionOptions.defaults())
         .getAllDataSeries().getFirst().getRows().getFirst().get(1));
-    assertEquals(1, service.queryByName("physical", spec,
+    assertEquals(1, service.query(dataset, spec,
         new QueryExecutionOptions(true, OptionalInt.of(1), false)).getTotal());
   }
 
@@ -153,7 +152,7 @@ class DatasetQueryServiceTest {
         new Cursor(List.of(batch("", 1000))));
     var original = QuerySpec.builder().aggregate("value", AggregationFunction.MEAN, "average")
         .groupBy("machine").limit(50).offset(100).orderBy(DataLakeQueryOrdering.DESC).build();
-    service.queryByName("physical", original, new QueryExecutionOptions(false, OptionalInt.of(5), true,
+    service.query(dataset, original, new QueryExecutionOptions(false, OptionalInt.of(5), true,
         Optional.of(new QuerySpec.Fill(QuerySpec.FillMode.PREVIOUS, Optional.empty()))));
     var captor = ArgumentCaptor.forClass(QuerySpec.class);
     verify(backend, times(4)).open(eq(dataset), captor.capture());
@@ -177,7 +176,7 @@ class DatasetQueryServiceTest {
   void rejectsUnsupportedAutoAggregationBeforeOpeningDatabaseCursor() {
     var service = service();
     when(backend.capabilities()).thenReturn(new IotDbQueryCompiler().capabilities());
-    assertThrows(UnsupportedQueryException.class, () -> service.queryByName("physical",
+    assertThrows(UnsupportedQueryException.class, () -> service.query(dataset,
         QuerySpec.builder().aggregate("value", AggregationFunction.MEAN).build(),
         new QueryExecutionOptions(false, OptionalInt.empty(), true)));
     verify(backend, never()).open(any(), any());
@@ -187,7 +186,7 @@ class DatasetQueryServiceTest {
   void rawQueriesDoNotIssueAutoAggregationHelperQueries() {
     var service = service();
     when(backend.open(eq(dataset), any())).thenReturn(new Cursor(List.of()));
-    service.queryByName("physical", QuerySpec.builder().select("*").build(),
+    service.query(dataset, QuerySpec.builder().select("*").build(),
         new QueryExecutionOptions(false, OptionalInt.empty(), true));
     verify(backend).open(eq(dataset), any());
   }
@@ -196,7 +195,7 @@ class DatasetQueryServiceTest {
   void latestTimestampsUseBackendBatchingAndOnlyFallbackForMissingDatasets() {
     var service = service();
     when(backend.latestTimestamps(List.of(dataset))).thenReturn(Map.of("catalog-id", 123L));
-    assertEquals(Map.of("physical", 123L), service.getLatestTimestamps(List.of("physical")));
+    assertEquals(Map.of("catalog-id", 123L), service.getLatestTimestamps(List.of(dataset)));
     verify(backend, never()).open(any(), any());
     var dimension = new EventPropertyPrimitive();
     dimension.setRuntimeName("machine");
@@ -207,7 +206,7 @@ class DatasetQueryServiceTest {
     when(backend.latestTimestamps(List.of(dataset))).thenReturn(Map.of());
     when(backend.open(eq(dataset), any())).thenReturn(new Cursor(List.of(batch("a", 7), batch("b", 9))));
     long before = System.currentTimeMillis();
-    assertEquals(Map.of("physical", 9L), service.getLatestTimestamps(List.of("physical")));
+    assertEquals(Map.of("catalog-id", 9L), service.getLatestTimestamps(List.of(dataset)));
     long after = System.currentTimeMillis();
     var captured = ArgumentCaptor.forClass(QuerySpec.class);
     verify(backend).open(eq(dataset), captured.capture());
@@ -225,7 +224,7 @@ class DatasetQueryServiceTest {
   void latestTimestampWithoutAStoredFieldDoesNotFallBackToWildcard() {
     var service = service();
     when(backend.latestTimestamps(List.of(dataset))).thenReturn(Map.of());
-    assertEquals(Map.of("physical", 0L), service.getLatestTimestamps(List.of("physical")));
+    assertEquals(Map.of("catalog-id", 0L), service.getLatestTimestamps(List.of(dataset)));
     verify(backend, never()).open(any(), any());
   }
 
@@ -237,7 +236,7 @@ class DatasetQueryServiceTest {
     var writer = mock(ConfiguredOutputWriter.class);
     var output = new ByteArrayOutputStream();
     var spec = QuerySpec.builder().select("value").orderBy(DataLakeQueryOrdering.DESC).limit(10).build();
-    new DatasetExportService(service).exportByName("physical", spec, QueryExecutionOptions.defaults(), d -> writer, output);
+    new DatasetExportService(service).export(dataset, spec, QueryExecutionOptions.defaults(), writer, output);
     var rows = ArgumentCaptor.forClass(List.class);
     verify(writer, times(4)).writeItem(eq(output), rows.capture(), eq(List.of("timestamp", "value", "machine")), anyBoolean());
     assertEquals(List.of(List.of(3L, 1, "a"), List.of(3L, 1, "a"), List.of(3L, 1, "b"),
@@ -254,8 +253,8 @@ class DatasetQueryServiceTest {
     when(backend.open(eq(dataset), any())).thenReturn(cursor);
     var writer = mock(ConfiguredOutputWriter.class);
     doThrow(new IOException("Disconnected")).when(writer).writeItem(any(), any(), any(), anyBoolean());
-    assertThrows(IOException.class, () -> new DatasetExportService(service).exportByName("physical",
-        QuerySpec.builder().select("*").build(), QueryExecutionOptions.defaults(), d -> writer,
+    assertThrows(IOException.class, () -> new DatasetExportService(service).export(dataset,
+        QuerySpec.builder().select("*").build(), QueryExecutionOptions.defaults(), writer,
         new ByteArrayOutputStream()));
     assertTrue(cursor.closed);
     assertEquals(1, cursor.read);

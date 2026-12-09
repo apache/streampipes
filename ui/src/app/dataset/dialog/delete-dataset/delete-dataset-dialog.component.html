@@ -20,7 +20,7 @@
     <div class="sp-dialog-content p-15">
         @if (!isInProgress) {
             <div class="flex-col">
-                @if (failedDatasetNames.length) {
+                @if (failedDatasets.length) {
                     <p role="alert">
                         {{
                             'Some datasets could not be processed. Retry the failed datasets below.'
@@ -28,10 +28,10 @@
                         }}
                     </p>
                 }
-                @if (!datasetName) {
+                @if (!dataset) {
                     <ul>
-                        @for (name of datasetNames; track name) {
-                            <li>{{ name }}</li>
+                        @for (item of datasets; track item.elementId) {
+                            <li>{{ item.name }}</li>
                         }
                     </ul>
                 }
@@ -76,7 +76,7 @@
                             mat-flat-button
                             color="accent"
                             data-cy="confirm-truncate-data-btn"
-                            [disabled]="!datasetNames.length"
+                            [disabled]="!datasets.length"
                             (click)="truncateData()"
                         >
                             {{ 'Truncate Data' | translate }}
@@ -88,7 +88,7 @@
                             mat-flat-button
                             color="accent"
                             data-cy="confirm-delete-data-btn"
-                            [disabled]="!datasetNames.length"
+                            [disabled]="!datasets.length"
                             (click)="deleteData()"
                         >
                             {{ 'Delete Data' | translate }}

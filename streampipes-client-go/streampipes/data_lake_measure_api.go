@@ -163,7 +163,8 @@ func (d *DataLakeMeasure) DeleteSingleDataLakeMeasure(elementId string) error {
 
 // GetSingleDataSeries retrieves the measurement series for the specified measureId from the Data Lake.
 // Currently not supporting parameter queries.
-// The measureId can also be considered measureName.
+// The measureId is either the dataset's element id or its current name (measureName).
+// A dataset that has been renamed is no longer reachable by its old name.
 //
 // Deprecated: since 0.99.0, scheduled for removal in the release following 0.99.0. Use Dataset.GetSingleDataSeries instead.
 func (d *DataLakeMeasure) GetSingleDataSeries(measureId string) (*data_lake.DataSeries, error) {
@@ -198,7 +199,8 @@ func (d *DataLakeMeasure) GetSingleDataSeries(measureId string) (*data_lake.Data
 }
 
 // ClearDataLakeMeasureData removes data from a single measurement series with given id.
-// The measureId can also be considered measureName.
+// The measureId is either the dataset's element id or its current name (measureName).
+// A dataset that has been renamed is no longer reachable by its old name.
 //
 // Deprecated: since 0.99.0, scheduled for removal in the release following 0.99.0. Use Dataset.ClearDatasetData instead.
 func (d *DataLakeMeasure) ClearDataLakeMeasureData(measureId string) error {
@@ -223,7 +225,8 @@ func (d *DataLakeMeasure) ClearDataLakeMeasureData(measureId string) error {
 }
 
 // DeleteDataLakeMeasure  drops a single measurement series with given id from Data Lake and remove related event property.
-// The measureId can also be considered measureName.
+// The measureId is either the dataset's element id or its current name (measureName).
+// A dataset that has been renamed is no longer reachable by its old name.
 //
 // Deprecated: since 0.99.0, scheduled for removal in the release following 0.99.0. Use Dataset.DeleteDataset instead.
 func (d *DataLakeMeasure) DeleteDataLakeMeasure(measureId string) error {

@@ -93,7 +93,7 @@ export class DatasetDetailsEventsComponent
 
         this.loadingEvents = true;
         this.datalakeRestService
-            .getData(this.dataset.measureName, {
+            .getData(this.dataset.elementId, {
                 endDate: new Date().getTime(),
                 startDate: 0,
                 limit: this.eventLimit,
@@ -125,7 +125,7 @@ export class DatasetDetailsEventsComponent
         this.router.navigate(['chart', 'create'], {
             queryParams: {
                 editMode: true,
-                measureName: this.dataset.measureName,
+                datasetId: this.dataset.elementId,
             },
         });
     }

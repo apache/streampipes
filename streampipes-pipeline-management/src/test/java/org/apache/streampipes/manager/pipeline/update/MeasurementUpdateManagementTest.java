@@ -25,13 +25,13 @@ import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.schema.EventPropertyPrimitive;
 import org.apache.streampipes.model.schema.EventSchema;
 import org.apache.streampipes.model.staticproperty.FreeTextStaticProperty;
+import org.apache.streampipes.storage.api.explorer.IDatasetMetadataStorage;
 import org.apache.streampipes.storage.api.pipeline.IPipelineStorage;
 import org.apache.streampipes.vocabulary.XSD;
 
 import org.junit.jupiter.api.Test;
 
 import java.net.URI;
-import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -49,10 +49,11 @@ class MeasurementUpdateManagementTest {
   void checkPipelineMigrations_ShouldReturnEmptyListWhenNoWarningsExist() {
     var chartSchemaUpdateCoordinator = mock(ChartSchemaUpdateCoordinator.class);
     var pipelineStorage = mock(IPipelineStorage.class);
-    var management = new MeasurementUpdateManagement(pipelineStorage, chartSchemaUpdateCoordinator);
+    var management = new MeasurementUpdateManagement(
+        pipelineStorage, mock(IDatasetMetadataStorage.class), chartSchemaUpdateCoordinator);
     var storedPipeline = makePipeline(makeDatasetSink(makeSchema(property("temperature", XSD.INTEGER))));
     var updatedPipeline = makePipeline(makeDatasetSink(makeSchema(property("temperature", XSD.LONG))));
-    when(chartSchemaUpdateCoordinator.checkChartMigrations(Collections.singleton(any()), any())).thenReturn(List.of());
+    when(chartSchemaUpdateCoordinator.checkChartMigrations(any(), any())).thenReturn(List.of());
 
     var result = management.checkPipelineMigrations(storedPipeline, updatedPipeline);
 
@@ -63,10 +64,11 @@ class MeasurementUpdateManagementTest {
   void checkPipelineMigrations_ShouldReturnWarningForCriticalMeasurementFieldChange() {
     var chartSchemaUpdateCoordinator = mock(ChartSchemaUpdateCoordinator.class);
     var pipelineStorage = mock(IPipelineStorage.class);
-    var management = new MeasurementUpdateManagement(pipelineStorage, chartSchemaUpdateCoordinator);
+    var management = new MeasurementUpdateManagement(
+        pipelineStorage, mock(IDatasetMetadataStorage.class), chartSchemaUpdateCoordinator);
     var storedPipeline = makePipeline(makeDatasetSink(makeSchema(property("temperature", XSD.INTEGER))));
     var updatedPipeline = makePipeline(makeDatasetSink(makeSchema(property("temperature", XSD.STRING))));
-    when(chartSchemaUpdateCoordinator.checkChartMigrations(Collections.singleton(any()), any())).thenReturn(List.of());
+    when(chartSchemaUpdateCoordinator.checkChartMigrations(any(), any())).thenReturn(List.of());
 
     var result = management.checkPipelineMigrations(storedPipeline, updatedPipeline);
 
@@ -79,14 +81,15 @@ class MeasurementUpdateManagementTest {
   void checkPipelineMigrations_ShouldReturnWarningForAffectedCharts() {
     var chartSchemaUpdateCoordinator = mock(ChartSchemaUpdateCoordinator.class);
     var pipelineStorage = mock(IPipelineStorage.class);
-    var management = new MeasurementUpdateManagement(pipelineStorage, chartSchemaUpdateCoordinator);
+    var management = new MeasurementUpdateManagement(
+        pipelineStorage, mock(IDatasetMetadataStorage.class), chartSchemaUpdateCoordinator);
     var storedPipeline = makePipeline(makeDatasetSink(makeSchema(property("temperature", XSD.INTEGER))));
     var updatedPipeline = makePipeline(makeDatasetSink(makeSchema()));
     var chartSchemaUpdateInfo = new ChartSchemaUpdateInfo();
     chartSchemaUpdateInfo.setChartId("chart-1");
     chartSchemaUpdateInfo.setChartTitle("Chart");
     chartSchemaUpdateInfo.setAffectedFields(List.of("temperature"));
-    when(chartSchemaUpdateCoordinator.checkChartMigrations(Collections.singleton(any()), any())).thenReturn(List.of(chartSchemaUpdateInfo));
+    when(chartSchemaUpdateCoordinator.checkChartMigrations(any(), any())).thenReturn(List.of(chartSchemaUpdateInfo));
 
     var result = management.checkPipelineMigrations(storedPipeline, updatedPipeline);
 

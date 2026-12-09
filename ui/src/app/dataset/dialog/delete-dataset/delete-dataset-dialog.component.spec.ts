@@ -24,13 +24,18 @@ import { DeleteDatasetDialogComponent } from './delete-dataset-dialog.component'
 describe('Dataset bulk operations', () => {
     function setup() {
         const component = Object.create(DeleteDatasetDialogComponent.prototype);
-        const drop = vi.fn((name: string) =>
-            name === 'failed' ? throwError(() => new Error('Failed')) : of({}),
+        const drop = vi.fn((elementId: string) =>
+            elementId === 'failed-id'
+                ? throwError(() => new Error('Failed'))
+                : of({}),
         );
-        const remove = vi.fn(() => of({}));
+        const remove = vi.fn((_elementId: string) => of({}));
         const close = vi.fn();
         Object.assign(component, {
-            datasetNames: ['success', 'failed'],
+            datasets: [
+                { elementId: 'success-id', name: 'success' },
+                { elementId: 'failed-id', name: 'failed' },
+            ],
             isInProgress: false,
             hasChanges: false,
             datalakeRestService: {
@@ -46,16 +51,18 @@ describe('Dataset bulk operations', () => {
     it('keeps failures open and retries only failed datasets', () => {
         const { component, drop, close } = setup();
         component.deleteData();
-        expect(component.datasetNames).toEqual(['failed']);
+        expect(component.datasets).toEqual([
+            { elementId: 'failed-id', name: 'failed' },
+        ]);
         expect(component.hasChanges).toBe(true);
         expect(component.isInProgress).toBe(false);
         expect(close).not.toHaveBeenCalled();
         drop.mockImplementation(() => of({}));
         component.deleteData();
         expect(drop.mock.calls.map(call => call[0])).toEqual([
-            'success',
-            'failed',
-            'failed',
+            'success-id',
+            'failed-id',
+            'failed-id',
         ]);
         expect(close).toHaveBeenCalledWith(true);
     });
@@ -63,7 +70,10 @@ describe('Dataset bulk operations', () => {
     it('truncates all selected datasets without dropping them', () => {
         const { component, drop, remove, close } = setup();
         component.truncateData();
-        expect(remove).toHaveBeenCalledTimes(2);
+        expect(remove.mock.calls.map(call => call[0])).toEqual([
+            'success-id',
+            'failed-id',
+        ]);
         expect(drop).not.toHaveBeenCalled();
         expect(close).toHaveBeenCalledWith(true);
     });
@@ -73,7 +83,7 @@ describe('Dataset bulk operations', () => {
         component.isInProgress = true;
         component.deleteData();
         component.isInProgress = false;
-        component.datasetNames = [];
+        component.datasets = [];
         component.deleteData();
         expect(drop).not.toHaveBeenCalled();
     });

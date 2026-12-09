@@ -22,6 +22,7 @@ import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestMana
 import org.apache.streampipes.manager.execution.http.DetachPipelineElementSubmitter;
 import org.apache.streampipes.manager.execution.http.InvokePipelineElementSubmitter;
 import org.apache.streampipes.manager.execution.task.AfterInvocationTask;
+import org.apache.streampipes.manager.execution.task.BindDatasetSinksTask;
 import org.apache.streampipes.manager.execution.task.DiscoverEndpointsTask;
 import org.apache.streampipes.manager.execution.task.PipelineExecutionTask;
 import org.apache.streampipes.manager.execution.task.SecretEncryptionTask;
@@ -40,6 +41,7 @@ public class PipelineExecutionTaskFactory {
                                                                    ExtensionServiceRequestManager requestManager,
                                                                    SpResourceManager resourceManager) {
     return List.of(
+        new BindDatasetSinksTask(resourceManager.manageDataLakeMeasures().getDb()),
         new SecretEncryptionTask(SecretProvider.getDecryptionService()),
         new DiscoverEndpointsTask(resourceManager.getServiceDiscovery()),
         new SubmitRequestTask(new InvokePipelineElementSubmitter(pipeline, requestManager, resourceManager)),

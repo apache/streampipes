@@ -277,6 +277,17 @@
         </div>
     }
 
+    @if (saveFailed) {
+        <div class="p-15">
+            <sp-alert-banner
+                type="error"
+                [title]="'The changes could not be saved.' | translate"
+                [description]="saveError ?? ''"
+                data-cy="sp-manage-save-error"
+            ></sp-alert-banner>
+        </div>
+    }
+
     <mat-divider></mat-divider>
 
     <div class="sp-dialog-actions">

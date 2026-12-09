@@ -41,7 +41,7 @@ public final class IotDbAdministrationBackend implements DatasetAdministrationBa
 
   @Override
   public boolean delete(DatasetMetadata dataset) {
-    return execute("DELETE TIMESERIES " + IotDbQueryCompiler.datasetPath(dataset.getMeasureName()) + ".*");
+    return execute("DELETE TIMESERIES " + IotDbQueryCompiler.datasetPath(dataset.getStorageName()) + ".*");
   }
 
   @Override
@@ -53,7 +53,7 @@ public final class IotDbAdministrationBackend implements DatasetAdministrationBa
     if (endExclusive != null) {
       conditions.add("time < " + endExclusive);
     }
-    String sql = "DELETE FROM " + IotDbQueryCompiler.datasetPath(dataset.getMeasureName()) + ".*";
+    String sql = "DELETE FROM " + IotDbQueryCompiler.datasetPath(dataset.getStorageName()) + ".*";
     if (!conditions.isEmpty()) {
       sql += " WHERE " + String.join(" AND ", conditions);
     }

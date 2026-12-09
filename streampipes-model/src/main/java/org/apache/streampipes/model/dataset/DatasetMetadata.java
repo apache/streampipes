@@ -42,6 +42,16 @@ public class DatasetMetadata implements Storable {
 
   private String measureName;
 
+  /**
+   * Physical name of the dataset in the time series storage. Assigned by the server on creation and immutable.
+   */
+  private String storageName;
+
+  /**
+   * Optional free text set by the user. Not set by the dataset sink or the CSV import.
+   */
+  private String description;
+
   private String timestampField;
   private EventSchema eventSchema;
   private String pipelineId;
@@ -60,6 +70,8 @@ public class DatasetMetadata implements Storable {
     this.elementId = other.getElementId();
     this.rev = other.getRev();
     this.measureName = other.getMeasureName();
+    this.storageName = other.getStorageName();
+    this.description = other.getDescription();
     this.timestampField = other.getTimestampField();
     this.eventSchema = other.getEventSchema() != null ? new EventSchema(other.getEventSchema()) : null;
     this.pipelineId = other.getPipelineId();
@@ -94,6 +106,22 @@ public class DatasetMetadata implements Storable {
 
   public void setMeasureName(String measureName) {
     this.measureName = measureName;
+  }
+
+  public String getStorageName() {
+    return storageName;
+  }
+
+  public void setStorageName(String storageName) {
+    this.storageName = storageName;
+  }
+
+  public String getDescription() {
+    return description;
+  }
+
+  public void setDescription(String description) {
+    this.description = description;
   }
 
   public EventSchema getEventSchema() {

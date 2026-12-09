@@ -53,7 +53,14 @@ the data explorer due to schema incompatibilities.
 
 ### Identifier
 
-The name of the measurement (table) where the events are stored.
+The name of the dataset where the events are stored. If no dataset with this name exists, it is created when the
+pipeline is started.
+
+### Dataset ID
+
+The internal ID of the dataset this sink writes to. StreamPipes sets it when the pipeline is started, so that the
+sink keeps writing to the same dataset when the dataset is renamed. It is not meant to be edited. If you change the
+identifier of the sink, the ID is cleared and the sink writes to the dataset with the new name.
 
 ### Schema Update Options
 

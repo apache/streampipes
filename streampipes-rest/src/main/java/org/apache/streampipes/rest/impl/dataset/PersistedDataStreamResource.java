@@ -18,11 +18,12 @@
 package org.apache.streampipes.rest.impl.dataset;
 
 import org.apache.streampipes.model.dataset.DatasetMetadata;
+import org.apache.streampipes.model.dataset.DatasetSinkBinding;
 import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.model.pipeline.Pipeline;
-import org.apache.streampipes.resource.management.DatasetSinks;
+import org.apache.streampipes.resource.management.DatasetSinkResolver;
 import org.apache.streampipes.resource.management.SpResourceManager;
-import org.apache.streampipes.rest.impl.dashboard.AbstractPipelineExtractionResource;
+import org.apache.streampipes.rest.core.base.impl.AbstractRestResource;
 import org.apache.streampipes.rest.security.AuthConstants;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -38,30 +39,39 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v3/datalake/pipelines")
-public class PersistedDataStreamResource extends AbstractPipelineExtractionResource<DatasetMetadata> {
+public class PersistedDataStreamResource extends AbstractRestResource {
+
+  private final SpResourceManager resourceManager;
 
   public PersistedDataStreamResource(SpResourceManager resourceManager) {
-    super(resourceManager);
+    this.resourceManager = resourceManager;
   }
 
   @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
   @PreAuthorize(AuthConstants.HAS_READ_DATASET_PRIVILEGE)
-  @PostFilter("hasPermission(filterObject.pipelineId, 'READ') and hasPermission(filterObject.measureName, 'READ')")
+  @PostFilter("hasPermission(filterObject.pipelineId, 'READ') and hasPermission(filterObject.elementId, 'READ')")
   @Operation(summary = "List dataset-producing pipelines",
-             description = "Returns pipeline identifiers, names and event schemas for dataset sinks "
-                 + "visible to the current user.",
+             description = "Returns, for each dataset sink visible to the current user, the pipeline identifier and "
+                 + "name, the event schema of the sink and the identifier and current name of the dataset it "
+                 + "writes to. Sinks whose dataset does not exist yet are omitted.",
              tags = {"Data Lake"})
   public List<DatasetMetadata> getPersistedDataStreams() {
-    return extract(new ArrayList<>(), DatasetSinks.APP_ID);
+    var datasetStorage = resourceManager.manageDataLakeMeasures().getDb();
+    var persistedDataStreams = new ArrayList<DatasetMetadata>();
+    resourceManager.managePipelines().getDb().findAll().forEach(pipeline ->
+        DatasetSinkBinding.datasetSinks(pipeline).forEach(sink ->
+            DatasetSinkResolver.resolveDataset(sink, datasetStorage)
+                .ifPresent(dataset -> persistedDataStreams.add(convert(pipeline, sink, dataset)))));
+    return persistedDataStreams;
   }
 
-  @Override
-  protected DatasetMetadata convert(Pipeline pipeline, DataSinkInvocation sink) {
+  private DatasetMetadata convert(Pipeline pipeline, DataSinkInvocation sink, DatasetMetadata dataset) {
     DatasetMetadata measure = new DatasetMetadata();
     measure.setEventSchema(sink.getInputStreams().get(0).getEventSchema());
     measure.setPipelineId(pipeline.getPipelineId());
     measure.setPipelineName(pipeline.getName());
-    measure.setMeasureName(DatasetSinks.measureName(sink).orElse(null));
+    measure.setElementId(dataset.getElementId());
+    measure.setMeasureName(dataset.getMeasureName());
     return measure;
   }
 

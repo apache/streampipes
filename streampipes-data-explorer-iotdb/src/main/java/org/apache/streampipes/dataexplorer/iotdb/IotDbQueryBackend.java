@@ -44,7 +44,7 @@ public final class IotDbQueryBackend implements DatasetQueryBackend {
 
   @Override
   public DatasetQueryCursor open(DatasetMetadata dataset, QuerySpec query) {
-    var sql = compiler.compile(query, dataset.getMeasureName());
+    var sql = compiler.compile(query, dataset.getStorageName());
     try {
       return new IotDbQueryCursor(sessions.executeQueryStatement(sql));
     } catch (IoTDBConnectionException | StatementExecutionException e) {

@@ -43,6 +43,7 @@ import {
     EventSchema,
     PipelineElementTemplate,
     PipelineElementTemplateService,
+    StaticPropertyUnion,
 } from '@streampipes/platform-services';
 import {
     FormsModule,
@@ -63,6 +64,7 @@ import { MatDivider } from '@angular/material/divider';
 import { MatButton } from '@angular/material/button';
 import { TranslatePipe } from '@ngx-translate/core';
 import { MatIcon } from '@angular/material/icon';
+import { isCoreManagedStaticProperty } from '../../../core-ui/static-properties/core-managed-static-property';
 
 @Component({
     selector: 'sp-customize-pipeline-element',
@@ -197,6 +199,20 @@ export class CustomizeComponent implements OnInit, AfterViewInit {
         this.viewInitialized = true;
         this.formValid = this.viewInitialized && this.parentForm.valid;
         this.changeDetectorRef.detectChanges();
+    }
+
+    /**
+     * The static properties shown in the dialog. Core-managed properties are hidden; they stay in
+     * cachedPipelineElement.staticProperties and are saved unchanged.
+     */
+    get visibleStaticProperties(): StaticPropertyUnion[] {
+        return this.cachedPipelineElement.staticProperties.filter(
+            sp =>
+                !isCoreManagedStaticProperty(
+                    this.cachedPipelineElement.appId,
+                    sp,
+                ),
+        );
     }
 
     triggerUpdate(configurationInfo: ConfigurationInfo) {
