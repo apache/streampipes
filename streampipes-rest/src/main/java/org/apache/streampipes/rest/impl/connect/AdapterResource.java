@@ -21,6 +21,7 @@ package org.apache.streampipes.rest.impl.connect;
 import org.apache.streampipes.audit.events.adapter.AdapterAuditRecorder;
 import org.apache.streampipes.commons.exceptions.connect.AdapterException;
 import org.apache.streampipes.commons.prometheus.adapter.AdapterMetricsManager;
+import org.apache.streampipes.connect.management.compact.PersistPipelineHandler;
 import org.apache.streampipes.connect.management.management.AdapterMasterManagement;
 import org.apache.streampipes.connect.management.management.AdapterUpdateManagement;
 import org.apache.streampipes.connect.management.management.CompactAdapterManagement;
@@ -29,19 +30,26 @@ import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestMana
 import org.apache.streampipes.manager.event.AdapterDeletedEvent;
 import org.apache.streampipes.manager.event.AdapterSavedEvent;
 import org.apache.streampipes.manager.event.PipelineDeletedEvent;
+import org.apache.streampipes.manager.pipeline.PersistPipelineManagement;
 import org.apache.streampipes.manager.pipeline.PipelineManager;
 import org.apache.streampipes.manager.pipeline.update.DataStreamDeletedEvent;
 import org.apache.streampipes.manager.pipeline.update.DataStreamUpdateManagement;
+import org.apache.streampipes.manager.template.instances.PersistDatasetPipelineTemplate;
+import org.apache.streampipes.manager.util.GroundingUtils;
+import org.apache.streampipes.model.SpDataStream;
+import org.apache.streampipes.model.client.user.DefaultPrivilege;
 import org.apache.streampipes.model.client.user.DefaultRole;
 import org.apache.streampipes.model.client.user.Permission;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
 import org.apache.streampipes.model.connect.adapter.AdapterSummaryDto;
 import org.apache.streampipes.model.connect.adapter.PipelineUpdateInfo;
 import org.apache.streampipes.model.connect.adapter.compact.CompactAdapter;
+import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.model.message.Message;
 import org.apache.streampipes.model.message.Notifications;
 import org.apache.streampipes.model.monitoring.SpLogMessage;
 import org.apache.streampipes.model.resource.ResourceSummaryDto;
+import org.apache.streampipes.model.schema.EventSchema;
 import org.apache.streampipes.model.util.ElementIdGenerator;
 import org.apache.streampipes.resource.management.PermissionResourceManager;
 import org.apache.streampipes.resource.management.SpResourceManager;
@@ -75,6 +83,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -121,15 +130,45 @@ public class AdapterResource extends AbstractAdapterResource<AdapterMasterManage
     );
   }
 
+  public record SinkPreview(EventSchema schema, DataSinkInvocation sink) {
+  }
+
+  @PostMapping(path = "prepare-output-sink", consumes = MediaType.APPLICATION_JSON_VALUE)
+  @PreAuthorize("this.hasWriteAuthority() and " + AuthConstants.HAS_WRITE_PIPELINE_PRIVILEGE)
+  @Operation(summary = "Prepare a sink for an adapter output schema", tags = {"Adapters"})
+  public ResponseEntity<DataSinkInvocation> prepareOutputSink(@RequestBody SinkPreview preview) {
+    var stream = new SpDataStream();
+    stream.setElementId("adapter-output-preview");
+    stream.setDom("jsplumb_stream");
+    stream.setEventSchema(preview.schema());
+    stream.setEventGrounding(GroundingUtils.createEventGrounding());
+    try {
+      return ok(new PersistPipelineManagement(resourceManager, requestManager).prepareSink(stream, preview.sink()));
+    } catch (IllegalArgumentException invalid) {
+      return ResponseEntity.badRequest().build();
+    }
+  }
+
   @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
   @PreAuthorize("this.hasWriteAuthority()")
-  public ResponseEntity<? extends Message> addAdapter(@RequestBody AdapterDescription adapterDescription) {
+  public ResponseEntity<? extends Message> addAdapter(@RequestBody AdapterDescription adapterDescription,
+      @RequestParam(required = false) String persistDatasetName, @RequestParam(required = false) String timestampField) {
+    if ((persistDatasetName != null || !adapterDescription.getPersistPipelines().isEmpty())
+        && !isAdminOrHasAnyAuthority(DefaultPrivilege.Constants.PRIVILEGE_WRITE_PIPELINE_VALUE)) {
+      return ResponseEntity.status(HttpStatus.SC_FORBIDDEN).build();
+    }
     var principalSid = getAuthenticatedUserSid();
     var username = getAuthenticatedUsername();
     String adapterId;
     LOG.info("User: {} starts adapter {}", username, adapterDescription.getElementId());
 
     try {
+      if (persistDatasetName != null) {
+        var children = new ArrayList<>(adapterDescription.getPersistPipelines());
+        children.add(new PersistPipelineHandler(resourceManager.getPipelineElementDescriptionStorage())
+            .configure(adapterDescription, persistDatasetName, timestampField, new PersistDatasetPipelineTemplate().getTemplate()));
+        adapterDescription.setPersistPipelines(children);
+      }
       adapterId = ElementIdGenerator.makeElementId(adapterDescription);
       managementService.addAdapter(adapterDescription, adapterId, principalSid);
     } catch (AdapterException e) {
@@ -165,6 +204,12 @@ public class AdapterResource extends AbstractAdapterResource<AdapterMasterManage
              })
   public ResponseEntity<? extends Message> updateAdapter(@RequestBody AdapterDescription adapterDescription) {
     if (!canUpdateStoredAdapter(adapterDescription)) {
+      return ResponseEntity.status(HttpStatus.SC_FORBIDDEN).build();
+    }
+    if (adapterDescription.hasPersistPipelineConfiguration()
+        && !isAdminOrHasAnyAuthority(DefaultPrivilege.Constants.PRIVILEGE_WRITE_PIPELINE_VALUE)
+        && (!adapterDescription.getPersistPipelines().isEmpty()
+            || !resourceManager.manageAdapters().getDb().getElementById(adapterDescription.getElementId()).getPersistPipelines().isEmpty())) {
       return ResponseEntity.status(HttpStatus.SC_FORBIDDEN).build();
     }
     try {

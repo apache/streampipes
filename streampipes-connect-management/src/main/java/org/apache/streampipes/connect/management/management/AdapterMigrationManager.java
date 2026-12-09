@@ -18,7 +18,9 @@
 
 package org.apache.streampipes.connect.management.management;
 
+import org.apache.streampipes.audit.events.adapter.AdapterAuditRecorder;
 import org.apache.streampipes.commons.exceptions.connect.AdapterException;
+import org.apache.streampipes.commons.prometheus.adapter.AdapterMetricsManager;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestManager;
 import org.apache.streampipes.manager.migration.AbstractMigrationManager;
 import org.apache.streampipes.manager.migration.IMigrationHandler;
@@ -41,7 +43,7 @@ public class AdapterMigrationManager extends AbstractMigrationManager implements
 
   private final IAdapterStorage adapterStorage;
   private final IAdapterStorage adapterDescriptionStorage;
-  private final WorkerRestClient workerRestClient;
+  private final AdapterMasterManagement adapterManagement;
 
   public AdapterMigrationManager(IAdapterStorage adapterStorage,
                                  IAdapterStorage adapterDescriptionStorage,
@@ -52,7 +54,9 @@ public class AdapterMigrationManager extends AbstractMigrationManager implements
     super(extensionServiceRequestManager, resourceManager, descriptionStorage);
     this.adapterStorage = adapterStorage;
     this.adapterDescriptionStorage = adapterDescriptionStorage;
-    this.workerRestClient = workerRestClient;
+    this.adapterManagement = new AdapterMasterManagement(resourceManager, AdapterMetricsManager.INSTANCE.getAdapterMetrics(),
+        workerRestClient, resourceManager.getExtensionsServiceStorage(), extensionServiceRequestManager,
+        new AdapterAuditRecorder(resourceManager.getAuditService()));
   }
 
   @Override
@@ -94,6 +98,7 @@ public class AdapterMigrationManager extends AbstractMigrationManager implements
                 "Migration was performed by extensions service '{}'",
                 service.getServiceUrl());
 
+            migrationResult.element().setPersistPipelines(adapterDescription.getPersistPipelines());
             adapterStorage.updateElement(migrationResult.element());
             LOG.info("Adapter description is updated - Migration successfully completed at Core.");
           } else {
@@ -103,7 +108,7 @@ public class AdapterMigrationManager extends AbstractMigrationManager implements
                 migrationResult.element().getElementId()
             );
             try {
-              workerRestClient.stopAdapter(service, adapterDescription);
+              adapterManagement.stopAdapter(adapterDescription, false);
             } catch (AdapterException e) {
               LOG.error("Stopping adapter failed: {}", StringUtils.join(e.getStackTrace(), "\n"));
             }

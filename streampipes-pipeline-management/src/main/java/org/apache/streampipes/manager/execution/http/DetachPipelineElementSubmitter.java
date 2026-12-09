@@ -31,7 +31,14 @@ public class DetachPipelineElementSubmitter extends BasePipelineElementSubmitter
   public DetachPipelineElementSubmitter(Pipeline pipeline,
                                         ExtensionServiceRequestManager requestManager,
                                         SpResourceManager resourceManager) {
-    super(pipeline, requestManager, resourceManager);
+    this(pipeline, requestManager, resourceManager, pipeline.getPipelineId());
+  }
+
+  public DetachPipelineElementSubmitter(Pipeline pipeline,
+                                        ExtensionServiceRequestManager requestManager,
+                                        SpResourceManager resourceManager,
+                                        String permissionResourceId) {
+    super(pipeline, requestManager, resourceManager, permissionResourceId);
   }
 
   @Override

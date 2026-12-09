@@ -33,7 +33,12 @@
             <sp-status-label
                 [tone]="statusTone()"
                 [label]="
-                    (adapter().running ? 'Running' : 'Stopped') | translate
+                    (adapter().persistPipelineHealth === 'FAILURE'
+                        ? 'Error'
+                        : adapter().running
+                          ? 'Running'
+                          : 'Stopped'
+                    ) | translate
                 "
                 data-cy="adapter-card-status"
             ></sp-status-label>

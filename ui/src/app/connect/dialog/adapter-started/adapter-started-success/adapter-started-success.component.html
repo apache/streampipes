@@ -31,30 +31,6 @@
             </div>
         </div>
     }
-    @if (saveInDataLake && templateErrorMessage) {
-        <div class="flex-col justify-center items-center flex-100">
-            <div
-                class="info-message warning-message flex-row justify-center items-center flex-100"
-            >
-                <i class="material-icons">warning</i>
-                <span
-                    >&nbsp;{{
-                        templateErrorMessage.notifications[0].title
-                    }}</span
-                >
-            </div>
-        </div>
-    }
-    @if (pipelineOperationStatus) {
-        <div class="flex-col justify-center items-center flex-100">
-            <sp-pipeline-started-status
-                [pipelineOperationStatus]="pipelineOperationStatus"
-            >
-            </sp-pipeline-started-status>
-            <mat-divider class="flex-100"></mat-divider>
-        </div>
-    }
-
     @if (saveInAsset !== '') {
         <div class="flex-col justify-center items-center flex-100">
             <div class="flex-row">

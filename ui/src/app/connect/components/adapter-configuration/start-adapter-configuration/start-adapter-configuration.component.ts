@@ -26,6 +26,8 @@ import {
 } from '@angular/core';
 import {
     AdapterDescription,
+    AdapterService,
+    DataSinkInvocation,
     EventSchema,
     Permission,
     ReduceEventRateRule,
@@ -53,7 +55,8 @@ import {
     SpSplitButtonAction,
     SpSplitButtonComponent,
 } from '@streampipes/shared-ui';
-import { TimestampPipe } from '../../../filter/timestamp.pipe';
+import { tap } from 'rxjs';
+import { setAdapterDatasetDefaults } from '../../../model/adapter-dataset-sink';
 import { ValidateName } from '../../../../core-ui/static-properties/input.validator';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { UserRole } from '../../../../core/auth/user-role.enum';
@@ -63,6 +66,8 @@ import { SpAdapterOptionsPanelComponent } from './adapter-options-panel/adapter-
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatTooltip } from '@angular/material/tooltip';
 import { MatButton } from '@angular/material/button';
+
+import { OutputSinksComponent } from '../../../../editor/components/output-sinks/output-sinks.component';
 
 @Component({
     selector: 'sp-start-adapter-configuration',
@@ -79,6 +84,7 @@ import { MatButton } from '@angular/material/button';
         MatInput,
         MatError,
         SpAdapterOptionsPanelComponent,
+        OutputSinksComponent,
         AssetLinkConfigurationComponent,
         MatSelect,
         MatOption,
@@ -86,7 +92,6 @@ import { MatButton } from '@angular/material/button';
         MatButton,
         SpSplitButtonComponent,
         TranslatePipe,
-        TimestampPipe,
     ],
 })
 export class StartAdapterConfigurationComponent implements OnInit {
@@ -100,7 +105,7 @@ export class StartAdapterConfigurationComponent implements OnInit {
 
     private dialogService = inject(DialogService);
     private formBuilder = inject(UntypedFormBuilder);
-    private timestampPipe = inject(TimestampPipe);
+    private readonly adapterService = inject(AdapterService);
     private translateService = inject(TranslateService);
     private currentUserService = inject(CurrentUserService);
 
@@ -145,10 +150,6 @@ export class StartAdapterConfigurationComponent implements OnInit {
     private cachedDuplicateRule: RemoveDuplicateRule = null;
     private cachedEventRateRule: ReduceEventRateRule | null;
 
-    saveInDataLake = false;
-    dataLakeDatasetName = '';
-    dataLakeTimestampField: string;
-
     showCode = false;
     showAsset = false;
     @Input() selectedAssets: SpAssetTreeNode[] = [];
@@ -186,18 +187,16 @@ export class StartAdapterConfigurationComponent implements OnInit {
         this.startAdapterSettingsFormValid = this.startAdapterForm.valid;
     }
 
-    findDefaultTimestamp(selected: boolean) {
-        if (selected) {
-            const timestampFields = this.timestampPipe.transform(
-                this.eventSchema.eventProperties,
-            );
-            if (timestampFields.length > 0) {
-                this.dataLakeTimestampField = timestampFields[0].runtimeName;
-            }
-        } else {
-            this.dataLakeTimestampField = '';
-        }
-    }
+    readonly prepareOutputSink = (sink: DataSinkInvocation, editing: boolean) =>
+        this.adapterService.prepareOutputSink(this.eventSchema, sink).pipe(
+            tap(prepared => {
+                if (!editing)
+                    setAdapterDatasetDefaults(
+                        prepared,
+                        this.adapterDescription.name,
+                    );
+            }),
+        );
 
     public editAdapter(startAdapterAfterUpdate = false) {
         const dialogRef = this.dialogService.open(AdapterStartedDialog, {
@@ -205,7 +204,12 @@ export class StartAdapterConfigurationComponent implements OnInit {
             title: this.translateService.instant('Edit adapter'),
             width: '70vw',
             data: {
-                adapter: this.adapterDescription,
+                adapter: this.isPipelineAdmin
+                    ? this.adapterDescription
+                    : {
+                          ...this.adapterDescription,
+                          persistPipelines: undefined,
+                      },
                 editMode: true,
                 startAdapterAfterUpdate,
                 permission: this.permission,
@@ -230,9 +234,6 @@ export class StartAdapterConfigurationComponent implements OnInit {
             width: '70vw',
             data: {
                 adapter: this.adapterDescription,
-                saveInDataLake: this.saveInDataLake,
-                dataLakeDatasetName: this.dataLakeDatasetName,
-                dataLakeTimestampField: this.dataLakeTimestampField,
                 editMode: false,
                 startAdapterNow,
                 selectedAssets: this.selectedAssets,
@@ -304,10 +305,5 @@ export class StartAdapterConfigurationComponent implements OnInit {
 
     public goBack() {
         this.goBackEmitter.emit();
-    }
-
-    handlePersistOption(selected: boolean) {
-        this.saveInDataLake = selected;
-        this.findDefaultTimestamp(selected);
     }
 }

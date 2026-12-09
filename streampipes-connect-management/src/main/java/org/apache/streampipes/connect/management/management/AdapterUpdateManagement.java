@@ -57,22 +57,25 @@ public class AdapterUpdateManagement {
   }
 
   public void updateAdapter(AdapterDescription ad, String actor) throws AdapterException {
-    AdapterEditedDetails changes = editChanges.detect(
-        adapterResourceManager.getDb().getElementById(ad.getElementId()), ad);
+    var previous = adapterResourceManager.getDb().getElementById(ad.getElementId());
+    AdapterEditedDetails changes = editChanges.detect(previous, ad);
     boolean persisted = false;
     try {
       // update adapter in database
       AdapterTransformationConfigDefaults.applyTo(ad);
+      var updatedDataStream = this.updateDataSource(ad);
+      if (!ad.hasPersistPipelineConfiguration()) {
+        ad.setPersistPipelines(previous.getPersistPipelines());
+      }
+      adapterMasterManagement.configureOutputs(ad, updatedDataStream, previous.getPersistPipelines());
+      boolean shouldRestart = previous.isRunning();
+      if (shouldRestart) {
+        adapterMasterManagement.stopAdapter(previous, false, actor);
+        ad.setRev(adapterMasterManagement.getAdapter(ad.getElementId()).getRev());
+      }
+      ad.setRunning(false);
       this.adapterResourceManager.encryptAndUpdate(ad);
       persisted = true;
-      boolean shouldRestart = ad.isRunning();
-
-      if (ad.isRunning()) {
-        this.adapterMasterManagement.stopAdapter(ad.getElementId(), true, actor);
-      }
-
-      // update data source
-      var updatedDataStream = this.updateDataSource(ad);
       dataStreamUpdateManagement.updateDataStream(updatedDataStream);
 
       if (shouldRestart) {

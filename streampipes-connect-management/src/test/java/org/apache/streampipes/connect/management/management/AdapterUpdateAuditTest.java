@@ -81,6 +81,9 @@ class AdapterUpdateAuditTest {
     when(adapters.getDb()).thenReturn(storage);
     var before = new AdapterDescription();
     before.setName("old");
+    before.setElementId("adapter-1");
+    before.setRunning(true);
+    when(master.getAdapter("adapter-1")).thenReturn(before);
     var after = new AdapterDescription();
     after.setElementId("adapter-1");
     after.setCorrespondingDataStreamElementId("stream-1");
@@ -110,7 +113,7 @@ class AdapterUpdateAuditTest {
         verifyNoMoreInteractions(audit);
       }
       if (!failPersistence) {
-        verify(master).stopAdapter("adapter-1", true, "user-1");
+        verify(master).stopAdapter(before, false, "user-1");
         verify(master).startAdapter("adapter-1", "user-1");
       }
     }

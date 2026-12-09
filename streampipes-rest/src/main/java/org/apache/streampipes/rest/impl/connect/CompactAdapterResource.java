@@ -31,9 +31,8 @@ import org.apache.streampipes.connect.management.management.WorkerRestClient;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestManager;
 import org.apache.streampipes.manager.event.AdapterSavedEvent;
 import org.apache.streampipes.manager.execution.endpoint.ExtensionsServiceEndpointGenerator;
-import org.apache.streampipes.manager.pipeline.PipelineManager;
-import org.apache.streampipes.manager.pipeline.compact.CompactPipelineManagement;
 import org.apache.streampipes.manager.pipeline.update.DataStreamUpdateManagement;
+import org.apache.streampipes.manager.template.instances.PersistDatasetPipelineTemplate;
 import org.apache.streampipes.model.client.user.DefaultPrivilege;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
 import org.apache.streampipes.model.connect.adapter.compact.CompactAdapter;
@@ -63,6 +62,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v2/connect/compact-adapters")
 public class CompactAdapterResource extends AbstractAdapterResource<AdapterMasterManagement> {
@@ -70,9 +71,6 @@ public class CompactAdapterResource extends AbstractAdapterResource<AdapterMaste
   private static final Logger LOG = LoggerFactory.getLogger(CompactAdapterResource.class);
   private final CompactAdapterManagement compactAdapterManagement;
   private final AdapterUpdateManagement adapterUpdateManagement;
-  private final ExtensionServiceRequestManager requestManager;
-  private final PipelineManager pipelineManager;
-  private final ISpServiceDiscovery serviceDiscovery;
   private final ICompactPipelineTemplateStorage pipelineTemplateStorage;
   private final IPipelineElementDescriptionStorage descriptionStorage;
   private final ApplicationEventPublisher eventPublisher;
@@ -100,16 +98,11 @@ public class CompactAdapterResource extends AbstractAdapterResource<AdapterMaste
         requestManager,
         resourceManager
     );
-    this.requestManager = requestManager;
-    this.serviceDiscovery = serviceDiscovery;
     this.pipelineTemplateStorage = pipelineTemplateStorage;
     this.descriptionStorage = descriptionStorage;
     this.eventPublisher = eventPublisher;
     this.compactAdapterManagement = new CompactAdapterManagement(
         new AdapterGenerationSteps(guessManagement).getGenerators(), adapterDescriptionStorage
-    );
-    this.pipelineManager = new PipelineManager(
-        resourceManager
     );
     this.adapterUpdateManagement = new AdapterUpdateManagement(
         managementService,
@@ -142,6 +135,11 @@ public class CompactAdapterResource extends AbstractAdapterResource<AdapterMaste
     var adapterDescription = convertToAdapterDescription(compactAdapter, principalSid);
 
     var adapterId = adapterDescription.getElementId();
+    if (isPersistRequested(compactAdapter)) {
+      adapterDescription.setPersistPipelines(List.of(new PersistPipelineHandler(descriptionStorage)
+          .configure(adapterDescription, compactAdapter.createOptions().persistDatasetName(), null,
+              pipelineTemplateStorage.getElementById(PersistDatasetPipelineTemplate.DATASET_TEMPLATE_ID))));
+    }
 
     try {
       managementService.addAdapter(adapterDescription, adapterId, principalSid);
@@ -157,20 +155,6 @@ public class CompactAdapterResource extends AbstractAdapterResource<AdapterMaste
 
     try {
       if (compactAdapter.createOptions() != null) {
-        if (compactAdapter.createOptions()
-                          .persist()) {
-          var storedAdapter = managementService.getAdapter(adapterId);
-          new PersistPipelineHandler(
-              pipelineTemplateStorage,
-              new CompactPipelineManagement(
-                  serviceDiscovery,
-                  descriptionStorage,
-                  requestManager
-              ),
-              pipelineManager,
-              getAuthenticatedUserSid()
-          ).createAndStartPersistPipeline(storedAdapter, requestManager, compactAdapter.createOptions().persistDatasetName());
-        }
         if (compactAdapter.createOptions()
                           .start()) {
           managementService.startAdapter(adapterId, getAuthenticatedUserSid());
@@ -206,6 +190,7 @@ public class CompactAdapterResource extends AbstractAdapterResource<AdapterMaste
           principalSid
       );
 
+      adapterDescription.setPersistPipelines(existingAdapter.getPersistPipelines());
       try {
         adapterUpdateManagement.updateAdapter(adapterDescription, getAuthenticatedUserSid());
       } catch (AdapterException e) {

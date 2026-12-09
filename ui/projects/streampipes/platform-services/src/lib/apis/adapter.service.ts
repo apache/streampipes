@@ -25,6 +25,8 @@ import { PlatformServicesCommons } from './commons.service';
 import {
     AdapterDescription,
     CompactAdapter,
+    DataSinkInvocation,
+    EventSchema,
     Message,
     PipelineUpdateInfo,
 } from '../model/gen/streampipes-model';
@@ -115,9 +117,33 @@ export class AdapterService {
             .pipe(map(response => Message.fromData(response as any)));
     }
 
-    addAdapter(adapter: AdapterDescription): Observable<Message> {
+    prepareOutputSink(
+        schema: EventSchema,
+        sink: DataSinkInvocation,
+    ): Observable<DataSinkInvocation> {
         return this.http
-            .post(`${this.connectPath}/master/adapters`, adapter)
+            .post<DataSinkInvocation>(
+                `${this.connectPath}/master/adapters/prepare-output-sink`,
+                { schema, sink },
+            )
+            .pipe(
+                map(result =>
+                    DataSinkInvocation.fromData(
+                        result,
+                        new DataSinkInvocation(),
+                    ),
+                ),
+            );
+    }
+
+    addAdapter(
+        adapter: AdapterDescription,
+        persistence?: { persistDatasetName: string; timestampField: string },
+    ): Observable<Message> {
+        return this.http
+            .post(`${this.connectPath}/master/adapters`, adapter, {
+                params: persistence,
+            })
             .pipe(map(response => Message.fromData(response as any)));
     }
 

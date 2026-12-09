@@ -321,17 +321,18 @@ export class ConnectUtils {
         ConnectBtns.adapterNameInput().type(adapterInput.adapterName);
 
         if (adapterInput.storeInDataLake) {
-            cy.dataCy('sp-store-in-datalake', {
-                timeout: 5000,
-            })
-                .should('be.visible')
-                .children()
-                .click();
-            cy.dataCy('sp-store-in-datalake-timestamp')
-                .click()
-                .get('mat-option')
-                .contains(adapterInput.timestampProperty)
-                .click();
+            cy.dataCy('add-output-sink').click();
+            cy.get(
+                '[data-cy="output-sink-org.apache.streampipes.sinks.internal.jvm.dataset"]',
+            ).click();
+            cy.dataCy('db_measurement').should(
+                'have.value',
+                adapterInput.adapterName,
+            );
+            cy.dataCy('timestamp_mapping').click();
+            cy.contains('mat-option', adapterInput.timestampProperty).click();
+            cy.dataCy('sp-element-configuration-save').click();
+            cy.dataCy('output-sink-row').should('be.visible');
         }
 
         //add the Adapter to an Asset

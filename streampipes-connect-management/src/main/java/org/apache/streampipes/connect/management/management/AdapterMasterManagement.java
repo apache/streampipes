@@ -27,10 +27,12 @@ import org.apache.streampipes.loadbalance.LoadManager;
 import org.apache.streampipes.loadbalance.pipeline.ExtensionsLogProvider;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestManager;
 import org.apache.streampipes.manager.execution.endpoint.ExtensionsServiceEndpointGenerator;
+import org.apache.streampipes.manager.pipeline.PersistPipelineManagement;
 import org.apache.streampipes.manager.util.GroundingUtils;
 import org.apache.streampipes.manager.verification.TypedElementVerifier;
 import org.apache.streampipes.model.SpDataStream;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
+import org.apache.streampipes.model.pipeline.PersistPipeline;
 import org.apache.streampipes.model.util.ElementIdGenerator;
 import org.apache.streampipes.resource.management.AdapterResourceManager;
 import org.apache.streampipes.resource.management.SpResourceManager;
@@ -60,6 +62,7 @@ public class AdapterMasterManagement {
   private final SpResourceManager resourceManager;
   private final AdapterResourceManager adapterResourceManager;
   private final AdapterAuditRecorder adapterAudit;
+  private final PersistPipelineManagement persistPipelineManagement;
 
   public AdapterMasterManagement(SpResourceManager resourceManager,
                                  AdapterMetrics adapterMetrics,
@@ -67,6 +70,7 @@ public class AdapterMasterManagement {
                                  IExtensionsServiceStorage extensionsServiceStorage,
                                  ExtensionServiceRequestManager requestManager,
                                  AdapterAuditRecorder adapterAudit) {
+    this.persistPipelineManagement = new PersistPipelineManagement(resourceManager, requestManager);
     this.adapterAudit = Objects.requireNonNull(adapterAudit);
     this.extensionsServiceStorage = extensionsServiceStorage;
     this.adapterMetrics = adapterMetrics;
@@ -91,6 +95,11 @@ public class AdapterMasterManagement {
       adapterDescription.setCorrespondingDataStreamElementId(streamId);
       adapterDescription.setEventGrounding(GroundingUtils.createEventGrounding());
       AdapterTransformationConfigDefaults.applyTo(adapterDescription);
+      adapterDescription.setRunning(false);
+      if (!adapterDescription.getPersistPipelines().isEmpty()) {
+        var stream = new SourcesManagement().createAdapterDataStream(adapterDescription, streamId);
+        configureOutputs(adapterDescription, stream, List.of());
+      }
       adapterResourceManager.encryptAndCreate(adapterDescription);
       adapterPersisted = true;
 
@@ -104,6 +113,26 @@ public class AdapterMasterManagement {
     adapterAudit.created(principalSid, adapterId, streamId,
         streamCreated ? AuditOutcome.SUCCEEDED : AuditOutcome.PARTIAL,
         streamCreated ? null : AdapterCreationReason.STREAM_CREATION_REJECTED);
+  }
+
+  void configureOutputs(AdapterDescription adapter, SpDataStream stream, List<PersistPipeline> previous) {
+    var sinks = adapter.getPersistPipelines().stream().map(child -> {
+      if (child.getActions().size() != 1) {
+        throw new IllegalArgumentException("Each persistence pipeline must contain one sink");
+      }
+      return child.getActions().getFirst();
+    }).toList();
+    adapter.setPersistPipelines(persistPipelineManagement.configure(stream, sinks, previous));
+  }
+
+  private List<PersistPipeline> transitionOutputs(AdapterDescription adapter, List<PersistPipeline> pipelines,
+                                                  boolean start) throws AdapterException {
+    try {
+      return persistPipelineManagement.transition(pipelines, adapter.getCorrespondingDataStreamElementId(), start);
+    } catch (RuntimeException failure) {
+      adapterResourceManager.getDb().updateElement(adapter);
+      throw new AdapterException(failure.getMessage(), failure);
+    }
   }
 
   boolean createDataStreamForAdapter(AdapterDescription adapterDescription, String adapterId,
@@ -138,6 +167,9 @@ public class AdapterMasterManagement {
       try {
         stopAdapter(elementId, true);
       } catch (AdapterException e) {
+        if (!getAdapter(elementId).getPersistPipelines().isEmpty()) {
+          throw e;
+        }
         LOG.info("Could not stop adapter: " + elementId, e);
       }
 
@@ -177,6 +209,7 @@ public class AdapterMasterManagement {
     boolean stopped = false;
     LoadManager.tryLockForAdapter();
     try {
+      var stoppedOutputs = transitionOutputs(ad, ad.getPersistPipelines(), false);
       try {
         var service = extensionsServiceStorage.findAll().stream()
             .filter(svc -> {
@@ -191,6 +224,10 @@ public class AdapterMasterManagement {
         stopped = true;
       } catch (AdapterException e) {
         if (!forceStop) {
+          if (ad.isRunning()) {
+            transitionOutputs(ad, stoppedOutputs.reversed(), true);
+            adapterResourceManager.getDb().updateElement(ad);
+          }
           throw new AdapterException("Could not stop adapter", e);
         } else {
           forced = true;
@@ -246,7 +283,14 @@ public class AdapterMasterManagement {
         ad = adapterResourceManager.getDb().updateElement(ad);
 
         // Invoke adapter instance
-        workerRestClient.invokeStreamAdapter(service, ad);
+        var startedOutputs = transitionOutputs(ad, ad.getPersistPipelines(), true);
+        try {
+          workerRestClient.invokeStreamAdapter(service, ad);
+        } catch (AdapterException | RuntimeException failure) {
+          transitionOutputs(ad, startedOutputs.reversed(), false);
+          adapterResourceManager.getDb().updateElement(ad);
+          throw failure;
+        }
         started = true;
 
         // register the adapter at the metrics manager so that the AdapterHealthCheck

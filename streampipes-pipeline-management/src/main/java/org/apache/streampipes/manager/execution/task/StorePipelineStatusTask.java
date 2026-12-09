@@ -21,6 +21,7 @@ package org.apache.streampipes.manager.execution.task;
 import org.apache.streampipes.commons.prometheus.pipelines.PipelinesStats;
 import org.apache.streampipes.manager.execution.PipelineExecutionInfo;
 import org.apache.streampipes.manager.pipeline.PipelineElementUserCleaner;
+import org.apache.streampipes.model.pipeline.PersistPipeline;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.pipeline.PipelineHealthStatus;
 import org.apache.streampipes.resource.management.SpResourceManager;
@@ -58,6 +59,14 @@ public class StorePipelineStatusTask implements PipelineExecutionTask {
   @Override
   public void executeTask(Pipeline pipeline,
                           PipelineExecutionInfo executionInfo) {
+    if (pipeline instanceof PersistPipeline) {
+      pipeline.setRunning(start);
+      if (start) {
+        pipeline.setStartedAt(System.currentTimeMillis());
+      }
+      PipelineElementUserCleaner.clearCorrespondingUsers(pipeline);
+      return;
+    }
     if (this.start) {
       pipeline.setHealthStatus(PipelineHealthStatus.OK);
       pipeline.setPipelineNotifications(List.of());

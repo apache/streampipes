@@ -1,0 +1,82 @@
+<!--
+~ Licensed to the Apache Software Foundation (ASF) under one or more
+~ contributor license agreements.  See the NOTICE file distributed with
+~ this work for additional information regarding copyright ownership.
+~ The ASF licenses this file to You under the Apache License, Version 2.0
+~ (the "License"); you may not use this file except in compliance with
+~ the License.  You may obtain a copy of the License at
+~
+~    http://www.apache.org/licenses/LICENSE-2.0
+~
+~ Unless required by applicable law or agreed to in writing, software
+~ distributed under the License is distributed on an "AS IS" BASIS,
+~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+~ See the License for the specific language governing permissions and
+~ limitations under the License.
+~
+-->
+
+<sp-basic-inner-panel [panelTitle]="'Output sinks' | translate">
+    <div header class="flex-row flex-100 justify-end items-center">
+        <button
+            type="button"
+            mat-flat-button
+            class="mat-basic"
+            data-cy="add-output-sink"
+            [disabled]="!sinks.length"
+            (click)="configure()"
+        >
+            <mat-icon>add</mat-icon>{{ 'Add sink' | translate }}
+        </button>
+    </div>
+    <div class="sink-list flex-col mt-10">
+        @if (!pipelines.length) {
+            <sp-alert-banner
+                type="info"
+                [title]="'No output sinks configured' | translate"
+                [description]="
+                    'Add a sink to store or forward output events.' | translate
+                "
+            ></sp-alert-banner>
+        }
+        @for (child of pipelines; track child.actions[0].elementId) {
+            <div
+                class="sink-row flex-row justify-between items-center"
+                data-cy="output-sink-row"
+            >
+                <sp-form-label
+                    class="sink-info"
+                    [label]="child.actions[0].name"
+                    [description]="'Configured' | translate"
+                ></sp-form-label>
+                <div class="sink-actions flex-row">
+                    <button
+                        type="button"
+                        mat-icon-button
+                        [attr.aria-label]="'Configure Output Sink' | translate"
+                        data-cy="edit-output-sink"
+                        (click)="configure(child)"
+                    >
+                        <mat-icon>settings</mat-icon>
+                    </button>
+                    <button
+                        type="button"
+                        mat-icon-button
+                        [attr.aria-label]="'Remove sink' | translate"
+                        data-cy="remove-output-sink"
+                        (click)="remove(child)"
+                    >
+                        <mat-icon>delete</mat-icon>
+                    </button>
+                </div>
+            </div>
+            @for (message of child.pipelineNotifications; track message) {
+                <sp-alert-banner
+                    type="error"
+                    [title]="child.name"
+                    [description]="message"
+                ></sp-alert-banner>
+            }
+        }
+    </div>
+</sp-basic-inner-panel>

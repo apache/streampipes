@@ -28,25 +28,20 @@ import {
 import {
     AdapterDescription,
     AdapterService,
-    CompactPipeline,
-    CompactPipelineElement,
-    CompactPipelineService,
     DatalakeRestService,
-    ErrorMessage,
     LinkageData,
     Message,
     Permission,
-    PipelineOperationStatus,
     PermissionsService,
-    PipelineTemplateService,
     PipelineUpdateInfo,
     SpAssetTreeNode,
     SpLogMessage,
 } from '@streampipes/platform-services';
+import { datasetNameProperty } from '../../model/adapter-dataset-sink';
 import { AssetSaveService, DialogRef } from '@streampipes/shared-ui';
 
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { firstValueFrom, lastValueFrom } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import { SpAdapterStartedLoadingComponent } from './adapter-started-loading/adapter-started-loading.component';
 import { SpAdapterStartedUpdateMigrationComponent } from './adapter-started-update-migration/adapter-started-update-migration.component';
 import { SpAdapterStartedSuccessComponent } from './adapter-started-success/adapter-started-success.component';
@@ -72,15 +67,11 @@ export class AdapterStartedDialog implements OnInit {
     translateService = inject(TranslateService);
     public dialogRef = inject(DialogRef<AdapterStartedDialog>);
     private adapterService = inject(AdapterService);
-    private pipelineTemplateService = inject(PipelineTemplateService);
-    private compactPipelineService = inject(CompactPipelineService);
     private assetSaveService = inject(AssetSaveService);
     private dataLakeService = inject(DatalakeRestService);
     private permissionsService = inject(PermissionsService);
 
     adapterInstalled = false;
-
-    public pipelineOperationStatus: PipelineOperationStatus;
 
     /**
      * AdapterDescription that should be persisted and started
@@ -95,18 +86,6 @@ export class AdapterStartedDialog implements OnInit {
     @Input() originalAssets: SpAssetTreeNode[] = [];
     @Input() permission?: Permission;
     @Input() addToAssets = true;
-
-    /**
-     * Indicates if a pipeline to store the adapter events should be started
-     */
-    @Input() saveInDataLake: boolean;
-
-    @Input() dataLakeDatasetName = '';
-
-    /**
-     * Timestamp field of event. Required when storing events in the data lake.
-     */
-    @Input() dataLakeTimestampField: string;
 
     /**
      * When true a user edited an existing AdapterDescription
@@ -129,7 +108,6 @@ export class AdapterStartedDialog implements OnInit {
     @Output() linkageDataEmitter: EventEmitter<LinkageData[]> =
         new EventEmitter<LinkageData[]>();
 
-    templateErrorMessage: ErrorMessage;
     adapterUpdatePreflight = false;
     adapterPipelineUpdateInfos: PipelineUpdateInfo[];
     loading = false;
@@ -250,13 +228,9 @@ export class AdapterStartedDialog implements OnInit {
                 if (status.success) {
                     const adapterElementId = status.notifications[0].title;
                     this.adapterElementId = adapterElementId;
-                    if (this.saveInDataLake) {
-                        this.startSaveInDataLakePipeline(adapterElementId);
-                    } else {
-                        this.startAdapter(adapterElementId, true, () =>
-                            this.addToAsset(),
-                        );
-                    }
+                    this.startAdapter(adapterElementId, true, () =>
+                        this.addToAsset(),
+                    );
                 } else {
                     const errorMsg: SpLogMessage =
                         this.getErrorLogMessage(status);
@@ -373,19 +347,15 @@ export class AdapterStartedDialog implements OnInit {
         this.dialogRef.close('KeepEditing');
     }
 
-    async addToAsset(pipelineId = ''): Promise<void> {
+    async addToAsset(): Promise<void> {
         let linkageData: LinkageData[];
 
         if (!this.editMode) {
             const adapter = await this.getAdapter();
             linkageData = this.createLinkageData(adapter);
 
-            if (this.saveInDataLake && pipelineId !== '') {
-                await this.addDataLakeLinkageData(
-                    adapter,
-                    linkageData,
-                    pipelineId,
-                );
+            if (this.startAdapterNow && this.selectedAssets.length > 0) {
+                await this.addDataLakeLinkageData(adapter, linkageData);
             }
         } else {
             linkageData = this.createLinkageData(this.adapter);
@@ -425,24 +395,19 @@ export class AdapterStartedDialog implements OnInit {
     private async addDataLakeLinkageData(
         adapter: AdapterDescription,
         linkageData: LinkageData[],
-        pipelineId: string,
     ): Promise<void> {
-        linkageData.push({
-            type: 'pipeline',
-            id: pipelineId,
-            name: pipelineId,
-        });
-
-        const datasetName = this.getDatasetName(adapter);
-        const res = await lastValueFrom(
-            this.dataLakeService.getMeasurementByName(datasetName),
+        const datasetNames = new Set(
+            (adapter.persistPipelines ?? [])
+                .flatMap(child => child.actions)
+                .map(sink => datasetNameProperty(sink)?.value)
+                .filter(name => !!name),
         );
-
-        linkageData.push({
-            type: 'dataset',
-            id: res.elementId,
-            name: datasetName,
-        });
+        for (const name of datasetNames) {
+            const dataset = await firstValueFrom(
+                this.dataLakeService.getMeasurementByName(name),
+            );
+            linkageData.push({ type: 'dataset', id: dataset.elementId, name });
+        }
     }
 
     private async saveAssets(linkageData: LinkageData[]): Promise<void> {
@@ -479,94 +444,5 @@ export class AdapterStartedDialog implements OnInit {
         }
 
         await this.addToAsset();
-    }
-
-    private formatWithAnd(list: string[]): string {
-        if (list.length === 1) return list[0];
-        const lastItem = list.pop();
-        return `${list.join(', ')}, and ${lastItem}`;
-    }
-
-    private startSaveInDataLakePipeline(adapterElementId: string) {
-        this.loadingText = this.translateService.instant(
-            'Creating pipeline to persist data stream',
-        );
-        this.adapterService.getAdapter(adapterElementId).subscribe(adapter => {
-            this.pipelineTemplateService
-                .findById('sp-internal-persist')
-                .subscribe(
-                    template => {
-                        const pipelineId = this.createPipelineId();
-                        const pipeline: CompactPipeline = {
-                            id: pipelineId,
-                            name: 'Persist ' + this.adapter.name,
-                            description: '',
-                            pipelineElements: this.makeTemplateConfigs(
-                                template.pipeline,
-                                adapter,
-                            ),
-                            createOptions: {
-                                persist: false,
-                                start: true,
-                                persistDatasetName: undefined,
-                            },
-                        };
-                        this.compactPipelineService.create(pipeline).subscribe(
-                            pipelineOperationStatus => {
-                                this.pipelineOperationStatus =
-                                    pipelineOperationStatus;
-                                this.startAdapter(adapterElementId, true, () =>
-                                    this.addToAsset(pipelineId),
-                                );
-                            },
-                            error => {
-                                this.onAdapterFailure(error.error);
-                            },
-                        );
-                    },
-                    error => {
-                        this.templateErrorMessage = error.error;
-                        this.startAdapter(adapterElementId);
-                    },
-                );
-        });
-    }
-
-    makeTemplateConfigs(
-        template: CompactPipelineElement[],
-        adapter: AdapterDescription,
-    ): CompactPipelineElement[] {
-        template[0].configuration.push(
-            {
-                db_measurement: this.getDatasetName(adapter),
-            },
-            {
-                timestamp_mapping: 's0::' + this.dataLakeTimestampField,
-            },
-            {
-                dimensions_selection: adapter.eventSchema.eventProperties
-                    .filter(ep => ep.propertyScope === 'DIMENSION_PROPERTY')
-                    .map(ep => ep.runtimeName),
-            },
-        );
-        template.push({
-            type: 'stream',
-            ref: 'stream1',
-            configuration: undefined,
-            id: adapter.correspondingDataStreamElementId,
-            connectedTo: undefined,
-            output: undefined,
-        });
-        return template;
-    }
-
-    private getDatasetName(adapter: AdapterDescription): string {
-        return this.dataLakeDatasetName?.trim() || adapter.name;
-    }
-
-    private createPipelineId(): string {
-        const base = `persist-${this.adapter.name.replaceAll(' ', '-')}`;
-        const suffix = Math.random().toString(36).slice(2, 8);
-        return `${base}-${suffix}`;
     }
 }

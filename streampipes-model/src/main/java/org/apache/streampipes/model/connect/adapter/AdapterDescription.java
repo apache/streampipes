@@ -24,10 +24,14 @@ import org.apache.streampipes.model.connect.TransformationConfig;
 import org.apache.streampipes.model.connect.rules.TransformationRuleDescription;
 import org.apache.streampipes.model.deployment.ExtensionDeploymentConfiguration;
 import org.apache.streampipes.model.grounding.EventGrounding;
+import org.apache.streampipes.model.pipeline.PersistPipeline;
+import org.apache.streampipes.model.pipeline.PipelineHealthStatus;
 import org.apache.streampipes.model.schema.EventSchema;
 import org.apache.streampipes.model.shared.annotation.TsModel;
 import org.apache.streampipes.model.staticproperty.StaticProperty;
 import org.apache.streampipes.model.util.Cloner;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,6 +42,9 @@ public class AdapterDescription extends VersionedNamedStreamPipesEntity {
   protected SpDataStream dataStream;
 
   protected boolean running;
+
+  private List<PersistPipeline> persistPipelines;
+
   private EventGrounding eventGrounding;
 
   private String icon;
@@ -104,9 +111,28 @@ public class AdapterDescription extends VersionedNamedStreamPipesEntity {
     if (other.getDataStream() != null) {
       this.dataStream = new SpDataStream(other.getDataStream());
     }
+    this.persistPipelines = new ArrayList<>(other.getPersistPipelines());
     this.running = other.isRunning();
     this.deploymentConfiguration = other.getDeploymentConfiguration();
     this.transformationConfig = other.getTransformationConfig();
+  }
+
+  public List<PersistPipeline> getPersistPipelines() {
+    return persistPipelines == null ? List.of() : persistPipelines;
+  }
+
+  public boolean hasPersistPipelineConfiguration() {
+    return persistPipelines != null;
+  }
+
+  @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+  public PipelineHealthStatus getPersistPipelineHealth() {
+    return getPersistPipelines().stream().anyMatch(p -> p.getHealthStatus() == PipelineHealthStatus.FAILURE)
+        ? PipelineHealthStatus.FAILURE : PipelineHealthStatus.OK;
+  }
+
+  public void setPersistPipelines(List<PersistPipeline> persistPipelines) {
+    this.persistPipelines = persistPipelines;
   }
 
   public String getRev() {

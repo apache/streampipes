@@ -19,6 +19,7 @@ package org.apache.streampipes.rest.impl.admin;
 
 import org.apache.streampipes.health.monitoring.ExtensionInstanceDetailsProvider;
 import org.apache.streampipes.health.monitoring.ExtensionInstanceRemovalService;
+import org.apache.streampipes.health.monitoring.PersistPipelineProvider;
 import org.apache.streampipes.health.monitoring.ResourceProvider;
 import org.apache.streampipes.health.monitoring.ServiceRegistrationManager;
 import org.apache.streampipes.health.monitoring.StaleRegistrationCleanup;
@@ -60,11 +61,14 @@ public class ServiceRegistrationResource extends AbstractAuthGuardedRestResource
   private final ExtensionServiceRequestManager extensionServiceRequestManager;
   private final SpResourceManager resourceManager;
   private final ApplicationEventPublisher eventPublisher;
+  private final List<PersistPipelineProvider> outputProviders;
 
   public ServiceRegistrationResource(ExtensionServiceRequestManager extensionServiceRequestManager,
                                      SpResourceManager resourceManager,
                                      IExtensionsServiceStorage extensionsServiceStorage,
-                                     ApplicationEventPublisher eventPublisher) {
+                                     ApplicationEventPublisher eventPublisher,
+                                     List<PersistPipelineProvider> outputProviders) {
+    this.outputProviders = outputProviders;
     this.extensionServiceRequestManager = extensionServiceRequestManager;
     this.resourceManager = resourceManager;
     this.extensionsServiceStorage = extensionsServiceStorage;
@@ -147,7 +151,8 @@ public class ServiceRegistrationResource extends AbstractAuthGuardedRestResource
     return new ResourceProvider(
         resourceManager.managePipelines().getDb(),
         resourceManager.manageAdapters().getDb(),
-        null
+        null,
+        outputProviders
     );
   }
 

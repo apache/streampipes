@@ -17,7 +17,7 @@
  * under the License.
  */
 // @ts-nocheck
-// Generated using typescript-generator version 3.2.1263 on 2026-12-01 08:53:37.
+// Generated using typescript-generator version 3.2.1263 on 2026-12-07 17:50:16.
 
 export class NamedStreamPipesEntity implements Storable {
     '@class':
@@ -108,6 +108,8 @@ export class AdapterDescription extends VersionedNamedStreamPipesEntity {
     'eventGrounding': EventGrounding;
     'eventSchema': EventSchema;
     'icon': string;
+    'persistPipelineHealth': PipelineHealthStatus;
+    'persistPipelines': PersistPipeline[];
     'rules': TransformationRuleDescriptionUnion[];
     'running': boolean;
     'selectedEndpointUrl': string;
@@ -138,6 +140,10 @@ export class AdapterDescription extends VersionedNamedStreamPipesEntity {
         instance.eventGrounding = EventGrounding.fromData(data.eventGrounding);
         instance.eventSchema = EventSchema.fromData(data.eventSchema);
         instance.icon = data.icon;
+        instance.persistPipelineHealth = data.persistPipelineHealth;
+        instance.persistPipelines = __getCopyArrayFn(PersistPipeline.fromData)(
+            data.persistPipelines,
+        );
         instance.rules = __getCopyArrayFn(
             TransformationRuleDescription.fromDataUnion,
         )(data.rules);
@@ -3009,6 +3015,20 @@ export class Pipeline implements Storable {
             data.streams,
         );
         instance.valid = data.valid;
+        return instance;
+    }
+}
+
+export class PersistPipeline extends Pipeline {
+    static fromData(
+        data: PersistPipeline,
+        target?: PersistPipeline,
+    ): PersistPipeline {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new PersistPipeline();
+        super.fromData(data, instance);
         return instance;
     }
 }

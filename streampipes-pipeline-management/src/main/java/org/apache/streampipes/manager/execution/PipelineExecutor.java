@@ -40,6 +40,16 @@ public class PipelineExecutor {
     this.resourceManager = resourceManager;
   }
 
+  public PipelineOperationStatus startPipeline(String permissionResourceId) {
+    return executeOperation(PipelineExecutionTaskFactory.makeStartPipelineTasks(
+        pipeline, requestManager, resourceManager, permissionResourceId));
+  }
+
+  public PipelineOperationStatus stopPipeline(boolean forceStop, String permissionResourceId) {
+    return executeOperation(PipelineExecutionTaskFactory.makeStopPipelineTasks(
+        pipeline, forceStop, requestManager, resourceManager, permissionResourceId));
+  }
+
   public PipelineOperationStatus startPipeline() {
     return executeOperation(PipelineExecutionTaskFactory.makeStartPipelineTasks(pipeline, requestManager, resourceManager));
   }

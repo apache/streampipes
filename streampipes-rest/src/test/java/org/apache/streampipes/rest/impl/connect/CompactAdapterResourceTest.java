@@ -154,9 +154,8 @@ class CompactAdapterResourceTest {
         () -> resource.addAdapterCompact(compactAdapter(new CreateOptions(true, false)))
     );
 
-    assertEquals("Could not start persist pipeline", exception.getMessage());
-    verify(adapterManagement).addAdapter(any(), eq(ADAPTER_ID), eq(USER_SID));
-    verify(adapterManagement).getAdapter(ADAPTER_ID);
+    assertEquals("Data Lake persistence template is missing", exception.getMessage());
+    verifyNoInteractions(adapterManagement, eventPublisher);
   }
 
   private static void authenticateWith(String... authorities) {

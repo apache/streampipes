@@ -28,6 +28,7 @@ import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestMana
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
 import org.apache.streampipes.model.export.AssetExportConfiguration;
 import org.apache.streampipes.model.export.ExportItem;
+import org.apache.streampipes.model.pipeline.PersistPipeline;
 import org.apache.streampipes.resource.management.ResourceDeletionManager;
 import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.resource.management.secret.SecretProvider;
@@ -61,6 +62,7 @@ public class AdapterResolver extends AbstractResolver<AdapterDescription> {
     adapterDescription.setRev(null);
     adapterDescription.setSelectedEndpointUrl(null);
     adapterDescription.setRunning(false);
+    adapterDescription.getPersistPipelines().forEach(PersistPipeline::clearRuntimeState);
     SecretProvider.getDecryptionService().apply(adapterDescription);
 
     return adapterDescription;

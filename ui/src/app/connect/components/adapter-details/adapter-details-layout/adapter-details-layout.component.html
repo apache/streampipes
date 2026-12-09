@@ -39,12 +39,20 @@
                 <div class="adapter-details-layout__meta" role="status">
                     <sp-label
                         [labelText]="
-                            (adapter.running
-                                ? 'Adapter running'
-                                : 'Adapter stopped'
+                            (adapter.persistPipelineHealth === 'FAILURE'
+                                ? 'Error'
+                                : adapter.running
+                                  ? 'Adapter running'
+                                  : 'Adapter stopped'
                             ) | translate
                         "
-                        [tone]="adapter.running ? 'success' : 'neutral'"
+                        [tone]="
+                            adapter.persistPipelineHealth === 'FAILURE'
+                                ? 'error'
+                                : adapter.running
+                                  ? 'success'
+                                  : 'neutral'
+                        "
                         size="small"
                     ></sp-label>
                     <sp-element-id [value]="adapter.elementId"></sp-element-id>

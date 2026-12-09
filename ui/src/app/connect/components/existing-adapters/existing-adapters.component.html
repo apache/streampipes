@@ -80,10 +80,20 @@
                     </th>
                     <td mat-cell *matCellDef="let adapter">
                         <sp-status-label
-                            [tone]="adapter.running ? 'success' : 'neutral'"
+                            [tone]="
+                                adapter.persistPipelineHealth === 'FAILURE'
+                                    ? 'error'
+                                    : adapter.running
+                                      ? 'success'
+                                      : 'neutral'
+                            "
                             [label]="
-                                (adapter.running ? 'Running' : 'Stopped')
-                                    | translate
+                                (adapter.persistPipelineHealth === 'FAILURE'
+                                    ? 'Error'
+                                    : adapter.running
+                                      ? 'Running'
+                                      : 'Stopped'
+                                ) | translate
                             "
                             [showLabel]="false"
                         ></sp-status-label>
