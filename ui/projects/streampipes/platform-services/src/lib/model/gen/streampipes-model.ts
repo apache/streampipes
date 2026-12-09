@@ -17,7 +17,7 @@
  * under the License.
  */
 // @ts-nocheck
-// Generated using typescript-generator version 3.2.1263 on 2026-11-27 08:18:00.
+// Generated using typescript-generator version 3.2.1263 on 2026-12-01 08:53:37.
 
 export class NamedStreamPipesEntity implements Storable {
     '@class':
@@ -1571,6 +1571,7 @@ export class DataSinkType {
 
 export class DatasetMetadata implements Storable {
     '@class': 'org.apache.streampipes.model.dataset.DatasetMetadata';
+    'description': string;
     'elementId': string;
     'eventSchema': EventSchema;
     'measureName': string;
@@ -1580,6 +1581,7 @@ export class DatasetMetadata implements Storable {
     'rev': string;
     'schemaUpdateStrategy': DatasetMetadataSchemaUpdateStrategy;
     'schemaVersion': string;
+    'storageName': string;
     'timestampField': string;
 
     static 'fromData'(
@@ -1591,6 +1593,7 @@ export class DatasetMetadata implements Storable {
         }
         const instance = target || new DatasetMetadata();
         instance['@class'] = data['@class'];
+        instance.description = data.description;
         instance.elementId = data.elementId;
         instance.eventSchema = EventSchema.fromData(data.eventSchema);
         instance.measureName = data.measureName;
@@ -1602,6 +1605,7 @@ export class DatasetMetadata implements Storable {
         instance.rev = data.rev;
         instance.schemaUpdateStrategy = data.schemaUpdateStrategy;
         instance.schemaVersion = data.schemaVersion;
+        instance.storageName = data.storageName;
         instance.timestampField = data.timestampField;
         return instance;
     }

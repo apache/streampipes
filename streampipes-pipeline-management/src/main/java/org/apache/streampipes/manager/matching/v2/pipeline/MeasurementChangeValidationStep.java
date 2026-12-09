@@ -22,11 +22,11 @@ import org.apache.streampipes.model.SpDataStream;
 import org.apache.streampipes.model.base.InvocableStreamPipesEntity;
 import org.apache.streampipes.model.base.NamedStreamPipesEntity;
 import org.apache.streampipes.model.dataset.CriticalMeasurementFieldChange;
+import org.apache.streampipes.model.dataset.DatasetSinkBinding;
 import org.apache.streampipes.model.graph.DataProcessorInvocation;
 import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.model.pipeline.PipelineElementValidationInfo;
 import org.apache.streampipes.model.schema.EventSchema;
-import org.apache.streampipes.resource.management.DatasetSinks;
 
 import java.util.List;
 import java.util.Optional;
@@ -43,7 +43,7 @@ public class MeasurementChangeValidationStep extends AbstractPipelineValidationS
                     InvocableStreamPipesEntity target,
                     Set<InvocableStreamPipesEntity> allTargets,
                     List<PipelineElementValidationInfo> validationInfos) {
-    if (target instanceof DataSinkInvocation dataSink && DatasetSinks.isDatasetSink(dataSink)) {
+    if (target instanceof DataSinkInvocation dataSink && DatasetSinkBinding.isDatasetSink(dataSink)) {
       var criticalFieldChanges = findCriticalMeasurementFieldChanges(source, dataSink);
       if (!criticalFieldChanges.isEmpty()) {
         validationInfos.add(PipelineElementValidationInfo.error(makeValidationMessage(criticalFieldChanges)));

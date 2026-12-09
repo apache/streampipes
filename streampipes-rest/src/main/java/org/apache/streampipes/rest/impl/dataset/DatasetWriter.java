@@ -27,7 +27,6 @@ import org.apache.streampipes.model.dataset.DatasetMetadata;
 import org.apache.streampipes.model.dataset.SpQueryResult;
 import org.apache.streampipes.model.runtime.Event;
 import org.apache.streampipes.model.runtime.EventFactory;
-import org.apache.streampipes.storage.api.explorer.IDatasetMetadataStorage;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -41,27 +40,15 @@ public class DatasetWriter {
 
   private final boolean ignoreSchemaMismatch;
   private final boolean allowMissingFields;
-  private final IDatasetMetadataStorage datasetStorage;
 
-  public DatasetWriter(boolean ignoreSchemaMismatch,
-                            IDatasetMetadataStorage datasetStorage) {
-    this(ignoreSchemaMismatch, false, datasetStorage);
+  public DatasetWriter(boolean ignoreSchemaMismatch) {
+    this(ignoreSchemaMismatch, false);
   }
 
   public DatasetWriter(boolean ignoreSchemaMismatch,
-                            boolean allowMissingFields,
-                            IDatasetMetadataStorage datasetStorage) {
+                       boolean allowMissingFields) {
     this.ignoreSchemaMismatch = ignoreSchemaMismatch;
     this.allowMissingFields = allowMissingFields;
-    this.datasetStorage = datasetStorage;
-  }
-
-  public void writeData(String measureName, SpQueryResult queryResult) {
-    var measure = datasetStorage.getByMeasureName(measureName);
-    if (measure == null) {
-      throw new SpRuntimeException("Measure \"" + measureName + "\" not found");
-    }
-    writeData(measure, queryResult);
   }
 
   public void writeData(DatasetMetadata measure, SpQueryResult queryResult) {

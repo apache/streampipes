@@ -18,6 +18,8 @@
 
 package org.apache.streampipes.export.resolver;
 
+import org.apache.streampipes.manager.pipeline.update.ChartSchemaUpdateCoordinator;
+import org.apache.streampipes.model.dataset.ChartDatasetReference;
 import org.apache.streampipes.model.dataset.DataExplorerWidgetModel;
 import org.apache.streampipes.model.export.AssetExportConfiguration;
 import org.apache.streampipes.model.export.ExportItem;
@@ -25,18 +27,26 @@ import org.apache.streampipes.resource.management.ResourceDeletionManager;
 import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.serializers.json.JacksonSerializer;
 import org.apache.streampipes.storage.api.core.CRUDStorage;
+import org.apache.streampipes.storage.api.explorer.IDatasetMetadataStorage;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 
 public class ChartResolver extends AbstractResolver<DataExplorerWidgetModel> {
 
   private final CRUDStorage<DataExplorerWidgetModel> chartStorage;
+  private final IDatasetMetadataStorage datasetStorage;
+  private final ChartSchemaUpdateCoordinator chartSchemaUpdateCoordinator;
 
   public ChartResolver(SpResourceManager resourceManager) {
     this.chartStorage = resourceManager.manageCharts().getDb();
+    this.datasetStorage = resourceManager.manageDataLakeMeasures().getDb();
+    this.chartSchemaUpdateCoordinator =
+        new ChartSchemaUpdateCoordinator(resourceManager.manageCharts().getDb(), datasetStorage);
   }
 
   @Override
@@ -67,7 +77,27 @@ public class ChartResolver extends AbstractResolver<DataExplorerWidgetModel> {
 
   @Override
   public void writeDocument(String document, AssetExportConfiguration config) throws JsonProcessingException {
-    chartStorage.persist(deserializeDocument(document));
+    var chart = deserializeDocument(document);
+    chartStorage.persist(chart);
+    bindToLocalDatasets(chart);
+  }
+
+  /**
+   * A chart from another installation references datasets by element IDs that are unknown here. If a dataset with
+   * the referenced name exists, the chart is bound to that dataset. A dataset that is imported with the same package
+   * keeps its ID, so its charts need no change.
+   */
+  private void bindToLocalDatasets(DataExplorerWidgetModel chart) {
+    ChartDatasetReference.sourceConfigs(chart)
+        .stream()
+        .filter(sourceConfig -> ChartDatasetReference.getDatasetId(sourceConfig)
+            .map(datasetStorage::getElementById)
+            .isEmpty())
+        .map(ChartDatasetReference::getDatasetName)
+        .flatMap(Optional::stream)
+        .map(datasetStorage::getByMeasureName)
+        .filter(Objects::nonNull)
+        .forEach(chartSchemaUpdateCoordinator::updateDatasetReferences);
   }
 
   @Override

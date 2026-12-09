@@ -222,7 +222,7 @@ public class TimeSeriesStorageInflux extends TimeSeriesStorage {
     var timestampValue = event.getFieldBySelector(measure.getTimestampField())
         .getAsPrimitive()
         .getAsLong();
-    return Point.measurement(measure.getMeasureName())
+    return Point.measurement(measure.getStorageName())
         .time((long) timestampValue, TimeUnit.MILLISECONDS);
   }
 

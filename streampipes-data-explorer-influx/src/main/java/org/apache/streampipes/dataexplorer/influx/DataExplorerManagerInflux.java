@@ -29,6 +29,7 @@ import org.apache.streampipes.dataexplorer.api.query.DatasetQueryBackend;
 import org.apache.streampipes.dataexplorer.influx.client.InfluxClientProvider;
 import org.apache.streampipes.dataexplorer.influx.client.InfluxConnectionSettings;
 import org.apache.streampipes.dataexplorer.influx.sanitize.DatasetMetadataSanitizerInflux;
+import org.apache.streampipes.dataexplorer.influx.sanitize.MeasureNameSanitizer;
 import org.apache.streampipes.model.dataset.DatasetMetadata;
 
 import org.slf4j.Logger;
@@ -100,5 +101,10 @@ public class DataExplorerManagerInflux implements IDataExplorerManager {
   @Override
   public IDatasetMetadataSanitizer getMeasurementSanitizer(IStreamPipesClient client, DatasetMetadata measure) {
     return new DatasetMetadataSanitizerInflux(client, measure);
+  }
+
+  @Override
+  public String createStorageName(String datasetName) {
+    return new MeasureNameSanitizer().sanitize(datasetName);
   }
 }
