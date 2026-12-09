@@ -14,9 +14,12 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
-import os
 from abc import ABC, abstractmethod
 
+from streampipes.functions.broker.internal_broker import (
+    InternalBrokerConfig,
+    resolve_internal_broker,
+)
 from streampipes.model.resource.data_stream import DataStream
 
 
@@ -27,7 +30,7 @@ class Broker(ABC):
     """
 
     async def connect(self, data_stream: DataStream) -> None:
-        """Connects to the broker running in StreamPipes.
+        """Connects to the internal broker of the StreamPipes deployment for the topic of the data stream.
 
         Parameters
         ----------
@@ -39,26 +42,17 @@ class Broker(ABC):
         None
         """
         self.stream_id = data_stream.element_id
-        transport_protocol = data_stream.event_grounding.transport_protocols[0]
-        self.topic_name = transport_protocol.topic_definition.actual_topic_name
-        hostname = transport_protocol.broker_hostname
-        port = transport_protocol.port
-        if "BROKER-HOST" in os.environ.keys():
-            hostname = os.environ["BROKER-HOST"]
-            if "Kafka" in transport_protocol.class_name and "KAFKA-PORT" in os.environ.keys():
-                port = int(os.environ["KAFKA-PORT"])
-        await self._make_connection(hostname, port)
+        self.topic_name = data_stream.event_grounding.topic_definition.actual_topic_name
+        await self._make_connection(resolve_internal_broker())
 
     @abstractmethod
-    async def _make_connection(self, hostname: str, port: int) -> None:
-        """Helper function to connect to a server.
+    async def _make_connection(self, config: InternalBrokerConfig) -> None:
+        """Helper function to connect to the broker.
 
         Parameters
         ----------
-        hostname: str
-            The hostname of the server, which the broker connects to.
-        port: int
-            The port number of the connection.
+        config: InternalBrokerConfig
+            The connection settings of the internal broker.
 
         Returns
         -------

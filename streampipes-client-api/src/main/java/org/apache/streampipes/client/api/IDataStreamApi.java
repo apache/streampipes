@@ -19,7 +19,6 @@
 package org.apache.streampipes.client.api;
 
 import org.apache.streampipes.client.api.live.EventProcessor;
-import org.apache.streampipes.client.api.live.IBrokerConfigOverride;
 import org.apache.streampipes.client.api.live.IConfiguredEventProducer;
 import org.apache.streampipes.client.api.live.ISubscription;
 import org.apache.streampipes.model.SpDataStream;
@@ -46,9 +45,5 @@ public interface IDataStreamApi extends CRUDApi<String, SpDataStream> {
   IConfiguredEventProducer getProducer(SpDataStream stream);
 
   ISubscription subscribe(SpDataStream stream,
-                          EventProcessor callback);
-
-  ISubscription subscribe(SpDataStream stream,
-                          IBrokerConfigOverride brokerConfigOverride,
                           EventProcessor callback);
 }

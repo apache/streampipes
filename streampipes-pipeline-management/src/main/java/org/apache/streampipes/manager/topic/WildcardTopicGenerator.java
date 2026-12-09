@@ -36,7 +36,6 @@ public class WildcardTopicGenerator {
   public SpDataStream computeActualTopic() {
     TopicDefinition topicDefinition = stream
         .getEventGrounding()
-        .getTransportProtocol()
         .getTopicDefinition();
 
     if (topicDefinition instanceof WildcardTopicDefinition) {
@@ -46,7 +45,6 @@ public class WildcardTopicGenerator {
               .getWildcardTopicMappings());
 
       wildcardTopicDefinition.setActualTopicName(actualTopicName);
-      stream.getEventGrounding().getTransportProtocol().setTopicDefinition(wildcardTopicDefinition);
     }
     return stream;
   }

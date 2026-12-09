@@ -19,7 +19,7 @@
 package org.apache.streampipes.wrapper.standalone.manager;
 
 import org.apache.streampipes.commons.exceptions.SpRuntimeException;
-import org.apache.streampipes.model.grounding.TransportProtocol;
+import org.apache.streampipes.model.grounding.TopicDefinition;
 import org.apache.streampipes.wrapper.standalone.routing.StandaloneSpInputCollector;
 import org.apache.streampipes.wrapper.standalone.routing.StandaloneSpOutputCollector;
 
@@ -35,14 +35,10 @@ public class ProtocolManager {
   public static Map<String, StandaloneSpInputCollector> consumers = new ConcurrentHashMap<>();
   public static Map<String, StandaloneSpOutputCollector> producers = new ConcurrentHashMap<>();
 
-  // TODO currently only the topic name is used as an identifier for a consumer/producer. Should
-  // be changed by some hashCode implementation in streampipes-model, but this requires changes
-  // in empire serializers
-
-  public static <T extends TransportProtocol> StandaloneSpInputCollector findInputCollector(T protocol,
-                                                                                            Boolean singletonEngine)
+  public static StandaloneSpInputCollector findInputCollector(TopicDefinition topic,
+                                                              Boolean singletonEngine)
       throws SpRuntimeException {
-    return findInputCollector(protocol, singletonEngine, null);
+    return findInputCollector(topic, singletonEngine, null);
   }
 
   /**
@@ -50,56 +46,45 @@ public class ProtocolManager {
    * topic within this process; the subscription id of the element that creates the collector
    * applies to all elements sharing it.
    */
-  public static <T extends TransportProtocol> StandaloneSpInputCollector findInputCollector(T protocol,
-                                                                                            Boolean singletonEngine,
-                                                                                            String subscriptionId)
+  public static StandaloneSpInputCollector findInputCollector(TopicDefinition topic,
+                                                              Boolean singletonEngine,
+                                                              String subscriptionId)
       throws SpRuntimeException {
-    var topic = topicName(protocol);
-    return consumers.computeIfAbsent(topic, key -> {
-      var inputCollector = makeInputCollector(protocol, singletonEngine, subscriptionId);
+    return consumers.computeIfAbsent(topicName(topic), key -> {
+      var inputCollector = new StandaloneSpInputCollector(topic, singletonEngine, subscriptionId);
       LOG.debug("Adding new consumer to consumer map (size={}): {}", consumers.size(), key);
       return inputCollector;
     });
-
   }
 
-  public static <T extends TransportProtocol> StandaloneSpOutputCollector findOutputCollector(T protocol,
-                                                                                              String resourceId)
+  public static StandaloneSpOutputCollector findOutputCollector(TopicDefinition topic,
+                                                                String resourceId)
       throws SpRuntimeException {
-    var topic = topicName(protocol);
-    return producers.computeIfAbsent(topic, key -> {
-      var outputCollector = makeOutputCollector(protocol, resourceId);
+    return producers.computeIfAbsent(topicName(topic), key -> {
+      var outputCollector = makeOutputCollector(topic, resourceId);
       LOG.debug("Adding new producer to producer map (size={}): {}",
           producers.size(),
           key);
       return outputCollector;
     });
-
   }
 
-  private static <T extends TransportProtocol> StandaloneSpInputCollector<T> makeInputCollector(T protocol,
-                                                                                                Boolean singletonEngine,
-                                                                                                String subscriptionId)
+  public static StandaloneSpOutputCollector makeOutputCollector(TopicDefinition topic,
+                                                                String resourceId)
       throws SpRuntimeException {
-    return new StandaloneSpInputCollector<>(protocol, singletonEngine, subscriptionId);
+    return new StandaloneSpOutputCollector(topic, resourceId);
   }
 
-  public static <T extends TransportProtocol> StandaloneSpOutputCollector<T> makeOutputCollector(T protocol,
-                                                                                                 String resourceId)
-      throws SpRuntimeException {
-    return new StandaloneSpOutputCollector<>(protocol, resourceId);
+  public static void removeInputCollector(TopicDefinition topic, StandaloneSpInputCollector expected) {
+    consumers.remove(topicName(topic), expected);
   }
 
-  public static void removeInputCollector(TransportProtocol protocol, StandaloneSpInputCollector<?> expected) {
-    consumers.remove(topicName(protocol), expected);
+  public static void removeOutputCollector(TopicDefinition topic, StandaloneSpOutputCollector expected) {
+    producers.remove(topicName(topic), expected);
   }
 
-  public static void removeOutputCollector(TransportProtocol protocol, StandaloneSpOutputCollector<?> expected) {
-    producers.remove(topicName(protocol), expected);
-  }
-
-  private static String topicName(TransportProtocol protocol) {
-    return protocol.getTopicDefinition().getActualTopicName();
+  private static String topicName(TopicDefinition topic) {
+    return topic.getActualTopicName();
   }
 
 }

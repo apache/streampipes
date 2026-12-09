@@ -65,7 +65,7 @@ class DataStream(Resource):
                     "included_locales",
                 }
             ),
-            "num_transport_protocols": len(self.event_grounding.transport_protocols),
+            "topic": self.event_grounding.topic_definition.actual_topic_name,
             "num_measurement_capability": (
                 len(self.measurement_capability) if self.measurement_capability is not None else 0
             ),
@@ -106,35 +106,3 @@ class DataStream(Resource):
     uri: StrictStr | None = None
     dom: StrictStr | None = None
     rev: StrictStr | None = Field(default=None, alias="_rev")
-
-    def to_dict(self, use_source_names=True):
-        """Returns the resource in dictionary representation.
-
-        Parameters
-        ----------
-        use_source_names: bool
-            Indicates if the dictionary keys are in python representation or
-            equally named to the StreamPipes backend
-
-        Returns
-        ------
-        resource: Dict[str, Any]
-            The resource as dictionary representation
-
-        """
-
-        # This serves as a temporary fix for https://github.com/apache/streampipes/issues/1245
-        # should be removed as soon as possible
-
-        resource_dict = self.model_dump(by_alias=use_source_names)
-
-        if (
-            use_source_names
-            and (transport_protocol_dict := resource_dict["eventGrounding"]["transportProtocols"][0])["@class"]
-            != "org.apache.streampipes.model.grounding.KafkaTransportProtocol"
-        ):
-            port = transport_protocol_dict.pop("kafkaPort")
-            transport_protocol_dict.update({"port": port})
-            resource_dict["eventGrounding"]["transportProtocols"][0] = transport_protocol_dict
-
-        return resource_dict

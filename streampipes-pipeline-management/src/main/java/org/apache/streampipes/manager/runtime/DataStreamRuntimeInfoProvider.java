@@ -49,7 +49,7 @@ public class DataStreamRuntimeInfoProvider {
 
   public void startConsuming() throws SpRuntimeException {
     dataStreams.forEach((id, dataStream) -> {
-      var topic = dataStream.getEventGrounding().getTransportProtocol().getTopicDefinition();
+      var topic = dataStream.getEventGrounding().getTopicDefinition();
       var converter = new SpDataFormatConverter(SpDataFormatManager.getFormatDefinition());
       // An independent subscription: the preview must not take events from pipeline consumers.
       var consumer = broker.consumer(topic, null);

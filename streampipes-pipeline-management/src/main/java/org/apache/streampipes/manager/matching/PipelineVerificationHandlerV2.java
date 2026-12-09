@@ -36,7 +36,6 @@ import org.apache.streampipes.model.pipeline.PipelineVerificationResult;
 import org.apache.streampipes.svcdiscovery.api.ISpServiceDiscovery;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -129,7 +128,7 @@ public class PipelineVerificationHandlerV2 {
       pipelineElement.setOutputStream(modification.getOutputStream());
       if (pipelineElement.getOutputStream().getEventGrounding() == null) {
         EventGrounding grounding =
-            new GroundingBuilder(pipelineElement, Collections.emptySet()).getEventGrounding();
+            new GroundingBuilder(pipelineElement).getEventGrounding();
         pipelineElement.getOutputStream().setEventGrounding(grounding);
       }
     }

@@ -18,14 +18,11 @@
 package org.apache.streampipes.test.generator.grounding;
 
 import org.apache.streampipes.model.grounding.EventGrounding;
-import org.apache.streampipes.test.generator.grounding.protocol.ProtocolGenerator;
+import org.apache.streampipes.model.grounding.SimpleTopicDefinition;
 
 public class EventGroundingGenerator {
 
   public static EventGrounding makeDummyGrounding() {
-    EventGrounding grounding = new EventGrounding();
-    grounding.setTransportProtocol(ProtocolGenerator.makeDummyProtocol());
-
-    return grounding;
+    return new EventGrounding(new SimpleTopicDefinition("test-topic"));
   }
 }

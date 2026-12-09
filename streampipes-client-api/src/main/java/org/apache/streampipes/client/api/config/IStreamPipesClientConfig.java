@@ -41,9 +41,8 @@ public interface IStreamPipesClientConfig {
    * variables (e.g. {@code SP_NATS_HOST}, {@code SP_NATS_TOKEN}) apply on top of the given
    * endpoints. Register the messaging protocol with {@link #addTransportProtocol} first.
    *
-   * <p>Without this configuration, and outside a StreamPipes service, the client connects to
-   * the broker named in the event grounding. That fallback is removed once groundings no
-   * longer contain connection details.</p>
+   * <p>Live subscriptions and producers need it outside a StreamPipes service, since event
+   * groundings only name the topic.</p>
    *
    * @param protocolId protocol id of the deployment's internal broker, e.g. {@code nats}
    * @param endpoints  broker endpoints, e.g. {@code nats://localhost:4222}

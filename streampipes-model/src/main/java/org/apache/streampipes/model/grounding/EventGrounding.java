@@ -20,50 +20,66 @@ package org.apache.streampipes.model.grounding;
 
 import org.apache.streampipes.model.util.Cloner;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonAnySetter;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-
+/**
+ * Binds a stream to a topic of the deployment's internal broker. The broker connection itself
+ * is not part of the grounding: every service resolves it from its own configuration.
+ */
 public class EventGrounding {
 
   private static final long serialVersionUID = 3149070517282698799L;
 
-  private List<TransportProtocol> transportProtocols;
+  private static final String TOPIC_DEFINITION = "topicDefinition";
+  private static final String LEGACY_TRANSPORT_PROTOCOLS = "transportProtocols";
+  private static final ObjectMapper LEGACY_READER = new ObjectMapper()
+      .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+
+  private TopicDefinition topicDefinition;
 
   public EventGrounding() {
     super();
-    this.transportProtocols = new ArrayList<>();
   }
 
-  public EventGrounding(TransportProtocol transportProtocol) {
+  public EventGrounding(TopicDefinition topicDefinition) {
     this();
-    this.transportProtocols = Collections.singletonList(transportProtocol);
+    this.topicDefinition = topicDefinition;
   }
 
   public EventGrounding(EventGrounding other) {
-    this.transportProtocols = new Cloner().protocols(other.getTransportProtocols());
-  }
-
-  public List<TransportProtocol> getTransportProtocols() {
-    return transportProtocols;
-  }
-
-  public void setTransportProtocols(List<TransportProtocol> transportProtocols) {
-    this.transportProtocols = transportProtocols;
-  }
-
-  @JsonIgnore
-  public TransportProtocol getTransportProtocol() {
-    if (transportProtocols.isEmpty()) {
-      return null;
-    } else {
-      return transportProtocols.get(0);
+    if (other.getTopicDefinition() != null) {
+      this.topicDefinition = new Cloner().topicDefinition(other.getTopicDefinition());
     }
   }
 
-  public void setTransportProtocol(TransportProtocol transportProtocol) {
-    this.transportProtocols = Collections.singletonList(transportProtocol);
+  public TopicDefinition getTopicDefinition() {
+    return topicDefinition;
+  }
+
+  public void setTopicDefinition(TopicDefinition topicDefinition) {
+    this.topicDefinition = topicDefinition;
+  }
+
+  /**
+   * Reads the legacy representation, in which each grounding listed transport protocols that
+   * carried the topic together with a broker connection. Only the topic of the first protocol
+   * that has one is kept, as the runtime only ever used the first protocol. The protocols
+   * themselves are not read. Other unknown properties are ignored.
+   */
+  @JsonAnySetter
+  void readLegacyProperty(String name, JsonNode value) {
+    if (!LEGACY_TRANSPORT_PROTOCOLS.equals(name) || this.topicDefinition != null || !value.isArray()) {
+      return;
+    }
+    for (JsonNode protocol : value) {
+      var topic = protocol.get(TOPIC_DEFINITION);
+      if (topic != null && !topic.isNull()) {
+        this.topicDefinition = LEGACY_READER.convertValue(topic, TopicDefinition.class);
+        return;
+      }
+    }
   }
 }

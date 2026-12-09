@@ -124,7 +124,7 @@ public abstract class StreamPipesFunction implements IStreamPipesFunctionDeclare
   }
 
   private String getTopic(SpDataStream stream) {
-    return stream.getEventGrounding().getTransportProtocol().getTopicDefinition().getActualTopicName();
+    return stream.getEventGrounding().getTopicDefinition().getActualTopicName();
   }
 
   protected void increaseInCounter(String sourceInfo, long size) {
@@ -163,7 +163,7 @@ public abstract class StreamPipesFunction implements IStreamPipesFunctionDeclare
       this.outputCollectors.put(
           uniqueStreamId,
           ProtocolManager.makeOutputCollector(
-              value.getEventGrounding().getTransportProtocol(),
+              value.getEventGrounding().getTopicDefinition(),
               uniqueStreamId));
     });
 
@@ -176,7 +176,7 @@ public abstract class StreamPipesFunction implements IStreamPipesFunctionDeclare
     for (SpDataStream is : streams) {
       var uniqueStreamId = getUniqueStreamId(functionId, is);
       inputCollectors.put(uniqueStreamId, ProtocolManager.findInputCollector(is.getEventGrounding()
-          .getTransportProtocol(), false));
+          .getTopicDefinition(), false));
     }
     return inputCollectors;
   }

@@ -54,12 +54,11 @@ public class AdapterPipelineGenerator extends AdapterPipelineGeneratorBase {
   }
 
   boolean hasValidGrounding(AdapterDescription adapterDescription) {
-    // Only the topic is needed: the internal broker supplies the connection.
     var grounding = adapterDescription.getEventGrounding();
-    if (grounding == null || grounding.getTransportProtocol() == null) {
+    if (grounding == null) {
       return false;
     }
-    var topic = grounding.getTransportProtocol().getTopicDefinition();
+    var topic = grounding.getTopicDefinition();
     return topic != null && topic.getActualTopicName() != null && !topic.getActualTopicName().isBlank();
   }
 

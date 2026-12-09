@@ -68,7 +68,6 @@ public abstract class AbstractPipelineExtractionResource<T> extends AbstractRest
         .getInputStreams()
         .get(0)
         .getEventGrounding()
-        .getTransportProtocol()
         .getTopicDefinition()
         .getActualTopicName();
   }

@@ -27,9 +27,10 @@ from confluent_kafka import Consumer
 
 from streampipes.client.client import StreamPipesClient, StreamPipesClientConfig
 from streampipes.client.credential_provider import StreamPipesApiKeyCredentials
-from streampipes.functions.broker.broker_handler import (
+from streampipes.functions.broker.internal_broker import (
     SupportedBroker,
-    UnsupportedBrokerError,
+    configure_internal_broker,
+    reset_internal_broker,
 )
 from streampipes.functions.broker.kafka.kafka_message_fetcher import (
     KafkaMessageFetcher,
@@ -140,17 +141,12 @@ class TestFunctionHandler(TestCase):
         stream_id = "urn:streampipes.apache.org:eventstream:uPDKLI"
 
         data_stream1 = create_data_stream("Test_NATS", attributes=attributes, stream_id=stream_id)
-        data_stream1.event_grounding.transport_protocols[0].topic_definition.actual_topic_name = "test1"
+        data_stream1.event_grounding.topic_definition.actual_topic_name = "test1"
         self.data_stream_nats: dict[str, Any] = data_stream1.to_dict()
 
-        data_stream2 = create_data_stream(
-            "Test_Kafka", attributes=attributes, stream_id=stream_id, broker=SupportedBroker.KAFKA
-        )
-        data_stream2.event_grounding.transport_protocols[0].topic_definition.actual_topic_name = "test1"
+        data_stream2 = create_data_stream("Test_Kafka", attributes=attributes, stream_id=stream_id)
+        data_stream2.event_grounding.topic_definition.actual_topic_name = "test1"
         self.data_stream_kafka: dict[str, Any] = data_stream2.to_dict()
-
-        data_stream1.event_grounding.transport_protocols[0].class_name = "None"
-        self.data_stream_unsupported_broker = data_stream1.to_dict()
 
         self.test_stream_data1 = [
             {"density": 10.3, "temperature": 20.5, "timestamp": 1670000001000},
@@ -170,6 +166,9 @@ class TestFunctionHandler(TestCase):
             {"density": 2.6, "temperature": 31.7, "timestamp": 1670000006000},
             {"density": 3.6, "temperature": 30.4, "timestamp": 1670000007000},
         ]
+
+    def tearDown(self) -> None:
+        reset_internal_broker()
 
     @patch("streampipes.functions.broker.nats.nats_consumer.connect", autospec=True)
     @patch("streampipes.functions.broker.NatsConsumer.get_message", autospec=True)
@@ -215,6 +214,7 @@ class TestFunctionHandler(TestCase):
     @patch("streampipes.client.client.Session", autospec=True)
     @patch("streampipes.client.client.StreamPipesClient._get_server_version", autospec=True)
     def test_function_handler_kafka(self, server_version: MagicMock, http_session: MagicMock, connection: MagicMock):
+        configure_internal_broker(SupportedBroker.KAFKA)
         http_session_mock = MagicMock()
         http_session_mock.get.return_value.json.return_value = self.data_stream_kafka
         http_session.return_value = http_session_mock
@@ -257,7 +257,7 @@ class TestFunctionHandler(TestCase):
         self, server_version: MagicMock, http_session: MagicMock, connection: AsyncMock
     ):
         http_session_mock = MagicMock()
-        http_session_mock.get.return_value.json.return_value = self.data_stream_unsupported_broker
+        http_session_mock.get.return_value.json.return_value = self.data_stream_nats
         http_session.return_value = http_session_mock
 
         server_version.return_value = {"backendVersion": "0.x.y"}
@@ -275,7 +275,7 @@ class TestFunctionHandler(TestCase):
         )
         registration.register(test_function)
         function_handler = FunctionHandler(registration, client)
-        with self.assertRaises(UnsupportedBrokerError):
+        with patch.dict(os.environ, {"SP_PRIORITIZED_PROTOCOL": "mqtt"}), self.assertRaises(ValueError):
             function_handler.initializeFunctions()
 
     @patch("streampipes.functions.broker.nats.nats_consumer.connect", autospec=True)
@@ -291,7 +291,7 @@ class TestFunctionHandler(TestCase):
             elif stream_id == "urn:streampipes.apache.org:eventstream:HHoidJ":
                 data_stream = DataStream(**self.data_stream_nats)
                 data_stream.element_id = stream_id
-                data_stream.event_grounding.transport_protocols[0].topic_definition.actual_topic_name = "test2"
+                data_stream.event_grounding.topic_definition.actual_topic_name = "test2"
                 return data_stream
 
         server_version.return_value = {"backendVersion": "0.x.y"}
@@ -511,6 +511,7 @@ class TestFunctionHandler(TestCase):
     @patch("streampipes.functions.broker.KafkaPublisher.publish_event", autospec=True)
     @patch("streampipes.client.client.Session", autospec=True)
     @patch("streampipes.client.client.StreamPipesClient._get_server_version", autospec=True)
+    @patch.dict(os.environ, {"SP_KAFKA_HOST": "localhost", "SP_KAFKA_PORT": "9094"})
     def test_function_output_stream_kafka(
         self,
         server_version: MagicMock,
@@ -520,8 +521,7 @@ class TestFunctionHandler(TestCase):
         time: MagicMock,
         producer: MagicMock,
     ):
-        os.environ["BROKER-HOST"] = "localhost"
-        os.environ["KAFKA-PORT"] = "9094"
+        configure_internal_broker("kafka")
         http_session_mock = MagicMock()
         http_session_mock.get.return_value.json.return_value = self.data_stream_kafka
         http_session.return_value = http_session_mock
@@ -546,9 +546,7 @@ class TestFunctionHandler(TestCase):
             )
         )
 
-        output_stream = create_data_stream(
-            "test", stream_id="a1c", attributes={"number": RuntimeType.INTEGER.value}, broker=SupportedBroker.KAFKA
-        )
+        output_stream = create_data_stream("test", stream_id="a1c", attributes={"number": RuntimeType.INTEGER.value})
         test_function = TestFunctionOutput(
             function_definition=FunctionDefinition(
                 consumed_streams=["urn:streampipes.apache.org:eventstream:uPDKLI"]
