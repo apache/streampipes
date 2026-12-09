@@ -21,12 +21,12 @@ package org.apache.streampipes.manager.endpoint;
 import org.apache.streampipes.commons.exceptions.NoServiceEndpointsAvailableException;
 import org.apache.streampipes.commons.exceptions.SpConfigurationException;
 import org.apache.streampipes.manager.api.extensions.IExtensionsServiceEndpointGenerator;
+import org.apache.streampipes.model.dataset.DatasetSinkBinding;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.topology.endpoint.EndpointResolutionModelType;
 import org.apache.streampipes.model.topology.endpoint.EndpointResolutionRequest;
 import org.apache.streampipes.model.topology.endpoint.EndpointResolutionResult;
 import org.apache.streampipes.model.topology.endpoint.EndpointResolutionStatus;
-import org.apache.streampipes.resource.management.DatasetSinks;
 import org.apache.streampipes.storage.api.connect.IAdapterStorage;
 import org.apache.streampipes.storage.api.pipeline.IPipelineStorage;
 import org.apache.streampipes.storage.api.topology.IEndpointResolutionStorage;
@@ -43,6 +43,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -167,13 +168,51 @@ public class EndpointResolutionManager {
     return new ReconciliationResult(seen.size(), resolved, previousResults.size());
   }
 
+  /**
+   * Resolves the results stored as unsupported again, e.g. after an extensions service registered,
+   * which may bring a resolver its predecessor did not have. Results are otherwise resolved only
+   * when their adapter or pipeline changes, so these would stay unsupported. Results whose adapter
+   * or sink no longer exists are removed.
+   *
+   * @return the number of results resolved again
+   */
+  public int resolveUnsupported() {
+    var resolved = 0;
+    for (var result : resultStorage.findAll()) {
+      if (result.getStatus() != EndpointResolutionStatus.UNSUPPORTED) {
+        continue;
+      }
+      var target = currentTarget(result);
+      if (target.isEmpty()) {
+        deleteIfPresent(result);
+      } else if (resolveIfNeeded(target.get(), result, true)) {
+        resolved++;
+      }
+    }
+    return resolved;
+  }
+
+  /**
+   * The adapter or sink a stored result belongs to, as it is stored now.
+   */
+  private Optional<EndpointResolutionTarget> currentTarget(EndpointResolutionResult result) {
+    if (result.getResourceType() == EndpointResolutionModelType.ADAPTER) {
+      return Optional.ofNullable(adapterStorage.getElementById(result.getResourceId()))
+          .map(EndpointResolutionTarget::forAdapter);
+    }
+    return Optional.ofNullable(pipelineStorage.getElementById(result.getResourceId()))
+        .flatMap(pipeline -> sinkTargets(pipeline).stream()
+            .filter(target -> target.key().equals(result.getElementId()))
+            .findFirst());
+  }
+
   private List<EndpointResolutionTarget> sinkTargets(Pipeline pipeline) {
     if (pipeline.getActions() == null) {
       return List.of();
     }
     var targets = new LinkedHashMap<String, EndpointResolutionTarget>();
     pipeline.getActions().stream()
-        .filter(sink -> !DatasetSinks.isDatasetSink(sink))
+        .filter(sink -> !DatasetSinkBinding.isDatasetSink(sink))
         .map(sink -> EndpointResolutionTarget.forSink(pipeline, sink))
         .filter(target -> target.sinkElementId() != null)
         .forEach(target -> targets.putIfAbsent(target.key(), target));

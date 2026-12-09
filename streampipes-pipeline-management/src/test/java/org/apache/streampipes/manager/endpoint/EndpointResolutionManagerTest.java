@@ -20,6 +20,7 @@ package org.apache.streampipes.manager.endpoint;
 
 import org.apache.streampipes.commons.exceptions.NoServiceEndpointsAvailableException;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
+import org.apache.streampipes.model.dataset.DatasetSinkBinding;
 import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceRegistration;
 import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceTag;
 import org.apache.streampipes.model.graph.DataSinkInvocation;
@@ -33,7 +34,6 @@ import org.apache.streampipes.model.topology.endpoint.EndpointResolutionResponse
 import org.apache.streampipes.model.topology.endpoint.EndpointResolutionResult;
 import org.apache.streampipes.model.topology.endpoint.EndpointResolutionStatus;
 import org.apache.streampipes.model.topology.endpoint.ExternalEndpoint;
-import org.apache.streampipes.resource.management.DatasetSinks;
 import org.apache.streampipes.storage.api.connect.IAdapterStorage;
 import org.apache.streampipes.storage.api.pipeline.IPipelineStorage;
 import org.apache.streampipes.svcdiscovery.api.model.SpServiceUrlProvider;
@@ -242,7 +242,7 @@ class EndpointResolutionManagerTest {
   void shouldResolveSinksSkipDatasetSinkAndRemoveDroppedSinks() throws Exception {
     var pipeline = pipeline("pipeline-1",
         sink("mqtt-sink", MQTT_SINK_APP_ID),
-        sink("dataset-sink", DatasetSinks.APP_ID));
+        sink("dataset-sink", DatasetSinkBinding.APP_ID));
     when(pipelineStorage.getElementById("pipeline-1")).thenReturn(pipeline);
     when(client.resolve(any(), any())).thenReturn(EndpointResolutionResponse.of(List.of(
         ExternalEndpoint.outbound("tcp://broker:1883", "MQTT").withAttribute("topic", "Topic", "alerts"))));
@@ -260,7 +260,7 @@ class EndpointResolutionManagerTest {
     verify(client).resolve(any(), request.capture());
     assertEquals(EndpointResolutionModelType.DATA_SINK, request.getValue().getModelType());
 
-    pipeline.setActions(new ArrayList<>(List.of(sink("dataset-sink", DatasetSinks.APP_ID))));
+    pipeline.setActions(new ArrayList<>(List.of(sink("dataset-sink", DatasetSinkBinding.APP_ID))));
     manager.resolvePipelineSinks("pipeline-1", false);
 
     assertTrue(resultStorage.documents.isEmpty());
@@ -277,6 +277,43 @@ class EndpointResolutionManagerTest {
     manager.resolvePipelineSinks("pipeline-1", false);
 
     assertTrue(resultStorage.documents.isEmpty());
+  }
+
+  @Test
+  void shouldResolveUnsupportedResultsAgainAndLeaveTheOthers() throws Exception {
+    when(adapterStorage.getElementById("adapter-1"))
+        .thenReturn(opcUaAdapter("adapter-1", "opc.tcp://plc:4840", "1-a"));
+    when(adapterStorage.getElementById("adapter-2"))
+        .thenReturn(opcUaAdapter("adapter-2", "opc.tcp://oven:4840", "1-a"));
+    var pipeline = pipeline("pipeline-1", sink("mqtt-sink", MQTT_SINK_APP_ID));
+    when(pipelineStorage.getElementById("pipeline-1")).thenReturn(pipeline);
+    when(client.resolve(any(), any())).thenReturn(EndpointResolutionResponse.unsupported());
+    manager.resolveAdapter("adapter-1", false);
+    manager.resolvePipelineSinks("pipeline-1", false);
+    when(client.resolve(any(), any())).thenReturn(EndpointResolutionResponse.of(List.of(
+        ExternalEndpoint.inbound("opc.tcp://oven:4840", "OPC UA"))));
+    manager.resolveAdapter("adapter-2", false);
+    var gone = new EndpointResolutionResult();
+    gone.setElementId(EndpointResolutionResult.adapterKey("deleted-adapter"));
+    gone.setResourceType(EndpointResolutionModelType.ADAPTER);
+    gone.setResourceId("deleted-adapter");
+    gone.setStatus(EndpointResolutionStatus.UNSUPPORTED);
+    resultStorage.persist(gone);
+
+    // a newer extensions service supports both connectors now
+    when(client.resolve(any(), any())).thenReturn(EndpointResolutionResponse.of(List.of(
+        ExternalEndpoint.inbound("opc.tcp://plc:4840", "OPC UA"))));
+    var resolved = manager.resolveUnsupported();
+
+    assertEquals(2, resolved);
+    assertEquals(EndpointResolutionStatus.OK,
+        resultStorage.getElementById(EndpointResolutionResult.adapterKey("adapter-1")).getStatus());
+    assertEquals(EndpointResolutionStatus.OK,
+        resultStorage.getElementById(EndpointResolutionResult.sinkKey("pipeline-1", "mqtt-sink")).getStatus());
+    assertEquals("opc.tcp://oven:4840", resultStorage.getElementById(EndpointResolutionResult.adapterKey("adapter-2"))
+        .getEndpoints().get(0).getUri(), "a result that was resolved before is not asked again");
+    assertFalse(resultStorage.documents.containsKey(EndpointResolutionResult.adapterKey("deleted-adapter")));
+    verify(client, times(5)).resolve(any(), any());
   }
 
   @Test

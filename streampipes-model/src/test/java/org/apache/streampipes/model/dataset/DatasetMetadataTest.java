@@ -40,11 +40,10 @@ public class DatasetMetadataTest {
 
   @Test
   public void setTimestampFieldAssertionError() {
-    try {
-      datasetMetadata.setTimestampField(TIMESTAMP_FIELD);
-    } catch (AssertionError assertionError) {
-      Assertions.assertEquals(DatasetMetadata.ASSERTION_ERROR_MESSAGE, assertionError.getMessage());
-    }
+    var assertionError = Assertions.assertThrows(AssertionError.class,
+        () -> datasetMetadata.setTimestampField(TIMESTAMP_FIELD));
+
+    Assertions.assertEquals(DatasetMetadata.ASSERTION_ERROR_MESSAGE, assertionError.getMessage());
   }
 
   @Test
@@ -54,6 +53,26 @@ public class DatasetMetadataTest {
     var result = datasetMetadata.getTimestampFieldName();
 
     Assertions.assertEquals(TIMESTAMP_FIELD, result);
+  }
+
+  @Test
+  public void copyConstructorCopiesStorageName() {
+    datasetMetadata.setMeasureName("Machine data");
+    datasetMetadata.setStorageName("machine_data");
+
+    var copy = new DatasetMetadata(datasetMetadata);
+
+    Assertions.assertEquals("Machine data", copy.getMeasureName());
+    Assertions.assertEquals("machine_data", copy.getStorageName());
+  }
+
+  @Test
+  public void copyConstructorCopiesDescription() {
+    datasetMetadata.setDescription("Sensor data of hall 3");
+
+    var copy = new DatasetMetadata(datasetMetadata);
+
+    Assertions.assertEquals("Sensor data of hall 3", copy.getDescription());
   }
 
 }

@@ -19,6 +19,9 @@
 import { inject, Injectable } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import {
+    TopologyFinding,
+    TopologyFindingRuleDescription,
+    TopologyFindingSeverity,
     TopologyLayer,
     TopologyNode,
     TopologyNodeStatus,
@@ -204,6 +207,156 @@ export class TopologyLabelsService {
         }
     }
 
+    /**
+     * Name of a finding rule. Contributed rules fall back to the label the
+     * backend sends.
+     */
+    ruleLabel(ruleId: string, rule?: TopologyFindingRuleDescription): string {
+        switch (ruleId) {
+            case 'broken-chain':
+                return this.translate.instant('Broken chain');
+            case 'stale-dataset':
+                return this.translate.instant('Stale dataset');
+            case 'chart-on-missing-data':
+                return this.translate.instant('Chart on missing data');
+            case 'shared-endpoint':
+                return this.translate.instant('Shared endpoint');
+            case 'unused-adapter':
+                return this.translate.instant('Unused adapter');
+            case 'orphaned-dataset':
+                return this.translate.instant('Orphaned dataset');
+            default:
+                return rule?.label
+                    ? this.translate.instant(rule.label)
+                    : ruleId;
+        }
+    }
+
+    /**
+     * What a rule checks. Contributed rules fall back to the description the
+     * backend sends.
+     */
+    ruleDescription(
+        ruleId: string,
+        rule?: TopologyFindingRuleDescription,
+    ): string {
+        switch (ruleId) {
+            case 'broken-chain':
+                return this.translate.instant(
+                    'A running resource whose source is stopped, e.g. a pipeline whose adapter is stopped.',
+                );
+            case 'stale-dataset':
+                return this.translate.instant(
+                    'A dataset that is read but no longer written, because its pipelines are stopped or were deleted.',
+                );
+            case 'chart-on-missing-data':
+                return this.translate.instant(
+                    'A chart whose dataset no longer exists or whose dataset schema changed.',
+                );
+            case 'shared-endpoint':
+                return this.translate.instant(
+                    'Several adapters read the same topic or connect to the same device; one adapter could provide the data for all of them.',
+                );
+            case 'unused-adapter':
+                return this.translate.instant(
+                    'A running adapter whose data no pipeline reads. Functions are not part of the topology.',
+                );
+            case 'orphaned-dataset':
+                return this.translate.instant(
+                    'A dataset that nothing writes or reads.',
+                );
+            default:
+                return rule?.description ?? '';
+        }
+    }
+
+    /**
+     * What a finding means for its resource, without naming it, since the
+     * resource is shown next to it. Every rule and reason the core knows has
+     * its own text; anything else, e.g. a contributed rule or a reason added
+     * later, falls back to the message the backend sends.
+     */
+    findingText(finding: TopologyFinding): string {
+        switch (`${finding.rule}/${finding.reason ?? ''}`) {
+            case 'broken-chain/all-sources-stopped':
+                return this.translate.instant(
+                    'Runs, but its source is stopped.',
+                );
+            case 'broken-chain/some-sources-stopped':
+                return this.translate.instant(
+                    'Runs, but one of its sources is stopped.',
+                );
+            case 'stale-dataset/writers-stopped':
+                return this.translate.instant(
+                    'Is read, but every pipeline that writes it is stopped.',
+                );
+            case 'stale-dataset/no-writer':
+                return this.translate.instant(
+                    'Is read, but nothing writes it, e.g. imported data or data of a deleted pipeline.',
+                );
+            case 'chart-on-missing-data/no-dataset':
+                return this.translate.instant('Its dataset no longer exists.');
+            case 'chart-on-missing-data/schema-changed':
+                return this.translate.instant(
+                    'Needs attention after the schema of its dataset changed.',
+                );
+            case 'shared-endpoint/same-topic':
+                return this.translate.instant(
+                    'Several adapters read the same topic.',
+                );
+            case 'shared-endpoint/same-device':
+                return this.translate.instant(
+                    'Several adapters connect to this endpoint.',
+                );
+            case 'unused-adapter/':
+                return this.translate.instant(
+                    'Runs, but nothing reads its data.',
+                );
+            case 'orphaned-dataset/':
+                return this.translate.instant('Nothing writes or reads it.');
+            default:
+                return finding.message ?? '';
+        }
+    }
+
+    /** Heading of the nodes a finding relates to, e.g. the stopped source. */
+    relatedLabel(finding: TopologyFinding): string {
+        switch (finding.rule) {
+            case 'broken-chain':
+                return this.translate.instant('Stopped source');
+            case 'stale-dataset':
+                return this.translate.instant('Written by');
+            case 'chart-on-missing-data':
+                return this.translate.instant('Shown in');
+            case 'shared-endpoint':
+                return this.translate.instant('Read by');
+            default:
+                return this.translate.instant('Related');
+        }
+    }
+
+    severityLabel(severity: TopologyFindingSeverity): string {
+        switch (severity) {
+            case 'ERROR':
+                return this.translate.instant('Error');
+            case 'WARNING':
+                return this.translate.instant('Warning');
+            default:
+                return this.translate.instant('Hint');
+        }
+    }
+
+    severityTone(severity: TopologyFindingSeverity): SpStatusTone {
+        switch (severity) {
+            case 'ERROR':
+                return 'error';
+            case 'WARNING':
+                return 'warning';
+            default:
+                return 'neutral';
+        }
+    }
+
     attributeLabel(key: string, fallback: string): string {
         switch (key) {
             case 'protocol':
@@ -214,6 +367,8 @@ export class TopologyLabelsService {
                 return this.translate.instant('Connector');
             case 'topic':
                 return this.translate.instant('Topic');
+            case 'subject':
+                return this.translate.instant('Subject');
             case 'authentication':
                 return this.translate.instant('Authentication');
             case 'tls':
@@ -236,6 +391,8 @@ export class TopologyLabelsService {
                 return this.translate.instant('Username and password');
             case 'CERTIFICATE':
                 return this.translate.instant('Certificate');
+            case 'TOKEN':
+                return this.translate.instant('Token');
             case 'PULL':
                 return this.translate.instant('Pull');
             case 'SUBSCRIPTION':

@@ -46,8 +46,7 @@ import org.apache.streampipes.sdk.helpers.Options;
 import org.apache.streampipes.sdk.helpers.OutputStrategies;
 import org.apache.streampipes.vocabulary.SPSensor;
 
-import com.google.common.math.Stats;
-
+import java.util.DoubleSummaryStatistics;
 import java.util.List;
 
 import static org.apache.streampipes.processors.transformation.jvm.processor.state.StateUtils.COMPARATOR_ID;
@@ -154,13 +153,17 @@ public class StateBufferLabelerProcessor implements IStreamPipesDataProcessor,
     List<String> states = inputEvent.getFieldBySelector(this.stateProperty).getAsList().parseAsSimpleType(String.class);
 
     if (states.contains(this.stateFilter) || this.stateFilter.equals("*")) {
+      DoubleSummaryStatistics stats = values.stream().mapToDouble(Double::doubleValue).summaryStatistics();
+      if (stats.getCount() == 0) {
+        throw new IllegalStateException("Cannot compute an aggregate of an empty list of values");
+      }
       double calculatedValue;
       if (StateBufferLabelerProcessor.MAXIMUM.equals(this.selectedOperation)) {
-        calculatedValue = Stats.of(values).max();
+        calculatedValue = stats.getMax();
       } else if (StateBufferLabelerProcessor.MINIMUM.equals(this.selectedOperation)) {
-        calculatedValue = Stats.of(values).min();
+        calculatedValue = stats.getMin();
       } else {
-        calculatedValue = Stats.of(values).mean();
+        calculatedValue = stats.getAverage();
       }
       Event resultEvent = StatementUtils.addLabel(inputEvent, labelName, calculatedValue, this.statements);
       collector.collect(resultEvent);

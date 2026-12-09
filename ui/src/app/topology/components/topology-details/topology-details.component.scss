@@ -211,3 +211,59 @@
     line-height: 18px;
     overflow-wrap: anywhere;
 }
+
+// One finding: status light and rule, what it means, then the resources
+// involved as links on one line.
+.topology-details__finding {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.topology-details__finding-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+}
+
+.topology-details__finding-rule {
+    font-weight: 600;
+}
+
+.topology-details__finding-related {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-sm);
+    row-gap: 2px;
+}
+
+.topology-details__finding-node {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: var(--font-size-sm);
+    text-align: left;
+    cursor: pointer;
+
+    mat-icon {
+        flex: none;
+        width: 16px;
+        height: 16px;
+        font-size: 16px;
+    }
+
+    &:hover span {
+        text-decoration: underline;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--color-primary);
+        outline-offset: 2px;
+    }
+}

@@ -42,6 +42,7 @@ import { MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PipelineElementTemplatePipe } from './pipeline-element-template.pipe';
+import { isCoreManagedStaticProperty } from '../static-properties/core-managed-static-property';
 
 @Component({
     selector: 'sp-pipeline-element-template-config',
@@ -82,10 +83,16 @@ export class PipelineElementTemplateConfigComponent implements OnInit {
 
     existingTemplates: PipelineElementTemplate[] = [];
 
+    /** The static properties a template can hold; core-managed properties are left out. */
+    templateStaticProperties: StaticPropertyUnion[] = [];
+
     ngOnInit(): void {
         this.loadTemplates();
         this.template.basePipelineElementAppId = this.appId;
-        this.staticProperties.forEach(sp => {
+        this.templateStaticProperties = this.staticProperties.filter(
+            sp => !isCoreManagedStaticProperty(this.appId, sp),
+        );
+        this.templateStaticProperties.forEach(sp => {
             this.templateConfigs.push(
                 new PipelineElementTemplateGenerator(sp).toTemplateValue(),
             );

@@ -50,9 +50,16 @@ class DatasetMetadataApiTest {
   void startServer() throws IOException {
     var metadata = new DatasetMetadata("temperature", "s0::timestamp", null);
     metadata.setElementId("measure-id");
+    metadata.setStorageName("temperature_2");
     var json = JacksonSerializer.getObjectMapper().writeValueAsString(metadata);
 
     server = HttpServer.create(new InetSocketAddress(0), 0);
+    server.createContext(BASE_PATH, exchange -> {
+      var status = "POST".equals(exchange.getRequestMethod()) && BASE_PATH.equals(exchange.getRequestURI().getPath())
+          ? 200
+          : 404;
+      writeJson(exchange, status, status == 200 ? json : "{}");
+    });
     server.createContext(BASE_PATH + "/byName/temperature", exchange -> writeJson(exchange, 200, json));
     server.createContext(BASE_PATH + "/byName/missing", exchange -> writeJson(exchange, 404, "{}"));
     server.createContext(BASE_PATH + "/byName/forbidden", exchange -> writeJson(exchange, 403, "{}"));
@@ -71,6 +78,15 @@ class DatasetMetadataApiTest {
 
     assertTrue(metadata.isPresent());
     assertEquals("measure-id", metadata.get().getElementId());
+  }
+
+  @Test
+  void createOrUpdateReturnsStoredMetadata() {
+    var stored = client().datasetMetadataApi()
+        .createOrUpdate(new DatasetMetadata("temperature", "s0::timestamp", null));
+
+    assertEquals("measure-id", stored.getElementId());
+    assertEquals("temperature_2", stored.getStorageName());
   }
 
   @Test

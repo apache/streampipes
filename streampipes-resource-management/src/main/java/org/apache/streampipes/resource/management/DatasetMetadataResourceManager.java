@@ -19,8 +19,10 @@
 package org.apache.streampipes.resource.management;
 
 import org.apache.streampipes.model.dataset.DatasetMetadata;
+import org.apache.streampipes.model.dataset.DatasetSinkBinding;
 import org.apache.streampipes.model.dataset.DatasetSummaryDto;
 import org.apache.streampipes.model.dataset.RetentionTimeConfig;
+import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.resource.ResourceSummaryDto;
 import org.apache.streampipes.resource.management.permission.SpPermissionEvaluator;
 import org.apache.streampipes.storage.api.explorer.IDatasetMetadataStorage;
@@ -29,8 +31,7 @@ import org.apache.streampipes.storage.api.pipeline.IPipelineStorage;
 import org.springframework.security.core.Authentication;
 
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
+import java.util.Optional;
 
 public class DatasetMetadataResourceManager extends AbstractResourceManager<IDatasetMetadataStorage> {
 
@@ -46,11 +47,10 @@ public class DatasetMetadataResourceManager extends AbstractResourceManager<IDat
   }
 
   public ResourceSummaryDto<DatasetSummaryDto> getSummary(Authentication auth) {
-    var pipelinesByMeasure = getVisiblePipelinesByMeasure(auth);
-
+    var visiblePipelines = getVisiblePipelines(auth);
     var datasets = db.findAll().stream()
         .filter(measure -> canReadMeasure(auth, measure))
-        .map(measure -> toSummary(measure, pipelinesByMeasure))
+        .map(measure -> toSummary(measure, visiblePipelines))
         .toList();
 
     return new ResourceSummaryDto<>(datasets, datasets.size());
@@ -58,11 +58,13 @@ public class DatasetMetadataResourceManager extends AbstractResourceManager<IDat
 
   private DatasetSummaryDto toSummary(
       DatasetMetadata measure,
-      Map<String, List<PipelineInfo>> pipelinesByMeasure
+      List<Pipeline> visiblePipelines
   ) {
-    var pipelineInfos = pipelinesByMeasure.getOrDefault(measure.getMeasureName(), List.of());
-    var pipelines = pipelineInfos.stream().map(PipelineInfo::name).toList();
-    var removable = pipelineInfos.stream().noneMatch(PipelineInfo::running);
+    var pipelinesOfMeasure = visiblePipelines.stream()
+        .filter(pipeline -> writesTo(pipeline, measure))
+        .toList();
+    var pipelines = pipelinesOfMeasure.stream().map(Pipeline::getName).toList();
+    var removable = pipelinesOfMeasure.stream().noneMatch(Pipeline::isRunning);
     var retentionConfigured = hasRetention(measure.getRetentionTime());
     var lastExport = getLastExport(measure.getRetentionTime());
     var lastRetentionStatus = getLastRetentionStatus(measure.getRetentionTime());
@@ -70,6 +72,7 @@ public class DatasetMetadataResourceManager extends AbstractResourceManager<IDat
     return new DatasetSummaryDto(
         measure.getElementId(),
         measure.getMeasureName(),
+        measure.getDescription(),
         retentionConfigured,
         lastExport,
         lastRetentionStatus,
@@ -78,16 +81,17 @@ public class DatasetMetadataResourceManager extends AbstractResourceManager<IDat
     );
   }
 
-  private Map<String, List<PipelineInfo>> getVisiblePipelinesByMeasure(Authentication auth) {
+  private boolean writesTo(Pipeline pipeline, DatasetMetadata measure) {
+    return DatasetSinkBinding.datasetSinks(pipeline).stream()
+        .map(sink -> DatasetSinkResolver.resolveDataset(sink, db))
+        .flatMap(Optional::stream)
+        .anyMatch(dataset -> dataset.getElementId().equals(measure.getElementId()));
+  }
+
+  private List<Pipeline> getVisiblePipelines(Authentication auth) {
     return pipelineStorage.findAll().stream()
         .filter(pipeline -> permissionEvaluator.hasPermission(auth, pipeline.getPipelineId(), "READ"))
-        .flatMap(pipeline -> DatasetSinks.measureNames(pipeline).stream()
-            .map(measureName -> new PipelineMeasure(
-                measureName,
-                new PipelineInfo(pipeline.getName(), pipeline.isRunning())
-            )))
-        .collect(Collectors.groupingBy(PipelineMeasure::measureName,
-            Collectors.mapping(PipelineMeasure::pipelineInfo, Collectors.toList())));
+        .toList();
   }
 
   private boolean canReadMeasure(Authentication auth, DatasetMetadata measure) {
@@ -118,11 +122,5 @@ public class DatasetMetadataResourceManager extends AbstractResourceManager<IDat
     }
 
     return retentionTime.getRetentionExportConfig().getLastExport();
-  }
-
-  private record PipelineInfo(String name, boolean running) {
-  }
-
-  private record PipelineMeasure(String measureName, PipelineInfo pipelineInfo) {
   }
 }

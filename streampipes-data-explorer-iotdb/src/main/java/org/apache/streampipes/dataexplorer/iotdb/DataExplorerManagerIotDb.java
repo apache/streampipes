@@ -26,6 +26,7 @@ import org.apache.streampipes.dataexplorer.api.ITimeSeriesStorage;
 import org.apache.streampipes.dataexplorer.api.query.DatasetAdministrationBackend;
 import org.apache.streampipes.dataexplorer.api.query.DatasetQueryBackend;
 import org.apache.streampipes.dataexplorer.iotdb.sanitize.DatasetMetadataSanitizerIotDb;
+import org.apache.streampipes.dataexplorer.iotdb.sanitize.MeasureNameSanitizerIotDb;
 import org.apache.streampipes.model.dataset.DatasetMetadata;
 
 import java.util.List;
@@ -57,5 +58,10 @@ public class DataExplorerManagerIotDb implements IDataExplorerManager {
   @Override
   public IDatasetMetadataSanitizer getMeasurementSanitizer(IStreamPipesClient client, DatasetMetadata measure) {
     return new DatasetMetadataSanitizerIotDb(client, measure);
+  }
+
+  @Override
+  public String createStorageName(String datasetName) {
+    return new MeasureNameSanitizerIotDb().sanitize(datasetName);
   }
 }

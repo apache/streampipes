@@ -28,6 +28,7 @@ import {
     ChangeDetectionStrategy,
 } from '@angular/core';
 import { Router } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
 import {
     MatCell,
     MatCellDef,
@@ -65,7 +66,10 @@ import {
     SpTableMultiActionExecuteEvent,
     SpTableMultiActionOption,
 } from '@streampipes/shared-ui';
-import { DeleteDatasetDialogComponent } from '../../dialog/delete-dataset/delete-dataset-dialog.component';
+import {
+    DatasetReference,
+    DeleteDatasetDialogComponent,
+} from '../../dialog/delete-dataset/delete-dataset-dialog.component';
 import { SpConfigurationRoutes } from '../../../configuration/configuration.breadcrumb';
 import { DataRetentionDialogComponent } from '../../dialog/data-retention-dialog/data-retention-dialog.component';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -81,6 +85,20 @@ import { MatMenuItem } from '@angular/material/menu';
 import { catchError, of, Subscription } from 'rxjs';
 import { DatasetLastEventLabelComponent } from './dataset-last-event-label/dataset-last-event-label.component';
 import { DatasetOverviewCardComponent } from './dataset-overview-card/dataset-overview-card.component';
+
+/**
+ * The backend answers a rejected dataset update with the plain message as body.
+ */
+export function toSaveErrorMessage(error: unknown): string | undefined {
+    if (
+        error instanceof HttpErrorResponse &&
+        typeof error.error === 'string' &&
+        error.error.trim()
+    ) {
+        return error.error;
+    }
+    return undefined;
+}
 
 @Component({
     selector: 'sp-dataset-overview',
@@ -171,9 +189,7 @@ export class DatasetOverviewComponent
         event: SpTableMultiActionExecuteEvent<DatasetOverviewEntry>,
     ): void {
         if (event.action === 'download' && event.selectedRows.length) {
-            this.openMultiDownloadDialog(
-                event.selectedRows.map(dataset => dataset.name),
-            );
+            this.openMultiDownloadDialog(event.selectedRows);
             return;
         }
         if (
@@ -197,7 +213,9 @@ export class DatasetOverviewComponent
                 ),
                 width: '70vw',
                 data: {
-                    datasetNames: datasets.map(dataset => dataset.name),
+                    datasets: datasets.map(dataset =>
+                        this.toDatasetReference(dataset),
+                    ),
                     skippedDatasetNames: event.selectedRows
                         .filter(dataset => deleteDialog && !dataset.remove)
                         .map(dataset => dataset.name),
@@ -338,14 +356,14 @@ export class DatasetOverviewComponent
         }
     }
 
-    truncateDataset(datasetName: string): void {
+    truncateDataset(dataset: DatasetOverviewEntry): void {
         const dialogRef: DialogRef<DeleteDatasetDialogComponent> =
             this.dialogService.open(DeleteDatasetDialogComponent, {
                 panelType: PanelType.STANDARD_PANEL,
                 title: this.translateService.instant('Truncate data'),
                 width: '70vw',
                 data: {
-                    datasetName,
+                    dataset: this.toDatasetReference(dataset),
                     deleteDialog: false,
                 },
             });
@@ -357,14 +375,14 @@ export class DatasetOverviewComponent
         });
     }
 
-    deleteDataset(datasetName: string): void {
+    deleteDataset(dataset: DatasetOverviewEntry): void {
         const dialogRef: DialogRef<DeleteDatasetDialogComponent> =
             this.dialogService.open(DeleteDatasetDialogComponent, {
                 panelType: PanelType.STANDARD_PANEL,
                 title: this.translateService.instant('Delete data'),
                 width: '70vw',
                 data: {
-                    datasetName,
+                    dataset: this.toDatasetReference(dataset),
                     deleteDialog: true,
                 },
             });
@@ -376,30 +394,31 @@ export class DatasetOverviewComponent
         });
     }
 
-    openDownloadDialog(datasetName: string): void {
+    openDownloadDialog(dataset: DatasetOverviewEntry): void {
+        this.openMultiDownloadDialog([dataset]);
+    }
+
+    openMultiDownloadDialog(datasets: DatasetOverviewEntry[]): void {
         this.dialogService.open(DataDownloadDialogComponent, {
             panelType: PanelType.SLIDE_IN_PANEL,
             title: this.translateService.instant('Download data'),
             width: '50vw',
             data: {
                 dataDownloadDialogModel: {
-                    measureName: datasetName,
+                    // requests use the element ID; the name is shown and used for the file name
+                    datasets: datasets.map(dataset => ({
+                        identifier: dataset.elementId,
+                        name: dataset.name,
+                    })),
                 },
             },
         });
     }
 
-    openMultiDownloadDialog(datasetNames: string[]): void {
-        this.dialogService.open(DataDownloadDialogComponent, {
-            panelType: PanelType.SLIDE_IN_PANEL,
-            title: this.translateService.instant('Download data'),
-            width: '50vw',
-            data: {
-                dataDownloadDialogModel: {
-                    measureNames: datasetNames,
-                },
-            },
-        });
+    private toDatasetReference(
+        dataset: DatasetOverviewEntry,
+    ): DatasetReference {
+        return { elementId: dataset.elementId, name: dataset.name };
     }
 
     openDatasetDetails(elementId: string): void {
@@ -450,17 +469,20 @@ export class DatasetOverviewComponent
             this.queryLastEventTimes(unloadedDatasets);
         }
     }
-    showPermissionsDialog(element: DatasetOverviewEntry): void {
+    showManageDialog(element: DatasetOverviewEntry): void {
         this.datasetRestService.getMeasurement(element.elementId).subscribe({
             next: dataset => {
                 const resourceConfig: ObjectManageDialogResourceConfig<DatasetMetadata> =
                     {
                         resourceLabel: 'Dataset',
                         nameLabel: 'Dataset name',
+                        descriptionLabel: 'Description',
                         nameProperty: 'measureName',
-                        resourceNameReadonly: true,
-                        showResourceDescription: false,
                         assetLinkType: 'dataset',
+                        // a changed name renames the dataset
+                        saveResource: resource =>
+                            this.datasetRestService.updateMeasurement(resource),
+                        saveErrorMessage: error => toSaveErrorMessage(error),
                     };
 
                 const dialogRef = this.dialogService.open(
@@ -471,7 +493,7 @@ export class DatasetOverviewComponent
                         width: '50vw',
                         data: {
                             objectInstanceId: element.elementId,
-                            resource: dataset,
+                            resource: { ...dataset },
                             saveMode: 'immediate',
                             resourceConfig,
                         },
@@ -493,9 +515,10 @@ export class DatasetOverviewComponent
                 title: this.translateService.instant('Import CSV'),
                 width: '60vw',
                 data: {
-                    measurementNames: this.availableDatasets.map(
-                        dataset => dataset.name,
-                    ),
+                    existingDatasets: this.availableDatasets.map(dataset => ({
+                        elementId: dataset.elementId,
+                        name: dataset.name,
+                    })),
                 },
             });
 
@@ -512,12 +535,14 @@ export class DatasetOverviewComponent
     queryLastEventTimes(datasets: DatasetOverviewEntry[]): void {
         this.applyLastEventLoadingStatus(datasets, true);
         this.datasetRestService
-            .getLatestMeasurementEvents(datasets.map(dataset => dataset.name))
+            .getLatestMeasurementEvents(
+                datasets.map(dataset => dataset.elementId),
+            )
             .pipe(catchError(() => of({} as Record<string, number>)))
             .subscribe(latestEvents => {
                 this.applyLastEventLoadingStatus(datasets, false);
                 datasets.forEach(dataset => {
-                    dataset.lastEvent = latestEvents[dataset.name] ?? 0;
+                    dataset.lastEvent = latestEvents[dataset.elementId] ?? 0;
                 });
             });
     }
@@ -535,6 +560,7 @@ export class DatasetOverviewComponent
         const entry = new DatasetOverviewEntry();
         entry.elementId = dataset.elementId;
         entry.name = dataset.measureName;
+        entry.description = dataset.description ?? '';
         entry.pipelines = dataset.pipelines;
         entry.retentionConfigured = dataset.retentionConfigured;
         entry.lastExport = dataset.lastExport;

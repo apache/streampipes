@@ -44,6 +44,7 @@ import {
     SpAsset,
     SpAssetModel,
     TopologyDirection,
+    TopologyFindings,
     TopologyGraph,
     TopologyService,
 } from '@streampipes/platform-services';
@@ -103,6 +104,7 @@ export class TopologyGraphViewComponent implements OnInit {
     private route = inject(ActivatedRoute);
 
     protected readonly graph = signal<TopologyGraph | null>(null);
+    protected readonly findings = signal<TopologyFindings | null>(null);
     protected readonly loading = signal(false);
     protected readonly failed = signal(false);
     protected readonly assetOptions = signal<AssetOption[]>([]);
@@ -115,6 +117,7 @@ export class TopologyGraphViewComponent implements OnInit {
 
     private impactOpen = false;
     private loadSubscription?: Subscription;
+    private findingsSubscription?: Subscription;
 
     /** Built once per loaded graph, so each selection only walks its own lineage. */
     private readonly edgeIndex = computed(() =>
@@ -199,11 +202,28 @@ export class TopologyGraphViewComponent implements OnInit {
                         this.selectedId.set(null);
                     }
                     this.loading.set(false);
+                    this.loadFindings();
                 },
                 error: () => {
                     this.failed.set(true);
                     this.loading.set(false);
                 },
+            });
+    }
+
+    /**
+     * Loads the findings once the graph shows. They come from the snapshot
+     * the graph request has just used or built; without them, the graph
+     * still works.
+     */
+    private loadFindings(): void {
+        this.findingsSubscription?.unsubscribe();
+        this.findingsSubscription = this.topologyService
+            .getFindings()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+                next: findings => this.findings.set(findings),
+                error: () => this.findings.set(null),
             });
     }
 

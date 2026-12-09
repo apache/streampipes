@@ -46,7 +46,8 @@ public abstract class DatasetMetadataSanitizer implements IDatasetMetadataSaniti
    * This method first sanitizes the data lake measure,
    * then registers it at the data lake.
    *
-   * @return The sanitized and registered data lake measure.
+   * @return The sanitized and registered data lake measure, with the element ID and the storage name assigned by
+   * the server.
    */
   @Override
   public DatasetMetadata sanitizeAndRegister(){
@@ -75,7 +76,13 @@ public abstract class DatasetMetadataSanitizer implements IDatasetMetadataSaniti
 
 
   private void registerAtDataLake() throws SpRuntimeException {
-    client.datasetMetadataApi().create(measure);
+    var storedMeasure = client.datasetMetadataApi().createOrUpdate(measure);
+    if (storedMeasure == null || storedMeasure.getStorageName() == null) {
+      throw new SpRuntimeException(
+          "The registration of dataset '%s' did not return a storage name.".formatted(measure.getMeasureName()));
+    }
+    measure.setElementId(storedMeasure.getElementId());
+    measure.setStorageName(storedMeasure.getStorageName());
   }
 
   private void updateAtDataLake() throws SpRuntimeException {
@@ -90,11 +97,8 @@ public abstract class DatasetMetadataSanitizer implements IDatasetMetadataSaniti
   /**
    * Cleans the data lake measure to ensure compliance with the requirements of the respective time series storage.
    * <p>
-   * This method performs the following steps:
-   * <ol>
-   *   <li>Sanitizes the name of the measure.</li>
-   *   <li>Sanitizes all runtime names associated with the measure.</li>
-   * </ol>
+   * This method sanitizes all runtime names associated with the measure. The name of the measure is not changed,
+   * the server derives the storage name from it.
    * @throws SpRuntimeException if an error occurs during the cleaning process.
    */
   protected abstract void cleanDatasetMetadata() throws SpRuntimeException;

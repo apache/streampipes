@@ -97,9 +97,9 @@ public class DatasetExportManager {
         var specification = QuerySpec.builder().select("*")
                 .where(new QuerySpec.TimestampComparison(QuerySpec.Operator.LT, endDate)).build();
         var options = new QueryExecutionOptions(ignoreMissing, java.util.OptionalInt.empty(), false);
-        StreamingResponseBody streamingOutput = output -> datasetServices.exports().exportByName(
-                datasetMetadata.getMeasureName(), specification, options,
-                dataset -> outputWriterFactory.getConfiguredWriter(dataset, outputFormat, sanitizedParams, ignoreMissing),
+        StreamingResponseBody streamingOutput = output -> datasetServices.exports().export(
+                datasetMetadata, specification, options,
+                outputWriterFactory.getConfiguredWriter(datasetMetadata, outputFormat, sanitizedParams, ignoreMissing),
                 output);
 
         String exportProviderId = datasetMetadata.getRetentionTime().getRetentionExportConfig()
@@ -181,7 +181,7 @@ public class DatasetExportManager {
 
     private void deleteMeasurement(DatasetMetadata datasetMetadata, Instant now, long endDate) {
 
-        this.datasetServices.administration().deleteData(datasetMetadata.getMeasureName(), null, endDate);
+        this.datasetServices.administration().deleteData(datasetMetadata, null, endDate);
     }
 
     private Map<String, Object> getStartAndEndTime(int olderThanDays) {

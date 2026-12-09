@@ -27,7 +27,10 @@ import {
 import { MatStep, MatStepLabel, MatStepper } from '@angular/material/stepper';
 import { DialogRef } from '../base-dialog/dialog-ref';
 import { ExportConfig } from './model/export-config.model';
-import { DataDownloadDialogModel } from './model/data-download-dialog.model';
+import {
+    DataDownloadDataset,
+    DataDownloadDialogModel,
+} from './model/data-download-dialog.model';
 import { DataExportService } from './services/data-export.service';
 import { SelectDataComponent } from './components/select-data/select-data.component';
 import { SelectFormatComponent } from './components/select-format/select-format.component';
@@ -37,6 +40,7 @@ import { MatButton } from '@angular/material/button';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SplitSectionComponent } from '../../components/split-section/split-section.component';
 import { SpLabelComponent } from '../../components/sp-label/sp-label.component';
+import { getSourceConfigDatasetIdentifier } from '@streampipes/platform-services';
 
 @Component({
     selector: 'sp-data-download-dialog',
@@ -70,17 +74,18 @@ export class DataDownloadDialogComponent implements OnInit {
     @Input()
     exportConfig: ExportConfig;
 
-    measurementNames: string[] = [];
+    datasets: DataDownloadDataset[] = [];
 
     ngOnInit() {
-        this.measurementNames = this.resolveMeasurementNames();
-        const measurementName = this.measurementNames[0];
+        this.datasets = this.resolveDatasets();
+        const dataset = this.datasets[0];
 
         this.exportConfig ??= {
             dataExportConfig: {
                 dataRangeConfiguration: 'all',
                 missingValueBehaviour: 'ignore',
-                measurement: measurementName,
+                measurement: dataset?.identifier,
+                measurementName: dataset?.name,
             },
             formatExportConfig: {
                 format: 'csv',
@@ -91,7 +96,7 @@ export class DataDownloadDialogComponent implements OnInit {
     }
 
     get multipleMeasurements(): boolean {
-        return this.measurementNames.length > 1;
+        return this.datasets.length > 1;
     }
 
     exitDialog() {
@@ -118,19 +123,38 @@ export class DataDownloadDialogComponent implements OnInit {
         this.dataExportService.downloadMeasurements(
             this.exportConfig,
             this.dataDownloadDialogModel,
-            this.measurementNames,
+            this.datasets,
         );
         this.downloadDialogStepper.next();
     }
 
-    private resolveMeasurementNames(): string[] {
+    private resolveDatasets(): DataDownloadDataset[] {
         const model = this.dataDownloadDialogModel;
+        if (model.datasets?.length) {
+            return model.datasets.filter(
+                (dataset, index, all) =>
+                    all.findIndex(d => d.identifier === dataset.identifier) ===
+                    index,
+            );
+        }
         if (model.measureNames?.length) {
-            return [...new Set(model.measureNames)];
+            return [...new Set(model.measureNames)].map(name =>
+                this.byName(name),
+            );
         }
         if (model.measureName !== undefined) {
-            return [model.measureName];
+            return [this.byName(model.measureName)];
         }
-        return [model.dataExplorerDataConfig.sourceConfigs[0].measureName];
+        const sourceConfig = model.dataExplorerDataConfig.sourceConfigs[0];
+        return [
+            {
+                identifier: getSourceConfigDatasetIdentifier(sourceConfig),
+                name: sourceConfig.measureName,
+            },
+        ];
+    }
+
+    private byName(name: string): DataDownloadDataset {
+        return { identifier: name, name };
     }
 }

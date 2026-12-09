@@ -243,7 +243,8 @@ public class SpResourceManager {
   }
 
   public ChartResourceManager manageCharts() {
-    return new ChartResourceManager(manageDashboards(), chartStorage, managePermissions(), resourceDeletionManager);
+    return new ChartResourceManager(
+        manageDashboards(), chartStorage, datasetStorage, managePermissions(), resourceDeletionManager);
   }
 
   public PipelineResourceManager managePipelines() {
