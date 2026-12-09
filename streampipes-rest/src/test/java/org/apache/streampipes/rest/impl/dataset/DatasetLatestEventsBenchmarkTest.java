@@ -19,6 +19,7 @@
 package org.apache.streampipes.rest.impl.dataset;
 
 import org.apache.streampipes.dataexplorer.management.DatasetQueryService;
+import org.apache.streampipes.model.dataset.DatasetMetadata;
 
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -27,12 +28,14 @@ import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -67,7 +70,7 @@ class DatasetLatestEventsBenchmarkTest {
   private static long runLatestEvents(int measurementCount) throws Exception {
     var queryManagement = mock(DatasetQueryService.class);
     var measurementNames = measurementNames(measurementCount);
-    when(queryManagement.getLatestTimestamps(measurementNames)).thenReturn(latestTimestamps(measurementNames));
+    when(queryManagement.getLatestTimestamps(any())).thenReturn(latestTimestamps(measurementNames));
     var resource = datasetResource(queryManagement);
 
     long startNanos = System.nanoTime();
@@ -75,7 +78,7 @@ class DatasetLatestEventsBenchmarkTest {
     long durationNanos = System.nanoTime() - startNanos;
 
     assertEquals(measurementCount, ((java.util.Map<?, ?>) response.getBody()).size());
-    verify(queryManagement).getLatestTimestamps(measurementNames);
+    verify(queryManagement).getLatestTimestamps(any());
     verifyNoMoreInteractions(queryManagement);
     return durationNanos;
   }
@@ -94,9 +97,17 @@ class DatasetLatestEventsBenchmarkTest {
 
   private static DatasetResource datasetResource(DatasetQueryService queryManagement) throws Exception {
     var resource = mock(DatasetResource.class, CALLS_REAL_METHODS);
-    doReturn(true).when(resource).checkPermissionByName(any(), eq("READ"));
+    doAnswer(invocation -> Optional.of(dataset(invocation.getArgument(0)))).when(resource).resolveDataset(any());
+    doReturn(true).when(resource).hasPermission(any(DatasetMetadata.class), eq("READ"));
     setQueryManagement(resource, queryManagement);
     return resource;
+  }
+
+  private static DatasetMetadata dataset(String identifier) {
+    var dataset = new DatasetMetadata();
+    dataset.setElementId(identifier);
+    dataset.setMeasureName(identifier);
+    return dataset;
   }
 
   private static void setQueryManagement(DatasetResource resource,

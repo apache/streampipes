@@ -163,7 +163,7 @@ public class TimeSeriesStorageIotDb extends TimeSeriesStorage {
   private void insertIntoIotDb(long timestampValue, ArrayList<IotDbMeasurementRecord> iotDbRecords) {
     try {
       sessionPool.insertAlignedRecordsOfOneDevice(
-          "root.streampipes.%s".formatted(measure.getMeasureName()),
+          "root.streampipes.%s".formatted(measure.getStorageName()),
           List.of(timestampValue),
           List.of(iotDbRecords.stream().map(IotDbMeasurementRecord::measurementName).toList()),
           List.of(iotDbRecords.stream().map(IotDbMeasurementRecord::dataType).toList()),

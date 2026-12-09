@@ -26,7 +26,6 @@ import org.apache.streampipes.model.dataset.DatasetMetadata;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.util.ArrayList;
-import java.util.function.Function;
 
 /** Writes all cursor batches without deriving continuation from timestamps or mutating the query. */
 public final class DatasetExportService {
@@ -36,11 +35,8 @@ public final class DatasetExportService {
     this.queries = queries;
   }
 
-  public void exportByName(String name, QuerySpec query, QueryExecutionOptions options,
-                           Function<DatasetMetadata, ConfiguredOutputWriter> writerFactory,
-                           OutputStream output) throws IOException {
-    var dataset = queries.resolveByName(name);
-    var writer = writerFactory.apply(dataset);
+  public void export(DatasetMetadata dataset, QuerySpec query, QueryExecutionOptions options,
+                     ConfiguredOutputWriter writer, OutputStream output) throws IOException {
     try (var cursor = queries.open(dataset, query, options)) {
       writer.beforeFirstItem(output);
       boolean first = true;

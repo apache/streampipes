@@ -103,7 +103,7 @@ public abstract class ImportGenerator<T> {
       try {
         handleDatasetMetadata(asString(previewFiles.get(measurementId)), measurementId);
       } catch (StorageConflictException e) {
-        LOG.warn("Skipping import of data lake measure {} (already present with the same id)", measurementId);
+        LOG.warn("Skipping import of data lake measure {} (already present with the same id or name)", measurementId);
       }
     }
 

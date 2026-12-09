@@ -28,7 +28,10 @@ import {
     HttpEvent,
     HttpEventType,
 } from '@angular/common/http';
-import { DataDownloadDialogModel } from '../model/data-download-dialog.model';
+import {
+    DataDownloadDataset,
+    DataDownloadDialogModel,
+} from '../model/data-download-dialog.model';
 import {
     DownloadProgress,
     FailedDownload,
@@ -67,21 +70,21 @@ export class DataExportService implements OnDestroy {
     public downloadMeasurements(
         exportConfig: ExportConfig,
         dataDownloadDialogModel: DataDownloadDialogModel,
-        measurements: string[],
+        datasets: DataDownloadDataset[],
     ) {
         this.cancelDownload();
 
-        const totalFiles = measurements.length;
+        const totalFiles = datasets.length;
         const failedDownloads: FailedDownload[] = [];
         let completedFiles = 0;
         let downloadedMBs = 0;
 
-        this.activeDownload = from(measurements)
+        this.activeDownload = from(datasets)
             .pipe(
-                concatMap(measurement => {
-                    const measurementExportConfig = this.forMeasurement(
+                concatMap(dataset => {
+                    const measurementExportConfig = this.forDataset(
                         exportConfig,
-                        measurement,
+                        dataset,
                     );
                     downloadedMBs = 0;
                     this.emitProgress({
@@ -89,7 +92,7 @@ export class DataExportService implements OnDestroy {
                         finished: false,
                         totalFiles,
                         completedFiles,
-                        currentMeasurement: measurement,
+                        currentMeasurement: dataset.name,
                     });
                     return this.makeDownloadRequest(
                         measurementExportConfig,
@@ -112,7 +115,7 @@ export class DataExportService implements OnDestroy {
                                     finished: false,
                                     totalFiles,
                                     completedFiles,
-                                    currentMeasurement: measurement,
+                                    currentMeasurement: dataset.name,
                                 });
                             }
                             if (event.type === HttpEventType.Response) {
@@ -125,7 +128,7 @@ export class DataExportService implements OnDestroy {
                         }),
                         catchError(error => {
                             failedDownloads.push({
-                                measurement,
+                                measurement: dataset.name,
                                 reason: this.describeError(error),
                             });
                             return EMPTY;
@@ -179,15 +182,16 @@ export class DataExportService implements OnDestroy {
         this.updateDownloadProgress.emit(progress);
     }
 
-    private forMeasurement(
+    private forDataset(
         exportConfig: ExportConfig,
-        measurement: string,
+        dataset: DataDownloadDataset,
     ): ExportConfig {
         return {
             ...exportConfig,
             dataExportConfig: {
                 ...exportConfig.dataExportConfig,
-                measurement,
+                measurement: dataset.identifier,
+                measurementName: dataset.name,
             },
         };
     }

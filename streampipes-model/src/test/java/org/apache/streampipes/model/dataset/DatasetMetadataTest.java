@@ -55,4 +55,24 @@ public class DatasetMetadataTest {
     Assertions.assertEquals(TIMESTAMP_FIELD, result);
   }
 
+  @Test
+  public void copyConstructorCopiesStorageName() {
+    datasetMetadata.setMeasureName("Machine data");
+    datasetMetadata.setStorageName("machine_data");
+
+    var copy = new DatasetMetadata(datasetMetadata);
+
+    Assertions.assertEquals("Machine data", copy.getMeasureName());
+    Assertions.assertEquals("machine_data", copy.getStorageName());
+  }
+
+  @Test
+  public void copyConstructorCopiesDescription() {
+    datasetMetadata.setDescription("Sensor data of hall 3");
+
+    var copy = new DatasetMetadata(datasetMetadata);
+
+    Assertions.assertEquals("Sensor data of hall 3", copy.getDescription());
+  }
+
 }

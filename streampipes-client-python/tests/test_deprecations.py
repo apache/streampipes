@@ -52,6 +52,12 @@ class TestDeprecatedDataLakeMeasureModel(TestCase):
         self.assertEqual("UPDATE_SCHEMA", datasets[0].schema_update_strategy)
         self.assertIn("schema_update_strategy", datasets.to_pandas().columns)
 
+    def test_data_lake_measure_inherits_storage_name(self):
+        with self.assertWarns(DeprecationWarning):
+            measure = DataLakeMeasure.model_validate({**DATASET_METADATA_RESPONSE[0], "storageName": "flowrate"})
+
+        self.assertEqual("flowrate", measure.storage_name)
+
     def test_data_lake_measure_is_deprecated_but_still_parses(self):
         with self.assertWarns(DeprecationWarning):
             measure = DataLakeMeasure.model_validate(DATASET_METADATA_RESPONSE[0])
