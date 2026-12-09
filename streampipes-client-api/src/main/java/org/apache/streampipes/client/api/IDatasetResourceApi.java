@@ -22,8 +22,12 @@ import org.apache.streampipes.model.dataset.SpQueryResult;
 
 import java.util.Map;
 
+/**
+ * Reads and writes the data of a dataset. The {@code measurementID} of every method is the element ID or the current
+ * name of the dataset; only the element ID keeps working after the dataset is renamed.
+ */
 public interface IDatasetResourceApi {
-  
+
   void delete(String measurementID, Long startDate, Long endDate);
 
   void update(String measurementID, SpQueryResult queryResult, boolean ignoreSchemaMismatch);

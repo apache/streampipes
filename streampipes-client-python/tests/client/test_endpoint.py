@@ -43,6 +43,8 @@ class TestStreamPipesEndpoints(TestCase):
             {
                 "elementId": "urn:streampipes.apache.org:spi:datalakemeasure:xLSfXZ",
                 "measureName": "test",
+                "storageName": "test",
+                "description": "Test data",
                 "timestampField": "s0::timestamp",
                 "eventSchema": {
                     "eventProperties": [
@@ -353,6 +355,8 @@ class TestStreamPipesEndpoints(TestCase):
         self.assertListEqual(
             [
                 "measure_name",
+                "storage_name",
+                "description",
                 "timestamp_field",
                 "pipeline_id",
                 "pipeline_name",

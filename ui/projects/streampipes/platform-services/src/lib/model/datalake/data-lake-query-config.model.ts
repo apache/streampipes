@@ -84,10 +84,28 @@ export interface QueryConfig {
 }
 
 export interface SourceConfig {
+    /**
+     * Element ID of the dataset; this is the reference to the dataset.
+     * Missing in charts stored or exported by older releases.
+     */
+    datasetId?: string;
+    /** Name of the dataset, kept for display only. */
     measureName: string;
+    /** Copy of the dataset metadata, kept for display and field selection. */
     measure?: DatasetMetadata;
     queryConfig: QueryConfig;
     queryType: 'raw' | 'aggregated' | 'single';
+}
+
+/**
+ * Returns the identifier to use for REST calls and comparisons with datasets:
+ * the dataset element ID, or the name for source configs that were stored
+ * before charts referenced datasets by ID.
+ */
+export function getSourceConfigDatasetIdentifier(
+    sourceConfig: SourceConfig,
+): string {
+    return sourceConfig.datasetId || sourceConfig.measureName;
 }
 
 export interface DataExplorerDataConfig {

@@ -32,8 +32,6 @@ __all__ = [
     "StreamPipesTokenCredentials",
 ]
 
-from typing_extensions import deprecated
-
 
 class CredentialProvider(ABC):
     """Abstract implementation of a credential provider.
@@ -106,44 +104,6 @@ class StreamPipesApiKeyCredentials(CredentialProvider):
 
     _ENV_KEY_API = "SP_API_KEY"
     _ENV_KEY_USERNAME = "SP_USERNAME"
-
-    @classmethod
-    @deprecated("deprecated since 0.93.0; please use the class constructor instead.")
-    def from_env(cls, username_env: str, api_key_env: str) -> StreamPipesApiKeyCredentials:
-        """DEPRECATED - use the class constructor instead
-
-        Returns an API key provider parameterized via environment variables.
-
-        Parameters
-        ----------
-        username_env: str
-            Name of the environment variable that contains the username
-        api_key_env: str
-            Name of the environment variable that contains the API key
-
-        Returns
-        -------
-        StreamPipesApiKeyCredentials
-
-        Raises
-        ------
-        KeyError
-            If one of the environment variables is not defined
-
-        """
-
-        username = os.getenv(username_env, None)
-        api_key = os.getenv(api_key_env, None)
-
-        if username is None or api_key is None:
-            raise KeyError(
-                f"Ups, the following environment variables have not been found: "
-                f"{'`' + username_env + '`,' if username is None else ''}"
-                f"{'`' + api_key_env + '`' if api_key is None else ''}. "  # noqa: W291
-                "Please check them to be properly set."
-            )
-
-        return cls(username=username, api_key=api_key)
 
     def __init__(
         self,

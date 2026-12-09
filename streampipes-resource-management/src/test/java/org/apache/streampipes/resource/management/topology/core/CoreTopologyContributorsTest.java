@@ -25,6 +25,7 @@ import org.apache.streampipes.model.dashboard.DashboardModel;
 import org.apache.streampipes.model.dataset.DataExplorerWidgetHealthStatus;
 import org.apache.streampipes.model.dataset.DataExplorerWidgetModel;
 import org.apache.streampipes.model.dataset.DatasetMetadata;
+import org.apache.streampipes.model.dataset.DatasetSinkBinding;
 import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.pipeline.PipelineHealthStatus;
@@ -35,7 +36,6 @@ import org.apache.streampipes.model.topology.TopologyNodeStatus;
 import org.apache.streampipes.model.topology.endpoint.EndpointResolutionModelType;
 import org.apache.streampipes.model.topology.endpoint.EndpointResolutionResult;
 import org.apache.streampipes.model.topology.endpoint.ExternalEndpoint;
-import org.apache.streampipes.resource.management.DatasetSinks;
 import org.apache.streampipes.resource.management.topology.TopologyStreamLink;
 import org.apache.streampipes.storage.api.connect.IAdapterStorage;
 import org.apache.streampipes.storage.api.explorer.IChartStorage;
@@ -76,16 +76,25 @@ class CoreTopologyContributorsTest {
   }
 
   @Test
-  void shouldDeclareConsumedStreamsAndLinkDatasetsThroughMeasureNames() {
+  void shouldDeclareConsumedStreamsAndLinkDatasetsThroughTheirElementId() {
     var pipelines = mock(IPipelineStorage.class);
+    var datasets = mock(IDatasetMetadataStorage.class);
+    var renamed = dataset("d1", "renamed line");
+    var unbound = dataset("d2", "plant/line?1");
+    when(datasets.getElementById("d1")).thenReturn(renamed);
+    when(datasets.getByMeasureName("plant/line?1")).thenReturn(unbound);
     var pipeline = pipeline("p1", true, PipelineHealthStatus.OK, List.of("s1", "unknown-stream"),
-        List.of(datasetSink("plant/line?1"), datasetSink("plant/line?1"), otherSink()));
+        List.of(datasetSink("outdated name", "d1"), datasetSink("outdated name", "d1"),
+            datasetSink("plant/line?1", null), datasetSink("not created yet", null), otherSink()));
     when(pipelines.findAll()).thenReturn(List.of(pipeline));
 
-    var contribution = new PipelineTopologyContributor(pipelines).contribute();
+    var contribution = new PipelineTopologyContributor(pipelines, datasets).contribute();
 
     assertEquals(List.of("pipeline:p1"), contribution.nodes().stream().map(TopologyNode::id).toList());
-    assertEquals(List.of(TopologyEdge.of("pipeline:p1", "dataset:plant_line_1", "writes")), contribution.edges());
+    assertEquals(List.of(
+        TopologyEdge.of("pipeline:p1", "dataset:d1", "writes"),
+        TopologyEdge.of("pipeline:p1", "dataset:d2", "writes")
+    ), contribution.edges());
     assertEquals(List.of(
         TopologyStreamLink.consumes("s1", "pipeline:p1"),
         TopologyStreamLink.consumes("unknown-stream", "pipeline:p1")
@@ -105,17 +114,15 @@ class CoreTopologyContributorsTest {
   }
 
   @Test
-  void shouldKeyDatasetsByMeasureName() {
+  void shouldKeyDatasetsByElementId() {
     var storage = mock(IDatasetMetadataStorage.class);
-    var dataset = new DatasetMetadata();
-    dataset.setElementId("dataset-element-id");
-    dataset.setMeasureName("energy_15min");
-    when(storage.findAll()).thenReturn(List.of(dataset));
+    when(storage.findAll()).thenReturn(List.of(dataset("dataset-element-id", "energy_15min")));
 
     var node = new DatasetTopologyContributor(storage).contribute().nodes().get(0);
 
-    assertEquals("dataset:energy_15min", node.id());
+    assertEquals("dataset:dataset-element-id", node.id());
     assertEquals("dataset-element-id", node.elementId());
+    assertEquals("energy_15min", node.label());
   }
 
   @Test
@@ -127,21 +134,29 @@ class CoreTopologyContributorsTest {
     chart.setBaseAppearanceConfig(new HashMap<>(Map.of("widgetTitle", "Oven temp")));
     chart.setHealthStatus(DataExplorerWidgetHealthStatus.REQUIRES_ATTENTION);
     var dataConfig = new HashMap<String, Object>();
-    dataConfig.put("sourceConfigs", List.of(Map.of("measureName", "m1"), "invalid", Map.of("measureName", "m2"),
-        Map.of("measureName", "m1")));
+    dataConfig.put("sourceConfigs", List.of(
+        Map.of("datasetId", "d1", "measureName", "outdated name"),
+        "invalid",
+        Map.of("measureName", "m2"),
+        Map.of("datasetId", "unknown-id", "measureName", "m3"),
+        Map.of("datasetId", "d1", "measureName", "m2"),
+        Map.of("measureName", "deleted")));
     chart.setDataConfig(dataConfig);
     var untitled = new DataExplorerWidgetModel();
     untitled.setElementId("c2");
     when(storage.findAll()).thenReturn(List.of(chart, untitled));
+    var datasets = mock(IDatasetMetadataStorage.class);
+    when(datasets.findAll()).thenReturn(List.of(dataset("d1", "m1"), dataset("d2", "m2"), dataset("d3", "m3")));
 
-    var contribution = new ChartTopologyContributor(storage).contribute();
+    var contribution = new ChartTopologyContributor(storage, datasets).contribute();
 
     assertEquals("Oven temp", contribution.nodes().get(0).label());
     assertEquals(TopologyNodeStatus.WARNING, contribution.nodes().get(0).status());
     assertEquals("c2", contribution.nodes().get(1).label());
     assertEquals(List.of(
-        TopologyEdge.of("dataset:m1", "chart:c1", "queriedBy"),
-        TopologyEdge.of("dataset:m2", "chart:c1", "queriedBy")
+        TopologyEdge.of("dataset:d1", "chart:c1", "queriedBy"),
+        TopologyEdge.of("dataset:d2", "chart:c1", "queriedBy"),
+        TopologyEdge.of("dataset:d3", "chart:c1", "queriedBy")
     ), contribution.edges());
   }
 
@@ -215,12 +230,22 @@ class CoreTopologyContributorsTest {
     return pipeline;
   }
 
-  private DataSinkInvocation datasetSink(String measureName) {
+  private DatasetMetadata dataset(String elementId, String name) {
+    var dataset = new DatasetMetadata();
+    dataset.setElementId(elementId);
+    dataset.setMeasureName(name);
+    return dataset;
+  }
+
+  private DataSinkInvocation datasetSink(String datasetName, String datasetId) {
     var sink = new DataSinkInvocation();
-    sink.setAppId(DatasetSinks.APP_ID);
-    var measure = new FreeTextStaticProperty("db_measurement", "Measure", "");
-    measure.setValue(measureName);
-    sink.setStaticProperties(new ArrayList<>(List.of(measure)));
+    sink.setAppId(DatasetSinkBinding.APP_ID);
+    var name = new FreeTextStaticProperty(DatasetSinkBinding.DATASET_NAME_KEY, "Measure", "");
+    name.setValue(datasetName);
+    sink.setStaticProperties(new ArrayList<>(List.of(name)));
+    if (datasetId != null) {
+      DatasetSinkBinding.setDatasetId(sink, datasetId);
+    }
     return sink;
   }
 

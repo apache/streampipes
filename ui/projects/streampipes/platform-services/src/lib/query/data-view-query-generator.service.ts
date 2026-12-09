@@ -21,6 +21,7 @@ import { Observable } from 'rxjs';
 import { DatalakeRestService } from '../apis/datalake-rest.service';
 import {
     DataExplorerDataConfig,
+    getSourceConfigDatasetIdentifier,
     SourceConfig,
 } from '../model/datalake/data-lake-query-config.model';
 import { SpQueryResult } from '../model/gen/streampipes-model';
@@ -53,7 +54,7 @@ export class DataViewQueryGeneratorService {
             );
 
             return this.dataLakeRestService.getData(
-                sourceConfig.measureName,
+                getSourceConfigDatasetIdentifier(sourceConfig),
                 dataLakeConfiguration,
                 true,
             );
@@ -191,7 +192,9 @@ export class DataViewQueryGeneratorService {
         const dataLakeQueryParameter = queryBuilder.build();
 
         if (includeMeasureName) {
-            dataLakeQueryParameter.measureName = sourceConfig.measureName;
+            // the backend resolves the dataset element ID or the current name
+            dataLakeQueryParameter.measureName =
+                getSourceConfigDatasetIdentifier(sourceConfig);
         }
 
         return dataLakeQueryParameter;

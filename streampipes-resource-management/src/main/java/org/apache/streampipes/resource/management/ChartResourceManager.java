@@ -18,28 +18,30 @@
 
 package org.apache.streampipes.resource.management;
 
+import org.apache.streampipes.model.dataset.ChartDatasetReference;
 import org.apache.streampipes.model.dataset.ChartSummaryDto;
 import org.apache.streampipes.model.dataset.DataExplorerWidgetModel;
+import org.apache.streampipes.model.dataset.DatasetMetadata;
 import org.apache.streampipes.model.resource.ResourceSummaryDto;
 import org.apache.streampipes.storage.api.explorer.IChartStorage;
+import org.apache.streampipes.storage.api.explorer.IDatasetMetadataStorage;
 
 import org.springframework.security.core.Authentication;
-
-import java.util.Collection;
-import java.util.List;
-import java.util.Map;
 
 public class ChartResourceManager
     extends CrudResourceManager<DataExplorerWidgetModel, IChartStorage> {
 
   private final DashboardResourceManager dashboardManager;
+  private final IDatasetMetadataStorage datasetStorage;
 
   public ChartResourceManager(DashboardResourceManager dashboardManager,
                               IChartStorage db,
+                              IDatasetMetadataStorage datasetStorage,
                               PermissionResourceManager permissionResourceManager,
                               ResourceDeletionManager resourceDeletionManager) {
     super(db, DataExplorerWidgetModel.class, permissionResourceManager, resourceDeletionManager);
     this.dashboardManager = dashboardManager;
+    this.datasetStorage = datasetStorage;
   }
 
   public ResourceSummaryDto<ChartSummaryDto> getSummary(Authentication auth) {
@@ -74,36 +76,25 @@ public class ChartResourceManager
   }
 
   private boolean isMultiSourceChart(DataExplorerWidgetModel chart) {
-    if (chart == null || chart.getDataConfig() == null) {
-      return false;
-    }
-
-    Object sourceConfigs = chart.getDataConfig().get("sourceConfigs");
-
-    if (sourceConfigs instanceof Collection<?>) {
-      return ((Collection<?>) sourceConfigs).size() > 1;
-    }
-
-    return false;
+    return chart != null && ChartDatasetReference.sourceConfigs(chart).size() > 1;
   }
 
+  /**
+   * Returns the current name of the dataset of the first source config, or the name stored in the source config if
+   * it has no dataset ID or the ID does not belong to any dataset.
+   */
   private String getDatasetName(DataExplorerWidgetModel chart) {
-    if (chart == null || chart.getDataConfig() == null) {
+    if (chart == null) {
       return null;
     }
-
-    Object sourceConfigs = chart.getDataConfig().get("sourceConfigs");
-    if (!(sourceConfigs instanceof List<?> configs) || configs.isEmpty()) {
-      return null;
-    }
-
-    Object firstConfig = configs.get(0);
-    if (!(firstConfig instanceof Map<?, ?> config)) {
-      return null;
-    }
-
-    Object measureName = config.get("measureName");
-    return measureName instanceof String ? (String) measureName : null;
+    return ChartDatasetReference.sourceConfigs(chart)
+        .stream()
+        .findFirst()
+        .flatMap(sourceConfig -> ChartDatasetReference.getDatasetId(sourceConfig)
+            .map(datasetStorage::getElementById)
+            .map(DatasetMetadata::getMeasureName)
+            .or(() -> ChartDatasetReference.getDatasetName(sourceConfig)))
+        .orElse(null);
   }
 
   private String getChartName(DataExplorerWidgetModel chart) {

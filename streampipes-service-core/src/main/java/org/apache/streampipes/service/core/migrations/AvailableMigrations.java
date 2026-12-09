@@ -19,6 +19,7 @@
 
 package org.apache.streampipes.service.core.migrations;
 
+import org.apache.streampipes.dataexplorer.management.DataExplorerDispatcher;
 import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.service.core.migrations.v0980.AddDatasetMetadataViewMigration;
 import org.apache.streampipes.service.core.migrations.v0980.AddDefaultExportProviderMigration;
@@ -26,9 +27,12 @@ import org.apache.streampipes.service.core.migrations.v0980.FixImportedPermissio
 import org.apache.streampipes.service.core.migrations.v0980.ModifyAssetLinkTypesMigration;
 import org.apache.streampipes.service.core.migrations.v0980.ModifyAssetLinksMigration;
 import org.apache.streampipes.service.core.migrations.v099.AddAssetManagementViewMigration;
+import org.apache.streampipes.service.core.migrations.v099.AddDatasetStorageNameMigration;
 import org.apache.streampipes.service.core.migrations.v099.AddFunctionStateViewMigration;
 import org.apache.streampipes.service.core.migrations.v099.AddRefreshTokenViewsMigration;
 import org.apache.streampipes.service.core.migrations.v099.AddScriptTemplateViewMigration;
+import org.apache.streampipes.service.core.migrations.v099.AlignDatasetSinkNamesMigration;
+import org.apache.streampipes.service.core.migrations.v099.BindChartsToDatasetsMigration;
 import org.apache.streampipes.service.core.migrations.v099.ComputeCertificateThumbprintMigration;
 import org.apache.streampipes.service.core.migrations.v099.CreateAssetPermissionMigration;
 import org.apache.streampipes.service.core.migrations.v099.CreateDatasetPermissionMigration;
@@ -144,6 +148,12 @@ public class AvailableMigrations {
         new MigrateDataLakePersistPipelineTemplateMigration(pipelineTemplateStorage),
         new ReplaceDefaultServiceSecretMigration(userStorage),
         new RenameAssetLinkTypesMigration(genericStorage),
+        new AddDatasetStorageNameMigration(datasetStorage),
+        new AlignDatasetSinkNamesMigration(
+            pipelineStorage,
+            datasetStorage,
+            name -> new DataExplorerDispatcher().getDataExplorerManager().createStorageName(name)),
+        new BindChartsToDatasetsMigration(chartStorage, datasetStorage),
         new ConvertEventGroundingsToTopicsMigration(stores)
     );
   }

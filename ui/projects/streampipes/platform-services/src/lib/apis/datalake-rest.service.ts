@@ -102,6 +102,17 @@ export class DatalakeRestService {
             .pipe(map(res => res as DatasetMetadata));
     }
 
+    /**
+     * Updates the dataset metadata. A changed measureName renames the dataset;
+     * the storage name is assigned by the server and cannot be changed.
+     */
+    updateMeasurement(dataset: DatasetMetadata): Observable<void> {
+        return this.http.put<void>(
+            `${this.dataLakeMeasureUrl}/${encodeURIComponent(dataset.elementId)}`,
+            dataset,
+        );
+    }
+
     getMeasurementByName(name: string): Observable<DatasetMetadata> {
         return this.http
             .get(

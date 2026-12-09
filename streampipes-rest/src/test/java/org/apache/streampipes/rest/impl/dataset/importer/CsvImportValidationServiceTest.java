@@ -19,6 +19,8 @@
 package org.apache.streampipes.rest.impl.dataset.importer;
 
 import org.apache.streampipes.dataexplorer.api.IDatasetMetadataManagement;
+import org.apache.streampipes.dataexplorer.management.DatasetNameValidator;
+import org.apache.streampipes.dataexplorer.management.InvalidDatasetNameException;
 import org.apache.streampipes.model.dataset.DatasetMetadata;
 import org.apache.streampipes.model.dataset.importer.CsvImportColumn;
 import org.apache.streampipes.model.dataset.importer.CsvImportConfiguration;
@@ -26,6 +28,7 @@ import org.apache.streampipes.model.dataset.importer.CsvImportRequest;
 import org.apache.streampipes.model.dataset.importer.CsvImportSchemaIssueType;
 import org.apache.streampipes.model.dataset.importer.CsvImportTarget;
 import org.apache.streampipes.model.dataset.importer.CsvImportTargetMode;
+import org.apache.streampipes.model.dataset.importer.CsvImportValidationMessage;
 import org.apache.streampipes.model.schema.EventProperty;
 import org.apache.streampipes.model.schema.EventPropertyPrimitive;
 import org.apache.streampipes.model.schema.EventSchema;
@@ -42,6 +45,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class CsvImportValidationServiceTest {
@@ -62,19 +67,59 @@ class CsvImportValidationServiceTest {
   }
 
   @Test
-  void shouldRejectDuplicateMeasurementDuringPreviewValidation() {
+  void shouldReportNameRuleViolationOfNewDatasetWithTheMessageOfTheRule() {
     var schemaManagement = mock(IDatasetMetadataManagement.class);
-    var existingMeasure = new DatasetMetadata();
-    existingMeasure.setMeasureName("existing-measure");
-    when(schemaManagement.getExistingMeasureByName("existing-measure"))
-        .thenReturn(Optional.of(existingMeasure));
-
+    when(schemaManagement.validateNewName("existing-measure"))
+        .thenThrow(DatasetNameValidator.nameAlreadyExists("existing-measure"));
+    when(schemaManagement.validateNewName("a/b"))
+        .thenThrow(new InvalidDatasetNameException(DatasetNameValidator.SLASH_IN_NAME));
     var service = new CsvImportValidationService(schemaManagement);
-    var result = service.validatePreviewTarget(makeTarget(CsvImportTargetMode.NEW, "existing-measure"));
 
-    assertTrue(result.stream()
-                     .anyMatch(message -> message.getMessage()
-                                                 .contains("already exists")));
+    assertEquals(
+        List.of("A dataset with the name 'existing-measure' already exists."),
+        messages(service.validatePreviewTarget(makeTarget(CsvImportTargetMode.NEW, "existing-measure"))));
+    assertEquals(
+        List.of(DatasetNameValidator.SLASH_IN_NAME),
+        messages(service.validateImportTarget(makeTarget(CsvImportTargetMode.NEW, "a/b"), null, null)));
+    assertEquals(
+        List.of(), messages(service.validatePreviewTarget(makeTarget(CsvImportTargetMode.NEW, "new-measure"))));
+  }
+
+  @Test
+  void shouldResolveExistingTargetByDatasetIdAndIgnoreItsName() {
+    var schemaManagement = mock(IDatasetMetadataManagement.class);
+    var dataset = new DatasetMetadata();
+    when(schemaManagement.resolve("dataset-id")).thenReturn(Optional.of(dataset));
+    var service = new CsvImportValidationService(schemaManagement);
+    var target = makeTarget(CsvImportTargetMode.EXISTING, "old name");
+    target.setDatasetId("dataset-id");
+
+    assertEquals(Optional.of(dataset), service.findExistingTarget(target));
+    assertEquals(List.of(), service.validatePreviewTarget(target));
+    verify(schemaManagement, never()).resolve("old name");
+  }
+
+  @Test
+  void shouldResolveExistingTargetByNameIfItHasNoDatasetId() {
+    var schemaManagement = mock(IDatasetMetadataManagement.class);
+    var dataset = new DatasetMetadata();
+    when(schemaManagement.resolve("existing-measure")).thenReturn(Optional.of(dataset));
+    var service = new CsvImportValidationService(schemaManagement);
+
+    assertEquals(
+        Optional.of(dataset),
+        service.findExistingTarget(makeTarget(CsvImportTargetMode.EXISTING, " existing-measure ")));
+  }
+
+  @Test
+  void shouldRejectExistingTargetWithUnknownDatasetId() {
+    var schemaManagement = mock(IDatasetMetadataManagement.class);
+    when(schemaManagement.resolve("existing-measure")).thenReturn(Optional.of(new DatasetMetadata()));
+    var service = new CsvImportValidationService(schemaManagement);
+    var target = makeTarget(CsvImportTargetMode.EXISTING, "existing-measure");
+    target.setDatasetId("deleted-id");
+
+    assertEquals(List.of("The selected measurement does not exist."), messages(service.validatePreviewTarget(target)));
   }
 
   @Test
@@ -86,7 +131,7 @@ class CsvImportValidationServiceTest {
     existingMeasure.setEventSchema(new EventSchema(List.of(
         makeEventProperty("temperature", XSD.FLOAT.toString(), "MEASUREMENT_PROPERTY", null)
     )));
-    when(schemaManagement.getExistingMeasureByName("existing-measure"))
+    when(schemaManagement.resolve("existing-measure"))
         .thenReturn(Optional.of(existingMeasure));
 
     var service = new CsvImportValidationService(schemaManagement);
@@ -113,14 +158,12 @@ class CsvImportValidationServiceTest {
   @Test
   void shouldThrowWhenExistingMeasurementIsMissing() {
     var schemaManagement = mock(IDatasetMetadataManagement.class);
-    when(schemaManagement.getExistingMeasureByName("missing-measure"))
-        .thenReturn(Optional.empty());
 
     var service = new CsvImportValidationService(schemaManagement);
 
     var exception = assertThrows(
         CsvImportValidationException.class,
-        () -> service.requireExistingMeasurement("missing-measure")
+        () -> service.requireExistingTarget(makeTarget(CsvImportTargetMode.EXISTING, "missing-measure"))
     );
 
     assertFalse(exception.getValidationMessages()
@@ -129,6 +172,10 @@ class CsvImportValidationServiceTest {
                         .get(0)
                         .getMessage()
                         .contains("does not exist"));
+  }
+
+  private List<String> messages(List<CsvImportValidationMessage> validationMessages) {
+    return validationMessages.stream().map(CsvImportValidationMessage::getMessage).toList();
   }
 
   private CsvImportConfiguration makeConfig() {

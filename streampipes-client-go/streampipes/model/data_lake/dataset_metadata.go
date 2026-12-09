@@ -21,8 +21,14 @@ import "github.com/apache/streampipes/streampipes-client-go/streampipes/model"
 
 // DatasetMetadata describes a dataset stored in StreamPipes (name, timestamp field, schema and producing pipeline).
 // It mirrors the backend model org.apache.streampipes.model.dataset.DatasetMetadata.
+//
+// ElementId identifies the dataset. MeasureName is the dataset's current name, which is unique but can be changed.
+// StorageName is the name of the underlying table in the time-series store; it is assigned by StreamPipes
+// when the dataset is created and never changes. Description is optional free text set by the user.
 type DatasetMetadata struct {
 	MeasureName          string            `json:"measureName"`
+	StorageName          string            `json:"storageName,omitempty"`
+	Description          string            `json:"description,omitempty"`
 	TimestampField       string            `json:"timestampField"`
 	EventSchema          model.EventSchema `json:"eventSchema,omitempty"`
 	PipelineId           string            `json:"pipelineId,omitempty"`
