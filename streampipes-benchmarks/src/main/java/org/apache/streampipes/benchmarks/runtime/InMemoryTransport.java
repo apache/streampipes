@@ -22,26 +22,34 @@ package org.apache.streampipes.benchmarks.runtime;
 import org.apache.streampipes.messaging.EventConsumer;
 import org.apache.streampipes.messaging.EventProducer;
 import org.apache.streampipes.messaging.InternalEventProcessor;
-import org.apache.streampipes.messaging.SpProtocolDefinition;
-import org.apache.streampipes.messaging.SpProtocolDefinitionFactory;
-import org.apache.streampipes.messaging.SpProtocolManager;
-import org.apache.streampipes.model.grounding.NatsTransportProtocol;
+import org.apache.streampipes.messaging.internal.BrokerConnectionSettings;
+import org.apache.streampipes.messaging.internal.InternalBroker;
+import org.apache.streampipes.messaging.internal.InternalBrokerConnector;
+import org.apache.streampipes.messaging.internal.InternalBrokers;
+import org.apache.streampipes.model.grounding.TopicDefinition;
 
+import java.net.URI;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
-final class InMemoryTransport extends SpProtocolDefinitionFactory<NatsTransportProtocol> {
+/**
+ * In-memory internal broker for runtime benchmarks.
+ */
+final class InMemoryTransport implements InternalBrokerConnector {
 
   private static final Map<String, InternalEventProcessor<byte[]>> RECIPIENTS = new HashMap<>();
+  private static final BrokerConnectionSettings SETTINGS =
+      new BrokerConnectionSettings("in-memory", List.of(URI.create("memory://localhost:1")));
   private static boolean registered;
   private static int producers;
 
   static void register() {
     if (!registered) {
-      if (SpProtocolManager.INSTANCE.findDefinition(new NatsTransportProtocol()).isPresent()) {
-        throw new IllegalStateException("Benchmark requires an isolated JVM without a registered NATS transport");
+      if (InternalBrokers.INSTANCE.current().isPresent()) {
+        throw new IllegalStateException("Benchmark requires an isolated JVM without a configured internal broker");
       }
-      SpProtocolManager.INSTANCE.register(new InMemoryTransport());
+      InternalBrokers.INSTANCE.configure(new InternalBroker(SETTINGS, new InMemoryTransport()));
       registered = true;
     }
     assertDisconnected();
@@ -67,76 +75,61 @@ final class InMemoryTransport extends SpProtocolDefinitionFactory<NatsTransportP
   }
 
   @Override
-  public NatsTransportProtocol getTransportProtocol() {
-    return new NatsTransportProtocol();
-  }
+  public EventConsumer consumer(TopicDefinition topicDefinition, String subscriptionId) {
+    String topic = topicDefinition.getActualTopicName();
+    return new EventConsumer() {
+      private boolean connected;
 
-  @Override
-  public String getTransportProtocolClass() {
-    return NatsTransportProtocol.class.getCanonicalName();
-  }
-
-  @Override
-  public SpProtocolDefinition<NatsTransportProtocol> createInstance() {
-    return new SpProtocolDefinition<>() {
       @Override
-      public EventConsumer getConsumer(NatsTransportProtocol protocol) {
-        String topic = protocol.getTopicDefinition().getActualTopicName();
-        return new EventConsumer() {
-          private boolean connected;
-
-          @Override
-          public void connect(InternalEventProcessor<byte[]> processor) {
-            if (RECIPIENTS.putIfAbsent(topic, processor) != null) {
-              throw new AssertionError("Duplicate recipient for " + topic);
-            }
-            connected = true;
-          }
-
-          @Override
-          public void disconnect() {
-            RECIPIENTS.remove(topic);
-            connected = false;
-          }
-
-          @Override
-          public boolean isConnected() {
-            return connected;
-          }
-        };
+      public void connect(InternalEventProcessor<byte[]> processor) {
+        if (RECIPIENTS.putIfAbsent(topic, processor) != null) {
+          throw new AssertionError("Duplicate recipient for " + topic);
+        }
+        connected = true;
       }
 
       @Override
-      public EventProducer getProducer(NatsTransportProtocol protocol) {
-        String topic = protocol.getTopicDefinition().getActualTopicName();
-        return new EventProducer() {
-          private boolean connected;
+      public void disconnect() {
+        RECIPIENTS.remove(topic);
+        connected = false;
+      }
 
-          @Override
-          public void connect() {
-            connected = true;
-            producers++;
-          }
+      @Override
+      public boolean isConnected() {
+        return connected;
+      }
+    };
+  }
 
-          @Override
-          public void publish(byte[] event) {
-            if (!connected) {
-              throw new AssertionError("Producer is disconnected");
-            }
-            deliver(topic, event);
-          }
+  @Override
+  public EventProducer producer(TopicDefinition topicDefinition) {
+    String topic = topicDefinition.getActualTopicName();
+    return new EventProducer() {
+      private boolean connected;
 
-          @Override
-          public void disconnect() {
-            connected = false;
-            producers--;
-          }
+      @Override
+      public void connect() {
+        connected = true;
+        producers++;
+      }
 
-          @Override
-          public boolean isConnected() {
-            return connected;
-          }
-        };
+      @Override
+      public void publish(byte[] event) {
+        if (!connected) {
+          throw new AssertionError("Producer is disconnected");
+        }
+        deliver(topic, event);
+      }
+
+      @Override
+      public void disconnect() {
+        connected = false;
+        producers--;
+      }
+
+      @Override
+      public boolean isConnected() {
+        return connected;
       }
     };
   }

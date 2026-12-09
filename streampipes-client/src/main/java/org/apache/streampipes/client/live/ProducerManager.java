@@ -22,6 +22,7 @@ import org.apache.streampipes.client.api.live.IConfiguredEventProducer;
 import org.apache.streampipes.dataformat.SpDataFormatManager;
 import org.apache.streampipes.messaging.EventProducer;
 import org.apache.streampipes.messaging.SpProtocolManager;
+import org.apache.streampipes.messaging.internal.InternalBrokers;
 import org.apache.streampipes.model.grounding.EventGrounding;
 
 public class ProducerManager {
@@ -44,6 +45,11 @@ public class ProducerManager {
 
   private EventProducer findProducer() {
     var protocol = grounding.getTransportProtocol();
+    var broker = InternalBrokers.INSTANCE.current();
+    if (broker.isPresent()) {
+      return broker.get().producer(protocol.getTopicDefinition());
+    }
+    // No internal broker configured: fall back to the connection details of the grounding.
     return SpProtocolManager
         .INSTANCE
         .findDefinition(protocol)

@@ -19,25 +19,30 @@ package org.apache.streampipes.manager.runtime;
 
 import org.apache.streampipes.messaging.EventConsumer;
 import org.apache.streampipes.messaging.InternalEventProcessor;
-import org.apache.streampipes.messaging.SpProtocolDefinition;
-import org.apache.streampipes.messaging.SpProtocolDefinitionFactory;
-import org.apache.streampipes.messaging.SpProtocolManager;
+import org.apache.streampipes.messaging.internal.BrokerConnectionSettings;
+import org.apache.streampipes.messaging.internal.InternalBroker;
+import org.apache.streampipes.messaging.internal.InternalBrokerConnector;
 import org.apache.streampipes.model.SpDataStream;
 import org.apache.streampipes.model.grounding.EventGrounding;
-import org.apache.streampipes.model.grounding.TransportProtocol;
+import org.apache.streampipes.model.grounding.KafkaTransportProtocol;
+import org.apache.streampipes.model.grounding.SimpleTopicDefinition;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import java.io.ByteArrayOutputStream;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -45,12 +50,14 @@ import static org.mockito.Mockito.when;
 
 class DataStreamRuntimeInfoProviderTest {
 
+  private static final BrokerConnectionSettings NATS =
+      new BrokerConnectionSettings("nats", List.of(URI.create("nats://nats:4222")));
+
   @Test
   void snapshotsRemainStableWhileBrokerThreadPublishes() throws Exception {
     var consumer = mock(EventConsumer.class);
-    var protocol = new SnapshotProtocol();
-    register(protocol, consumer);
-    var provider = new DataStreamRuntimeInfoProvider(Map.of("adapter", stream(protocol)));
+    var connector = connector(consumer);
+    var provider = new DataStreamRuntimeInfoProvider(Map.of("adapter", stream("adapter-topic")), broker(connector));
     provider.startConsuming();
     try (var executor = Executors.newSingleThreadExecutor()) {
       ArgumentCaptor<InternalEventProcessor<byte[]>> processor = ArgumentCaptor.captor();
@@ -77,17 +84,29 @@ class DataStreamRuntimeInfoProviderTest {
   }
 
   @Test
+  void consumesTopicOfGroundingWithIndependentSubscription() {
+    var consumer = mock(EventConsumer.class);
+    var connector = connector(consumer);
+    var stream = stream("adapter-topic");
+    // Connection fields of the grounding point elsewhere; only the topic is used.
+    var provider = new DataStreamRuntimeInfoProvider(Map.of("adapter", stream), broker(connector));
+
+    provider.startConsuming();
+    provider.close();
+
+    verify(connector).consumer(argThat(topic -> "adapter-topic".equals(topic.getActualTopicName())), isNull());
+  }
+
+  @Test
   void partialStartupFailureClosesBothConsumersEvenIfOneCloseFails() {
     var first = mock(EventConsumer.class);
     var second = mock(EventConsumer.class);
-    var protocol = new FailureProtocol();
-    register(protocol, first, second);
     doThrow(new IllegalStateException("Connect failed")).when(second).connect(any());
     doThrow(new IllegalStateException("Disconnect failed")).when(first).disconnect();
     var streams = new LinkedHashMap<String, SpDataStream>();
-    streams.put("first", stream(protocol));
-    streams.put("second", stream(protocol));
-    var provider = new DataStreamRuntimeInfoProvider(streams);
+    streams.put("first", stream("first-topic"));
+    streams.put("second", stream("second-topic"));
+    var provider = new DataStreamRuntimeInfoProvider(streams, broker(connector(first, second)));
     var cleanup = mock(ClientDisconnectCallback.class);
 
     assertThrows(IllegalStateException.class,
@@ -98,47 +117,21 @@ class DataStreamRuntimeInfoProviderTest {
     verify(cleanup).onClientDisconnect();
   }
 
-  private SpDataStream stream(TransportProtocol protocol) {
+  private SpDataStream stream(String topic) {
     var stream = new SpDataStream();
     var grounding = new EventGrounding();
-    grounding.setTransportProtocol(protocol);
+    grounding.setTransportProtocol(new KafkaTransportProtocol("other-broker", 9999, topic));
     stream.setEventGrounding(grounding);
     return stream;
   }
 
-  @SuppressWarnings("unchecked")
-  private void register(TransportProtocol protocol, EventConsumer first, EventConsumer... remaining) {
-    SpProtocolDefinition<TransportProtocol> definition = mock(SpProtocolDefinition.class);
-    when(definition.getConsumer(any())).thenReturn(first, remaining);
-    SpProtocolManager.INSTANCE.register(new SpProtocolDefinitionFactory<TransportProtocol>() {
-      @Override
-      public TransportProtocol getTransportProtocol() {
-        return protocol;
-      }
-
-      @Override
-      public String getTransportProtocolClass() {
-        return protocol.getClass().getCanonicalName();
-      }
-
-      @Override
-      public SpProtocolDefinition<TransportProtocol> createInstance() {
-        return definition;
-      }
-    });
+  private InternalBrokerConnector connector(EventConsumer first, EventConsumer... remaining) {
+    var connector = mock(InternalBrokerConnector.class);
+    when(connector.consumer(any(SimpleTopicDefinition.class), isNull())).thenReturn(first, remaining);
+    return connector;
   }
 
-  private static class SnapshotProtocol extends TransportProtocol {
-    @Override
-    public String protocolId() {
-      return "snapshot-test";
-    }
-  }
-
-  private static class FailureProtocol extends TransportProtocol {
-    @Override
-    public String protocolId() {
-      return "failure-test";
-    }
+  private InternalBroker broker(InternalBrokerConnector connector) {
+    return new InternalBroker(NATS, connector);
   }
 }

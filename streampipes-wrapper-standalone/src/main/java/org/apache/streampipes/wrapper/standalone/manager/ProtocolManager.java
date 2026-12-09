@@ -19,7 +19,6 @@
 package org.apache.streampipes.wrapper.standalone.manager;
 
 import org.apache.streampipes.commons.exceptions.SpRuntimeException;
-import org.apache.streampipes.messaging.ProtocolOverrides;
 import org.apache.streampipes.model.grounding.TransportProtocol;
 import org.apache.streampipes.wrapper.standalone.routing.StandaloneSpInputCollector;
 import org.apache.streampipes.wrapper.standalone.routing.StandaloneSpOutputCollector;
@@ -43,11 +42,21 @@ public class ProtocolManager {
   public static <T extends TransportProtocol> StandaloneSpInputCollector findInputCollector(T protocol,
                                                                                             Boolean singletonEngine)
       throws SpRuntimeException {
-    ProtocolOverrides.addNatsTokenIfConfigured(protocol);
+    return findInputCollector(protocol, singletonEngine, null);
+  }
 
+  /**
+   * Returns the input collector of the topic, creating it if needed. Collectors are shared per
+   * topic within this process; the subscription id of the element that creates the collector
+   * applies to all elements sharing it.
+   */
+  public static <T extends TransportProtocol> StandaloneSpInputCollector findInputCollector(T protocol,
+                                                                                            Boolean singletonEngine,
+                                                                                            String subscriptionId)
+      throws SpRuntimeException {
     var topic = topicName(protocol);
     return consumers.computeIfAbsent(topic, key -> {
-      var inputCollector = makeInputCollector(protocol, singletonEngine);
+      var inputCollector = makeInputCollector(protocol, singletonEngine, subscriptionId);
       LOG.debug("Adding new consumer to consumer map (size={}): {}", consumers.size(), key);
       return inputCollector;
     });
@@ -57,8 +66,6 @@ public class ProtocolManager {
   public static <T extends TransportProtocol> StandaloneSpOutputCollector findOutputCollector(T protocol,
                                                                                               String resourceId)
       throws SpRuntimeException {
-    ProtocolOverrides.addNatsTokenIfConfigured(protocol);
-
     var topic = topicName(protocol);
     return producers.computeIfAbsent(topic, key -> {
       var outputCollector = makeOutputCollector(protocol, resourceId);
@@ -71,9 +78,10 @@ public class ProtocolManager {
   }
 
   private static <T extends TransportProtocol> StandaloneSpInputCollector<T> makeInputCollector(T protocol,
-                                                                                                Boolean singletonEngine)
+                                                                                                Boolean singletonEngine,
+                                                                                                String subscriptionId)
       throws SpRuntimeException {
-    return new StandaloneSpInputCollector<>(protocol, singletonEngine);
+    return new StandaloneSpInputCollector<>(protocol, singletonEngine, subscriptionId);
   }
 
   public static <T extends TransportProtocol> StandaloneSpOutputCollector<T> makeOutputCollector(T protocol,

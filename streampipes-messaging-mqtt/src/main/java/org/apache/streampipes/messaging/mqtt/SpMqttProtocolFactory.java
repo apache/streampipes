@@ -17,12 +17,18 @@
  */
 package org.apache.streampipes.messaging.mqtt;
 
+import org.apache.streampipes.commons.environment.Environment;
 import org.apache.streampipes.messaging.SpProtocolDefinition;
 import org.apache.streampipes.messaging.SpProtocolDefinitionFactory;
+import org.apache.streampipes.messaging.internal.BrokerConnectionSettings;
+import org.apache.streampipes.messaging.internal.InternalBrokerConnector;
+import org.apache.streampipes.messaging.internal.InternalBrokerSupport;
+import org.apache.streampipes.messaging.internal.LocalBrokerEndpoint;
 import org.apache.streampipes.model.grounding.MqttTransportProtocol;
 import org.apache.streampipes.model.grounding.TransportProtocol;
 
-public class SpMqttProtocolFactory extends SpProtocolDefinitionFactory<MqttTransportProtocol> {
+public class SpMqttProtocolFactory extends SpProtocolDefinitionFactory<MqttTransportProtocol>
+    implements InternalBrokerSupport {
 
   @Override
   public TransportProtocol getTransportProtocol() {
@@ -37,5 +43,20 @@ public class SpMqttProtocolFactory extends SpProtocolDefinitionFactory<MqttTrans
   @Override
   public SpProtocolDefinition<MqttTransportProtocol> createInstance() {
     return new SpMqttProtocol();
+  }
+
+  @Override
+  public String getInternalBrokerProtocolId() {
+    return MqttTransportProtocol.BROKER_ID;
+  }
+
+  @Override
+  public LocalBrokerEndpoint readLocalEndpoint(Environment environment) {
+    return LocalBrokerEndpoint.fromHostAndPort("tcp", environment.getMqttHost(), environment.getMqttPort());
+  }
+
+  @Override
+  public InternalBrokerConnector makeConnector(BrokerConnectionSettings settings, Environment environment) {
+    return new MqttInternalBrokerConnector(settings);
   }
 }

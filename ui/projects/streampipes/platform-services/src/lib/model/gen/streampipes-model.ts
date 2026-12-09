@@ -4315,6 +4315,7 @@ export class SpServiceRegistration implements Storable {
     rev: string;
     scheme: string;
     status: SpServiceStatus;
+    supportedProtocols: string[];
     supportedScriptLanguages: ScriptMetadata[];
     svcGroup: string;
     svcId: string;
@@ -4342,6 +4343,9 @@ export class SpServiceRegistration implements Storable {
         instance.rev = data.rev;
         instance.scheme = data.scheme;
         instance.status = data.status;
+        instance.supportedProtocols = __getCopyArrayFn(__identity<string>())(
+            data.supportedProtocols,
+        );
         instance.supportedScriptLanguages = __getCopyArrayFn(
             ScriptMetadata.fromData,
         )(data.supportedScriptLanguages);

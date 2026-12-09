@@ -26,6 +26,7 @@ import org.apache.streampipes.dataformat.SpDataFormatManager;
 import org.apache.streampipes.messaging.EventConsumer;
 import org.apache.streampipes.messaging.SpProtocolDefinition;
 import org.apache.streampipes.messaging.SpProtocolManager;
+import org.apache.streampipes.messaging.internal.InternalBrokers;
 import org.apache.streampipes.model.grounding.EventGrounding;
 import org.apache.streampipes.model.grounding.KafkaTransportProtocol;
 import org.apache.streampipes.model.grounding.TransportProtocol;
@@ -59,19 +60,8 @@ public class SubscriptionManager {
   public ISubscription subscribe() {
 
     try {
-      SpProtocolDefinition<TransportProtocol> protocolDefinition = findProtocol(getTransportProtocol());
       final SpDataFormatDefinition converter = SpDataFormatManager.getFormatDefinition();
-
-      var protocol = getTransportProtocol();
-      if (overrideSettings) {
-        if (protocol instanceof KafkaTransportProtocol) {
-          brokerConfigOverride.overrideKafkaHostname((KafkaTransportProtocol) protocol);
-        }
-        brokerConfigOverride.overrideHostname(protocol);
-        brokerConfigOverride.overridePort(protocol);
-      }
-
-      EventConsumer consumer = protocolDefinition.getConsumer(protocol);
+      EventConsumer consumer = makeConsumer();
       consumer.connect(event -> {
         try {
           Event spEvent = EventFactory.fromMap(converter.toMap(event));
@@ -89,6 +79,25 @@ public class SubscriptionManager {
               + "- please add the corresponding module (streampipes-messaging-*) to your project dependencies.");
 
     }
+  }
+
+  private EventConsumer makeConsumer() {
+    var protocol = getTransportProtocol();
+    var broker = InternalBrokers.INSTANCE.current();
+    if (!overrideSettings && broker.isPresent()) {
+      // An independent subscription: live clients must not take events from pipeline consumers.
+      return broker.get().consumer(protocol.getTopicDefinition(), null);
+    }
+    // Explicit override or no internal broker configured: use the connection details of the grounding.
+    SpProtocolDefinition<TransportProtocol> protocolDefinition = findProtocol(protocol);
+    if (overrideSettings) {
+      if (protocol instanceof KafkaTransportProtocol) {
+        brokerConfigOverride.overrideKafkaHostname((KafkaTransportProtocol) protocol);
+      }
+      brokerConfigOverride.overrideHostname(protocol);
+      brokerConfigOverride.overridePort(protocol);
+    }
+    return protocolDefinition.getConsumer(protocol);
   }
 
   private SpProtocolDefinition<TransportProtocol> findProtocol(TransportProtocol protocol) {

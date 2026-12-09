@@ -21,6 +21,14 @@ package org.apache.streampipes.client.api.live;
 import org.apache.streampipes.model.grounding.KafkaTransportProtocol;
 import org.apache.streampipes.model.grounding.TransportProtocol;
 
+/**
+ * Overrides connection details of an event grounding before subscribing.
+ *
+ * @deprecated Event groundings will no longer contain connection details. Configure the
+ * internal broker of the client instead, see
+ * {@link org.apache.streampipes.client.api.config.IStreamPipesClientConfig#configureInternalBroker}.
+ */
+@Deprecated(since = "1.0.0")
 public interface IBrokerConfigOverride {
 
   void overrideHostname(TransportProtocol protocol);

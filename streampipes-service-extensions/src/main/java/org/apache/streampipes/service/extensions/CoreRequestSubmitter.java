@@ -19,8 +19,10 @@
 package org.apache.streampipes.service.extensions;
 
 import org.apache.streampipes.client.api.IStreamPipesClient;
+import org.apache.streampipes.commons.exceptions.SpHttpErrorStatusCode;
 import org.apache.streampipes.commons.exceptions.SpRuntimeException;
 import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceRegistration;
+import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceRegistrationResponse;
 import org.apache.streampipes.model.migration.ModelMigratorConfig;
 
 import org.slf4j.Logger;
@@ -28,6 +30,7 @@ import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 public class CoreRequestSubmitter {
@@ -35,6 +38,20 @@ public class CoreRequestSubmitter {
   private static final Logger LOG = LoggerFactory.getLogger(CoreRequestSubmitter.class);
 
   private static final int RETRY_INTERVAL_SECONDS = 3;
+  private static final int HTTP_BAD_REQUEST = 400;
+
+  private final InternalBrokerConfigurator brokerConfigurator;
+
+  public CoreRequestSubmitter() {
+    this(new InternalBrokerConfigurator());
+  }
+
+  /**
+   * @param brokerConfigurator applies the internal broker defaults of each accepted registration
+   */
+  CoreRequestSubmitter(InternalBrokerConfigurator brokerConfigurator) {
+    this.brokerConfigurator = brokerConfigurator;
+  }
 
   public void submitRepeatedRequest(Supplier<Boolean> request,
                                     String successMessage,
@@ -56,11 +73,27 @@ public class CoreRequestSubmitter {
     }
   }
 
-  public void submitRegistrationRequest(IStreamPipesClient client,
-                                        SpServiceRegistration serviceReg) {
+  /**
+   * Registers the service at core, retrying until core is reachable, and applies the
+   * internal broker configuration from core's response.
+   *
+   * @throws IllegalStateException if core rejects the registration (no retry), or if the
+   *                               internal broker configuration cannot be resolved
+   */
+  public SpServiceRegistrationResponse submitRegistrationRequest(IStreamPipesClient client,
+                                                                 SpServiceRegistration serviceReg) {
+    var response = new AtomicReference<SpServiceRegistrationResponse>();
     submitRepeatedRequest(
         () -> {
-          client.adminApi().registerService(serviceReg);
+          try {
+            response.set(client.adminApi().registerService(serviceReg));
+          } catch (SpHttpErrorStatusCode e) {
+            if (Integer.valueOf(HTTP_BAD_REQUEST).equals(e.getHttpStatusCode())) {
+              // A rejected registration does not succeed by retrying.
+              throw new IllegalStateException("Core rejected the registration of this service: " + e.getMessage(), e);
+            }
+            throw e;
+          }
           return true;
         },
         "Successfully registered service at core.",
@@ -68,6 +101,8 @@ public class CoreRequestSubmitter {
             "Could not register service at core at url %s",
             client.getConnectionConfig().getBaseUrl()
         ));
+    brokerConfigurator.apply(response.get());
+    return response.get();
   }
 
   public void submitMigrationRequest(IStreamPipesClient client,

@@ -18,12 +18,18 @@
 
 package org.apache.streampipes.messaging.kafka;
 
+import org.apache.streampipes.commons.environment.Environment;
 import org.apache.streampipes.messaging.SpProtocolDefinition;
 import org.apache.streampipes.messaging.SpProtocolDefinitionFactory;
+import org.apache.streampipes.messaging.internal.BrokerConnectionSettings;
+import org.apache.streampipes.messaging.internal.InternalBrokerConnector;
+import org.apache.streampipes.messaging.internal.InternalBrokerSupport;
+import org.apache.streampipes.messaging.internal.LocalBrokerEndpoint;
 import org.apache.streampipes.model.grounding.KafkaTransportProtocol;
 import org.apache.streampipes.model.grounding.TransportProtocol;
 
-public class SpKafkaProtocolFactory extends SpProtocolDefinitionFactory<KafkaTransportProtocol> {
+public class SpKafkaProtocolFactory extends SpProtocolDefinitionFactory<KafkaTransportProtocol>
+    implements InternalBrokerSupport {
 
   @Override
   public TransportProtocol getTransportProtocol() {
@@ -38,5 +44,20 @@ public class SpKafkaProtocolFactory extends SpProtocolDefinitionFactory<KafkaTra
   @Override
   public SpProtocolDefinition<KafkaTransportProtocol> createInstance() {
     return new SpKafkaProtocol();
+  }
+
+  @Override
+  public String getInternalBrokerProtocolId() {
+    return KafkaTransportProtocol.BROKER_ID;
+  }
+
+  @Override
+  public LocalBrokerEndpoint readLocalEndpoint(Environment environment) {
+    return LocalBrokerEndpoint.fromHostAndPort("kafka", environment.getKafkaHost(), environment.getKafkaPort());
+  }
+
+  @Override
+  public InternalBrokerConnector makeConnector(BrokerConnectionSettings settings, Environment environment) {
+    return new KafkaInternalBrokerConnector(settings);
   }
 }

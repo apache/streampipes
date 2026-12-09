@@ -26,6 +26,7 @@ import org.apache.streampipes.messaging.EventProducer;
 import org.apache.streampipes.messaging.InternalEventProcessor;
 import org.apache.streampipes.model.grounding.TransportProtocol;
 import org.apache.streampipes.model.runtime.Event;
+import org.apache.streampipes.wrapper.standalone.manager.PManager;
 import org.apache.streampipes.wrapper.standalone.manager.ProtocolManager;
 
 import org.slf4j.Logger;
@@ -47,7 +48,7 @@ public class StandaloneSpOutputCollector<T extends TransportProtocol> extends
   public StandaloneSpOutputCollector(T protocol,
                                      String resourceId) throws SpRuntimeException {
     super(protocol);
-    this.producer = protocolDefinition.getProducer(protocol);
+    this.producer = PManager.makeProducer(protocol);
     this.resourceId = resourceId;
     this.extensionsLogger = new ExtensionsLogger(resourceId);
   }

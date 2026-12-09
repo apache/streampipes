@@ -16,22 +16,21 @@
  *
  */
 
-package org.apache.streampipes.messaging;
+package org.apache.streampipes.messaging.internal;
 
-import org.apache.streampipes.commons.environment.Environments;
-import org.apache.streampipes.model.grounding.NatsTransportProtocol;
-import org.apache.streampipes.model.grounding.TransportProtocol;
+import java.time.Duration;
 
-public class ProtocolOverrides {
+/**
+ * Checks whether the internal broker can be reached, without publishing and without
+ * creating topics.
+ */
+@FunctionalInterface
+public interface BrokerConnectionCheck {
 
-  public static void addNatsTokenIfConfigured(TransportProtocol protocol) {
-    if (protocol instanceof NatsTransportProtocol natsProtocol) {
-      var natsToken = Environments.getEnvironment().getNatsToken().getValueOrDefault();
-      if ((natsProtocol.getToken() == null || natsProtocol.getToken().isBlank())
-          && natsToken != null
-          && !natsToken.isBlank()) {
-        natsProtocol.setToken(natsToken);
-      }
-    }
-  }
+  /**
+   * Returns normally if the broker accepted a connection within the timeout.
+   *
+   * @throws Exception if the broker cannot be reached or rejected the connection
+   */
+  void check(Duration timeout) throws Exception;
 }

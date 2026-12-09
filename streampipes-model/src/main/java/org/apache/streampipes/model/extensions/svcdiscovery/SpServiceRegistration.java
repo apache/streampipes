@@ -47,6 +47,7 @@ public class SpServiceRegistration implements Storable {
   private long firstTimeSeenUnhealthy = 0;
   private SpServiceStatus status = SpServiceStatus.REGISTERED;
   private List<ScriptMetadata> supportedScriptLanguages;
+  private Set<String> supportedProtocols = new HashSet<>();
 
   private Set<ExtensionItemDescription> providedExtensions;
 
@@ -94,6 +95,17 @@ public class SpServiceRegistration implements Storable {
         healthCheckPath,
         providedExtensions
     );
+  }
+
+  /**
+   * Protocol ids of the internal event brokers this service can connect to.
+   */
+  public Set<String> getSupportedProtocols() {
+    return supportedProtocols;
+  }
+
+  public void setSupportedProtocols(Set<String> supportedProtocols) {
+    this.supportedProtocols = supportedProtocols;
   }
 
   public int getWeight() {

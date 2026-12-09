@@ -20,18 +20,37 @@ package org.apache.streampipes.messaging.nats;
 
 import org.apache.streampipes.messaging.EventProducer;
 import org.apache.streampipes.model.grounding.NatsTransportProtocol;
+import org.apache.streampipes.model.nats.NatsConfig;
 
 public class NatsPublisher extends AbstractNatsConnector implements EventProducer {
 
   private final NatsTransportProtocol protocol;
+  private final NatsConfig natsConfig;
+  private final String token;
 
   public NatsPublisher(NatsTransportProtocol protocol) {
     this.protocol = protocol;
+    this.natsConfig = null;
+    this.token = null;
+  }
+
+  /**
+   * Publisher for the subject of the config that authenticates with a token in addition to
+   * the settings of the config.
+   */
+  public NatsPublisher(NatsConfig natsConfig, String token) {
+    this.protocol = null;
+    this.natsConfig = natsConfig;
+    this.token = token;
   }
 
   @Override
   public void connect() {
-    makeBrokerConnection(protocol);
+    if (protocol != null) {
+      makeBrokerConnection(protocol);
+    } else {
+      makeBrokerConnection(natsConfig, token, connection -> { });
+    }
   }
 
   @Override

@@ -21,7 +21,6 @@ package org.apache.streampipes.wrapper.standalone.routing;
 import org.apache.streampipes.commons.exceptions.SpRuntimeException;
 import org.apache.streampipes.dataformat.SpDataFormatDefinition;
 import org.apache.streampipes.extensions.api.pe.routing.PipelineElementCollector;
-import org.apache.streampipes.messaging.SpProtocolDefinition;
 import org.apache.streampipes.model.grounding.TransportProtocol;
 import org.apache.streampipes.wrapper.standalone.manager.PManager;
 
@@ -34,7 +33,6 @@ public abstract class StandaloneSpCollector<T extends TransportProtocol, W> impl
   protected Map<String, W> consumers;
 
   protected T transportProtocol;
-  protected SpProtocolDefinition<T> protocolDefinition;
 
   protected SpDataFormatDefinition dataFormatDefinition;
   protected String topic;
@@ -42,8 +40,6 @@ public abstract class StandaloneSpCollector<T extends TransportProtocol, W> impl
 
   public StandaloneSpCollector(T protocol) throws SpRuntimeException {
     this.transportProtocol = protocol;
-    this.protocolDefinition = PManager.getProtocolDefinition(protocol).orElseThrow(() -> new
-        SpRuntimeException("Could not find protocol"));
     this.dataFormatDefinition = PManager.getDataFormat();
     this.consumers = new ConcurrentHashMap<>();
     this.topic = transportProtocol.getTopicDefinition().getActualTopicName();

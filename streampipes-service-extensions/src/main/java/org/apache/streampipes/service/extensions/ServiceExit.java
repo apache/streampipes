@@ -16,19 +16,24 @@
  *
  */
 
-package org.apache.streampipes.extensions.management.util;
+package org.apache.streampipes.service.extensions;
 
-import org.apache.streampipes.model.grounding.EventGrounding;
-import org.apache.streampipes.model.grounding.KafkaTransportProtocol;
-import org.apache.streampipes.model.grounding.TransportProtocol;
+/**
+ * Ends the process of an extension service that cannot continue, so that its orchestrator
+ * starts it again. Shutdown hooks run as usual, including the deregistration at core.
+ */
+final class ServiceExit {
 
-public class GroundingDebugUtils {
+  static final int EXIT_CODE = 1;
 
-  public static void modifyGrounding(EventGrounding grounding) {
-    TransportProtocol protocol = grounding.getTransportProtocol();
-    protocol.setBrokerHostname("localhost");
-    if (protocol instanceof KafkaTransportProtocol) {
-      ((KafkaTransportProtocol) protocol).setKafkaPort(9094);
-    }
+  private ServiceExit() {
+  }
+
+  /**
+   * Exits on a separate thread: the caller may hold locks or run on a callback thread
+   * (e.g. of a NATS connection) that the shutdown hooks need.
+   */
+  static void exitAsync() {
+    Thread.ofPlatform().name("streampipes-service-exit").start(() -> System.exit(EXIT_CODE));
   }
 }

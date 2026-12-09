@@ -27,6 +27,7 @@ import org.apache.streampipes.extensions.api.pe.routing.SpInputCollector;
 import org.apache.streampipes.messaging.EventConsumer;
 import org.apache.streampipes.messaging.InternalEventProcessor;
 import org.apache.streampipes.model.grounding.TransportProtocol;
+import org.apache.streampipes.wrapper.standalone.manager.PManager;
 import org.apache.streampipes.wrapper.standalone.manager.ProtocolManager;
 
 import java.util.ArrayList;
@@ -46,8 +47,18 @@ public class StandaloneSpInputCollector<T extends TransportProtocol> extends
 
   public StandaloneSpInputCollector(T protocol,
                                     Boolean singletonEngine) throws SpRuntimeException {
+    this(protocol, singletonEngine, null);
+  }
+
+  /**
+   * @param subscriptionId identity of the subscription at the internal broker, {@code null} for
+   *                       an independent subscription
+   */
+  public StandaloneSpInputCollector(T protocol,
+                                    Boolean singletonEngine,
+                                    String subscriptionId) throws SpRuntimeException {
     super(protocol);
-    this.consumer = protocolDefinition.getConsumer(protocol);
+    this.consumer = PManager.makeConsumer(protocol, subscriptionId);
     this.singletonEngine = singletonEngine;
     this.loadManagementEnabled = Environments.getEnvironment().getLoadManagerEnable().getValueOrDefault();
   }

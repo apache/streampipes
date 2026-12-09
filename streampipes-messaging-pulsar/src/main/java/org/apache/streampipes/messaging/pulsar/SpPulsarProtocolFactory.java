@@ -17,12 +17,23 @@
  */
 package org.apache.streampipes.messaging.pulsar;
 
+import org.apache.streampipes.commons.environment.Environment;
 import org.apache.streampipes.messaging.SpProtocolDefinition;
 import org.apache.streampipes.messaging.SpProtocolDefinitionFactory;
+import org.apache.streampipes.messaging.internal.BrokerConnectionSettings;
+import org.apache.streampipes.messaging.internal.InternalBrokerConnector;
+import org.apache.streampipes.messaging.internal.InternalBrokerSupport;
+import org.apache.streampipes.messaging.internal.LocalBrokerEndpoint;
 import org.apache.streampipes.model.grounding.PulsarTransportProtocol;
 import org.apache.streampipes.model.grounding.TransportProtocol;
 
-public class SpPulsarProtocolFactory extends SpProtocolDefinitionFactory<PulsarTransportProtocol> {
+import java.util.Map;
+
+public class SpPulsarProtocolFactory extends SpProtocolDefinitionFactory<PulsarTransportProtocol>
+    implements InternalBrokerSupport {
+
+  /** Ports the Pulsar client assumes for a service URL host without one. */
+  private static final Map<String, Integer> DEFAULT_PORTS = Map.of("pulsar", 6650, "pulsar+ssl", 6651);
 
   @Override
   public TransportProtocol getTransportProtocol() {
@@ -38,5 +49,19 @@ public class SpPulsarProtocolFactory extends SpProtocolDefinitionFactory<PulsarT
   public SpProtocolDefinition<PulsarTransportProtocol> createInstance() {
     return new SpPulsarProtocol();
   }
-}
 
+  @Override
+  public String getInternalBrokerProtocolId() {
+    return PulsarTransportProtocol.BROKER_ID;
+  }
+
+  @Override
+  public LocalBrokerEndpoint readLocalEndpoint(Environment environment) {
+    return LocalBrokerEndpoint.fromUrl(environment.getPulsarUrl(), DEFAULT_PORTS);
+  }
+
+  @Override
+  public InternalBrokerConnector makeConnector(BrokerConnectionSettings settings, Environment environment) {
+    return new PulsarInternalBrokerConnector(settings);
+  }
+}

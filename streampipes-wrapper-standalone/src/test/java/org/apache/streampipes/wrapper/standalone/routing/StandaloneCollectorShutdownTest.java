@@ -20,7 +20,6 @@ package org.apache.streampipes.wrapper.standalone.routing;
 
 import org.apache.streampipes.messaging.EventConsumer;
 import org.apache.streampipes.messaging.EventProducer;
-import org.apache.streampipes.messaging.SpProtocolDefinition;
 import org.apache.streampipes.model.grounding.KafkaTransportProtocol;
 import org.apache.streampipes.model.grounding.NatsTransportProtocol;
 import org.apache.streampipes.model.grounding.TransportProtocol;
@@ -33,7 +32,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
 import java.util.List;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
@@ -57,18 +55,8 @@ public class StandaloneCollectorShutdownTest {
     producer = mock(EventProducer.class);
     definitions = mockStatic(PManager.class);
     collectors = mockStatic(ProtocolManager.class);
-    SpProtocolDefinition<NatsTransportProtocol> definition = new SpProtocolDefinition<>() {
-      @Override
-      public EventConsumer getConsumer(NatsTransportProtocol protocol) {
-        return consumer;
-      }
-
-      @Override
-      public EventProducer getProducer(NatsTransportProtocol protocol) {
-        return producer;
-      }
-    };
-    definitions.when(() -> PManager.getProtocolDefinition(protocol)).thenReturn(Optional.of(definition));
+    definitions.when(() -> PManager.makeConsumer(any(), any())).thenReturn(consumer);
+    definitions.when(() -> PManager.makeProducer(any())).thenReturn(producer);
   }
 
   @AfterEach
@@ -83,18 +71,6 @@ public class StandaloneCollectorShutdownTest {
     collectors = mockStatic(ProtocolManager.class, org.mockito.Mockito.CALLS_REAL_METHODS);
     for (TransportProtocol transport : List.of(protocol,
         new KafkaTransportProtocol("localhost", 9092, "events"))) {
-      SpProtocolDefinition<TransportProtocol> definition = new SpProtocolDefinition<>() {
-        @Override
-        public EventConsumer getConsumer(TransportProtocol ignored) {
-          return consumer;
-        }
-
-        @Override
-        public EventProducer getProducer(TransportProtocol ignored) {
-          return producer;
-        }
-      };
-      definitions.when(() -> PManager.getProtocolDefinition(any())).thenReturn(Optional.of(definition));
       var input = new StandaloneSpInputCollector<>(transport, false);
       var output = new StandaloneSpOutputCollector<>(transport, "resource");
       var replacementInput = new StandaloneSpInputCollector<>(transport, false);
