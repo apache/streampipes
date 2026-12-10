@@ -54,7 +54,7 @@ import {
 import { MatInput } from '@angular/material/input';
 import { MatIcon } from '@angular/material/icon';
 import { MatIconButton } from '@angular/material/button';
-import { TranslatePipe } from '@ngx-translate/core';
+import { _, TranslatePipe } from '@ngx-translate/core';
 
 @Component({
     selector: 'sp-editor',
@@ -109,7 +109,7 @@ export class EditorComponent implements OnInit {
             this.loadCachedPipeline();
             this.breadcrumbService.updateBreadcrumb([
                 SpPipelineRoutes.BASE,
-                { label: 'New Pipeline' },
+                { label: _('New Pipeline'), translate: true },
             ]);
         }
         zip(
@@ -172,8 +172,9 @@ export class EditorComponent implements OnInit {
                         { label: this.originalPipeline.name },
                         {
                             label: this.cloneMode
-                                ? 'Create from existing'
-                                : 'Modify',
+                                ? _('Create from existing')
+                                : _('Modify'),
+                            translate: true,
                         },
                     ]);
                     this.rawPipelineModel = this.jsplumbService.makeRawPipeline(

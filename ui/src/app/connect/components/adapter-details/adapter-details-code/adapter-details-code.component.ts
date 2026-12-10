@@ -35,5 +35,7 @@ export class AdapterDetailsCodeComponent
         super.onInit();
     }
 
-    onAdapterLoaded(): void {}
+    onAdapterLoaded(): void {
+        this.updateDetailsBreadcrumb('code');
+    }
 }

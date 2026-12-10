@@ -37,8 +37,22 @@
     white-space: nowrap;
 }
 
-.breadcrumb-entry:last-child {
+// Links keep their full width; only names and the current page shorten,
+// with an ellipsis, when the toolbar runs out of space.
+.breadcrumb-entry {
+    flex: 0 0 auto;
+}
+
+.breadcrumb-entry--text {
+    flex-shrink: 1;
+    min-width: 3rem;
     overflow: hidden;
+}
+
+// Names before the last item shorten first; the last item only gives way
+// once they have reached their minimum width.
+.breadcrumb-entry--text:not(:last-child) {
+    flex-shrink: 100;
 }
 
 .bc-item {

@@ -16,6 +16,7 @@
  *
  */
 
+import { _ } from '@ngx-translate/core';
 import { SpNavigationItem } from '@streampipes/shared-ui';
 
 export class SpDatasetDetailsTabs {
@@ -23,19 +24,19 @@ export class SpDatasetDetailsTabs {
         return [
             {
                 itemId: 'schema',
-                itemTitle: 'Event schema',
+                itemTitle: _('Event schema'),
                 itemLink: ['datasets', elementId, 'schema'],
                 itemIcon: 'account_tree',
             },
             {
                 itemId: 'metrics',
-                itemTitle: 'Metrics',
+                itemTitle: _('Metrics'),
                 itemLink: ['datasets', elementId, 'metrics'],
                 itemIcon: 'monitoring',
             },
             {
                 itemId: 'events',
-                itemTitle: 'Latest events',
+                itemTitle: _('Latest events'),
                 itemLink: ['datasets', elementId, 'events'],
                 itemIcon: 'table_view',
             },

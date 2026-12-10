@@ -28,6 +28,7 @@ import { Directive } from '@angular/core';
 import { Observable, zip } from 'rxjs';
 import { SpBreadcrumbService, SpNavigationItem } from '@streampipes/shared-ui';
 import { SpPipelineRoutes } from '../../pipelines.breadcrumb';
+import { _ } from '@ngx-translate/core';
 
 @Directive()
 export abstract class AbstractFunctionDetailsDirective {
@@ -52,18 +53,18 @@ export abstract class AbstractFunctionDetailsDirective {
         this.breadcrumbService.updateBreadcrumb([
             SpPipelineRoutes.BASE,
             { label: functionId },
-            { label: this.getBreadcrumbLabel() },
+            { label: this.getBreadcrumbLabel(), translate: true },
         ]);
         this.tabs = [
             {
                 itemId: 'metrics',
-                itemTitle: 'Metrics',
+                itemTitle: _('Metrics'),
                 itemLink: ['pipelines', 'functions', functionId, 'metrics'],
                 itemIcon: 'monitoring',
             },
             {
                 itemId: 'logs',
-                itemTitle: 'Logs',
+                itemTitle: _('Logs'),
                 itemLink: ['pipelines', 'functions', functionId, 'logs'],
                 itemIcon: 'receipt_long',
             },

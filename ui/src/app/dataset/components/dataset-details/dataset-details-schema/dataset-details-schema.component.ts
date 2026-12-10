@@ -40,7 +40,6 @@ import {
     MatTable,
 } from '@angular/material/table';
 import { TranslatePipe } from '@ngx-translate/core';
-import { SpConfigurationRoutes } from '../../../../configuration/configuration.breadcrumb';
 import {
     DataType,
     EventPropertyPrimitive,
@@ -92,12 +91,7 @@ export class DatasetDetailsSchemaComponent
 
     onDatasetLoaded(): void {
         this.schemaRows = this.makeSchemaRows();
-        this.breadcrumbService.updateBreadcrumb([
-            SpConfigurationRoutes.BASE,
-            { label: 'Datasets', link: ['datasets'] },
-            { label: this.dataset.measureName },
-            { label: 'Event schema' },
-        ]);
+        this.updateDetailsBreadcrumb('schema');
     }
 
     private makeSchemaRows(): SchemaRow[] {

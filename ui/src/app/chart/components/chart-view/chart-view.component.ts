@@ -59,6 +59,8 @@ import {
     SpAlertBannerComponent,
     SpAssetBrowserService,
     SpBasicViewComponent,
+    SpBreadcrumbItem,
+    SpBreadcrumbService,
     SpPageHeaderComponent,
     SpWorkspaceContainerComponent,
     TimeSelectionService,
@@ -70,7 +72,8 @@ import { SupportsUnsavedChangeDialog } from '../../../chart-shared/models/datavi
 import { firstValueFrom, Observable, of, Subscription } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import { catchError, map, switchMap, tap } from 'rxjs/operators';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { _, TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { SpChartRoutes } from '../../chart.breadcrumb';
 import { ResizeEchartsService } from '../../../chart-shared/services/resize-echarts.service';
 import { ResizeService } from '../../../chart-shared/services/resize.service';
 import { AssetDialogComponent } from '../../dialog/asset-dialog.component';
@@ -147,6 +150,7 @@ export class ChartViewComponent
     private dataViewService = inject(ChartService);
     private timeSelectionService = inject(TimeSelectionService);
     private translateService = inject(TranslateService);
+    private breadcrumbService = inject(SpBreadcrumbService);
     private dialogService = inject(DialogService);
     private currentUserService = inject(CurrentUserService);
     private authService = inject(AuthService);
@@ -193,6 +197,7 @@ export class ChartViewComponent
         });
 
         this.createMode = !dataViewId;
+        this.updateBreadcrumb();
         const sourceId = this.createMode
             ? this.route.snapshot.queryParams.from
             : undefined;
@@ -356,8 +361,20 @@ export class ChartViewComponent
         };
     }
 
+    private updateBreadcrumb(): void {
+        const items: SpBreadcrumbItem[] = [SpChartRoutes.BASE];
+        const title = this.dataView?.baseAppearanceConfig?.widgetTitle;
+        if (this.createMode) {
+            items.push({ label: _('New chart'), translate: true });
+        } else if (title) {
+            items.push({ label: title });
+        }
+        this.breadcrumbService.updateBreadcrumb(items);
+    }
+
     afterDataViewLoaded(): void {
         this.dataViewLoaded = true;
+        this.updateBreadcrumb();
         setTimeout(() => {
             this.timeSelectionService.notify(this.timeSettings);
             this.updateQueryParams(this.timeSettings);

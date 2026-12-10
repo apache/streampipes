@@ -17,7 +17,7 @@
 -->
 
 <sp-basic-view [hideNavbar]="true" [padding]="true">
-    <sp-page-header [title]="'Help' | translate"></sp-page-header>
+    <sp-page-header [title]="'Help' | translate" icon="help"></sp-page-header>
     <mat-tab-group
         id="helpTabs"
         class="sp-page-tabs"
@@ -67,7 +67,7 @@
             }
             @case ('shortcuts') {
                 <div class="fixed-height flex-col flex-100">
-                    <sp-shortcuts-tab></sp-shortcuts-tab>
+                    <sp-shortcuts-tab [showTitle]="false"></sp-shortcuts-tab>
                 </div>
             }
         }

@@ -16,21 +16,25 @@
  *
  */
 
+import { _ } from '@ngx-translate/core';
 import { SpBreadcrumbItem } from '@streampipes/shared-ui';
 
 export class SpConnectRoutes {
     static BASE: SpBreadcrumbItem = {
-        label: 'Connect',
+        label: _('Adapters'),
         link: ['connect'],
+        translate: true,
     };
 
     static CREATE: SpBreadcrumbItem = {
-        label: 'New Adapter',
+        label: _('New Adapter'),
         link: ['connect', 'catalog'],
+        translate: true,
     };
 
     static EDIT: SpBreadcrumbItem = {
-        label: 'Edit Adapter',
+        label: _('Edit Adapter'),
         link: ['connect'],
+        translate: true,
     };
 }

@@ -32,7 +32,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTableModule, MatTableDataSource } from '@angular/material/table';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { _, TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
     AuditService,
     AuditEntry,
@@ -196,7 +196,7 @@ export class AuditLogComponent implements OnInit {
     ngOnInit(): void {
         this.breadcrumbs.updateBreadcrumb([
             SpConfigurationRoutes.BASE,
-            { label: 'Audit Log' },
+            { label: _('Audit Log'), translate: true },
         ]);
         this.refresh();
         this.api
