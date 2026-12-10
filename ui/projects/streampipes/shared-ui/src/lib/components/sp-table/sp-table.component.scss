@@ -191,36 +191,90 @@
     font-weight: var(--font-weight-semibold);
 }
 
-// The favorite column is declared by the consuming view, so its cells sit
-// outside this component's style scope.
-:host ::ng-deep .mat-column-favorite {
+// Columns declared by the consuming view sit outside this component's style
+// scope, hence ::ng-deep for the header and the column kinds below.
+:host ::ng-deep .mat-mdc-header-cell {
+    white-space: nowrap;
+}
+
+// Icon columns (favorite, status, start/stop) are only as wide as their
+// symbol. Their header is an icon or visually hidden text.
+:host ::ng-deep .mat-column-favorite,
+:host ::ng-deep .sp-table-icon-column {
     box-sizing: border-box;
-    width: 3.25rem;
-    min-width: 3.25rem;
-    max-width: 3.25rem;
+    width: 1%;
     padding-left: var(--space-sm);
     padding-right: var(--space-sm);
     text-align: center;
+    white-space: nowrap;
 }
 
-// Keep the header star on the same axis as the row stars: the sort arrow
+:host ::ng-deep .mat-column-favorite {
+    width: 3.25rem;
+    min-width: 3.25rem;
+    max-width: 3.25rem;
+}
+
+// Content of varying width (a symbol plus optional markers) starts at the
+// left, and so does the header icon above it.
+:host ::ng-deep .sp-table-icon-column--start {
+    text-align: left;
+}
+
+// Keep the header icon on the same axis as the row symbols: the sort arrow
 // floats beside it instead of pushing it off centre.
-:host ::ng-deep th.mat-column-favorite .mat-sort-header-container {
+:host ::ng-deep th.mat-column-favorite .mat-sort-header-container,
+:host ::ng-deep th.sp-table-icon-column .mat-sort-header-container {
     position: relative;
     justify-content: center;
 }
 
-:host ::ng-deep th.mat-column-favorite .mat-sort-header-arrow {
+:host ::ng-deep th.sp-table-icon-column--start .mat-sort-header-container {
+    justify-content: flex-start;
+}
+
+:host ::ng-deep th.mat-column-favorite .mat-sort-header-arrow,
+:host ::ng-deep th.sp-table-icon-column .mat-sort-header-arrow {
     position: absolute;
     left: calc(50% + 0.5rem);
     margin: 0;
 }
 
-:host ::ng-deep th.mat-column-favorite .mat-icon {
-    width: 1.125rem;
-    height: 1.125rem;
+:host ::ng-deep th.sp-table-icon-column--start .mat-sort-header-arrow {
+    left: 1.25rem;
+}
+
+:host ::ng-deep th.mat-column-favorite .mat-icon,
+:host ::ng-deep th.sp-table-icon-column .mat-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
     font-size: 1.125rem;
     color: var(--mat-sys-on-surface-variant);
+}
+
+// Fixed-size content such as a count badge sits centred under its header.
+:host ::ng-deep .sp-table-center-column {
+    text-align: center;
+    white-space: nowrap;
+}
+
+// The header shrinks to its text and the sort arrow hangs off its right edge,
+// so the text itself stays on the column's axis.
+:host ::ng-deep th.sp-table-center-column .mat-sort-header-container {
+    position: relative;
+    display: inline-flex;
+}
+
+:host ::ng-deep th.sp-table-center-column .mat-sort-header-arrow {
+    position: absolute;
+    left: 100%;
+}
+
+:host ::ng-deep .sp-table-nowrap-column {
+    white-space: nowrap;
 }
 
 .mat-mdc-row {
@@ -261,14 +315,41 @@
 }
 
 .checkbox-multi-select {
-    width: 100px;
+    box-sizing: border-box;
+    width: 3rem;
+    padding-right: 0;
+}
+
+// Selection is a secondary affordance in a table: on top of the global
+// checkbox style, an unchecked box rests lighter and firms up when its row
+// has attention.
+.checkbox-multi-select .mat-mdc-checkbox {
+    --mat-checkbox-unselected-icon-color: color-mix(
+        in srgb,
+        var(--mat-sys-outline) 70%,
+        transparent
+    );
+}
+
+.mat-mdc-row:hover .checkbox-multi-select .mat-mdc-checkbox,
+.mat-mdc-header-row:hover .checkbox-multi-select .mat-mdc-checkbox {
+    --mat-checkbox-unselected-icon-color: var(--mat-sys-on-surface-variant);
+}
+
+.mat-column-actions {
+    width: 1%;
+    padding-left: var(--space-sm);
+    white-space: nowrap;
 }
 
 .asset-context-cell {
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
-    min-width: 220px;
+    // One line up to the cap, so the column does not collapse to its
+    // widest single label and stack the rest.
+    width: max-content;
+    max-width: 16rem;
     padding: var(--space-2xs) 0;
     gap: var(--space-sm);
 }

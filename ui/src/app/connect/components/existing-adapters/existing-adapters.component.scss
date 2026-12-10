@@ -20,10 +20,18 @@
     font-weight: bold;
 }
 
+/* One box for every logo, whatever its proportions. */
 .adapter-icon {
-    padding-top: 5px;
-    padding-bottom: 5px;
-    max-height: 35px;
+    display: block;
+    width: auto;
+    max-width: 4.5rem;
+    height: 1.75rem;
+    object-fit: contain;
+    object-position: left center;
+}
+
+.adapter-no-value {
+    color: var(--mat-sys-on-surface-variant);
 }
 
 .real-time {
@@ -39,6 +47,7 @@
    because a table column otherwise grows to fit text that does not wrap. */
 .adapter-name-cell {
     width: 100%;
+    min-width: 12rem;
     max-width: 0;
 }
 

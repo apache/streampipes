@@ -21,8 +21,79 @@
     align-items: center;
 }
 
-.light {
+/* Compact symbol for dense places such as table cells. Every tone has its own
+   shape, so the state does not rest on colour alone: a core with a halo for
+   success, an open ring for neutral, a tinted diamond for warning and a solid
+   disc for error. Flat by design; no glow. */
+.status-symbol {
+    position: relative;
+    display: inline-flex;
     flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 50%;
+    font-size: 0.75rem;
+    font-weight: var(--font-weight-bold, 700);
+    line-height: 1;
+}
+
+.status-symbol--success {
+    --status-tone: var(--color-success);
+    background: color-mix(in srgb, var(--status-tone) 22%, transparent);
+}
+
+.status-symbol--success::before {
+    content: '';
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--status-tone);
+}
+
+.status-symbol--neutral::before {
+    content: '';
+    box-sizing: border-box;
+    width: 0.75rem;
+    height: 0.75rem;
+    border: 2px solid color-mix(in srgb, var(--color-neutral) 65%, transparent);
+    border-radius: 50%;
+}
+
+/* A diamond for warning, so it differs from the error disc in shape too. */
+.status-symbol--warning {
+    --status-tone: var(--color-warning);
+    color: color-mix(
+        in srgb,
+        var(--status-tone) 55%,
+        var(--mat-sys-on-surface)
+    );
+}
+
+.status-symbol--warning::after {
+    content: '';
+    position: absolute;
+    inset: 0.1875rem;
+    border-radius: 0.1875rem;
+    background: color-mix(in srgb, var(--status-tone) 32%, transparent);
+    transform: rotate(45deg);
+}
+
+.status-symbol--warning::before {
+    content: '!';
+    position: relative;
+    z-index: 1;
+}
+
+.status-symbol--error {
+    background: var(--color-error);
+    color: var(--mat-sys-on-error);
+}
+
+.status-symbol--error::before {
+    content: '!';
 }
 
 /* The dot and the rounded rectangle set status apart from the pill of sp-label.
