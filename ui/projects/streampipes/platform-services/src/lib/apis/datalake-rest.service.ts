@@ -28,6 +28,14 @@ import { Observable, of } from 'rxjs';
 import { DatasetMetadata, SpQueryResult } from '../model/gen/streampipes-model';
 import { map } from 'rxjs/operators';
 import { DatalakeQueryParameters } from '../model/datalake/DatalakeQueryParameters';
+import {
+    DatasetChangedRows,
+    DatasetEditCapabilities,
+    DatasetReplacePreview,
+    DatasetReplaceRequest,
+    DatasetRowKey,
+    DatasetRowUpdate,
+} from '../model/datalake/dataset-edit.model';
 import { NGX_LOADING_BAR_IGNORED } from '@ngx-loading-bar/http-client';
 import {
     DatasetSummaryDto,
@@ -274,6 +282,62 @@ export class DatalakeRestService {
             spQueryResult,
             { params: { ignoreSchemaMismatch } },
         );
+    }
+
+    getDatasetEditCapabilities(
+        datasetId: string,
+    ): Observable<DatasetEditCapabilities> {
+        return this.http.get<DatasetEditCapabilities>(
+            `${this.datasetRowsUrl(datasetId)}/capabilities`,
+        );
+    }
+
+    /**
+     * Overwrites measurement values of single stored events. Values that
+     * are not listed keep their stored value.
+     */
+    updateDatasetRows(
+        datasetId: string,
+        updates: DatasetRowUpdate[],
+    ): Observable<DatasetChangedRows> {
+        return this.http.put<DatasetChangedRows>(
+            this.datasetRowsUrl(datasetId),
+            { updates },
+        );
+    }
+
+    deleteDatasetRows(
+        datasetId: string,
+        keys: DatasetRowKey[],
+    ): Observable<DatasetChangedRows> {
+        return this.http.post<DatasetChangedRows>(
+            `${this.datasetRowsUrl(datasetId)}/delete`,
+            { keys },
+        );
+    }
+
+    previewDatasetReplace(
+        datasetId: string,
+        request: DatasetReplaceRequest,
+    ): Observable<DatasetReplacePreview> {
+        return this.http.post<DatasetReplacePreview>(
+            `${this.datasetRowsUrl(datasetId)}/replace/preview`,
+            request,
+        );
+    }
+
+    replaceDatasetValues(
+        datasetId: string,
+        request: DatasetReplaceRequest,
+    ): Observable<DatasetChangedRows> {
+        return this.http.post<DatasetChangedRows>(
+            `${this.datasetRowsUrl(datasetId)}/replace`,
+            request,
+        );
+    }
+
+    private datasetRowsUrl(datasetId: string): string {
+        return `${this.dataLakeUrl}/measurements/${encodeURIComponent(datasetId)}/rows`;
     }
 
     toHttpParams(queryParamObject: any): HttpParams {

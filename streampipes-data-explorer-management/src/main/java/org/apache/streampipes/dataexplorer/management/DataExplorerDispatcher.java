@@ -23,6 +23,7 @@ import org.apache.streampipes.dataexplorer.api.IDataExplorerManager;
 import org.apache.streampipes.dataexplorer.api.IDatasetMetadataManagement;
 import org.apache.streampipes.dataexplorer.influx.DataExplorerManagerInflux;
 import org.apache.streampipes.dataexplorer.iotdb.DataExplorerManagerIotDb;
+import org.apache.streampipes.dataexplorer.management.edit.DatasetEditService;
 import org.apache.streampipes.manager.permission.DatasetPermissionManager;
 import org.apache.streampipes.manager.pipeline.update.ChartSchemaUpdateCoordinator;
 import org.apache.streampipes.manager.pipeline.update.DatasetSinkReferences;
@@ -69,7 +70,9 @@ public class DataExplorerDispatcher {
       IDatasetMetadataManagement catalog) {
     var provider = getDataExplorerManager();
     var queries = new DatasetQueryService(catalog, provider.getQueryBackend());
-    return new DatasetServices(queries, new DatasetAdministrationService(catalog, provider.getAdministrationBackend()),
-        new DatasetExportService(queries));
+    var administration = provider.getAdministrationBackend();
+    return new DatasetServices(queries, new DatasetAdministrationService(catalog, administration),
+        new DatasetExportService(queries),
+        new DatasetEditService(queries, administration, provider.getEditBackend()));
   }
 }
