@@ -97,16 +97,7 @@ public class ReprojectionProcessor implements IStreamPipesDataProcessor {
                             .singleValueParameter(TARGET_EPSG_KEY, Integer.class);
 
     // check if SIS DB is set up with imported data or is null
-    try {
-      if (SpReprojectionBuilder.isSisConfigurationValid()) {
-        LOG.info("SIS DB Settings successful checked ");
-      } else {
-        LOG.warn("The required EPSG database is not imported");
-        throw new SpRuntimeException("The required EPSG database is not imported");
-      }
-    } catch (FactoryException e) {
-      throw new SpRuntimeException("Something unexpected happened " + e);
-    }
+    SpReprojectionBuilder.requireSisConfiguration(LOG);
 
     // check if SIS DB has the supported 9.9.1 Version.
     try {
