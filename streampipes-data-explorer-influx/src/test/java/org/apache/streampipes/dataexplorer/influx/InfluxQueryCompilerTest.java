@@ -72,6 +72,16 @@ class InfluxQueryCompilerTest {
   }
 
   @Test
+  void matchOperatorsCompileToRegularExpressionLiterals() {
+    var spec = QuerySpec.builder().select("state")
+        .where(new QuerySpec.Comparison("state", QuerySpec.Operator.MATCH, new QuerySpec.Literal("(?i)a/b\\/c")))
+        .where(new QuerySpec.Comparison("state", QuerySpec.Operator.NOT_MATCH, new QuerySpec.Literal("^x$")))
+        .build();
+    assertEquals("SELECT state FROM \"physical\" WHERE state =~ /(?i)a\\/b\\/c/ AND state !~ /^x$/;",
+        new InfluxQueryCompiler("database").compile(spec, "physical").getCommand());
+  }
+
+  @Test
   void typedRawProjectionAliasIsNotSilentlyIgnored() {
     var spec = new QuerySpec(
         List.of(new QuerySpec.Projection("value", Optional.empty(), Optional.of("renamed"))),

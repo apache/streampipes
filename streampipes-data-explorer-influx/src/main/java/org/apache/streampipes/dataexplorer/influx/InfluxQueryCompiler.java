@@ -97,8 +97,11 @@ public final class InfluxQueryCompiler implements DatasetQueryCompiler<Query> {
 
   private Clause clause(QuerySpec.Predicate predicate) {
     return switch (predicate) {
-      case QuerySpec.Comparison comparison ->
-          new SimpleClause(identifier(comparison.field()), comparison.operator().symbol(), comparison.value().value());
+      case QuerySpec.Comparison comparison -> isRegex(comparison.operator())
+          ? new RawTextClause(identifier(comparison.field()) + " " + comparison.operator().symbol() + " "
+              + regexLiteral(String.valueOf(comparison.value().value())))
+          : new SimpleClause(identifier(comparison.field()), comparison.operator().symbol(),
+              comparison.value().value());
       case QuerySpec.TimestampComparison timestamp ->
           new SimpleClause("time", timestamp.operator().symbol(), Math.multiplyExact(timestamp.epochMillis(), 1000000));
       case QuerySpec.Junction junction -> {
@@ -110,6 +113,31 @@ public final class InfluxQueryCompiler implements DatasetQueryCompiler<Query> {
         yield new NestedClause(children);
       }
     };
+  }
+
+  private boolean isRegex(QuerySpec.Operator operator) {
+    return operator == QuerySpec.Operator.MATCH || operator == QuerySpec.Operator.NOT_MATCH;
+  }
+
+  /**
+   * InfluxQL only accepts a regular expression literal for the match operators. The value is the expression
+   * itself; a delimiter inside it is escaped so that it cannot end the literal.
+   */
+  private String regexLiteral(String expression) {
+    var literal = new StringBuilder("/");
+    for (int i = 0; i < expression.length(); i++) {
+      char current = expression.charAt(i);
+      if (current == '\\' && i + 1 < expression.length()) {
+        literal.append(current).append(expression.charAt(++i));
+      } else if (current == '/') {
+        literal.append("\\/");
+      } else if (current == '\n' || current == '\r') {
+        throw new IllegalArgumentException("Regular expressions must not contain line breaks");
+      } else {
+        literal.append(current);
+      }
+    }
+    return literal.append("/").toString();
   }
 
   private String identifier(String identifier) {

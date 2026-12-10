@@ -19,11 +19,13 @@
 package org.apache.streampipes.dataexplorer.api;
 
 import org.apache.streampipes.client.api.IStreamPipesClient;
+import org.apache.streampipes.dataexplorer.api.edit.DatasetEditBackend;
 import org.apache.streampipes.dataexplorer.api.query.DatasetAdministrationBackend;
 import org.apache.streampipes.dataexplorer.api.query.DatasetQueryBackend;
 import org.apache.streampipes.model.dataset.DatasetMetadata;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.function.BiConsumer;
 
 public interface IDataExplorerManager {
@@ -45,6 +47,14 @@ public interface IDataExplorerManager {
   DatasetQueryBackend getQueryBackend();
 
   DatasetAdministrationBackend getAdministrationBackend();
+
+  /**
+   * Provides the backend for changing individual stored events, or an empty result if this storage does not
+   * support it.
+   */
+  default Optional<DatasetEditBackend> getEditBackend() {
+    return Optional.empty();
+  }
 
   default ITimeSeriesStorage getTimeseriesStorage(DatasetMetadata measure) {
     return getTimeseriesStorage(measure, false);

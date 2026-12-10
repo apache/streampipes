@@ -43,6 +43,10 @@ import { TranslatePipe } from '@ngx-translate/core';
     ],
 })
 export class SpDatasetDetailsLayoutComponent {
+    /** Set when the content starts with a toolbar that sits directly below the tabs. */
+    @Input()
+    contentFlush = false;
+
     @Input()
     dataset: DatasetMetadata;
 

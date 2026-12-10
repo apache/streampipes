@@ -55,7 +55,10 @@
             ariaLabel="Details"
         ></sp-page-nav-tabs>
 
-        <div class="dataset-details-layout__content">
+        <div
+            class="dataset-details-layout__content"
+            [class.dataset-details-layout__content--flush]="contentFlush"
+        >
             <ng-content></ng-content>
         </div>
     } @else {

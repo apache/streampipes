@@ -21,40 +21,286 @@
     [datasetNotFound]="datasetNotFound"
     [tabs]="tabs"
     activeLink="events"
+    [contentFlush]="true"
 >
     @if (dataset) {
-        <div class="events-tab-content flex-col gap-lg flex-100">
-            <div class="flex-row justify-end items-center gap-sm">
-                <mat-form-field
-                    appearance="outline"
-                    subscriptSizing="dynamic"
-                    class="event-limit-select"
+        <div class="events-tab-content flex-col gap-md flex-100">
+            <sp-secondary-toolbar [borderTop]="false">
+                <div
+                    class="data-toolbar flex-row flex-wrap items-center gap-sm"
                 >
-                    <mat-label>{{ 'Events' | translate }}</mat-label>
-                    <input
-                        matInput
-                        type="number"
-                        min="1"
-                        max="1000"
-                        [(ngModel)]="eventLimit"
-                        (change)="onEventLimitChange(eventLimit)"
-                        data-cy="dataset-details-event-limit"
-                    />
-                </mat-form-field>
-                <button
-                    mat-icon-button
-                    color="accent"
-                    [attr.aria-label]="'Refresh' | translate"
-                    [matTooltip]="'Refresh' | translate"
-                    [disabled]="loadingEvents"
-                    data-cy="dataset-details-refresh-events"
-                    (click)="refreshLatestEvents()"
-                >
-                    <mat-icon aria-hidden="true">{{
-                        loadingEvents ? 'hourglass_top' : 'refresh'
-                    }}</mat-icon>
-                </button>
-            </div>
+                    <sp-time-range-selector
+                        appearance="emphasized"
+                        [timeSettings]="timeSettings"
+                        [quickSelections]="quickSelections"
+                        [showIntervalSettings]="false"
+                        data-cy="dataset-data-time-range"
+                        (dateRangeEmitter)="onTimeRangeChange($event)"
+                    ></sp-time-range-selector>
+                    <button
+                        mat-flat-button
+                        class="btn-secondary-outline"
+                        [matMenuTriggerFor]="filterMenu"
+                        #filterMenuTrigger="matMenuTrigger"
+                        [disabled]="loadingEvents"
+                        data-cy="dataset-data-open-filters"
+                        (menuClosed)="restoreFilterDraft()"
+                    >
+                        <mat-icon aria-hidden="true">filter_alt</mat-icon>
+                        <span
+                            >{{ 'Filter' | translate }}
+                            @if (activeFilterLabels.length > 0) {
+                                ({{ activeFilterLabels.length }})
+                            }
+                        </span>
+                    </button>
+                    @for (label of activeFilterLabels; track label) {
+                        <sp-label
+                            size="small"
+                            variant="soft"
+                            data-cy="dataset-data-active-filter"
+                            >{{ label }}</sp-label
+                        >
+                    }
+                    @if (activeFilterLabels.length > 0) {
+                        <button
+                            mat-flat-button
+                            class="btn-tertiary"
+                            [disabled]="loadingEvents"
+                            data-cy="dataset-data-reset-filters"
+                            (click)="resetFilters()"
+                        >
+                            <span>{{ 'Reset filters' | translate }}</span>
+                        </button>
+                    }
+                    <mat-menu #filterMenu="matMenu" class="large-menu">
+                        <form
+                            class="filter-panel flex-col gap-md"
+                            (click)="$event.stopPropagation()"
+                            (keydown.tab)="$event.stopPropagation()"
+                            (keydown.shift.tab)="$event.stopPropagation()"
+                            (ngSubmit)="applyFilters()"
+                        >
+                            <sp-form-field
+                                [level]="3"
+                                [label]="'Condition' | translate"
+                                margin="0"
+                            >
+                                <div class="flex-row flex-wrap gap-sm">
+                                    <mat-form-field
+                                        appearance="outline"
+                                        subscriptSizing="dynamic"
+                                        class="filter-column-field"
+                                    >
+                                        <mat-select
+                                            name="filterColumn"
+                                            [aria-label]="
+                                                'Filter column' | translate
+                                            "
+                                            [(ngModel)]="filter.column"
+                                            (selectionChange)="
+                                                onFilterColumnChange()
+                                            "
+                                            data-cy="dataset-data-filter-column"
+                                        >
+                                            <mat-option value="">{{
+                                                'No filter' | translate
+                                            }}</mat-option>
+                                            @for (
+                                                column of filterableColumns;
+                                                track column.name
+                                            ) {
+                                                <mat-option
+                                                    [value]="column.name"
+                                                    [attr.data-cy]="
+                                                        'dataset-data-filter-column-option-' +
+                                                        column.name
+                                                    "
+                                                    >{{
+                                                        column.name
+                                                    }}</mat-option
+                                                >
+                                            }
+                                        </mat-select>
+                                    </mat-form-field>
+                                    <mat-form-field
+                                        appearance="outline"
+                                        subscriptSizing="dynamic"
+                                        class="filter-operator-field"
+                                    >
+                                        <mat-select
+                                            name="filterOperator"
+                                            [aria-label]="
+                                                'Condition' | translate
+                                            "
+                                            [disabled]="!filter.column"
+                                            [(ngModel)]="filter.operator"
+                                            data-cy="dataset-data-filter-operator"
+                                        >
+                                            @for (
+                                                operator of availableFilterOperators;
+                                                track operator
+                                            ) {
+                                                <mat-option
+                                                    [value]="operator"
+                                                    [attr.data-cy]="
+                                                        'dataset-data-filter-operator-option-' +
+                                                        operator
+                                                    "
+                                                    >{{
+                                                        operator === 'contains'
+                                                            ? ('contains'
+                                                              | translate)
+                                                            : operator
+                                                    }}</mat-option
+                                                >
+                                            }
+                                        </mat-select>
+                                    </mat-form-field>
+                                    <mat-form-field
+                                        appearance="outline"
+                                        subscriptSizing="dynamic"
+                                        class="filter-value-field"
+                                    >
+                                        <input
+                                            matInput
+                                            name="filterValue"
+                                            [attr.aria-label]="
+                                                'Value' | translate
+                                            "
+                                            [placeholder]="'Value' | translate"
+                                            [disabled]="!filter.column"
+                                            [(ngModel)]="filter.value"
+                                            data-cy="dataset-data-filter-value"
+                                        />
+                                    </mat-form-field>
+                                </div>
+                            </sp-form-field>
+                            <mat-divider></mat-divider>
+                            <div class="flex-row justify-end gap-sm">
+                                <button
+                                    type="button"
+                                    mat-flat-button
+                                    class="btn-secondary"
+                                    data-cy="dataset-data-reset-filters-panel"
+                                    (click)="resetFilters()"
+                                >
+                                    <span>{{
+                                        'Reset filters' | translate
+                                    }}</span>
+                                </button>
+                                <button
+                                    type="submit"
+                                    mat-flat-button
+                                    data-cy="dataset-data-apply-filters"
+                                >
+                                    <span>{{ 'Apply' | translate }}</span>
+                                </button>
+                            </div>
+                        </form>
+                    </mat-menu>
+                    <span class="flex-1"></span>
+                    @if (canEdit) {
+                        <div
+                            class="flex-row flex-wrap items-center gap-sm"
+                            data-cy="dataset-data-edit-bar"
+                        >
+                            @if (saving) {
+                                <sp-spinner
+                                    [diameter]="20"
+                                    layout="row"
+                                ></sp-spinner>
+                            }
+                            @if (pendingChangeCount > 0) {
+                                <button
+                                    mat-flat-button
+                                    class="btn-tertiary"
+                                    [disabled]="saving"
+                                    data-cy="dataset-data-discard"
+                                    (click)="discardChanges()"
+                                >
+                                    <span>{{ 'Discard' | translate }}</span>
+                                </button>
+                            }
+                            <button
+                                mat-flat-button
+                                [disabled]="pendingChangeCount === 0 || saving"
+                                data-cy="dataset-data-save"
+                                (click)="saveChanges()"
+                            >
+                                <mat-icon>save</mat-icon>
+                                <span
+                                    >{{ 'Save changes' | translate }}
+                                    @if (pendingChangeCount > 0) {
+                                        ({{ pendingChangeCount }})
+                                    }
+                                </span>
+                            </button>
+                            <button
+                                mat-flat-button
+                                class="btn-warn"
+                                [disabled]="selectedRowIds.size === 0 || saving"
+                                data-cy="dataset-data-delete-rows"
+                                (click)="deleteSelectedRows()"
+                            >
+                                <mat-icon>delete</mat-icon>
+                                <span
+                                    >{{ 'Delete rows' | translate }}
+                                    @if (selectedRowIds.size > 0) {
+                                        ({{ selectedRowIds.size }})
+                                    }
+                                </span>
+                            </button>
+                            @if (replaceableColumns.length > 0) {
+                                <button
+                                    mat-flat-button
+                                    class="btn-secondary"
+                                    [disabled]="saving"
+                                    data-cy="dataset-data-open-replace"
+                                    (click)="openReplaceDialog()"
+                                >
+                                    <mat-icon>find_replace</mat-icon>
+                                    <span>{{
+                                        'Search and replace' | translate
+                                    }}</span>
+                                </button>
+                            }
+                        </div>
+                    }
+                    <mat-form-field class="form-field-small event-limit-select">
+                        <span matTextPrefix class="field-prefix">{{
+                            'Events' | translate
+                        }}</span>
+                        <input
+                            matInput
+                            type="number"
+                            min="1"
+                            max="1000"
+                            [attr.aria-label]="'Events' | translate"
+                            [(ngModel)]="eventLimit"
+                            (change)="onEventLimitChange(eventLimit)"
+                            data-cy="dataset-details-event-limit"
+                        />
+                    </mat-form-field>
+                </div>
+            </sp-secondary-toolbar>
+
+            @if (errorMessage) {
+                <sp-alert-banner
+                    type="error"
+                    [title]="errorMessage"
+                    data-cy="dataset-data-error"
+                ></sp-alert-banner>
+            }
+            @if (loadFailed) {
+                <sp-alert-banner
+                    type="error"
+                    [title]="'The data could not be loaded.' | translate"
+                    [description]="
+                        'Check the filter and try again.' | translate
+                    "
+                ></sp-alert-banner>
+            }
 
             <div class="events-preview-section flex-col">
                 @if (loadingEvents) {
@@ -82,64 +328,235 @@
                                 >
                                     <thead>
                                         <tr>
-                                            <th class="index-col">#</th>
+                                            @if (canEdit) {
+                                                <th class="select-col">
+                                                    <mat-checkbox
+                                                        [checked]="
+                                                            allRowsSelected
+                                                        "
+                                                        [indeterminate]="
+                                                            selectedRowIds.size >
+                                                                0 &&
+                                                            !allRowsSelected
+                                                        "
+                                                        [aria-label]="
+                                                            'Select all rows'
+                                                                | translate
+                                                        "
+                                                        data-cy="dataset-data-select-all"
+                                                        (change)="
+                                                            toggleAllRows(
+                                                                $event.checked
+                                                            )
+                                                        "
+                                                    ></mat-checkbox>
+                                                </th>
+                                            } @else {
+                                                <th class="index-col">#</th>
+                                            }
                                             @for (
                                                 column of columns;
-                                                track trackColumn(
-                                                    $index,
-                                                    column
-                                                )
+                                                track column.name
                                             ) {
-                                                <th
-                                                    [title]="
-                                                        displayColumnName(
-                                                            column
-                                                        )
-                                                    "
-                                                >
-                                                    {{
-                                                        displayColumnName(
-                                                            column
-                                                        )
-                                                    }}
+                                                <th [title]="column.name">
+                                                    {{ column.name }}
+                                                    @if (
+                                                        column.kind ===
+                                                        'dimension'
+                                                    ) {
+                                                        <mat-icon
+                                                            class="dimension-icon"
+                                                            [matTooltip]="
+                                                                'Dimension: identifies the row'
+                                                                    | translate
+                                                            "
+                                                            >sell</mat-icon
+                                                        >
+                                                    }
                                                 </th>
                                             }
                                         </tr>
                                     </thead>
-                                    <tbody>
+                                    <tbody [spRangeSelection]="rows">
                                         @for (
                                             row of rows;
-                                            track trackRow($index)
+                                            track row.id;
+                                            let rowIndex = $index
                                         ) {
-                                            <tr>
-                                                <td class="index-col">
-                                                    {{ $index + 1 }}
-                                                </td>
+                                            <tr
+                                                data-cy="dataset-data-row"
+                                                [class.selected-row]="
+                                                    selectedRowIds.has(row.id)
+                                                "
+                                            >
+                                                @if (canEdit) {
+                                                    <td class="select-col">
+                                                        <mat-checkbox
+                                                            [checked]="
+                                                                selectedRowIds.has(
+                                                                    row.id
+                                                                )
+                                                            "
+                                                            [aria-label]="
+                                                                'Select row'
+                                                                    | translate
+                                                            "
+                                                            spRangeSelectionItem
+                                                            data-cy="dataset-data-select-row"
+                                                            (change)="
+                                                                toggleRow(
+                                                                    row,
+                                                                    $event.checked
+                                                                )
+                                                            "
+                                                        ></mat-checkbox>
+                                                    </td>
+                                                } @else {
+                                                    <td class="index-col">
+                                                        {{ rowIndex + 1 }}
+                                                    </td>
+                                                }
                                                 @for (
                                                     column of columns;
-                                                    track trackColumn(
-                                                        $index,
-                                                        column
-                                                    )
+                                                    track column.name
                                                 ) {
-                                                    <td
-                                                        [title]="
-                                                            stringify(
-                                                                row[column]
-                                                            )
-                                                        "
-                                                        [attr.data-cy]="
-                                                            'dataset-details-event-cell-' +
-                                                            column
-                                                        "
-                                                    >
-                                                        {{
-                                                            formatPreviewValue(
-                                                                column,
-                                                                row[column]
-                                                            )
-                                                        }}
-                                                    </td>
+                                                    @if (
+                                                        isEditing(row, column)
+                                                    ) {
+                                                        <td
+                                                            class="editing-cell"
+                                                            [class.invalid-cell]="
+                                                                editedCell.invalid
+                                                            "
+                                                        >
+                                                            @if (
+                                                                column.type ===
+                                                                'boolean'
+                                                            ) {
+                                                                <select
+                                                                    class="cell-input"
+                                                                    [attr.aria-label]="
+                                                                        cellLabel(
+                                                                            row,
+                                                                            column
+                                                                        )
+                                                                    "
+                                                                    [(ngModel)]="
+                                                                        editedCell.text
+                                                                    "
+                                                                    data-cy="dataset-data-cell-input"
+                                                                    (blur)="
+                                                                        commitEditing()
+                                                                    "
+                                                                    (keydown.enter)="
+                                                                        commitEditing()
+                                                                    "
+                                                                    (keydown.escape)="
+                                                                        cancelEditing()
+                                                                    "
+                                                                >
+                                                                    <option
+                                                                        value="true"
+                                                                    >
+                                                                        true
+                                                                    </option>
+                                                                    <option
+                                                                        value="false"
+                                                                    >
+                                                                        false
+                                                                    </option>
+                                                                </select>
+                                                            } @else {
+                                                                <input
+                                                                    class="cell-input"
+                                                                    [attr.inputmode]="
+                                                                        column.type ===
+                                                                        'string'
+                                                                            ? 'text'
+                                                                            : 'decimal'
+                                                                    "
+                                                                    [attr.aria-label]="
+                                                                        cellLabel(
+                                                                            row,
+                                                                            column
+                                                                        )
+                                                                    "
+                                                                    [attr.aria-invalid]="
+                                                                        editedCell.invalid
+                                                                    "
+                                                                    [(ngModel)]="
+                                                                        editedCell.text
+                                                                    "
+                                                                    data-cy="dataset-data-cell-input"
+                                                                    (blur)="
+                                                                        commitEditing()
+                                                                    "
+                                                                    (keydown.enter)="
+                                                                        commitEditing()
+                                                                    "
+                                                                    (keydown.escape)="
+                                                                        cancelEditing()
+                                                                    "
+                                                                />
+                                                            }
+                                                        </td>
+                                                    } @else {
+                                                        <td
+                                                            [class.editable-cell]="
+                                                                isEditable(
+                                                                    column
+                                                                )
+                                                            "
+                                                            [class.changed-cell]="
+                                                                isChanged(
+                                                                    row,
+                                                                    column
+                                                                )
+                                                            "
+                                                            [attr.tabindex]="
+                                                                isEditable(
+                                                                    column
+                                                                )
+                                                                    ? 0
+                                                                    : null
+                                                            "
+                                                            [title]="
+                                                                formatValue(
+                                                                    column,
+                                                                    cellValue(
+                                                                        row,
+                                                                        column
+                                                                    )
+                                                                )
+                                                            "
+                                                            [attr.data-cy]="
+                                                                'dataset-details-event-cell-' +
+                                                                column.name
+                                                            "
+                                                            (dblclick)="
+                                                                startEditing(
+                                                                    row,
+                                                                    column
+                                                                )
+                                                            "
+                                                            (keydown.enter)="
+                                                                startEditing(
+                                                                    row,
+                                                                    column
+                                                                )
+                                                            "
+                                                        >
+                                                            {{
+                                                                formatValue(
+                                                                    column,
+                                                                    cellValue(
+                                                                        row,
+                                                                        column
+                                                                    )
+                                                                )
+                                                            }}
+                                                        </td>
+                                                    }
                                                 }
                                             </tr>
                                         }
@@ -157,9 +574,30 @@
                     </div>
                 }
 
+                @if (canEdit && rows.length > 0 && !loadingEvents) {
+                    <p class="edit-hint">
+                        {{
+                            'Double-click a value to change it, or select rows to delete them.'
+                                | translate
+                        }}
+                    </p>
+                }
+
                 <div
-                    class="create-chart-action flex-row justify-center items-center"
+                    class="create-chart-action flex-row justify-center items-center gap-sm"
                 >
+                    @if (hasOlderRows && rows.length > 0 && !loadingEvents) {
+                        <button
+                            mat-flat-button
+                            class="btn-secondary"
+                            [disabled]="loadingOlder"
+                            data-cy="dataset-data-load-older"
+                            (click)="loadOlderEvents()"
+                        >
+                            <mat-icon>expand_more</mat-icon>
+                            <span>{{ 'Load older events' | translate }}</span>
+                        </button>
+                    }
                     <button
                         mat-flat-button
                         color="accent"

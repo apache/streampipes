@@ -19,6 +19,7 @@
 import { PermissionUtils } from '../user/PermissionUtils';
 import { GeneralUtils } from '../GeneralUtils';
 import { DatasetBtns } from './DatasetBtns';
+import { SharedBtns } from '../shared/SharedBtns';
 
 export class DatasetUtils {
     private static readonly CSV_IMPORT_FIXTURE_PREFIX = 'cypress/fixtures/';
@@ -302,7 +303,7 @@ export class DatasetUtils {
     }
 
     public static openLatestEventsTab() {
-        GeneralUtils.tab('Latest events');
+        GeneralUtils.tab('Data');
     }
 
     public static setLatestEventsLimit(limit: number) {
@@ -436,5 +437,103 @@ export class DatasetUtils {
                 failOnStatusCode,
             }),
         );
+    }
+
+    public static openDatasetDataTab(datasetName: string) {
+        this.openDatasetDetails(datasetName);
+        this.openLatestEventsTab();
+        DatasetBtns.datasetDetailsEventsTable().should('be.visible');
+    }
+
+    public static expectDataRowCount(count: number) {
+        DatasetBtns.dataRows().should('have.length', count);
+    }
+
+    public static expectDataCell(
+        rowIndex: number,
+        columnName: string,
+        expectedValue: string,
+    ) {
+        DatasetBtns.dataCell(rowIndex, columnName).should(
+            'have.text',
+            ` ${expectedValue} `,
+        );
+    }
+
+    public static expectDataColumnValues(
+        columnName: string,
+        expectedValues: string[],
+    ) {
+        DatasetBtns.datasetDetailsEventCell(columnName).should(cells => {
+            const values = [...cells].map(cell => cell.textContent.trim());
+            expect(values).to.deep.equal(expectedValues);
+        });
+    }
+
+    public static editDataCell(
+        rowIndex: number,
+        columnName: string,
+        value: string,
+    ) {
+        DatasetBtns.dataCell(rowIndex, columnName).dblclick();
+        DatasetBtns.dataCellInput().clear().type(`${value}{enter}`);
+    }
+
+    public static saveDataChanges() {
+        DatasetBtns.dataSaveChanges().click();
+        DatasetBtns.dataSaveChanges().should('be.disabled');
+    }
+
+    public static selectDataRows(...rowIndexes: number[]) {
+        rowIndexes.forEach(rowIndex =>
+            DatasetBtns.dataRowCheckbox(rowIndex).check(),
+        );
+    }
+
+    public static deleteSelectedDataRows() {
+        DatasetBtns.dataDeleteRows().click();
+        SharedBtns.confirmDialogConfirmBtn().click();
+    }
+
+    public static applyDataFilter(
+        columnName: string,
+        operator: string,
+        value: string,
+    ) {
+        DatasetBtns.dataOpenFilters().click();
+        DatasetBtns.dataFilterColumn().click();
+        DatasetBtns.dataFilterColumnOption(columnName).click();
+        DatasetBtns.dataFilterOperator().click();
+        DatasetBtns.dataFilterOperatorOption(operator).click();
+        DatasetBtns.dataFilterValue().clear().type(value);
+        DatasetBtns.dataApplyFilters().click();
+    }
+
+    public static selectDataTimeRange(timeSelectionId: string) {
+        DatasetBtns.dataTimeRangeMenu().click();
+        DatasetBtns.dataTimeRangeQuickSelection(timeSelectionId).click();
+    }
+
+    public static previewReplaceValues(
+        columnName: string,
+        search: string,
+        replacement: string,
+        wholeValue = false,
+    ) {
+        DatasetBtns.dataOpenReplace().click();
+        DatasetBtns.replaceColumn().click();
+        DatasetBtns.replaceColumnOption(columnName).click();
+        DatasetBtns.replaceSearch().type(search);
+        DatasetBtns.replaceReplacement().type(replacement);
+        if (wholeValue) {
+            DatasetBtns.replaceWholeValueMode().check();
+        }
+        DatasetBtns.replacePreview().click();
+    }
+
+    public static confirmReplaceValues() {
+        DatasetBtns.replaceConfirm().click();
+        DatasetBtns.replaceDone().should('be.visible');
+        DatasetBtns.replaceClose().click();
     }
 }
