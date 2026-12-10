@@ -29,6 +29,7 @@ import {
     EventSchema,
     Message,
     PipelineUpdateInfo,
+    PipelineStatusMessage,
 } from '../model/gen/streampipes-model';
 import {
     AdapterSummaryDto,
@@ -57,6 +58,15 @@ export class AdapterService {
     getAdapterSummary(): Observable<ResourceSummaryDto<AdapterSummaryDto>> {
         return this.http.get<ResourceSummaryDto<AdapterSummaryDto>>(
             `${this.connectPath}/master/adapters/summary`,
+        );
+    }
+
+    getOutputStatus(
+        parentId: string,
+        outputId: string,
+    ): Observable<PipelineStatusMessage[]> {
+        return this.http.get<PipelineStatusMessage[]>(
+            `${this.connectPath}/master/adapters/${encodeURIComponent(parentId)}/outputs/${encodeURIComponent(outputId)}/status`,
         );
     }
 

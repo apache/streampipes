@@ -20,12 +20,14 @@ package org.apache.streampipes.resource.management;
 import org.apache.streampipes.commons.exceptions.connect.AdapterException;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
 import org.apache.streampipes.model.connect.adapter.AdapterSummaryDto;
+import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.resource.ResourceSummaryDto;
 import org.apache.streampipes.model.util.Cloner;
 import org.apache.streampipes.resource.management.permission.SpPermissionEvaluator;
 import org.apache.streampipes.resource.management.secret.SecretProvider;
 import org.apache.streampipes.storage.api.connect.IAdapterStorage;
 import org.apache.streampipes.storage.api.exceptions.StorageConflictException;
+import org.apache.streampipes.storage.api.pipeline.IPipelineStorage;
 import org.apache.streampipes.storage.api.system.ICertificateStorage;
 
 import org.springframework.security.core.Authentication;
@@ -36,6 +38,7 @@ import java.util.List;
 
 public class AdapterResourceManager extends AbstractResourceManager<IAdapterStorage> {
 
+  private final IPipelineStorage pipelineStorage;
   private final ICertificateStorage certificateStorage;
   private final ResourceDeletionManager resourceDeletionManager;
   private final SpPermissionEvaluator permissionEvaluator;
@@ -45,7 +48,14 @@ public class AdapterResourceManager extends AbstractResourceManager<IAdapterStor
                                 ICertificateStorage certificateStorage,
                                 PermissionResourceManager permissionResourceManager,
                                 ResourceDeletionManager resourceDeletionManager) {
+    this(adapterStorage, certificateStorage, permissionResourceManager, resourceDeletionManager, null);
+  }
+
+  public AdapterResourceManager(IAdapterStorage adapterStorage, ICertificateStorage certificateStorage,
+                                PermissionResourceManager permissionResourceManager,
+                                ResourceDeletionManager resourceDeletionManager, IPipelineStorage pipelineStorage) {
     super(adapterStorage);
+    this.pipelineStorage = pipelineStorage;
     this.certificateStorage = certificateStorage;
     this.resourceDeletionManager = resourceDeletionManager;
     this.permissionResourceManager = permissionResourceManager;
@@ -61,7 +71,8 @@ public class AdapterResourceManager extends AbstractResourceManager<IAdapterStor
             adapter.getName(),
             adapter.getDescription(),
             adapter.isRunning(),
-            adapter.getPersistPipelineHealth(),
+            Pipeline.outputHealth(adapter.getPersistPipelineIds().stream()
+                .map(pipelineStorageId -> pipelineStorage.getElementById(pipelineStorageId)).toList(), adapter.isRunning()),
             adapter.getCreatedAt(),
             adapter.getAppId(),
             adapter.getIncludedAssets(),

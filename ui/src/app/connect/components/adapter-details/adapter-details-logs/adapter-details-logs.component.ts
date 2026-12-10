@@ -16,6 +16,8 @@
  *
  */
 
+import { MatExpansionModule } from '@angular/material/expansion';
+import { PipelineStatusComponent } from '../../../../pipeline-details/components/pipeline-details-expansion-panel/status/pipeline-status.component';
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { SpAbstractAdapterDetailsDirective } from '../abstract-adapter-details.directive';
 import { SpLogEntry } from '@streampipes/platform-services';
@@ -34,6 +36,8 @@ import { finalize } from 'rxjs';
     styleUrls: ['./adapter-details-logs.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
+        MatExpansionModule,
+        PipelineStatusComponent,
         SpAdapterDetailsLayoutComponent,
         MatIconButton,
         MatIcon,
@@ -47,6 +51,9 @@ export class SpAdapterDetailsLogsComponent
     implements OnInit
 {
     adapterLogs: SpLogEntry[];
+
+    readonly loadOutputStatus = (id: string) =>
+        this.adapterService.getOutputStatus(this.currentAdapterId, id);
 
     ngOnInit(): void {
         super.onInit();

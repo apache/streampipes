@@ -26,9 +26,11 @@ import org.apache.streampipes.manager.pipeline.update.DataStreamUpdateManagement
 import org.apache.streampipes.model.SpDataStream;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
 import org.apache.streampipes.model.connect.adapter.PipelineUpdateInfo;
+import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.resource.management.AdapterResourceManager;
 import org.apache.streampipes.resource.management.DataStreamResourceManager;
 import org.apache.streampipes.resource.management.SpResourceManager;
+import org.apache.streampipes.storage.api.exceptions.StorageConflictException;
 
 import java.util.List;
 
@@ -58,23 +60,36 @@ public class AdapterUpdateManagement {
 
   public void updateAdapter(AdapterDescription ad, String actor) throws AdapterException {
     var previous = adapterResourceManager.getDb().getElementById(ad.getElementId());
+    if (ad.getRev() != null && !ad.getRev().equals(previous.getRev())) {
+      throw new StorageConflictException("The adapter has changed since it was opened");
+    }
     AdapterEditedDetails changes = editChanges.detect(previous, ad);
     boolean persisted = false;
+    boolean stoppedForEdit = false;
     try {
       // update adapter in database
       AdapterTransformationConfigDefaults.applyTo(ad);
       var updatedDataStream = this.updateDataSource(ad);
+      ad.setPersistPipelineIds(previous.getPersistPipelineIds());
+      var children = adapterMasterManagement.outputs(previous);
       if (!ad.hasPersistPipelineConfiguration()) {
-        ad.setPersistPipelines(previous.getPersistPipelines());
+        ad.setPersistPipelines(children);
       }
-      adapterMasterManagement.configureOutputs(ad, updatedDataStream, previous.getPersistPipelines());
+      var configured = ad.getPersistPipelines().isEmpty() ? List.<Pipeline>of()
+          : adapterMasterManagement.configureOutputs(ad, updatedDataStream, children);
       boolean shouldRestart = previous.isRunning();
       if (shouldRestart) {
         adapterMasterManagement.stopAdapter(previous, false, actor);
+        stoppedForEdit = true;
+        children = adapterMasterManagement.outputs(previous);
         ad.setRev(adapterMasterManagement.getAdapter(ad.getElementId()).getRev());
       }
       ad.setRunning(false);
-      this.adapterResourceManager.encryptAndUpdate(ad);
+      if (!children.isEmpty() || !configured.isEmpty()) {
+        adapterMasterManagement.updateOutputs(ad, configured, children);
+      } else {
+        this.adapterResourceManager.encryptAndUpdate(ad);
+      }
       persisted = true;
       dataStreamUpdateManagement.updateDataStream(updatedDataStream);
 
@@ -82,6 +97,13 @@ public class AdapterUpdateManagement {
         this.adapterMasterManagement.startAdapter(ad.getElementId(), actor);
       }
     } catch (AdapterException | RuntimeException e) {
+      if (stoppedForEdit && !persisted) {
+        try {
+          adapterMasterManagement.startAdapter(previous.getElementId(), actor);
+        } catch (AdapterException | RuntimeException restartFailure) {
+          e.addSuppressed(restartFailure);
+        }
+      }
       adapterAudit.edited(actor, ad.getElementId(), persisted ? AuditOutcome.PARTIAL : AuditOutcome.FAILED, changes);
       throw e;
     }

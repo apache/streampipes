@@ -19,16 +19,15 @@
 package org.apache.streampipes.manager.pipeline;
 
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestManager;
-import org.apache.streampipes.manager.execution.PipelineExecutor;
 import org.apache.streampipes.manager.matching.PipelineVerificationHandlerV2;
+import org.apache.streampipes.manager.storage.PipelineStorageService;
 import org.apache.streampipes.model.SpDataStream;
 import org.apache.streampipes.model.graph.DataSinkInvocation;
-import org.apache.streampipes.model.pipeline.PersistPipeline;
+import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.pipeline.PipelineElementStatus;
 import org.apache.streampipes.model.pipeline.PipelineHealthStatus;
 import org.apache.streampipes.model.util.Cloner;
 import org.apache.streampipes.resource.management.SpResourceManager;
-import org.apache.streampipes.resource.management.secret.SecretProvider;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -47,9 +46,9 @@ public class PersistPipelineManagement {
   }
 
   /** Accept only sink configuration. Runtime identities and stream connections belong to the server. */
-  public List<PersistPipeline> configure(SpDataStream output, List<DataSinkInvocation> sinks,
-                                         List<PersistPipeline> previous) {
-    var result = new ArrayList<PersistPipeline>();
+  public List<Pipeline> configure(SpDataStream output, List<DataSinkInvocation> sinks,
+                                         List<Pipeline> previous) {
+    var result = new ArrayList<Pipeline>();
     var used = new HashSet<String>();
     for (var requested : sinks) {
       var pipeline = build(output, requested, true);
@@ -59,11 +58,14 @@ public class PersistPipelineManagement {
           .findFirst();
       if (existing.isPresent() && used.add(existing.get().getPipelineId())) {
         pipeline.setPipelineId(existing.get().getPipelineId());
+        pipeline.setRev(existing.get().getRev());
+        pipeline.setCreatedAt(existing.get().getCreatedAt());
+        pipeline.setCreatedByUser(existing.get().getCreatedByUser());
         sink.setElementId(requested.getElementId());
       } else {
         pipeline.setPipelineId(UUID.randomUUID().toString());
       }
-      SecretProvider.getEncryptionService().apply(pipeline);
+      pipeline.setManagedByParent(true);
       result.add(pipeline);
     }
     return result;
@@ -73,7 +75,7 @@ public class PersistPipelineManagement {
     return build(output, requested, false).getActions().getFirst();
   }
 
-  private PersistPipeline build(SpDataStream output, DataSinkInvocation requested, boolean requireComplete) {
+  private Pipeline build(SpDataStream output, DataSinkInvocation requested, boolean requireComplete) {
     var description = resources.getPipelineElementDescriptionStorage().getDataSinkByAppId(requested.getAppId());
     if (description == null) {
       throw new IllegalArgumentException("Unknown output sink: " + requested.getAppId());
@@ -90,7 +92,7 @@ public class PersistPipelineManagement {
     sink.setConnectedTo(List.of(stream.getDom()));
     sink.setStaticProperties(new Cloner().staticProperties(requested.getStaticProperties()));
     sink.setConfigured(true);
-    var pipeline = new PersistPipeline();
+    var pipeline = new Pipeline();
     pipeline.setName(output.getName() + " - " + sink.getName());
     pipeline.setStreams(List.of(stream));
     pipeline.setActions(List.of(sink));
@@ -104,19 +106,77 @@ public class PersistPipelineManagement {
     return pipeline;
   }
 
-  public List<PersistPipeline> transition(List<PersistPipeline> pipelines, String permissionResourceId, boolean start) {
-    var changed = new ArrayList<PersistPipeline>();
+  public List<Pipeline> resolve(List<String> ids, String streamId) {
+    return ids.stream().map(id -> {
+      var pipeline = resources.managePipelines().getDb().getElementById(id);
+      if (pipeline == null || !pipeline.isManagedByParent() || pipeline.getStreams().size() != 1
+          || !Objects.equals(streamId, pipeline.getStreams().getFirst().getElementId())) {
+        throw new IllegalStateException("Missing or invalid output pipeline " + id);
+      }
+      return pipeline;
+    }).toList();
+  }
+
+  @FunctionalInterface
+  public interface ParentWrite<T extends Exception> {
+    void save(List<String> ids) throws T;
+  }
+
+  /** Store validated sink graphs and publish their ordered IDs through the normal parent write. */
+  public <T extends Exception> void save(List<Pipeline> previous, List<Pipeline> configured, String actor,
+                                         ParentWrite<T> parent) throws T {
+    var ids = configured.stream().map(Pipeline::getPipelineId).toList();
+    var undo = new ArrayList<Runnable>();
+    try {
+      for (var pipeline : configured) {
+        var db = resources.managePipelines().getDb();
+        var storage = new PipelineStorageService(db, pipeline);
+        if (pipeline.getRev() == null) {
+          new PipelineManager(resources).addPipeline(actor, pipeline);
+          undo.add(() -> resources.managePipelines().delete(pipeline.getPipelineId()));
+        } else {
+          var original = previous.stream().filter(p -> p.getPipelineId().equals(pipeline.getPipelineId()))
+              .findFirst().orElseThrow();
+          // A parent stop can advance the pipeline revision after configuration was validated.
+          pipeline.setRev(original.getRev());
+          storage.updatePipeline();
+          var revision = db.getElementById(pipeline.getPipelineId()).getRev();
+          undo.add(() -> {
+            original.setRev(revision);
+            db.updateElement(original);
+          });
+        }
+      }
+      parent.save(ids);
+    } catch (Exception failure) {
+      for (var revert : undo.reversed()) {
+        try {
+          revert.run();
+        } catch (RuntimeException rollbackFailure) {
+          failure.addSuppressed(rollbackFailure);
+        }
+      }
+      throw failure;
+    }
+    previous.stream().map(Pipeline::getPipelineId).filter(id -> !ids.contains(id))
+        .forEach(id -> resources.managePipelines().delete(id));
+  }
+
+  public List<Pipeline> transition(List<Pipeline> pipelines, boolean start) {
+    var changed = new ArrayList<Pipeline>();
     try {
       for (var pipeline : pipelines) {
         if (pipeline.isRunning() != start) {
-          execute(pipeline, permissionResourceId, start);
+          execute(pipeline, start);
+          pipeline.setRunning(start);
           changed.add(pipeline);
         }
       }
     } catch (RuntimeException failure) {
       for (var pipeline : changed.reversed()) {
         try {
-          execute(pipeline, permissionResourceId, !start);
+          execute(pipeline, !start);
+          pipeline.setRunning(!start);
         } catch (RuntimeException rollbackFailure) {
           failure.addSuppressed(rollbackFailure);
         }
@@ -126,22 +186,27 @@ public class PersistPipelineManagement {
     return changed;
   }
 
-  private void execute(PersistPipeline pipeline, String permissionResourceId, boolean start) {
-    var executor = new PipelineExecutor(pipeline, requests, resources);
+  private void execute(Pipeline pipeline, boolean start) {
+    var manager = new PipelineManager(resources);
+    var id = pipeline.getPipelineId();
     try {
-      var status = start ? executor.startPipeline(permissionResourceId)
-          : executor.stopPipeline(false, permissionResourceId);
-      if (!status.isSuccess()) {
-        var detail = status.getElementStatus().stream().filter(element -> !element.isSuccess())
-            .map(PipelineElementStatus::getOptionalMessage).filter(Objects::nonNull).findFirst().orElse(status.getTitle());
-        throw new IllegalStateException("Output sink " + pipeline.getName() + ": " + detail);
+      var status = start ? manager.startPipeline(id, requests) : manager.stopPipeline(id, false, requests);
+      if (status.isSuccess()) {
+        return;
       }
-      pipeline.setHealthStatus(PipelineHealthStatus.OK);
-      pipeline.setPipelineNotifications(List.of());
-    } catch (RuntimeException failure) {
-      SecretProvider.getEncryptionService().apply(pipeline);
-      pipeline.setHealthStatus(PipelineHealthStatus.FAILURE);
-      pipeline.setPipelineNotifications(List.of(Objects.toString(failure.getMessage(), pipeline.getName())));
+      var detail = status.getElementStatus().stream().filter(element -> !element.isSuccess())
+          .map(PipelineElementStatus::getOptionalMessage).filter(Objects::nonNull).findFirst().orElse(status.getTitle());
+      throw new IllegalStateException(Objects.toString(detail, pipeline.getName()));
+    } catch (RuntimeException cause) {
+      var failure = new IllegalStateException("Output sink " + pipeline.getName() + ": " + cause.getMessage(), cause);
+      try {
+        var stored = manager.getPipeline(id);
+        stored.setHealthStatus(PipelineHealthStatus.FAILURE);
+        stored.setPipelineNotifications(List.of(failure.getMessage()));
+        resources.managePipelines().getDb().updateElement(stored);
+      } catch (RuntimeException statusFailure) {
+        failure.addSuppressed(statusFailure);
+      }
       throw failure;
     }
   }

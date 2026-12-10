@@ -41,19 +41,12 @@ public class PipelineExecutionTaskFactory {
   public static List<PipelineExecutionTask> makeStartPipelineTasks(Pipeline pipeline,
                                                                    ExtensionServiceRequestManager requestManager,
                                                                    SpResourceManager resourceManager) {
-    return makeStartPipelineTasks(pipeline, requestManager, resourceManager, pipeline.getPipelineId());
-  }
-
-  public static List<PipelineExecutionTask> makeStartPipelineTasks(Pipeline pipeline,
-                                                                   ExtensionServiceRequestManager requestManager,
-                                                                   SpResourceManager resourceManager,
-                                                                   String permissionResourceId) {
     return List.of(
         new UpdateGroupIdTask(),
         new BindDatasetSinksTask(resourceManager.manageDataLakeMeasures().getDb()),
         new SecretEncryptionTask(SecretProvider.getDecryptionService()),
         new DiscoverEndpointsTask(resourceManager.getServiceDiscovery()),
-        new SubmitRequestTask(new InvokePipelineElementSubmitter(pipeline, requestManager, resourceManager, permissionResourceId)),
+        new SubmitRequestTask(new InvokePipelineElementSubmitter(pipeline, requestManager, resourceManager)),
         new SecretEncryptionTask(SecretProvider.getEncryptionService()),
         new AfterInvocationTask(PipelineStatusMessageType.PIPELINE_STARTED),
         new StorePipelineStatusTask(resourceManager, true, false)
@@ -64,16 +57,8 @@ public class PipelineExecutionTaskFactory {
                                                                   boolean forceStop,
                                                                   ExtensionServiceRequestManager requestManager,
                                                                   SpResourceManager resourceManager) {
-    return makeStopPipelineTasks(pipeline, forceStop, requestManager, resourceManager, pipeline.getPipelineId());
-  }
-
-  public static List<PipelineExecutionTask> makeStopPipelineTasks(Pipeline pipeline,
-                                                                  boolean forceStop,
-                                                                  ExtensionServiceRequestManager requestManager,
-                                                                  SpResourceManager resourceManager,
-                                                                  String permissionResourceId) {
     return List.of(
-        new SubmitRequestTask(new DetachPipelineElementSubmitter(pipeline, requestManager, resourceManager, permissionResourceId)),
+        new SubmitRequestTask(new DetachPipelineElementSubmitter(pipeline, requestManager, resourceManager)),
         new AfterInvocationTask(PipelineStatusMessageType.PIPELINE_STOPPED),
         new StorePipelineStatusTask(resourceManager, false, forceStop)
     );

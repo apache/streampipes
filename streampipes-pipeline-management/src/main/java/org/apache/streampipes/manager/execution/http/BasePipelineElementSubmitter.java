@@ -29,7 +29,7 @@ import java.util.List;
 
 public abstract class BasePipelineElementSubmitter {
 
-  protected final String permissionResourceId;
+  protected final String pipelineId;
   protected final String pipelineName;
 
   protected final PipelineOperationStatus status;
@@ -38,11 +38,10 @@ public abstract class BasePipelineElementSubmitter {
 
   public BasePipelineElementSubmitter(Pipeline pipeline,
                                       ExtensionServiceRequestManager requestManager,
-                                      SpResourceManager resourceManager,
-                                      String permissionResourceId) {
-    this.permissionResourceId = permissionResourceId;
+                                      SpResourceManager resourceManager) {
+    this.pipelineId = pipeline.getPipelineId();
     this.pipelineName = pipeline.getName();
-    this.status = new PipelineOperationStatus(pipeline.getPipelineId(), pipelineName);
+    this.status = new PipelineOperationStatus(pipelineId, pipelineName);
     this.requestManager = requestManager;
     this.resourceManager = resourceManager;
   }
@@ -72,7 +71,7 @@ public abstract class BasePipelineElementSubmitter {
   }
 
   protected PipelineElementStatus performDetach(InvocableStreamPipesEntity pipelineElement) {
-    return new DetachExtensionRequest(requestManager, resourceManager).execute(pipelineElement, permissionResourceId);
+    return new DetachExtensionRequest(requestManager, resourceManager).execute(pipelineElement, this.pipelineId);
   }
 
   protected abstract PipelineElementStatus submitElement(InvocableStreamPipesEntity pipelineElement);

@@ -179,6 +179,7 @@ public class PostStartupTask implements Runnable {
     List<Pipeline> pipelinesToRestart = allPipelines
         .stream()
         .filter(p -> !(p.isRunning()))
+        .filter(p -> !p.isManagedByParent())
         .filter(Pipeline::isRestartOnSystemReboot)
         .toList();
 

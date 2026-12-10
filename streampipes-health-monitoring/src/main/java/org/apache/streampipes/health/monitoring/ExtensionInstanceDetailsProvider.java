@@ -127,10 +127,8 @@ public class ExtensionInstanceDetailsProvider {
             (existing, replacement) -> existing
         ));
 
-    var ownedSinks = resourceProvider.ownedSinkInstanceIds(activeResources, serviceId);
     return extensionHealth.runningPipelineElementInstanceIds()
         .stream()
-        .filter(instanceId -> !ownedSinks.contains(instanceId))
         .map(instanceId -> pipelineElementsByInstanceId.getOrDefault(
             instanceId,
             new RunningPipelineElementInstance(

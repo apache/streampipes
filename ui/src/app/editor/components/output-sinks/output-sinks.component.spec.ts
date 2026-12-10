@@ -20,7 +20,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import {
     DataSinkInvocation,
-    PersistPipeline,
+    Pipeline,
     PipelineElementService,
 } from '@streampipes/platform-services';
 import { DialogService } from '@streampipes/shared-ui';
@@ -47,7 +47,7 @@ describe('Output sinks', () => {
             ],
         });
         const fixture = TestBed.createComponent(OutputSinksComponent);
-        const parentChanges: PersistPipeline[][] = [];
+        const parentChanges: Pipeline[][] = [];
         fixture.componentInstance.pipelinesChange.subscribe(children => {
             parentChanges.push(children);
             fixture.componentRef.setInput('pipelines', children);

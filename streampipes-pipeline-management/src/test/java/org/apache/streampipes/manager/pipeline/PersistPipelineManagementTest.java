@@ -18,17 +18,18 @@
 
 package org.apache.streampipes.manager.pipeline;
 
-import org.apache.streampipes.manager.execution.PipelineExecutor;
 import org.apache.streampipes.manager.util.GroundingUtils;
 import org.apache.streampipes.model.SpDataStream;
 import org.apache.streampipes.model.graph.DataSinkDescription;
 import org.apache.streampipes.model.graph.DataSinkInvocation;
-import org.apache.streampipes.model.pipeline.PersistPipeline;
+import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.pipeline.PipelineHealthStatus;
 import org.apache.streampipes.model.pipeline.PipelineOperationStatus;
 import org.apache.streampipes.model.staticproperty.FreeTextStaticProperty;
+import org.apache.streampipes.resource.management.PipelineResourceManager;
 import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.storage.api.pipeline.IPipelineElementDescriptionStorage;
+import org.apache.streampipes.storage.api.pipeline.IPipelineStorage;
 
 import org.junit.jupiter.api.Test;
 
@@ -75,27 +76,48 @@ class PersistPipelineManagementTest {
   }
 
   @Test
-  void failedSecondSinkRollsBackFirstUsingParentPermission() {
-    var first = new PersistPipeline();
-    var second = new PersistPipeline();
+  void resolvesOnlyMarkedPipelinesOnTheParentOutputStream() {
+    var resources = mock(SpResourceManager.class);
+    var pipelines = mock(PipelineResourceManager.class);
+    var db = mock(IPipelineStorage.class);
+    when(resources.managePipelines()).thenReturn(pipelines);
+    when(pipelines.getDb()).thenReturn(db);
+    var management = new PersistPipelineManagement(resources, null);
+    var output = new Pipeline();
+    var stream = new SpDataStream();
+    stream.setElementId("stream-A");
+    output.setStreams(List.of(stream));
+    when(db.getElementById("sink")).thenReturn(output);
+
+    assertThrows(IllegalStateException.class, () -> management.resolve(List.of("sink"), "stream-A"));
+    output.setManagedByParent(true);
+    assertThrows(IllegalStateException.class, () -> management.resolve(List.of("sink"), "stream-B"));
+    assertEquals(List.of(output), management.resolve(List.of("sink"), "stream-A"));
+  }
+
+  @Test
+  void failedSecondSinkRollsBackFirstUsingPipelineManager() {
+    var first = new Pipeline();
+    var second = new Pipeline();
     var success = new PipelineOperationStatus();
     success.setSuccess(true);
     var failure = new PipelineOperationStatus();
     failure.setTitle("Extension unavailable");
-    var outputs = new PersistPipelineManagement(null, null);
-    try (var executions = mockConstruction(PipelineExecutor.class, (executor, context) -> {
-      var child = (PersistPipeline) context.arguments().getFirst();
-      when(executor.startPipeline("parent")).thenAnswer(invocation -> {
-        child.setRunning(child == first);
-        return child == first ? success : failure;
-      });
-      when(executor.stopPipeline(false, "parent")).thenAnswer(invocation -> {
-        child.setRunning(false);
-        return success;
-      });
+    first.setPipelineId("first");
+    second.setPipelineId("second");
+    var resources = mock(SpResourceManager.class);
+    var pipelines = mock(PipelineResourceManager.class);
+    when(resources.managePipelines()).thenReturn(pipelines);
+    when(pipelines.getDb()).thenReturn(mock(IPipelineStorage.class));
+    var outputs = new PersistPipelineManagement(resources, null);
+    try (var executions = mockConstruction(PipelineManager.class, (manager, context) -> {
+      when(manager.startPipeline("first", null)).thenReturn(success);
+      when(manager.startPipeline("second", null)).thenReturn(failure);
+      when(manager.getPipeline("second")).thenReturn(second);
+      when(manager.stopPipeline("first", false, null)).thenReturn(success);
     })) {
-      assertThrows(IllegalStateException.class, () -> outputs.transition(List.of(first, second), "parent", true));
-      verify(executions.constructed().getLast()).stopPipeline(false, "parent");
+      assertThrows(IllegalStateException.class, () -> outputs.transition(List.of(first, second), true));
+      verify(executions.constructed().getLast()).stopPipeline("first", false, null);
       assertFalse(first.isRunning());
       assertFalse(second.isRunning());
       assertEquals(PipelineHealthStatus.FAILURE, second.getHealthStatus());

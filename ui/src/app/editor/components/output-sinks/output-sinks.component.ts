@@ -29,7 +29,7 @@ import { MatIcon } from '@angular/material/icon';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
     DataSinkInvocation,
-    PersistPipeline,
+    Pipeline,
     PipelineElementService,
 } from '@streampipes/platform-services';
 import {
@@ -61,9 +61,9 @@ import { PipelineElementConfig } from '../../model/editor.model';
     ],
 })
 export class OutputSinksComponent {
-    @Input() pipelines: PersistPipeline[] = [];
+    @Input() pipelines: Pipeline[] = [];
     @Input({ required: true }) prepareSink: PrepareOutputSink;
-    @Output() pipelinesChange = new EventEmitter<PersistPipeline[]>();
+    @Output() pipelinesChange = new EventEmitter<Pipeline[]>();
 
     private readonly dialogs = inject(DialogService);
     private readonly translate = inject(TranslateService);
@@ -79,7 +79,7 @@ export class OutputSinksComponent {
             });
     }
 
-    configure(child?: PersistPipeline): void {
+    configure(child?: Pipeline): void {
         const dialog = this.dialogs.open(OutputSinkDialogComponent, {
             panelType: PanelType.SLIDE_IN_PANEL,
             title: child
@@ -94,8 +94,7 @@ export class OutputSinksComponent {
         });
         dialog.afterClosed().subscribe((result?: PipelineElementConfig) => {
             if (!result) return;
-            const updated =
-                PersistPipeline.fromData(child) ?? new PersistPipeline();
+            const updated = Pipeline.fromData(child) ?? new Pipeline();
             updated.actions = [result.payload as DataSinkInvocation];
             this.pipelinesChange.emit(
                 child
@@ -105,7 +104,7 @@ export class OutputSinksComponent {
         });
     }
 
-    remove(child: PersistPipeline): void {
+    remove(child: Pipeline): void {
         this.pipelinesChange.emit(this.pipelines.filter(p => p !== child));
     }
 }

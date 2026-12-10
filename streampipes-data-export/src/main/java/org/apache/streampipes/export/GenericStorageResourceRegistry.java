@@ -18,6 +18,8 @@
 
 package org.apache.streampipes.export;
 
+import org.apache.streampipes.model.pipeline.PersistPipelineOwner;
+
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -37,6 +39,11 @@ public class GenericStorageResourceRegistry {
     if (existing != null && !existing.equals(registration)) {
       throw new IllegalArgumentException("Resource type already registered for " + appDocType);
     }
+  }
+
+  public boolean hasPipelineOwners() {
+    return registrations.values().stream()
+        .anyMatch(entry -> PersistPipelineOwner.class.isAssignableFrom(entry.permissions().resourceClass()));
   }
 
   public Optional<ResourceRegistration<?>> find(String appDocType) {

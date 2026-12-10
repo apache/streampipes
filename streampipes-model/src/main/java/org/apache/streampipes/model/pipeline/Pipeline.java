@@ -36,6 +36,16 @@ public class Pipeline implements Storable {
   private List<DataSinkInvocation> actions;
 
   private boolean running;
+  private boolean managedByParent;
+
+  public boolean isManagedByParent() {
+    return managedByParent;
+  }
+
+  public void setManagedByParent(boolean managedByParent) {
+    this.managedByParent = managedByParent;
+  }
+
   private boolean restartOnSystemReboot;
   private boolean valid = true;
 
@@ -230,8 +240,14 @@ public class Pipeline implements Storable {
     this.lastMigratedAt = lastMigratedAt;
   }
 
+  public static PipelineHealthStatus outputHealth(List<Pipeline> outputs, boolean parentRunning) {
+    return outputs.stream().anyMatch(p -> p == null || p.isRunning() != parentRunning
+        || p.getHealthStatus() == PipelineHealthStatus.FAILURE) ? PipelineHealthStatus.FAILURE : PipelineHealthStatus.OK;
+  }
+
   public Pipeline clone() {
     Pipeline pipeline = new Pipeline();
+    pipeline.setManagedByParent(managedByParent);
     pipeline.setName(name);
     pipeline.setDescription(description);
     pipeline.setSepas(sepas);

@@ -190,7 +190,6 @@ public class CompactAdapterResource extends AbstractAdapterResource<AdapterMaste
           principalSid
       );
 
-      adapterDescription.setPersistPipelines(existingAdapter.getPersistPipelines());
       try {
         adapterUpdateManagement.updateAdapter(adapterDescription, getAuthenticatedUserSid());
       } catch (AdapterException e) {

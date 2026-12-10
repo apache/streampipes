@@ -24,26 +24,31 @@ import org.apache.streampipes.model.connect.TransformationConfig;
 import org.apache.streampipes.model.connect.rules.TransformationRuleDescription;
 import org.apache.streampipes.model.deployment.ExtensionDeploymentConfiguration;
 import org.apache.streampipes.model.grounding.EventGrounding;
-import org.apache.streampipes.model.pipeline.PersistPipeline;
+import org.apache.streampipes.model.pipeline.PersistPipelineOwner;
+import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.pipeline.PipelineHealthStatus;
 import org.apache.streampipes.model.schema.EventSchema;
 import org.apache.streampipes.model.shared.annotation.TsModel;
 import org.apache.streampipes.model.staticproperty.StaticProperty;
 import org.apache.streampipes.model.util.Cloner;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.util.ArrayList;
 import java.util.List;
 
 @TsModel
-public class AdapterDescription extends VersionedNamedStreamPipesEntity {
+public class AdapterDescription extends VersionedNamedStreamPipesEntity implements PersistPipelineOwner {
 
   protected SpDataStream dataStream;
 
   protected boolean running;
 
-  private List<PersistPipeline> persistPipelines;
+  private List<String> persistPipelineIds;
+
+  // Populated for the parent editor. Only the ordered IDs are persisted.
+  private transient List<Pipeline> persistPipelines;
 
   private EventGrounding eventGrounding;
 
@@ -111,13 +116,28 @@ public class AdapterDescription extends VersionedNamedStreamPipesEntity {
     if (other.getDataStream() != null) {
       this.dataStream = new SpDataStream(other.getDataStream());
     }
-    this.persistPipelines = new ArrayList<>(other.getPersistPipelines());
+    this.persistPipelineIds = other.getPersistPipelineIds();
     this.running = other.isRunning();
     this.deploymentConfiguration = other.getDeploymentConfiguration();
     this.transformationConfig = other.getTransformationConfig();
   }
 
-  public List<PersistPipeline> getPersistPipelines() {
+  @Override
+  public String outputStreamId() {
+    return getCorrespondingDataStreamElementId();
+  }
+
+  @Override
+  public List<String> getPersistPipelineIds() {
+    return persistPipelineIds == null ? List.of() : persistPipelineIds;
+  }
+
+  public void setPersistPipelineIds(List<String> persistPipelineIds) {
+    this.persistPipelineIds = List.copyOf(persistPipelineIds);
+  }
+
+  @JsonInclude(JsonInclude.Include.NON_EMPTY)
+  public List<Pipeline> getPersistPipelines() {
     return persistPipelines == null ? List.of() : persistPipelines;
   }
 
@@ -127,11 +147,10 @@ public class AdapterDescription extends VersionedNamedStreamPipesEntity {
 
   @JsonProperty(access = JsonProperty.Access.READ_ONLY)
   public PipelineHealthStatus getPersistPipelineHealth() {
-    return getPersistPipelines().stream().anyMatch(p -> p.getHealthStatus() == PipelineHealthStatus.FAILURE)
-        ? PipelineHealthStatus.FAILURE : PipelineHealthStatus.OK;
+    return Pipeline.outputHealth(getPersistPipelines(), isRunning());
   }
 
-  public void setPersistPipelines(List<PersistPipeline> persistPipelines) {
+  public void setPersistPipelines(List<Pipeline> persistPipelines) {
     this.persistPipelines = persistPipelines;
   }
 

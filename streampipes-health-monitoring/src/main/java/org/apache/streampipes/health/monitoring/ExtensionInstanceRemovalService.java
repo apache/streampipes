@@ -98,9 +98,6 @@ public class ExtensionInstanceRemovalService {
         .map(AdapterDescription::new)
         .orElseGet(() -> makeOrphanedAdapterDescription(instanceId));
 
-    if (!adapter.getPersistPipelines().isEmpty()) {
-      throw new IOException("Stop the adapter through its parent lifecycle to stop its output sinks.");
-    }
     adapter.setRunning(true);
 
     var requestTarget = ExtensionServiceRequestTargets.adapterStop(service);
@@ -123,9 +120,6 @@ public class ExtensionInstanceRemovalService {
                                             String instanceId) throws IOException {
     var service = getService(serviceId);
     var activeResources = resourceProvider.loadActiveResources();
-    if (resourceProvider.ownedSinkInstanceIds(activeResources, serviceId).contains(instanceId)) {
-      throw new IOException("This output sink is managed by its parent.");
-    }
     var match = activeResources.runningPipelines()
         .stream()
         .flatMap(pipeline -> runningPipelineElements(pipeline)

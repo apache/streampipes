@@ -23,15 +23,13 @@ import org.apache.streampipes.commons.Utils;
 import org.apache.streampipes.manager.execution.PipelineExecutionInfo;
 import org.apache.streampipes.model.base.InvocableStreamPipesEntity;
 import org.apache.streampipes.model.grounding.KafkaTransportProtocol;
-import org.apache.streampipes.model.pipeline.PersistPipeline;
 import org.apache.streampipes.model.pipeline.Pipeline;
 
 public class UpdateGroupIdTask implements PipelineExecutionTask {
   @Override
   public void executeTask(Pipeline pipeline,
                           PipelineExecutionInfo executionInfo) {
-    var sanitizedPipelineName = Utils.filterSpecialChar(pipeline instanceof PersistPipeline
-        ? pipeline.getPipelineId() : pipeline.getName());
+    var sanitizedPipelineName = Utils.filterSpecialChar(pipeline.isManagedByParent() ? pipeline.getPipelineId() : pipeline.getName());
     pipeline.getSepas().forEach(processor -> updateGroupIds(processor, sanitizedPipelineName));
     pipeline.getActions().forEach(sink -> updateGroupIds(sink, sanitizedPipelineName));
   }

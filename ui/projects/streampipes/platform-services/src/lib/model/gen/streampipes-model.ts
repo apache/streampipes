@@ -17,7 +17,7 @@
  * under the License.
  */
 // @ts-nocheck
-// Generated using typescript-generator version 3.2.1263 on 2026-12-07 17:50:16.
+// Generated using typescript-generator version 3.2.1263 on 2026-12-09 18:08:13.
 
 export class NamedStreamPipesEntity implements Storable {
     '@class':
@@ -94,7 +94,10 @@ export class VersionedNamedStreamPipesEntity extends NamedStreamPipesEntity {
     }
 }
 
-export class AdapterDescription extends VersionedNamedStreamPipesEntity {
+export class AdapterDescription
+    extends VersionedNamedStreamPipesEntity
+    implements PersistPipelineOwner
+{
     '@class': 'org.apache.streampipes.model.connect.adapter.AdapterDescription';
     'config': StaticPropertyUnion[];
     'correspondingDataStreamElementId': string;
@@ -109,7 +112,8 @@ export class AdapterDescription extends VersionedNamedStreamPipesEntity {
     'eventSchema': EventSchema;
     'icon': string;
     'persistPipelineHealth': PipelineHealthStatus;
-    'persistPipelines': PersistPipeline[];
+    'persistPipelineIds': string[];
+    'persistPipelines': Pipeline[];
     'rules': TransformationRuleDescriptionUnion[];
     'running': boolean;
     'selectedEndpointUrl': string;
@@ -141,7 +145,10 @@ export class AdapterDescription extends VersionedNamedStreamPipesEntity {
         instance.eventSchema = EventSchema.fromData(data.eventSchema);
         instance.icon = data.icon;
         instance.persistPipelineHealth = data.persistPipelineHealth;
-        instance.persistPipelines = __getCopyArrayFn(PersistPipeline.fromData)(
+        instance.persistPipelineIds = __getCopyArrayFn(__identity<string>())(
+            data.persistPipelineIds,
+        );
+        instance.persistPipelines = __getCopyArrayFn(Pipeline.fromData)(
             data.persistPipelines,
         );
         instance.rules = __getCopyArrayFn(
@@ -2960,6 +2967,10 @@ export class OutputConfiguration {
     }
 }
 
+export interface PersistPipelineOwner {
+    persistPipelineIds: string[];
+}
+
 export class Pipeline implements Storable {
     _id: string;
     _rev: string;
@@ -2971,6 +2982,7 @@ export class Pipeline implements Storable {
     healthStatus: PipelineHealthStatus;
     labels: string[];
     lastMigratedAt: number;
+    managedByParent: boolean;
     name: string;
     pipelineNotifications: string[];
     publicElement: boolean;
@@ -2999,6 +3011,7 @@ export class Pipeline implements Storable {
         instance.healthStatus = data.healthStatus;
         instance.labels = __getCopyArrayFn(__identity<string>())(data.labels);
         instance.lastMigratedAt = data.lastMigratedAt;
+        instance.managedByParent = data.managedByParent;
         instance.name = data.name;
         instance.pipelineNotifications = __getCopyArrayFn(__identity<string>())(
             data.pipelineNotifications,
@@ -3015,20 +3028,6 @@ export class Pipeline implements Storable {
             data.streams,
         );
         instance.valid = data.valid;
-        return instance;
-    }
-}
-
-export class PersistPipeline extends Pipeline {
-    static fromData(
-        data: PersistPipeline,
-        target?: PersistPipeline,
-    ): PersistPipeline {
-        if (!data) {
-            return data;
-        }
-        const instance = target || new PersistPipeline();
-        super.fromData(data, instance);
         return instance;
     }
 }

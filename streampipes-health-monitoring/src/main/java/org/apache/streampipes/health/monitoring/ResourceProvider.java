@@ -18,7 +18,6 @@
 
 package org.apache.streampipes.health.monitoring;
 
-import org.apache.streampipes.commons.constants.InstanceIdExtractor;
 import org.apache.streampipes.connect.management.management.AdapterMasterManagement;
 import org.apache.streampipes.health.monitoring.model.ActiveCoreInstances;
 import org.apache.streampipes.health.monitoring.model.ActiveResources;
@@ -41,22 +40,7 @@ import java.util.stream.Stream;
 
 public record ResourceProvider(IPipelineStorage pipelineStorage,
                                IAdapterStorage adapterInstanceStorage,
-                               AdapterMasterManagement adapterMasterManagement,
-                               List<PersistPipelineProvider> outputProviders) {
-
-  public ResourceProvider(IPipelineStorage pipelines, IAdapterStorage adapters, AdapterMasterManagement management) {
-    this(pipelines, adapters, management, List.of());
-  }
-
-  public Set<String> ownedSinkInstanceIds(ActiveResources resources, String serviceId) {
-    var adapterOutputs = resources.allAdapters().stream().flatMap(adapter -> adapter.getPersistPipelines().stream());
-    var otherOutputs = outputProviders.stream().flatMap(PersistPipelineProvider::findPersistPipelines);
-    return Stream.concat(adapterOutputs, otherOutputs)
-        .flatMap(output -> output.getActions().stream())
-        .filter(sink -> serviceId.equals(sink.getSelectedServiceId()))
-        .map(sink -> InstanceIdExtractor.extractId(sink.getElementId()))
-        .collect(Collectors.toSet());
-  }
+                               AdapterMasterManagement adapterMasterManagement) {
 
   public ActiveResources loadActiveResources() {
     var allPipelines = pipelineStorage.findAll();

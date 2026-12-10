@@ -32,7 +32,7 @@ import org.apache.streampipes.manager.util.GroundingUtils;
 import org.apache.streampipes.manager.verification.TypedElementVerifier;
 import org.apache.streampipes.model.SpDataStream;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
-import org.apache.streampipes.model.pipeline.PersistPipeline;
+import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.util.ElementIdGenerator;
 import org.apache.streampipes.resource.management.AdapterResourceManager;
 import org.apache.streampipes.resource.management.SpResourceManager;
@@ -96,11 +96,17 @@ public class AdapterMasterManagement {
       adapterDescription.setEventGrounding(GroundingUtils.createEventGrounding());
       AdapterTransformationConfigDefaults.applyTo(adapterDescription);
       adapterDescription.setRunning(false);
+      adapterDescription.setPersistPipelineIds(List.of());
       if (!adapterDescription.getPersistPipelines().isEmpty()) {
         var stream = new SourcesManagement().createAdapterDataStream(adapterDescription, streamId);
-        configureOutputs(adapterDescription, stream, List.of());
+        persistPipelineManagement.save(List.of(), configureOutputs(adapterDescription, stream, List.of()), principalSid,
+            ids -> {
+              adapterDescription.setPersistPipelineIds(ids);
+              adapterResourceManager.encryptAndCreate(adapterDescription);
+            });
+      } else {
+        adapterResourceManager.encryptAndCreate(adapterDescription);
       }
-      adapterResourceManager.encryptAndCreate(adapterDescription);
       adapterPersisted = true;
 
       streamCreated = createDataStreamForAdapter(adapterDescription, adapterId, streamId, principalSid);
@@ -115,22 +121,35 @@ public class AdapterMasterManagement {
         streamCreated ? null : AdapterCreationReason.STREAM_CREATION_REJECTED);
   }
 
-  void configureOutputs(AdapterDescription adapter, SpDataStream stream, List<PersistPipeline> previous) {
+  public List<Pipeline> outputs(AdapterDescription adapter) {
+    return persistPipelineManagement.resolve(adapter.getPersistPipelineIds(), adapter.getCorrespondingDataStreamElementId());
+  }
+
+  void updateOutputs(AdapterDescription adapter, List<Pipeline> configured, List<Pipeline> previous)
+      throws AdapterException {
+    var owner = configured.stream().anyMatch(p -> p.getRev() == null)
+        ? resourceManager.managePermissions().findForObjectId(adapter.getCorrespondingDataStreamElementId())
+            .stream().findFirst().orElseThrow().getOwnerSid() : null;
+    persistPipelineManagement.save(previous, configured, owner, ids -> {
+      adapter.setPersistPipelineIds(ids);
+      adapterResourceManager.encryptAndUpdate(adapter);
+    });
+  }
+
+  List<Pipeline> configureOutputs(AdapterDescription adapter, SpDataStream stream, List<Pipeline> previous) {
     var sinks = adapter.getPersistPipelines().stream().map(child -> {
       if (child.getActions().size() != 1) {
         throw new IllegalArgumentException("Each persistence pipeline must contain one sink");
       }
       return child.getActions().getFirst();
     }).toList();
-    adapter.setPersistPipelines(persistPipelineManagement.configure(stream, sinks, previous));
+    return persistPipelineManagement.configure(stream, sinks, previous);
   }
 
-  private List<PersistPipeline> transitionOutputs(AdapterDescription adapter, List<PersistPipeline> pipelines,
-                                                  boolean start) throws AdapterException {
+  private List<Pipeline> transitionOutputs(List<Pipeline> pipelines, boolean start) throws AdapterException {
     try {
-      return persistPipelineManagement.transition(pipelines, adapter.getCorrespondingDataStreamElementId(), start);
+      return persistPipelineManagement.transition(pipelines, start);
     } catch (RuntimeException failure) {
-      adapterResourceManager.getDb().updateElement(adapter);
       throw new AdapterException(failure.getMessage(), failure);
     }
   }
@@ -167,7 +186,7 @@ public class AdapterMasterManagement {
       try {
         stopAdapter(elementId, true);
       } catch (AdapterException e) {
-        if (!getAdapter(elementId).getPersistPipelines().isEmpty()) {
+        if (!getAdapter(elementId).getPersistPipelineIds().isEmpty()) {
           throw e;
         }
         LOG.info("Could not stop adapter: " + elementId, e);
@@ -175,7 +194,8 @@ public class AdapterMasterManagement {
 
       AdapterDescription adapter = adapterResourceManager.getDb().getElementById(elementId);
       // Delete adapter
-      adapterResourceManager.delete(elementId);
+      var children = outputs(adapter);
+      persistPipelineManagement.save(children, List.of(), null, ids -> adapterResourceManager.delete(elementId));
       ExtensionsLogProvider.INSTANCE.remove(elementId);
       LOG.info("Successfully deleted adapter: " + elementId);
 
@@ -209,7 +229,7 @@ public class AdapterMasterManagement {
     boolean stopped = false;
     LoadManager.tryLockForAdapter();
     try {
-      var stoppedOutputs = transitionOutputs(ad, ad.getPersistPipelines(), false);
+      var children = outputs(ad);
       try {
         var service = extensionsServiceStorage.findAll().stream()
             .filter(svc -> {
@@ -224,10 +244,6 @@ public class AdapterMasterManagement {
         stopped = true;
       } catch (AdapterException e) {
         if (!forceStop) {
-          if (ad.isRunning()) {
-            transitionOutputs(ad, stoppedOutputs.reversed(), true);
-            adapterResourceManager.getDb().updateElement(ad);
-          }
           throw new AdapterException("Could not stop adapter", e);
         } else {
           forced = true;
@@ -236,6 +252,18 @@ public class AdapterMasterManagement {
           adapterResourceManager.getDb().updateElement(ad);
           stopped = true;
         }
+      }
+      try {
+        transitionOutputs(children, false);
+      } catch (AdapterException failure) {
+        if (ad.isRunning() && !forced) {
+          try {
+            startAdapter(ad.getElementId(), actor);
+          } catch (AdapterException | RuntimeException restartFailure) {
+            failure.addSuppressed(restartFailure);
+          }
+        }
+        throw failure;
       }
       ExtensionsLogProvider.INSTANCE.reset(ad.getElementId());
 
@@ -283,12 +311,15 @@ public class AdapterMasterManagement {
         ad = adapterResourceManager.getDb().updateElement(ad);
 
         // Invoke adapter instance
-        var startedOutputs = transitionOutputs(ad, ad.getPersistPipelines(), true);
+        var startedOutputs = transitionOutputs(outputs(ad), true);
         try {
           workerRestClient.invokeStreamAdapter(service, ad);
         } catch (AdapterException | RuntimeException failure) {
-          transitionOutputs(ad, startedOutputs.reversed(), false);
-          adapterResourceManager.getDb().updateElement(ad);
+          try {
+            transitionOutputs(startedOutputs.reversed(), false);
+          } catch (AdapterException rollbackFailure) {
+            failure.addSuppressed(rollbackFailure);
+          }
           throw failure;
         }
         started = true;

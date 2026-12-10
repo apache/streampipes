@@ -163,6 +163,7 @@ public class PipelineResource extends AbstractAuthGuardedRestResource {
              tags = {"Pipeline"})
   @PreAuthorize("this.hasReadAuthority() and hasPermission(#pipelineId, 'READ')")
   public List<PipelineStatusMessage> getPipelineStatus(@PathVariable("pipelineId") String pipelineId) {
+    requireIndependentPipeline(pipelineId);
     return PipelineStatusManager.getPipelineStatus(pipelineId, 5);
   }
 
@@ -172,6 +173,7 @@ public class PipelineResource extends AbstractAuthGuardedRestResource {
   @Operation(summary = "Delete a pipeline with a given id", tags = {"Pipeline"})
   @PreAuthorize("this.hasWriteAuthority() and hasPermission(#pipelineId, 'WRITE')")
   public Message delete(@PathVariable("pipelineId") String pipelineId) {
+    requireIndependentPipeline(pipelineId);
     pipelineManager.deletePipeline(pipelineId);
     eventPublisher.publishEvent(new PipelineDeletedEvent(pipelineId));
     return Notifications.success("Pipeline deleted");
@@ -181,19 +183,14 @@ public class PipelineResource extends AbstractAuthGuardedRestResource {
   @Operation(summary = "Get a specific pipeline with the given id", tags = {"Pipeline"})
   @PreAuthorize("this.hasReadAuthority() and hasPermission(#pipelineId, 'READ')")
   public ResponseEntity<Pipeline> getElement(@PathVariable("pipelineId") String pipelineId) {
-    Pipeline foundPipeline = pipelineManager.getPipeline(pipelineId);
-
-    if (foundPipeline == null) {
-      throw new ResponseStatusException(NOT_FOUND, "Pipeline with " + pipelineId + " not found.");
-    } else {
-      return ok(pipelineManager.getPipeline(pipelineId));
-    }
+    return ok(requireIndependentPipeline(pipelineId));
   }
 
   @GetMapping(path = "/{pipelineId}/start", produces = MediaType.APPLICATION_JSON_VALUE)
   @Operation(summary = "Start the pipeline with the given id", tags = {"Pipeline"})
   @PreAuthorize("this.hasWriteAuthority() and hasPermission(#pipelineId, 'WRITE')")
   public ResponseEntity<?> start(@PathVariable("pipelineId") String pipelineId) {
+    requireIndependentPipeline(pipelineId);
     try {
       PipelineOperationStatus status = pipelineManager.startPipeline(
           pipelineId, requestManager, getAuthenticatedUserSid());
@@ -210,6 +207,7 @@ public class PipelineResource extends AbstractAuthGuardedRestResource {
   @PreAuthorize("this.hasWriteAuthority() and hasPermission(#pipelineId, 'WRITE')")
   public ResponseEntity<?> stop(@PathVariable("pipelineId") String pipelineId,
                                 @RequestParam(value = "forceStop", defaultValue = "false") boolean forceStop) {
+    requireIndependentPipeline(pipelineId);
     try {
       PipelineOperationStatus status = pipelineManager.stopPipeline(
           pipelineId, forceStop, requestManager, getAuthenticatedUserSid());
@@ -228,6 +226,9 @@ public class PipelineResource extends AbstractAuthGuardedRestResource {
   @PreAuthorize("this.hasWriteAuthority()")
   public ResponseEntity<SuccessMessage> addPipeline(@RequestBody Pipeline pipeline) {
 
+    if (pipeline.isManagedByParent()) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only a parent can create an output pipeline");
+    }
     String pipelineId = pipelineManager.addPipeline(getAuthenticatedUserSid(), pipeline);
     eventPublisher.publishEvent(new PipelineSavedEvent(pipelineId));
     SuccessMessage message = Notifications.success("Pipeline stored");
@@ -323,7 +324,7 @@ public class PipelineResource extends AbstractAuthGuardedRestResource {
   @PreAuthorize("this.hasWriteAuthority() and hasPermission(#pipelineId, 'WRITE')")
   public ResponseEntity<SuccessMessage> updatePipeline(@PathVariable("pipelineId") String pipelineId,
                                                        @RequestBody Pipeline pipeline) {
-    Pipeline storedPipeline = resourceManager.managePipelines().getDb().getElementById(pipelineId);
+    Pipeline storedPipeline = requireIndependentPipeline(pipelineId);
     Pipeline pipelineBeforeUpdate = storedPipeline.clone();
     if (!storedPipeline.isRunning()) {
       DatasetSinkRetargeting.unbindRetargetedSinks(storedPipeline, pipeline);
@@ -364,9 +365,14 @@ public class PipelineResource extends AbstractAuthGuardedRestResource {
     return pipelineManager.getPipelinesContainingElements(elementId);
   }
 
-  /**
-   * required by Spring expression
-   */
+  private Pipeline requireIndependentPipeline(String pipelineId) {
+    var pipeline = pipelineManager.getPipeline(pipelineId);
+    if (pipeline == null || pipeline.isManagedByParent()) {
+      throw new ResponseStatusException(NOT_FOUND, "Pipeline with " + pipelineId + " not found.");
+    }
+    return pipeline;
+  }
+
   public boolean hasReadAuthority() {
     return isAdminOrHasAnyAuthority(DefaultPrivilege.Constants.PRIVILEGE_READ_PIPELINE_VALUE);
   }

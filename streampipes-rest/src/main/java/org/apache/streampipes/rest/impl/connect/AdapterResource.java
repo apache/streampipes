@@ -30,6 +30,7 @@ import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestMana
 import org.apache.streampipes.manager.event.AdapterDeletedEvent;
 import org.apache.streampipes.manager.event.AdapterSavedEvent;
 import org.apache.streampipes.manager.event.PipelineDeletedEvent;
+import org.apache.streampipes.manager.execution.status.PipelineStatusManager;
 import org.apache.streampipes.manager.pipeline.PersistPipelineManagement;
 import org.apache.streampipes.manager.pipeline.PipelineManager;
 import org.apache.streampipes.manager.pipeline.update.DataStreamDeletedEvent;
@@ -47,6 +48,7 @@ import org.apache.streampipes.model.connect.adapter.compact.CompactAdapter;
 import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.model.message.Message;
 import org.apache.streampipes.model.message.Notifications;
+import org.apache.streampipes.model.message.PipelineStatusMessage;
 import org.apache.streampipes.model.monitoring.SpLogMessage;
 import org.apache.streampipes.model.resource.ResourceSummaryDto;
 import org.apache.streampipes.model.schema.EventSchema;
@@ -209,7 +211,7 @@ public class AdapterResource extends AbstractAdapterResource<AdapterMasterManage
     if (adapterDescription.hasPersistPipelineConfiguration()
         && !isAdminOrHasAnyAuthority(DefaultPrivilege.Constants.PRIVILEGE_WRITE_PIPELINE_VALUE)
         && (!adapterDescription.getPersistPipelines().isEmpty()
-            || !resourceManager.manageAdapters().getDb().getElementById(adapterDescription.getElementId()).getPersistPipelines().isEmpty())) {
+            || !resourceManager.manageAdapters().getDb().getElementById(adapterDescription.getElementId()).getPersistPipelineIds().isEmpty())) {
       return ResponseEntity.status(HttpStatus.SC_FORBIDDEN).build();
     }
     try {
@@ -257,6 +259,17 @@ public class AdapterResource extends AbstractAdapterResource<AdapterMasterManage
     return checkAdapterPermission(stored, "WRITE");
   }
 
+  @GetMapping("/{id}/outputs/{outputId}/status")
+  @PreAuthorize("this.hasReadAuthority()")
+  public ResponseEntity<List<PipelineStatusMessage>> getOutputStatus(@PathVariable("id") String id,
+                                                                      @PathVariable("outputId") String outputId) throws AdapterException {
+    var adapter = managementService.getAdapter(id);
+    if (!checkAdapterPermission(adapter, "READ") || !adapter.getPersistPipelineIds().contains(outputId)) {
+      return ResponseEntity.notFound().build();
+    }
+    return ResponseEntity.ok(PipelineStatusManager.getPipelineStatus(outputId, 5));
+  }
+
   @GetMapping(path = "/{id}", produces = {MediaType.APPLICATION_JSON_VALUE, SpMediaType.YAML, SpMediaType.YML})
   @PreAuthorize("this.hasReadAuthority()")
   public ResponseEntity<?> getAdapter(
@@ -278,6 +291,7 @@ public class AdapterResource extends AbstractAdapterResource<AdapterMasterManage
       if (outputMode.equalsIgnoreCase("compact")) {
         return ok(toCompactAdapterDescription(adapterDescription));
       } else {
+        adapterDescription.setPersistPipelines(managementService.outputs(adapterDescription));
         return ok(adapterDescription);
       }
     } catch (AdapterException e) {
@@ -346,7 +360,8 @@ public class AdapterResource extends AbstractAdapterResource<AdapterMasterManage
     try {
       var adapter = getAdapterDescription(elementId);
       if (checkAdapterPermission(adapter, "WRITE")) {
-        List<String> pipelinesUsingAdapter = getPipelinesUsingAdapter(elementId);
+        List<String> pipelinesUsingAdapter = getPipelinesUsingAdapter(elementId).stream()
+            .filter(id -> !adapter.getPersistPipelineIds().contains(id)).toList();
         IPipelineStorage pipelineStorageAPI = resourceManager.managePipelines().getDb();
 
         if (pipelinesUsingAdapter.isEmpty()) {

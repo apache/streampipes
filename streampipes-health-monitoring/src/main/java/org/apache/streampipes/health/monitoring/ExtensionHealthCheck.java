@@ -34,7 +34,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -120,27 +119,6 @@ public class ExtensionHealthCheck implements Runnable {
       );
       var healthChecks = getHealthChecks(healthCheckData);
       runHealthChecks(healthChecks);
-      var outputs = new PersistPipelineHealthCheck(activeExtensionInstances, this::checkInstances);
-      for (var adapter : activeResources.runningAdapters()) {
-        if (adapter.getPersistPipelines().isEmpty()) {
-          continue;
-        }
-        try {
-          var changed = outputs.update(adapter.getPersistPipelines());
-          var current = resourceProvider.adapterInstanceStorage().getElementById(adapter.getElementId());
-          if (current == null || !Objects.equals(current.getRev(), adapter.getRev())) {
-            continue;
-          }
-          if (outputs.markMissingSinksStopped(adapter.getPersistPipelines())) {
-            resourceProvider.adapterMasterManagement().stopAdapter(adapter, false);
-          } else if (changed) {
-            resourceProvider.adapterInstanceStorage().updateElement(adapter);
-          }
-        } catch (Exception e) {
-          LOG.warn("Could not reconcile output sinks for adapter {}", adapter.getElementId(), e);
-        }
-      }
-      registeredHealthChecks.forEach(check -> check.checkPersistPipelines(outputs));
     } catch (Exception e) {
       LOG.warn("An unhandled error occurred while running health check.", e);
     }

@@ -18,14 +18,18 @@
 
 package org.apache.streampipes.rest.impl;
 
+import org.apache.streampipes.export.GenericStorageResourceRegistry;
+import org.apache.streampipes.model.pipeline.PersistPipelineOwner;
 import org.apache.streampipes.rest.core.base.impl.AbstractAuthGuardedRestResource;
 import org.apache.streampipes.rest.security.AuthConstants;
 import org.apache.streampipes.rest.shared.exception.SpMessageException;
+import org.apache.streampipes.serializers.json.JacksonSerializer;
 import org.apache.streampipes.storage.api.exceptions.StorageConflictException;
 import org.apache.streampipes.storage.api.exceptions.StorageException;
 import org.apache.streampipes.storage.api.exceptions.StorageNotFoundException;
 import org.apache.streampipes.storage.api.system.IGenericStorage;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -72,6 +76,9 @@ public class GenericStorageResource extends AbstractAuthGuardedRestResource {
   @PreAuthorize(AuthConstants.HAS_WRITE_GENERIC_STORAGE_PRIVILEGE)
   public ResponseEntity<Map<String, Object>> create(@PathVariable(APP_DOC_NAME) String appDocName,
                                                     @RequestBody String document) {
+    if (GenericStorageResourceRegistry.INSTANCE.hasPipelineOwners()) {
+      requireGenericWrite(document, true);
+    }
     return ok(call(() -> genericStorage.create(document)));
   }
 
@@ -100,6 +107,10 @@ public class GenericStorageResource extends AbstractAuthGuardedRestResource {
   public ResponseEntity<Map<String, Object>> update(@PathVariable(APP_DOC_NAME) String appDocName,
                                                     @PathVariable("id") String documentId,
                                                     @RequestBody String document) {
+    if (GenericStorageResourceRegistry.INSTANCE.hasPipelineOwners()) {
+      requireGenericWrite(document, false);
+      requireGenericWrite(call(() -> genericStorage.findOneWithNullIfEmpty(documentId)));
+    }
     return ok(call(() -> genericStorage.update(documentId, document)));
   }
 
@@ -108,11 +119,37 @@ public class GenericStorageResource extends AbstractAuthGuardedRestResource {
   public ResponseEntity<Void> delete(@PathVariable(APP_DOC_NAME) String appDocName,
                                      @PathVariable("id") String documentId,
                                      @PathVariable("rev") String rev) {
+    if (GenericStorageResourceRegistry.INSTANCE.hasPipelineOwners()) {
+      requireGenericWrite(call(() -> genericStorage.findOneWithNullIfEmpty(documentId)));
+    }
     call(() -> {
       genericStorage.delete(documentId, rev);
       return null;
     });
     return ok();
+  }
+
+  private void requireGenericWrite(String json, boolean checkSubmittedId) {
+    try {
+      var document = JacksonSerializer.getObjectMapper().readTree(json);
+      if (document == null || !document.isObject()) {
+        throw new SpMessageException(HttpStatus.BAD_REQUEST, new IllegalArgumentException("Expected a JSON document"));
+      }
+      requireGenericWrite(Map.of("appDocType", document.path("appDocType").asText()));
+      if (checkSubmittedId && document.hasNonNull("_rev") && document.hasNonNull("_id")) {
+        requireGenericWrite(call(() -> genericStorage.findOneWithNullIfEmpty(document.get("_id").asText())));
+      }
+    } catch (JsonProcessingException e) {
+      throw new SpMessageException(HttpStatus.BAD_REQUEST, e);
+    }
+  }
+
+  private void requireGenericWrite(Map<String, Object> document) {
+    if (document != null && document.get("appDocType") instanceof String type
+        && GenericStorageResourceRegistry.INSTANCE.find(type)
+            .filter(entry -> PersistPipelineOwner.class.isAssignableFrom(entry.permissions().resourceClass())).isPresent()) {
+      throw new SpMessageException(HttpStatus.CONFLICT, new IllegalArgumentException("Use the producer's management API"));
+    }
   }
 
   private <T> T call(Supplier<T> storageCall) {

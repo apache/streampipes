@@ -38,19 +38,12 @@ public class InvokePipelineElementSubmitter extends BasePipelineElementSubmitter
   public InvokePipelineElementSubmitter(Pipeline pipeline,
                                         ExtensionServiceRequestManager requestManager,
                                         SpResourceManager resourceManager) {
-    this(pipeline, requestManager, resourceManager, pipeline.getPipelineId());
-  }
-
-  public InvokePipelineElementSubmitter(Pipeline pipeline,
-                                        ExtensionServiceRequestManager requestManager,
-                                        SpResourceManager resourceManager,
-                                        String permissionResourceId) {
-    super(pipeline, requestManager, resourceManager, permissionResourceId);
+    super(pipeline, requestManager, resourceManager);
   }
 
   @Override
   protected PipelineElementStatus submitElement(InvocableStreamPipesEntity pipelineElement) {
-    return new InvokeExtensionRequest(requestManager, resourceManager).execute(pipelineElement, permissionResourceId);
+    return new InvokeExtensionRequest(requestManager, resourceManager).execute(pipelineElement, this.pipelineId);
   }
 
   @Override

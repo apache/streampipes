@@ -18,22 +18,12 @@
 
 package org.apache.streampipes.model.pipeline;
 
-import org.apache.streampipes.model.shared.annotation.TsModel;
-
 import java.util.List;
 
-/** An output sink graph stored and operated as part of its producer. */
-@TsModel
-public class PersistPipeline extends Pipeline {
+/** A producer whose output sinks are stored as ordinary pipelines. */
+public interface PersistPipelineOwner {
 
-  public void clearRuntimeState() {
-    setRunning(false);
-    setStartedAt(0);
-    setHealthStatus(PipelineHealthStatus.OK);
-    setPipelineNotifications(List.of());
-    getActions().forEach(sink -> {
-      sink.setSelectedEndpointUrl(null);
-      sink.setSelectedServiceId(null);
-    });
-  }
+  List<String> getPersistPipelineIds();
+
+  String outputStreamId();
 }

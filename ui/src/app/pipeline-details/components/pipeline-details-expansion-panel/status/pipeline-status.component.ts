@@ -28,6 +28,7 @@ import {
     PipelineService,
     PipelineStatusMessage,
 } from '@streampipes/platform-services';
+import { Observable } from 'rxjs';
 import { DatePipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 
@@ -46,6 +47,9 @@ export class PipelineStatusComponent implements OnInit {
     @Input()
     pipeline: Pipeline;
 
+    @Input()
+    loadStatus?: (id: string) => Observable<PipelineStatusMessage[]>;
+
     constructor() {
         this.pipelineStatus = [];
     }
@@ -55,12 +59,13 @@ export class PipelineStatusComponent implements OnInit {
     }
 
     getPipelineStatus() {
-        this.pipelineService
-            .getPipelineStatusById(this.pipeline._id)
-            .subscribe(msg => {
-                this.pipelineStatus = msg.sort((a, b) => {
-                    return a.timestamp - b.timestamp;
-                });
+        (this.loadStatus
+            ? this.loadStatus(this.pipeline._id)
+            : this.pipelineService.getPipelineStatusById(this.pipeline._id)
+        ).subscribe(msg => {
+            this.pipelineStatus = msg.sort((a, b) => {
+                return a.timestamp - b.timestamp;
             });
+        });
     }
 }

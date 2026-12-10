@@ -21,8 +21,4 @@ package org.apache.streampipes.health.monitoring;
 public interface HealthCheck {
 
   void runCheck();
-
-  default void checkPersistPipelines(PersistPipelineHealthCheck check) {
-    // Only checks for resources that own output sinks need to participate.
-  }
 }

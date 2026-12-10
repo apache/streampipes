@@ -42,7 +42,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
-import java.util.List;
 
 /**
  * This client can be used to interact with the adapter workers executing the adapter instances
@@ -98,9 +97,7 @@ public class WorkerRestClient {
                                          ExtensionServiceRequestTarget requestTarget,
                                          String action) throws AdapterException {
     try {
-      var workerDescription = new AdapterDescription(ad);
-      workerDescription.setPersistPipelines(List.of());
-      String adapterDescription = JacksonSerializer.getObjectMapper().writeValueAsString(workerDescription);
+      String adapterDescription = JacksonSerializer.getObjectMapper().writeValueAsString(ad);
 
       var response =
           triggerPost(requestTarget, ad.getCorrespondingDataStreamElementId(), adapterDescription, resourceManager);

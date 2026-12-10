@@ -35,6 +35,7 @@ public class PipelineResourceManager extends CrudResourceManager<Pipeline, IPipe
   public ResourceSummaryDto<PipelineSummaryDto> getSummary(Authentication auth) {
     var pipelines = findAll()
         .stream()
+        .filter(pipeline -> !pipeline.isManagedByParent())
         .filter(pipeline -> permissionEvaluator.hasPermission(auth, pipeline.getElementId(), "READ"))
         .map(pipeline -> new PipelineSummaryDto(
             pipeline.getElementId(),

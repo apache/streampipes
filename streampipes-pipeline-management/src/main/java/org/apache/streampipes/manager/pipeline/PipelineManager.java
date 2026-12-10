@@ -59,7 +59,7 @@ public class PipelineManager {
    * @return all pipelines
    */
   public List<Pipeline> getAllPipelines() {
-    return pipelineStorage.findAll();
+    return pipelineStorage.findAll().stream().filter(p -> !p.isManagedByParent()).collect(Collectors.toList());
   }
 
   /**
@@ -179,7 +179,7 @@ public class PipelineManager {
   public List<PipelineOperationStatus> stopAllPipelines(boolean forceStop,
                                                                ExtensionServiceRequestManager requestManager) {
     List<PipelineOperationStatus> status = new ArrayList<>();
-    List<Pipeline> pipelines = pipelineStorage.findAll();
+    List<Pipeline> pipelines = getAllPipelines();
 
     pipelines.forEach(p -> {
       if (p.isRunning()) {
