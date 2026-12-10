@@ -19,16 +19,25 @@ github:
   labels:
     - iot
     - iiot
-    - edge
-    - analytics
-    - stream-processing
-    - self-service
-    - opcua
-    - s7
+    - industrial-iot
     - iot-platform
-    - iot-analytics
-    - microservices
+    - industrial-automation
+    - industry-40
+    - analytics
+    - data-engineering
+    - data-integration
+    - data-visualization
+    - data-management
+    - data-pipelines
+    - stream-processing
+    - real-time
+    - time-series
     - dashboard
+    - low-code
+    - no-code
+    - edge-computing
+    - opc-ua
+    - mqtt
 
   features:
     wiki: false
