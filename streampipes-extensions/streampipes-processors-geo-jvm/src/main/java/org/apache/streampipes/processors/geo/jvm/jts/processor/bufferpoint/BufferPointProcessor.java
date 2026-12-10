@@ -43,7 +43,6 @@ import org.apache.streampipes.sdk.helpers.OutputStrategies;
 
 import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.geom.Point;
-import org.opengis.util.FactoryException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -129,16 +128,7 @@ public class BufferPointProcessor implements IStreamPipesDataProcessor {
       EventProcessorRuntimeContext runtimeContext
   ) throws SpRuntimeException {
 
-    try {
-      if (SpReprojectionBuilder.isSisConfigurationValid()) {
-        LOG.info("SIS DB Settings successful checked ");
-      } else {
-        LOG.warn("The required EPSG database is not imported");
-        throw new SpRuntimeException("The required EPSG database is not imported");
-      }
-    } catch (FactoryException e) {
-      throw new SpRuntimeException("Something unexpected happened " + e);
-    }
+    SpReprojectionBuilder.requireSisConfiguration(LOG);
 
     this.geometryMapper = params.extractor()
                                 .mappingPropertyValue(GEOM_KEY);
@@ -153,13 +143,7 @@ public class BufferPointProcessor implements IStreamPipesDataProcessor {
     this.distance = params.extractor()
                           .singleValueParameter(DISTANCE_KEY, Double.class);
 
-    // transform names to numbers
-    this.capStyle = 1;
-    if (readCapStyle.equals(CapStyle.Square.name())) {
-      this.capStyle = CapStyle.Square.getNumber();
-    } else if (readCapStyle.equals(CapStyle.Flat.name())) {
-      this.capStyle = CapStyle.Flat.getNumber();
-    }
+    this.capStyle = CapStyle.fromSelection(readCapStyle).getNumber();
   }
 
   @Override
