@@ -18,9 +18,11 @@
 
 import '@angular/compiler';
 import { UntypedFormControl, UntypedFormGroup } from '@angular/forms';
+import { of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { ObjectManageDialogComponent } from './object-manage-dialog.component';
 import {
+    OBJECT_MANAGE_RESOURCE_UNCHANGED,
     ObjectManageDialogResource,
     ObjectManageDialogResourceConfig,
 } from './model/object-manage-model.model';
@@ -95,6 +97,99 @@ describe('ObjectManageDialogComponent', () => {
         expect(component.saveFailed).toBe(false);
         expect(component.saveError).toBeUndefined();
         expect(close).toHaveBeenCalledWith(true);
+    });
+
+    it('reports a partial save and reloads on cancel when a later step fails', async () => {
+        const { component, close } = setup({
+            saveResource: () => Promise.resolve(),
+            saveErrorMessage: () => 'Permission update failed.',
+        });
+        Object.assign(component, {
+            permissionsService: {
+                updatePermission: () => throwError(() => new Error('denied')),
+            },
+            permission: { objectInstanceId: 'id' },
+        });
+
+        await component.save();
+
+        expect(component.saveFailed).toBe(true);
+        expect(component.savedPartly).toBe(true);
+        expect(close).not.toHaveBeenCalled();
+
+        component.cancel();
+
+        expect(close).toHaveBeenCalledWith(true);
+    });
+
+    it('does not report a partial save when the resource was unchanged', async () => {
+        const { component, close } = setup({
+            saveResource: () =>
+                Promise.resolve(OBJECT_MANAGE_RESOURCE_UNCHANGED),
+            saveErrorMessage: () => 'Permission update failed.',
+        });
+        Object.assign(component, {
+            permissionsService: {
+                updatePermission: () => throwError(() => new Error('denied')),
+            },
+            permission: { objectInstanceId: 'id' },
+        });
+
+        await component.save();
+
+        expect(component.saveFailed).toBe(true);
+        expect(component.savedPartly).toBe(false);
+
+        component.cancel();
+
+        expect(close).toHaveBeenCalledWith(undefined);
+    });
+
+    it('reports a later failed save as failed, but still reloads on cancel', async () => {
+        let rejectResource = false;
+        let rejectPermission = true;
+        const { component, close } = setup({
+            saveResource: () =>
+                rejectResource
+                    ? Promise.reject(new Error())
+                    : Promise.resolve(),
+            saveErrorMessage: () => 'failed',
+        });
+        Object.assign(component, {
+            permissionsService: {
+                updatePermission: () =>
+                    rejectPermission
+                        ? throwError(() => new Error('denied'))
+                        : of(undefined),
+            },
+            permission: { objectInstanceId: 'id' },
+        });
+
+        await component.save();
+        expect(component.savedPartly).toBe(true);
+
+        rejectResource = true;
+        rejectPermission = false;
+        await component.save();
+
+        expect(component.saveFailed).toBe(true);
+        expect(component.savedPartly).toBe(false);
+
+        component.cancel();
+
+        expect(close).toHaveBeenCalledWith(true);
+    });
+
+    it('cancels without a reload when nothing was saved', async () => {
+        const { component, close } = setup({
+            saveResource: () => Promise.reject(new Error()),
+            saveErrorMessage: () => 'failed',
+        });
+
+        await component.save();
+        component.cancel();
+
+        expect(close).toHaveBeenCalledWith(undefined);
     });
 
     it('leaves a failed save unhandled without an error message config', async () => {

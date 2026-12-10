@@ -18,6 +18,7 @@
 
 package org.apache.streampipes.service.core.migrations.v099;
 
+import org.apache.streampipes.manager.pipeline.update.ChartSchemaUpdateCoordinator;
 import org.apache.streampipes.model.dataset.ChartDatasetReference;
 import org.apache.streampipes.model.dataset.DataExplorerWidgetModel;
 import org.apache.streampipes.model.dataset.DatasetMetadata;
@@ -45,11 +46,13 @@ public class BindChartsToDatasetsMigration implements Migration {
 
   private final IChartStorage chartStorage;
   private final IDatasetMetadataStorage datasetStorage;
+  private final ChartSchemaUpdateCoordinator chartReferences;
 
   public BindChartsToDatasetsMigration(IChartStorage chartStorage,
                                        IDatasetMetadataStorage datasetStorage) {
     this.chartStorage = chartStorage;
     this.datasetStorage = datasetStorage;
+    this.chartReferences = new ChartSchemaUpdateCoordinator(chartStorage, datasetStorage);
   }
 
   @Override
@@ -67,7 +70,7 @@ public class BindChartsToDatasetsMigration implements Migration {
       if (!sourceConfigsToBind.isEmpty()) {
         try {
           sourceConfigsToBind.forEach(sourceConfig -> findDatasetByName(sourceConfig)
-              .ifPresent(dataset -> ChartDatasetReference.setDataset(sourceConfig, dataset)));
+              .ifPresent(dataset -> chartReferences.bindSourceConfig(sourceConfig, dataset)));
           chartStorage.updateElement(chart);
         } catch (RuntimeException e) {
           LOG.error("Could not bind chart {} to its datasets", chart.getElementId(), e);

@@ -41,6 +41,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -265,6 +266,35 @@ class ChartSchemaUpdateCoordinatorTest {
     coordinator.updateDatasetReferences(dataset);
 
     verify(widgetStorage, times(1)).updateElement(widget);
+  }
+
+  @Test
+  void updateBoundDatasetReferences_ShouldRefreshTheNameOfSourceConfigsBoundToTheDataset() {
+    var widgetStorage = mock(IChartStorage.class);
+    var coordinator = new ChartSchemaUpdateCoordinator(widgetStorage, datasetStorage);
+    var widget = makeWidget("old name");
+    getSourceConfigs(widget).get(0).put("datasetId", DATASET_ID);
+    when(widgetStorage.findAll()).thenReturn(List.of(widget));
+
+    coordinator.updateBoundDatasetReferences(dataset(makeSchema(property("temperature", XSD.INTEGER))));
+
+    assertEquals(MEASURE_NAME, getSourceConfigs(widget).get(0).get("measureName"));
+    verify(widgetStorage).updateElement(widget);
+  }
+
+  @Test
+  void updateBoundDatasetReferences_ShouldLeaveSourceConfigsThatOnlyCarryTheNameOfTheDataset() {
+    var widgetStorage = mock(IChartStorage.class);
+    var coordinator = new ChartSchemaUpdateCoordinator(widgetStorage, datasetStorage);
+    var unbound = makeWidget(MEASURE_NAME);
+    var boundToDeletedDataset = makeWidget(MEASURE_NAME);
+    getSourceConfigs(boundToDeletedDataset).get(0).put("datasetId", "deleted-id");
+    when(widgetStorage.findAll()).thenReturn(List.of(unbound, boundToDeletedDataset));
+
+    coordinator.updateBoundDatasetReferences(dataset(makeSchema(property("temperature", XSD.INTEGER))));
+
+    assertEquals("deleted-id", getSourceConfigs(boundToDeletedDataset).get(0).get("datasetId"));
+    verify(widgetStorage, never()).updateElement(any());
   }
 
   private DatasetMetadata dataset(EventSchema eventSchema) {

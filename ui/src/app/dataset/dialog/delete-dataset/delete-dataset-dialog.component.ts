@@ -29,12 +29,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MatButton } from '@angular/material/button';
 import { catchError, from, map, mergeMap, of, toArray } from 'rxjs';
 import { MatDivider } from '@angular/material/divider';
-
-/** A dataset to delete or truncate: requests use the element ID, the name is only displayed. */
-export interface DatasetReference {
-    elementId: string;
-    name: string;
-}
+import { DatasetReference } from '../../model/dataset-reference.model';
 
 @Component({
     selector: 'sp-delete-dataset-dialog',

@@ -103,6 +103,30 @@ class DatasetSinkReferencesTest {
     verify(pipelineStorage, never()).updateElement(any());
   }
 
+  @Test
+  void boundUpdateWritesTheNewNameIntoSinksBoundToTheDataset() {
+    var sink = sink("machine", "dataset-id");
+    var pipeline = storedPipeline(sink);
+
+    references.updateBoundDatasetReferences(dataset("dataset-id", "renamed"));
+
+    assertReference(sink, "renamed", "dataset-id");
+    verify(pipelineStorage).updateElement(pipeline);
+  }
+
+  @Test
+  void boundUpdateLeavesSinksThatOnlyCarryTheNameOfTheDataset() {
+    var unbound = sink("machine", null);
+    var boundToDeletedDataset = sink("machine", "deleted-id");
+    storedPipeline(unbound, boundToDeletedDataset);
+
+    references.updateBoundDatasetReferences(dataset);
+
+    assertReference(unbound, "machine", null);
+    assertReference(boundToDeletedDataset, "machine", "deleted-id");
+    verify(pipelineStorage, never()).updateElement(any());
+  }
+
   private void assertReference(DataSinkInvocation sink, String expectedName, String expectedDatasetId) {
     assertEquals(Optional.of(expectedName), DatasetSinkBinding.getDatasetName(sink));
     assertEquals(Optional.ofNullable(expectedDatasetId), DatasetSinkBinding.getDatasetId(sink));

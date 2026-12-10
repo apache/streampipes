@@ -18,10 +18,6 @@
 package org.apache.streampipes.rest.impl.dataset;
 
 import org.apache.streampipes.model.dataset.DatasetMetadata;
-import org.apache.streampipes.model.dataset.DatasetSinkBinding;
-import org.apache.streampipes.model.graph.DataSinkInvocation;
-import org.apache.streampipes.model.pipeline.Pipeline;
-import org.apache.streampipes.resource.management.DatasetSinkResolver;
 import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.rest.core.base.impl.AbstractRestResource;
 import org.apache.streampipes.rest.security.AuthConstants;
@@ -56,23 +52,8 @@ public class PersistedDataStreamResource extends AbstractRestResource {
                  + "writes to. Sinks whose dataset does not exist yet are omitted.",
              tags = {"Data Lake"})
   public List<DatasetMetadata> getPersistedDataStreams() {
-    var datasetStorage = resourceManager.manageDataLakeMeasures().getDb();
-    var persistedDataStreams = new ArrayList<DatasetMetadata>();
-    resourceManager.managePipelines().getDb().findAll().forEach(pipeline ->
-        DatasetSinkBinding.datasetSinks(pipeline).forEach(sink ->
-            DatasetSinkResolver.resolveDataset(sink, datasetStorage)
-                .ifPresent(dataset -> persistedDataStreams.add(convert(pipeline, sink, dataset)))));
-    return persistedDataStreams;
-  }
-
-  private DatasetMetadata convert(Pipeline pipeline, DataSinkInvocation sink, DatasetMetadata dataset) {
-    DatasetMetadata measure = new DatasetMetadata();
-    measure.setEventSchema(sink.getInputStreams().get(0).getEventSchema());
-    measure.setPipelineId(pipeline.getPipelineId());
-    measure.setPipelineName(pipeline.getName());
-    measure.setElementId(dataset.getElementId());
-    measure.setMeasureName(dataset.getMeasureName());
-    return measure;
+    // A mutable list, the post filter removes the entries the user may not read.
+    return new ArrayList<>(resourceManager.manageDataLakeMeasures().getPersistedDataStreams());
   }
 
 }

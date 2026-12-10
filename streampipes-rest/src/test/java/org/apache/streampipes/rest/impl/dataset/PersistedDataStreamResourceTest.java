@@ -26,7 +26,7 @@ import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.schema.EventSchema;
 import org.apache.streampipes.model.staticproperty.FreeTextStaticProperty;
 import org.apache.streampipes.resource.management.DatasetMetadataResourceManager;
-import org.apache.streampipes.resource.management.PipelineResourceManager;
+import org.apache.streampipes.resource.management.PermissionResourceManager;
 import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.storage.api.explorer.IDatasetMetadataStorage;
 import org.apache.streampipes.storage.api.pipeline.IPipelineStorage;
@@ -110,14 +110,11 @@ class PersistedDataStreamResourceTest {
 
   private PersistedDataStreamResource resource(List<DatasetMetadata> datasets, List<Pipeline> pipelines) {
     var resourceManager = mock(SpResourceManager.class);
-    var datasetManager = mock(DatasetMetadataResourceManager.class);
-    var pipelineManager = mock(PipelineResourceManager.class);
     var datasetStorage = mock(IDatasetMetadataStorage.class);
     var pipelineStorage = mock(IPipelineStorage.class);
+    var datasetManager = new DatasetMetadataResourceManager(
+        datasetStorage, pipelineStorage, mock(PermissionResourceManager.class));
     when(resourceManager.manageDataLakeMeasures()).thenReturn(datasetManager);
-    when(resourceManager.managePipelines()).thenReturn(pipelineManager);
-    when(datasetManager.getDb()).thenReturn(datasetStorage);
-    when(pipelineManager.getDb()).thenReturn(pipelineStorage);
     datasets.forEach(dataset -> {
       when(datasetStorage.getElementById(dataset.getElementId())).thenReturn(dataset);
       when(datasetStorage.getByMeasureName(dataset.getMeasureName())).thenReturn(dataset);

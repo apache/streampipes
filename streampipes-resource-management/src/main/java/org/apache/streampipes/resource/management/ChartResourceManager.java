@@ -21,7 +21,6 @@ package org.apache.streampipes.resource.management;
 import org.apache.streampipes.model.dataset.ChartDatasetReference;
 import org.apache.streampipes.model.dataset.ChartSummaryDto;
 import org.apache.streampipes.model.dataset.DataExplorerWidgetModel;
-import org.apache.streampipes.model.dataset.DatasetMetadata;
 import org.apache.streampipes.model.resource.ResourceSummaryDto;
 import org.apache.streampipes.storage.api.explorer.IChartStorage;
 import org.apache.streampipes.storage.api.explorer.IDatasetMetadataStorage;
@@ -90,10 +89,7 @@ public class ChartResourceManager
     return ChartDatasetReference.sourceConfigs(chart)
         .stream()
         .findFirst()
-        .flatMap(sourceConfig -> ChartDatasetReference.getDatasetId(sourceConfig)
-            .map(datasetStorage::getElementById)
-            .map(DatasetMetadata::getMeasureName)
-            .or(() -> ChartDatasetReference.getDatasetName(sourceConfig)))
+        .flatMap(new DatasetResolver(datasetStorage)::currentName)
         .orElse(null);
   }
 

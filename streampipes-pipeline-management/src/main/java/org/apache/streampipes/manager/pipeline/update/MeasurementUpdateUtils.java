@@ -22,7 +22,7 @@ import org.apache.streampipes.model.dataset.DatasetMetadata;
 import org.apache.streampipes.model.dataset.DatasetSinkBinding;
 import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.model.pipeline.Pipeline;
-import org.apache.streampipes.resource.management.DatasetSinkResolver;
+import org.apache.streampipes.resource.management.DatasetResolver;
 import org.apache.streampipes.storage.api.explorer.IDatasetMetadataStorage;
 
 import java.util.List;
@@ -47,19 +47,8 @@ public final class MeasurementUpdateUtils {
   public static List<DatasetMetadata> resolveDatasets(Pipeline pipeline, IDatasetMetadataStorage datasetStorage) {
     return DatasetSinkBinding.datasetSinks(pipeline)
         .stream()
-        .map(sink -> DatasetSinkResolver.resolveDataset(sink, datasetStorage))
+        .map(new DatasetResolver(datasetStorage)::resolve)
         .flatMap(Optional::stream)
         .toList();
-  }
-
-  /**
-   * Returns the current name of the dataset a bound sink writes to, or the name configured in the sink if it is
-   * not bound or its dataset no longer exists.
-   */
-  public static Optional<String> resolveDatasetName(DataSinkInvocation sink, IDatasetMetadataStorage datasetStorage) {
-    return DatasetSinkBinding.getDatasetId(sink)
-        .map(datasetStorage::getElementById)
-        .map(DatasetMetadata::getMeasureName)
-        .or(() -> DatasetSinkBinding.getDatasetName(sink));
   }
 }

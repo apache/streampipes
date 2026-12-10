@@ -41,8 +41,20 @@ public interface IDatasetMetadataApi extends CRUDApi<String, DatasetMetadata> {
   /**
    * Creates the dataset or updates the schema of the existing one, like {@link #create(DatasetMetadata)}, and
    * returns the metadata as stored by the server, including the server-assigned element ID and storage name.
+   * <p>
+   * The default creates the dataset and reads it back by its name, which the server trims. Implementations should
+   * override it with a request that returns the stored dataset directly.
+   *
+   * @throws IllegalStateException if the dataset cannot be read back
    */
-  DatasetMetadata createOrUpdate(DatasetMetadata element);
+  default DatasetMetadata createOrUpdate(DatasetMetadata element) {
+    create(element);
+    var name = element.getMeasureName();
+    return getByDatasetName(name)
+        .or(() -> name == null ? Optional.empty() : getByDatasetName(name.strip()))
+        .orElseThrow(() -> new IllegalStateException(
+            "The dataset '%s' was registered but could not be read back".formatted(name)));
+  }
 
   @Override
   void delete(String elementId);

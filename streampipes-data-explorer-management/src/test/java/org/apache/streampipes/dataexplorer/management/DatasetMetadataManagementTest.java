@@ -39,6 +39,14 @@ import org.mockito.Mockito;
 import java.net.URI;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.BrokenBarrierException;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -46,11 +54,12 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -240,6 +249,39 @@ public class DatasetMetadataManagementTest {
   }
 
   @Test
+  void concurrentlyCreatedMeasurementsGetDifferentStorageNames() throws Exception {
+    var stored = new CopyOnWriteArrayList<DatasetMetadata>();
+    // Lets two unguarded requests read the used storage names at the same moment. A guarded request reads alone
+    // and goes on after the timeout.
+    var bothReadUsedNames = new CyclicBarrier(2);
+    when(dataLakeStorageMock.findAll()).thenAnswer(invocation -> {
+      try {
+        bothReadUsedNames.await(500, TimeUnit.MILLISECONDS);
+      } catch (BrokenBarrierException | TimeoutException e) {
+        // expected when the requests do not overlap
+      }
+      return List.copyOf(stored);
+    });
+    doAnswer(invocation -> {
+      stored.add(invocation.getArgument(0));
+      return null;
+    }).when(dataLakeStorageMock).persist(any());
+    var first = getNewMeasure(DatasetMetadataSchemaUpdateStrategy.UPDATE_SCHEMA);
+    first.setMeasureName("line 1");
+    var second = getNewMeasure(DatasetMetadataSchemaUpdateStrategy.UPDATE_SCHEMA);
+    second.setMeasureName("line_1");
+
+    try (var executor = Executors.newFixedThreadPool(2)) {
+      var firstResult = executor.submit(() -> management().createOrUpdateMeasurement(first, null));
+      var secondResult = executor.submit(() -> management().createOrUpdateMeasurement(second, null));
+
+      assertEquals(
+          Set.of("line_1", "line_1_2"),
+          Set.of(firstResult.get().getStorageName(), secondResult.get().getStorageName()));
+    }
+  }
+
+  @Test
   void newMeasurementIgnoresClientSuppliedStorageName() {
     var measure = getNewMeasure(DatasetMetadataSchemaUpdateStrategy.UPDATE_SCHEMA);
     measure.setStorageName("clientValue");
@@ -414,8 +456,19 @@ public class DatasetMetadataManagementTest {
     order.verify(sinkReferences).updateDatasetReferences(stored);
     order.verify(chartSchemaUpdateCoordinator).updateDatasetReferences(stored);
     order.verify(dataLakeStorageMock).updateElement(renamed);
-    order.verify(sinkReferences).updateDatasetReferences(renamed);
-    order.verify(chartSchemaUpdateCoordinator).updateDatasetReferences(renamed);
+    order.verify(sinkReferences).updateBoundDatasetReferences(renamed);
+    order.verify(chartSchemaUpdateCoordinator).updateBoundDatasetReferences(renamed);
+  }
+
+  @Test
+  void renameNeverMatchesReferencesByTheNewName() {
+    var stored = storedMeasure("id-1", "old", "old_table");
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(stored);
+
+    var renamed = management().rename("id-1", "new");
+
+    verify(sinkReferences, never()).updateDatasetReferences(renamed);
+    verify(chartSchemaUpdateCoordinator, never()).updateDatasetReferences(renamed);
   }
 
   @Test
@@ -520,8 +573,7 @@ public class DatasetMetadataManagementTest {
   void renameIsKeptIfTheNamesInReferencesCannotBeUpdatedAfterwards() {
     var stored = storedMeasure("id-1", "old", "old");
     when(dataLakeStorageMock.getElementById("id-1")).thenReturn(stored);
-    doNothing().doThrow(new IllegalStateException("storage down"))
-        .when(sinkReferences).updateDatasetReferences(any());
+    doThrow(new IllegalStateException("storage down")).when(sinkReferences).updateBoundDatasetReferences(any());
 
     var renamed = management().rename("id-1", "new");
 
@@ -608,6 +660,142 @@ public class DatasetMetadataManagementTest {
 
     assertNull(blank.getDescription());
     assertNull(missing.getDescription());
+  }
+
+  @Test
+  void detailsUpdateWithOnlyADescriptionKeepsEverythingElseAsStored() {
+    var stored = storedMeasure("id-1", "machine", "machine_table");
+    stored.setRev("3-c");
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(stored);
+
+    var updated = management().updateDetails("id-1", null, "  Hall 3 ");
+
+    assertEquals("Hall 3", updated.getDescription());
+    assertEquals("machine", updated.getMeasureName());
+    assertEquals("machine_table", updated.getStorageName());
+    assertEquals("3-c", updated.getRev());
+    assertEquals(stored.getEventSchema().getEventProperties(), updated.getEventSchema().getEventProperties());
+    verify(dataLakeStorageMock).updateElement(updated);
+    verifyNoInteractions(sinkReferences, chartSchemaUpdateCoordinator);
+  }
+
+  @Test
+  void detailsUpdateStoresNameAndDescriptionInOneWrite() {
+    var stored = storedMeasure("id-1", "old", "old_table");
+    stored.setDescription("Hall 2");
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(stored);
+
+    var updated = management().updateDetails("id-1", " new ", "Hall 3");
+
+    assertEquals("new", updated.getMeasureName());
+    assertEquals("Hall 3", updated.getDescription());
+    verify(dataLakeStorageMock, times(1)).updateElement(any());
+    verify(dataLakeStorageMock).updateElement(updated);
+  }
+
+  @Test
+  void detailsUpdateWithRejectedNameStoresNothing() {
+    var stored = storedMeasure("id-1", "old", "old_table");
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(stored);
+    when(dataLakeStorageMock.getByMeasureName("robot")).thenReturn(storedMeasure("id-2", "robot", "robot"));
+
+    assertThrows(InvalidDatasetNameException.class, () -> management().updateDetails("id-1", "robot", "Hall 3"));
+
+    verify(dataLakeStorageMock, never()).updateElement(any());
+  }
+
+  @Test
+  void detailsUpdateWithUnchangedOrMissingValuesStoresNothing() {
+    var stored = storedMeasure("id-1", "machine", "machine_table");
+    stored.setDescription("Hall 3");
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(stored);
+
+    assertEquals(stored, management().updateDetails("id-1", " machine ", " Hall 3 "));
+    assertEquals(stored, management().updateDetails("id-1", null, null));
+
+    verify(dataLakeStorageMock, never()).updateElement(any());
+  }
+
+  @Test
+  void detailsUpdateOfUnknownDatasetIsRejected() {
+    assertThrows(IllegalArgumentException.class, () -> management().updateDetails("unknown", null, "Hall 3"));
+  }
+
+  @Test
+  void registeringAnExistingMeasurementDoesNotWaitForTheNameLock() throws Exception {
+    var existing = storedMeasure("id-1", "testMeasure", "testMeasure");
+    when(dataLakeStorageMock.getByMeasureName("testMeasure")).thenReturn(existing);
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(existing);
+    var creationHoldsLock = new CountDownLatch(1);
+    var releaseCreation = new CountDownLatch(1);
+    // A creation that is stuck while it holds the lock.
+    when(dataLakeStorageMock.findAll()).thenAnswer(invocation -> {
+      creationHoldsLock.countDown();
+      releaseCreation.await(10, TimeUnit.SECONDS);
+      return List.of();
+    });
+    var created = getNewMeasure(DatasetMetadataSchemaUpdateStrategy.UPDATE_SCHEMA);
+    created.setMeasureName("other");
+
+    try (var executor = Executors.newFixedThreadPool(2)) {
+      executor.submit(() -> management().createOrUpdateMeasurement(created, null));
+      assertTrue(creationHoldsLock.await(5, TimeUnit.SECONDS));
+      var registered = executor.submit(() -> management().createOrUpdateMeasurement(
+          getNewMeasure(DatasetMetadataSchemaUpdateStrategy.UPDATE_SCHEMA), null));
+
+      try {
+        assertEquals("id-1", registered.get(5, TimeUnit.SECONDS).getElementId());
+      } finally {
+        releaseCreation.countDown();
+      }
+    }
+  }
+
+  @Test
+  void renameAndUpdateStoresTheNewNameAndTheRestOfTheMeasureInOneWrite() {
+    var stored = storedMeasure("id-1", "old", "old_table");
+    stored.setRev("3-c");
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(stored);
+    var request = storedMeasure("id-1", " new ", "client_table");
+    request.setDescription(" Hall 3 ");
+
+    var updated = management().renameAndUpdateMeasurement(request);
+
+    assertEquals("new", updated.getMeasureName());
+    assertEquals("Hall 3", updated.getDescription());
+    assertEquals("old_table", updated.getStorageName());
+    assertEquals("3-c", updated.getRev());
+    verify(dataLakeStorageMock, times(1)).updateElement(any());
+    verify(dataLakeStorageMock).updateElement(request);
+    var order = inOrder(sinkReferences, dataLakeStorageMock);
+    order.verify(sinkReferences).updateDatasetReferences(stored);
+    order.verify(dataLakeStorageMock).updateElement(request);
+    order.verify(sinkReferences).updateBoundDatasetReferences(request);
+  }
+
+  @Test
+  void renameAndUpdateWithTheCurrentNameOnlyUpdates() {
+    var stored = storedMeasure("id-1", "machine", "machine_table");
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(stored);
+    var request = storedMeasure("id-1", " machine ", "client_table");
+
+    var updated = management().renameAndUpdateMeasurement(request);
+
+    assertEquals("machine", updated.getMeasureName());
+    assertEquals("machine_table", updated.getStorageName());
+    verify(dataLakeStorageMock).updateElement(request);
+    verifyNoInteractions(sinkReferences, chartSchemaUpdateCoordinator);
+  }
+
+  @Test
+  void renameAndUpdateWithRejectedNameStoresNothing() {
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(storedMeasure("id-1", "old", "old_table"));
+
+    assertThrows(
+        InvalidDatasetNameException.class,
+        () -> management().renameAndUpdateMeasurement(storedMeasure("id-1", "a/b", "old_table")));
+
+    verify(dataLakeStorageMock, never()).updateElement(any());
   }
 
   @Test

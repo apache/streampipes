@@ -73,6 +73,21 @@ public class PipelineManager {
   }
 
   /**
+   * Applies an edit to a stored pipeline that is not running: its elements, name and description are replaced by
+   * the edited ones. A dataset sink whose dataset name was edited is unbound first, so that it writes to the
+   * dataset with the new name. The pipeline is not stored here.
+   */
+  public void applyEdit(Pipeline storedPipeline,
+                        Pipeline editedPipeline) {
+    DatasetSinkRetargeting.unbindRetargetedSinks(storedPipeline, editedPipeline);
+    storedPipeline.setStreams(editedPipeline.getStreams());
+    storedPipeline.setSepas(editedPipeline.getSepas());
+    storedPipeline.setActions(editedPipeline.getActions());
+    storedPipeline.setName(editedPipeline.getName());
+    storedPipeline.setDescription(editedPipeline.getDescription());
+  }
+
+  /**
    * Adds a new pipeline for the user with the username to the storage
    *
    * @param principalSid the ID of the owner principal

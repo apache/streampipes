@@ -26,33 +26,10 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ChartDatasetReferenceTest {
 
   private final DatasetMetadata dataset = dataset("dataset-id", "machine");
-
-  @Test
-  void referencesByIdEvenIfTheNameDiffers() {
-    assertTrue(ChartDatasetReference.references(sourceConfig("dataset-id", "old name"), dataset, id -> true));
-  }
-
-  @Test
-  void referencesByNameWithoutId() {
-    assertTrue(ChartDatasetReference.references(sourceConfig(null, "machine"), dataset, id -> true));
-    assertFalse(ChartDatasetReference.references(sourceConfig(null, "robot"), dataset, id -> true));
-  }
-
-  @Test
-  void idOfAnotherExistingDatasetWinsOverTheName() {
-    assertFalse(ChartDatasetReference.references(sourceConfig("other-id", "machine"), dataset, id -> true));
-  }
-
-  @Test
-  void fallsBackToTheNameIfTheIdDoesNotBelongToAnyDataset() {
-    assertTrue(ChartDatasetReference.references(sourceConfig("unknown-id", "machine"), dataset, id -> false));
-  }
 
   @Test
   void setDatasetWritesIdAndName() {

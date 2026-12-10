@@ -68,11 +68,8 @@ import {
     SpSpinnerComponent,
 } from '@streampipes/shared-ui';
 import { startWith, Subscription, switchMap, timer } from 'rxjs';
-import {
-    CsvImportColumnModel,
-    CsvImportColumnRole,
-    CsvImportExistingDataset,
-} from './csv-import.model';
+import { CsvImportColumnModel, CsvImportColumnRole } from './csv-import.model';
+import { DatasetReference } from '../../model/dataset-reference.model';
 import { CsvImportPreviewTableComponent } from './csv-import-preview-table/csv-import-preview-table.component';
 import { CsvImportUploadStateComponent } from './csv-import-upload-state/csv-import-upload-state.component';
 
@@ -106,7 +103,7 @@ import { CsvImportUploadStateComponent } from './csv-import-upload-state/csv-imp
 export class CsvImportDialogComponent {
     /** The existing datasets; the import targets the element ID, the name is shown. */
     @Input()
-    set existingDatasets(datasets: CsvImportExistingDataset[]) {
+    set existingDatasets(datasets: DatasetReference[]) {
         this.datasetIdsByName = new Map(
             datasets.map(dataset => [dataset.name, dataset.elementId]),
         );

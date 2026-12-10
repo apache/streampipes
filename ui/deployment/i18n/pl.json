@@ -929,6 +929,7 @@
   "Only JPEG, JPG and PNG images are supported": "Obsługiwane są tylko obrazy JPEG, JPG i PNG",
   "Only admins and owners can manage permissions for this resource.": "Tylko administratorzy i właściciele mogą zarządzać uprawnieniami do tego zasobu.",
   "Only linked resources are part of the application package.": "Tylko powiązane zasoby są częścią pakietu aplikacji.",
+  "Only part of the changes could be saved.": "Udało się zapisać tylko część zmian.",
   "Open": "Otwórz",
   "Open Retention Log": "Otwórz dziennik retencji",
   "Open fullscreen": "Otwórz pełny ekran",

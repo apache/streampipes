@@ -281,7 +281,12 @@
         <div class="p-15">
             <sp-alert-banner
                 type="error"
-                [title]="'The changes could not be saved.' | translate"
+                [title]="
+                    savedPartly
+                        ? ('Only part of the changes could be saved.'
+                          | translate)
+                        : ('The changes could not be saved.' | translate)
+                "
                 [description]="saveError ?? ''"
                 data-cy="sp-manage-save-error"
             ></sp-alert-banner>
@@ -314,7 +319,7 @@
                 mat-flat-button
                 class="mat-basic"
                 data-cy="sp-manage-cancel"
-                (click)="close()"
+                (click)="cancel()"
             >
                 {{ 'Cancel' | translate }}
             </button>

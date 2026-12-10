@@ -26,6 +26,7 @@ import org.apache.streampipes.model.topology.TopologyEdge;
 import org.apache.streampipes.model.topology.TopologyNode;
 import org.apache.streampipes.model.topology.TopologyNodeStatus;
 import org.apache.streampipes.model.topology.TopologyNodeType;
+import org.apache.streampipes.resource.management.DatasetResolver;
 import org.apache.streampipes.resource.management.topology.TopologyContribution;
 import org.apache.streampipes.resource.management.topology.TopologyContributor;
 import org.apache.streampipes.storage.api.explorer.IChartStorage;
@@ -90,10 +91,15 @@ public class ChartTopologyContributor implements TopologyContributor {
         .map(DatasetMetadata::getElementId)
         .filter(Objects::nonNull)
         .collect(Collectors.toSet());
+    Set<String> existingNames = datasets.stream()
+        .map(DatasetMetadata::getMeasureName)
+        .filter(Objects::nonNull)
+        .collect(Collectors.toSet());
     return ChartDatasetReference.sourceConfigs(chart).stream()
         .flatMap(sourceConfig -> datasets.stream()
             .filter(dataset -> dataset.getElementId() != null)
-            .filter(dataset -> ChartDatasetReference.references(sourceConfig, dataset, existingIds::contains))
+            .filter(dataset -> DatasetResolver.references(
+                sourceConfig, dataset, existingIds::contains, existingNames::contains))
             .map(DatasetMetadata::getElementId))
         .distinct()
         .toList();

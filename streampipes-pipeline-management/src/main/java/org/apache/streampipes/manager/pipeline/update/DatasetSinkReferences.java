@@ -21,16 +21,17 @@ package org.apache.streampipes.manager.pipeline.update;
 import org.apache.streampipes.model.dataset.DatasetMetadata;
 import org.apache.streampipes.model.dataset.DatasetSinkBinding;
 import org.apache.streampipes.model.graph.DataSinkInvocation;
-import org.apache.streampipes.resource.management.DatasetSinkResolver;
+import org.apache.streampipes.resource.management.DatasetResolver;
 import org.apache.streampipes.storage.api.explorer.IDatasetMetadataStorage;
 import org.apache.streampipes.storage.api.pipeline.IPipelineStorage;
 
 import java.util.Optional;
+import java.util.function.Predicate;
 
 /**
  * Keeps the dataset sinks of stored pipelines in line with the dataset they write to.
  */
-public class DatasetSinkReferences {
+public class DatasetSinkReferences implements DatasetReferrer {
 
   private final IPipelineStorage pipelineStorage;
   private final IDatasetMetadataStorage datasetStorage;
@@ -43,26 +44,38 @@ public class DatasetSinkReferences {
 
   /**
    * Rewrites every dataset sink that writes to the dataset: it is bound to the dataset ID and its dataset name is
-   * replaced by the current one. Only the stored pipelines change; a running sink keeps writing with the dataset
+   * replaced by the current one. A sink without a binding, or with a binding to a dataset that no longer exists,
+   * is matched by its dataset name. Only the stored pipelines change; a running sink keeps writing with the dataset
    * it loaded when it started.
    */
+  @Override
   public void updateDatasetReferences(DatasetMetadata dataset) {
+    var resolver = new DatasetResolver(datasetStorage);
+    updateSinks(dataset, sink -> resolver.references(sink, dataset));
+  }
+
+  /**
+   * Replaces the dataset name of every dataset sink that is bound to the ID of the dataset. Sinks are never matched
+   * by name, so a sink that only happens to carry the name of the dataset is left alone.
+   */
+  @Override
+  public void updateBoundDatasetReferences(DatasetMetadata dataset) {
+    var datasetId = Optional.of(dataset.getElementId());
+    updateSinks(dataset, sink -> DatasetSinkBinding.getDatasetId(sink).equals(datasetId));
+  }
+
+  private void updateSinks(DatasetMetadata dataset,
+                           Predicate<DataSinkInvocation> referencesDataset) {
     pipelineStorage.findAll().forEach(pipeline -> {
       var sinkChanged = DatasetSinkBinding.datasetSinks(pipeline)
           .stream()
-          .filter(sink -> writesTo(sink, dataset))
+          .filter(referencesDataset)
           .map(sink -> writeDataset(sink, dataset))
           .reduce(false, Boolean::logicalOr);
       if (sinkChanged) {
         pipelineStorage.updateElement(pipeline);
       }
     });
-  }
-
-  private boolean writesTo(DataSinkInvocation sink, DatasetMetadata dataset) {
-    return DatasetSinkResolver.resolveDataset(sink, datasetStorage)
-        .map(resolved -> resolved.getElementId().equals(dataset.getElementId()))
-        .orElse(false);
   }
 
   private boolean writeDataset(DataSinkInvocation sink, DatasetMetadata dataset) {

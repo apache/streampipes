@@ -39,6 +39,7 @@ import {
 } from '@angular/material/table';
 import { DatasetOverviewEntry } from './dataset-overview-entry';
 import {
+    DatasetDetailsUpdate,
     DatasetMetadata,
     DatalakeRestService,
     DatasetSummaryDto,
@@ -51,6 +52,7 @@ import {
     DialogRef,
     DialogService,
     LocalStorageService,
+    OBJECT_MANAGE_RESOURCE_UNCHANGED,
     ObjectManageDialogComponent,
     ObjectManageDialogResourceConfig,
     PanelType,
@@ -66,10 +68,8 @@ import {
     SpTableMultiActionExecuteEvent,
     SpTableMultiActionOption,
 } from '@streampipes/shared-ui';
-import {
-    DatasetReference,
-    DeleteDatasetDialogComponent,
-} from '../../dialog/delete-dataset/delete-dataset-dialog.component';
+import { DeleteDatasetDialogComponent } from '../../dialog/delete-dataset/delete-dataset-dialog.component';
+import { DatasetReference } from '../../model/dataset-reference.model';
 import { SpConfigurationRoutes } from '../../../configuration/configuration.breadcrumb';
 import { DataRetentionDialogComponent } from '../../dialog/data-retention-dialog/data-retention-dialog.component';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -82,9 +82,27 @@ import { MatTooltip } from '@angular/material/tooltip';
 import { MatIcon } from '@angular/material/icon';
 import { AsyncPipe, NgStyle, NgTemplateOutlet } from '@angular/common';
 import { MatMenuItem } from '@angular/material/menu';
-import { catchError, of, Subscription } from 'rxjs';
+import { catchError, of, Subscription, tap } from 'rxjs';
 import { DatasetLastEventLabelComponent } from './dataset-last-event-label/dataset-last-event-label.component';
 import { DatasetOverviewCardComponent } from './dataset-overview-card/dataset-overview-card.component';
+
+/**
+ * Returns the name and description that differ from the loaded dataset,
+ * undefined if neither was changed.
+ */
+export function changedDatasetDetails(
+    loaded: DatasetMetadata,
+    edited: DatasetMetadata,
+): DatasetDetailsUpdate | undefined {
+    const details: DatasetDetailsUpdate = {};
+    if (edited.measureName !== loaded.measureName) {
+        details.name = edited.measureName;
+    }
+    if ((edited.description ?? '') !== (loaded.description ?? '')) {
+        details.description = edited.description ?? '';
+    }
+    return Object.keys(details).length > 0 ? details : undefined;
+}
 
 /**
  * The backend answers a rejected dataset update with the plain message as body.
@@ -472,6 +490,8 @@ export class DatasetOverviewComponent
     showManageDialog(element: DatasetOverviewEntry): void {
         this.datasetRestService.getMeasurement(element.elementId).subscribe({
             next: dataset => {
+                // name and description as they are stored
+                let saved = dataset;
                 const resourceConfig: ObjectManageDialogResourceConfig<DatasetMetadata> =
                     {
                         resourceLabel: 'Dataset',
@@ -479,9 +499,36 @@ export class DatasetOverviewComponent
                         descriptionLabel: 'Description',
                         nameProperty: 'measureName',
                         assetLinkType: 'dataset',
-                        // a changed name renames the dataset
-                        saveResource: resource =>
-                            this.datasetRestService.updateMeasurement(resource),
+                        // Only the name and the description are sent, and only
+                        // if they changed: the dialog works on a copy that may
+                        // be older than the stored dataset. A changed name
+                        // renames the dataset.
+                        saveResource: resource => {
+                            const details = changedDatasetDetails(
+                                saved,
+                                resource,
+                            );
+                            if (!details) {
+                                return of(OBJECT_MANAGE_RESOURCE_UNCHANGED);
+                            }
+                            return this.datasetRestService
+                                .updateMeasurementDetails(
+                                    dataset.elementId,
+                                    details,
+                                )
+                                .pipe(
+                                    // The dialog may stay open after this
+                                    // save, so later saves compare with what
+                                    // is stored now.
+                                    tap(() => {
+                                        saved = {
+                                            ...saved,
+                                            measureName: resource.measureName,
+                                            description: resource.description,
+                                        } as DatasetMetadata;
+                                    }),
+                                );
+                        },
                         saveErrorMessage: error => toSaveErrorMessage(error),
                     };
 
@@ -515,10 +562,9 @@ export class DatasetOverviewComponent
                 title: this.translateService.instant('Import CSV'),
                 width: '60vw',
                 data: {
-                    existingDatasets: this.availableDatasets.map(dataset => ({
-                        elementId: dataset.elementId,
-                        name: dataset.name,
-                    })),
+                    existingDatasets: this.availableDatasets.map(dataset =>
+                        this.toDatasetReference(dataset),
+                    ),
                 },
             });
 

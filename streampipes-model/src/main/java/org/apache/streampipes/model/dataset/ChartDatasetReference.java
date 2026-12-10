@@ -21,13 +21,11 @@ package org.apache.streampipes.model.dataset;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Predicate;
 
 /**
  * Reads and writes the dataset a chart source config refers to. Source configs are stored as loosely typed JSON:
- * they carry the element ID of the dataset and its name as display text. The ID is authoritative; the name is only
- * used for source configs without an ID and for source configs whose ID does not belong to any dataset, for example
- * in charts imported from another installation.
+ * they carry the element ID of the dataset and its name as display text. Which dataset a source config means is
+ * decided by the dataset resolver of the resource management.
  */
 public final class ChartDatasetReference {
 
@@ -64,24 +62,6 @@ public final class ChartDatasetReference {
   public static void setDataset(Map<String, Object> sourceConfig, DatasetMetadata dataset) {
     sourceConfig.put(DATASET_ID_KEY, dataset.getElementId());
     sourceConfig.put(DATASET_NAME_KEY, dataset.getMeasureName());
-  }
-
-  /**
-   * @param datasetExists tells whether a dataset with the given element ID exists
-   */
-  public static boolean references(Map<String, Object> sourceConfig,
-                                   DatasetMetadata dataset,
-                                   Predicate<String> datasetExists) {
-    var datasetId = getDatasetId(sourceConfig);
-    if (datasetId.isPresent() && datasetId.get().equals(dataset.getElementId())) {
-      return true;
-    }
-    if (datasetId.isPresent() && datasetExists.test(datasetId.get())) {
-      return false;
-    }
-    return getDatasetName(sourceConfig)
-        .map(name -> name.equals(dataset.getMeasureName()))
-        .orElse(false);
   }
 
   private static Optional<String> text(Map<String, Object> sourceConfig, String key) {

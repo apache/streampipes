@@ -22,6 +22,7 @@ import org.apache.streampipes.model.dataset.DatasetMetadata;
 import org.apache.streampipes.model.dataset.DatasetSinkBinding;
 import org.apache.streampipes.model.dataset.DatasetSummaryDto;
 import org.apache.streampipes.model.dataset.RetentionTimeConfig;
+import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.resource.ResourceSummaryDto;
 import org.apache.streampipes.resource.management.permission.SpPermissionEvaluator;
@@ -81,9 +82,38 @@ public class DatasetMetadataResourceManager extends AbstractResourceManager<IDat
     );
   }
 
+  /**
+   * Returns one entry for each dataset sink of every pipeline: the pipeline identifier and name, the event schema
+   * of the sink and the identifier and current name of the dataset it writes to. Sinks whose dataset does not exist
+   * yet are omitted. Permissions are not checked here.
+   */
+  public List<DatasetMetadata> getPersistedDataStreams() {
+    var resolver = new DatasetResolver(db);
+    return pipelineStorage.findAll()
+        .stream()
+        .flatMap(pipeline -> DatasetSinkBinding.datasetSinks(pipeline)
+            .stream()
+            .flatMap(sink -> resolver.resolve(sink)
+                .map(dataset -> toPersistedDataStream(pipeline, sink, dataset))
+                .stream()))
+        .toList();
+  }
+
+  private DatasetMetadata toPersistedDataStream(Pipeline pipeline,
+                                                DataSinkInvocation sink,
+                                                DatasetMetadata dataset) {
+    var persistedDataStream = new DatasetMetadata();
+    persistedDataStream.setEventSchema(sink.getInputStreams().get(0).getEventSchema());
+    persistedDataStream.setPipelineId(pipeline.getPipelineId());
+    persistedDataStream.setPipelineName(pipeline.getName());
+    persistedDataStream.setElementId(dataset.getElementId());
+    persistedDataStream.setMeasureName(dataset.getMeasureName());
+    return persistedDataStream;
+  }
+
   private boolean writesTo(Pipeline pipeline, DatasetMetadata measure) {
     return DatasetSinkBinding.datasetSinks(pipeline).stream()
-        .map(sink -> DatasetSinkResolver.resolveDataset(sink, db))
+        .map(new DatasetResolver(db)::resolve)
         .flatMap(Optional::stream)
         .anyMatch(dataset -> dataset.getElementId().equals(measure.getElementId()));
   }

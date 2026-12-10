@@ -25,6 +25,7 @@ import org.apache.streampipes.model.dataset.DataExplorerWidgetModel;
 import org.apache.streampipes.model.dataset.DatasetMetadata;
 import org.apache.streampipes.model.schema.EventProperty;
 import org.apache.streampipes.model.schema.EventSchema;
+import org.apache.streampipes.resource.management.DatasetResolver;
 import org.apache.streampipes.serializers.json.JacksonSerializer;
 import org.apache.streampipes.storage.api.explorer.IChartStorage;
 import org.apache.streampipes.storage.api.explorer.IDatasetMetadataStorage;
@@ -42,7 +43,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-public class ChartSchemaUpdateCoordinator {
+public class ChartSchemaUpdateCoordinator implements DatasetReferrer {
 
   private static final String MEASURE = "measure";
   private static final String QUERY_CONFIG = "queryConfig";
@@ -85,23 +86,45 @@ public class ChartSchemaUpdateCoordinator {
   public void updateCharts(DatasetMetadata dataset) {
     widgetStorage
         .findAll()
-        .forEach(widget -> updateChart(widget, dataset, true));
+        .forEach(widget -> updateChart(widget, dataset, getMatchingSourceConfigs(widget, List.of(dataset)), true));
   }
 
   /**
    * Rewrites every source config that references the dataset: it is bound to the dataset ID, and its dataset name
-   * and embedded dataset copy are replaced by the current ones.
+   * and embedded dataset copy are replaced by the current ones. A source config without a dataset ID, or with the ID
+   * of a dataset that no longer exists, is matched by its dataset name.
    */
+  @Override
   public void updateDatasetReferences(DatasetMetadata dataset) {
     widgetStorage
         .findAll()
-        .forEach(widget -> updateChart(widget, dataset, false));
+        .forEach(widget -> updateChart(widget, dataset, getMatchingSourceConfigs(widget, List.of(dataset)), false));
+  }
+
+  /**
+   * Replaces the dataset name and embedded dataset copy of every source config that is bound to the ID of the
+   * dataset. Source configs are never matched by name, so one that only happens to carry the name of the dataset is
+   * left alone.
+   */
+  @Override
+  public void updateBoundDatasetReferences(DatasetMetadata dataset) {
+    var datasetId = Optional.of(dataset.getElementId());
+    widgetStorage
+        .findAll()
+        .forEach(widget -> updateChart(
+            widget,
+            dataset,
+            ChartDatasetReference.sourceConfigs(widget)
+                .stream()
+                .filter(sourceConfig -> ChartDatasetReference.getDatasetId(sourceConfig).equals(datasetId))
+                .toList(),
+            false));
   }
 
   private void updateChart(DataExplorerWidgetModel widget,
                            DatasetMetadata dataset,
+                           List<Map<String, Object>> matchingSourceConfigs,
                            boolean checkSchema) {
-    var matchingSourceConfigs = getMatchingSourceConfigs(widget, List.of(dataset));
     if (matchingSourceConfigs.isEmpty()) {
       return;
     }
@@ -111,7 +134,7 @@ public class ChartSchemaUpdateCoordinator {
         : Optional.<ChartSchemaUpdateInfo>empty();
     var sourceConfigChanged = matchingSourceConfigs
         .stream()
-        .map(sourceConfig -> writeDataset(sourceConfig, dataset))
+        .map(sourceConfig -> bindSourceConfig(sourceConfig, dataset))
         .reduce(false, Boolean::logicalOr);
     updateInfo.ifPresent(info -> {
       widget.setHealthStatus(DataExplorerWidgetHealthStatus.REQUIRES_ATTENTION);
@@ -152,15 +175,21 @@ public class ChartSchemaUpdateCoordinator {
 
   private List<Map<String, Object>> getMatchingSourceConfigs(DataExplorerWidgetModel widget,
                                                              Collection<DatasetMetadata> datasets) {
+    var resolver = new DatasetResolver(datasetStorage);
     return ChartDatasetReference.sourceConfigs(widget)
         .stream()
-        .filter(sourceConfig -> datasets.stream().anyMatch(dataset -> ChartDatasetReference.references(
-            sourceConfig, dataset, datasetId -> datasetStorage.getElementById(datasetId) != null)))
+        .filter(sourceConfig -> datasets.stream().anyMatch(dataset -> resolver.references(sourceConfig, dataset)))
         .toList();
   }
 
-  private boolean writeDataset(Map<String, Object> sourceConfig,
-                               DatasetMetadata dataset) {
+  /**
+   * Binds a source config to the dataset: it gets the dataset ID, the current dataset name and a current embedded
+   * copy of the dataset.
+   *
+   * @return whether the source config changed
+   */
+  public boolean bindSourceConfig(Map<String, Object> sourceConfig,
+                                  DatasetMetadata dataset) {
     var previousSourceConfig = new HashMap<>(sourceConfig);
     ChartDatasetReference.setDataset(sourceConfig, dataset);
     sourceConfig.put(MEASURE, objectMapper.convertValue(dataset, MAP_TYPE));
