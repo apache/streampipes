@@ -33,6 +33,7 @@ import org.apache.streampipes.model.dataset.importer.CsvImportTargetMode;
 import org.apache.streampipes.model.schema.EventPropertyPrimitive;
 import org.apache.streampipes.model.schema.EventSchema;
 import org.apache.streampipes.rest.impl.dataset.DatasetWriter;
+import org.apache.streampipes.storage.api.explorer.IDatasetMetadataStorage;
 import org.apache.streampipes.vocabulary.SO;
 import org.apache.streampipes.vocabulary.XSD;
 
@@ -283,6 +284,27 @@ class CsvDatasetImportServiceTest {
     assertEquals(100, status.getProgress());
     assertEquals(2, status.getResult().getImportedRowCount());
     assertTrue(service.getImportJobStatus(startResult.getJobId(), "other-sid").isEmpty());
+  }
+
+  @Test
+  void shouldExposeTimestampReadFailureInImportJob() throws Exception {
+    var measure = makeExistingMeasure();
+    measure.setTimestampField("timestamp");
+    var schemaManagement = mock(IDatasetMetadataManagement.class);
+    when(schemaManagement.getExistingMeasureByName(measure.getMeasureName())).thenReturn(Optional.of(measure));
+    var service = new CsvDatasetImportService(schemaManagement, mock(IDatasetMetadataStorage.class));
+    var request = makeImportRequest(CsvImportTargetMode.EXISTING, measure.getMeasureName());
+    request.setHeaders(List.of("temperature"));
+    request.setColumns(List.of(request.getColumns().get(1)));
+    request.setRows(List.of(List.of("21.3")));
+
+    var job = service.startImportJob(request, "sid");
+    var status = awaitTerminalStatus(service, job.getJobId(), "sid");
+
+    assertEquals(CsvImportJobState.FAILED, status.getState());
+    var message = status.getValidationMessages().getFirst();
+    assertEquals("timestampColumn", message.getField());
+    assertEquals("Could not read timestamp field 'timestamp' for dataset 'existing-measure'.", message.getMessage());
   }
 
   @Test

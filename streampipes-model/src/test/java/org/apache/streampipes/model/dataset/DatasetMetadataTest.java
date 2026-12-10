@@ -39,12 +39,11 @@ public class DatasetMetadataTest {
   }
 
   @Test
-  public void setTimestampFieldAssertionError() {
-    try {
-      datasetMetadata.setTimestampField(TIMESTAMP_FIELD);
-    } catch (AssertionError assertionError) {
-      Assertions.assertEquals(DatasetMetadata.ASSERTION_ERROR_MESSAGE, assertionError.getMessage());
-    }
+  public void acceptsTimestampRuntimeName() {
+    datasetMetadata.setTimestampField(TIMESTAMP_FIELD);
+
+    Assertions.assertEquals(TIMESTAMP_FIELD, datasetMetadata.getTimestampField());
+    Assertions.assertEquals(TIMESTAMP_FIELD, datasetMetadata.getTimestampFieldName());
   }
 
   @Test

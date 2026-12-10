@@ -581,7 +581,7 @@ public class TimeSeriesStorageInfluxTest {
 
   @Test
   public void onEventPreservesExplicitDatasetTimestampSelector() {
-    var event = datasetImportEvent();
+    var event = datasetImportEvent("s0::timestamp");
     var actual = executeOnEvent(getInfluxStore(legacyEventSchema()), event);
 
     assertEquals(getPointBuilderWithTimestamp().addField(FIELD_NAME, 1).build(), actual);
@@ -591,7 +591,7 @@ public class TimeSeriesStorageInfluxTest {
 
   @Test
   public void onEventsPreservesExplicitDatasetTimestampSelector() {
-    var event = datasetImportEvent();
+    var event = datasetImportEvent("s0::timestamp");
     var store = getInfluxStore(legacyEventSchema());
     store.onEvents(List.of(event));
 
@@ -602,10 +602,35 @@ public class TimeSeriesStorageInfluxTest {
     assertEquals(Set.of("o::timestamp", "o::" + FIELD_NAME, "s0::timestamp"), event.getFields().keySet());
   }
 
-  private Event datasetImportEvent() {
-    // Match DatasetWriter: default factory prefix "o", followed by an explicit dataset timestamp selector.
+  @Test
+  public void onEventsWritesDatasetImportWithUnprefixedTimestamp() {
+    var measure = new DatasetMetadata(EXPECTED_MEASUREMENT, TIMESTAMP, legacyEventSchema());
+    var store = new TimeSeriesStorageInflux(measure, false, influxDBMock, false, (title, details) -> { });
+
+    store.onEvents(List.of(datasetImportEvent(TIMESTAMP)));
+
+    var captor = ArgumentCaptor.forClass(BatchPoints.class);
+    Mockito.verify(influxDBMock).write(captor.capture());
+    assertEquals(List.of(getPointBuilderWithTimestamp().addField(FIELD_NAME, 1).build()),
+        captor.getValue().getPoints());
+  }
+
+  @Test
+  public void missingTimestampSelectorReportsWhichDatasetFieldFailed() {
+    var store = getInfluxStore(legacyEventSchema());
     var event = EventFactory.fromMap(Map.of(TIMESTAMP, SAMPLE_TIMESTAMP, FIELD_NAME, 1));
-    event.addField("s0::timestamp", event.getFieldByRuntimeName(TIMESTAMP).getAsPrimitive().getAsLong());
+
+    var error = assertThrows(SpRuntimeException.class, () -> store.onEvents(List.of(event)));
+
+    assertTrue(error.getMessage().contains("s0::timestamp"));
+    assertTrue(error.getMessage().contains(EXPECTED_MEASUREMENT));
+    Mockito.verifyNoInteractions(influxDBMock);
+  }
+
+  private Event datasetImportEvent(String timestampField) {
+    // Match DatasetWriter: default factory prefix "o", followed by the configured timestamp field.
+    var event = EventFactory.fromMap(Map.of(TIMESTAMP, SAMPLE_TIMESTAMP, FIELD_NAME, 1));
+    event.addField(timestampField, event.getFieldByRuntimeName(TIMESTAMP).getAsPrimitive().getAsLong());
     return event;
   }
 
