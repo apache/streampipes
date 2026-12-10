@@ -18,8 +18,7 @@
 
 package org.apache.streampipes.extensions.connectors.mssql.adapter.polling;
 
-import java.math.BigDecimal;
 import java.util.Map;
 
-public record MsSqlRow(BigDecimal sequence, Map<String, Object> event) {
+public record MsSqlRow(MsSqlCursor sequence, Map<String, Object> event) {
 }

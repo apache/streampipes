@@ -54,25 +54,25 @@ public class MsSqlTablePollingClient implements MsSqlPollingRowSource {
 
   private static final String TABLE_QUERY =
       "SELECT s.name AS schema_name, t.name AS table_name "
-          + "FROM sys.tables t JOIN sys.schemas s ON t.schema_id = s.schema_id "
-          + "WHERE t.is_ms_shipped = 0 AND s.name NOT IN ('sys', 'INFORMATION_SCHEMA') "
+          + "FROM sys.objects t JOIN sys.schemas s ON t.schema_id = s.schema_id "
+          + "WHERE t.type IN ('U', 'V') AND t.is_ms_shipped = 0 AND s.name NOT IN ('sys', 'INFORMATION_SCHEMA') "
           + "ORDER BY s.name, t.name";
 
   private static final String SEQUENCE_COLUMN_QUERY =
       "SELECT c.name AS column_name, ty.name AS type_name, c.precision, c.scale, c.is_nullable "
-          + "FROM sys.tables t "
+          + "FROM sys.objects t "
           + "JOIN sys.schemas s ON t.schema_id = s.schema_id "
           + "JOIN sys.columns c ON c.object_id = t.object_id "
           + "JOIN sys.types ty ON c.user_type_id = ty.user_type_id "
-          + "WHERE s.name = ? AND t.name = ? AND c.is_nullable = 0 "
+          + "WHERE t.type IN ('U', 'V') AND s.name = ? AND t.name = ? AND c.is_nullable = 0 "
           + "AND (ty.name IN ('tinyint', 'smallint', 'int', 'bigint') "
           + "OR (ty.name IN ('decimal', 'numeric') AND c.scale = 0)) "
-          + "AND EXISTS (SELECT 1 FROM sys.indexes i "
+          + "AND (t.type = 'V' OR EXISTS (SELECT 1 FROM sys.indexes i "
           + "JOIN sys.index_columns ic ON i.object_id = ic.object_id AND i.index_id = ic.index_id "
           + "WHERE i.object_id = t.object_id AND (i.is_primary_key = 1 OR i.is_unique_constraint = 1) "
           + "AND ic.column_id = c.column_id AND ic.key_ordinal = 1 "
           + "AND NOT EXISTS (SELECT 1 FROM sys.index_columns other "
-          + "WHERE other.object_id = i.object_id AND other.index_id = i.index_id AND other.key_ordinal > 1)) "
+          + "WHERE other.object_id = i.object_id AND other.index_id = i.index_id AND other.key_ordinal > 1))) "
           + "ORDER BY c.column_id";
 
   private final MsSqlTablePollingConfig config;
@@ -95,7 +95,7 @@ public class MsSqlTablePollingClient implements MsSqlPollingRowSource {
       }
       return tables;
     } catch (SQLException e) {
-      throw new SpConfigurationException("Failed to discover SQL Server base tables: " + e.getMessage(), e);
+      throw new SpConfigurationException("Failed to discover SQL Server tables and views: " + e.getMessage(), e);
     }
   }
 
@@ -151,10 +151,31 @@ public class MsSqlTablePollingClient implements MsSqlPollingRowSource {
     }
     if (sequenceColumns.stream().noneMatch(option -> option.getName().equals(config.sequenceColumn()))) {
       throw new AdapterException(
-          "Selected sequence column is not a non-null exact integer backed by a single-column unique constraint: "
+          "Ineligible sequence column for the selected table or view: "
               + config.sequenceColumn()
       );
     }
+    if (!config.tieBreakers().isEmpty()) {
+      List<MsSqlColumn> schema = describeSchema();
+      var selected = new java.util.HashSet<String>();
+      selected.add(config.sequenceColumn());
+      for (String name : config.tieBreakers()) {
+        MsSqlColumn column = schema.stream().filter(c -> c.name().equals(name)).findFirst()
+            .orElseThrow(() -> new AdapterException("Unknown tie-breaker column: " + name));
+        if (!selected.add(name) || column.nullable() || !supportsTieBreaker(column)) {
+          throw new AdapterException("Choose distinct, non-null integer or character tie-breaker columns: " + name);
+        }
+      }
+    }
+  }
+
+  private boolean supportsTieBreaker(MsSqlColumn column) {
+    return switch (column.jdbcType()) {
+      case Types.TINYINT, Types.SMALLINT, Types.INTEGER, Types.BIGINT,
+           Types.CHAR, Types.VARCHAR, Types.NCHAR, Types.NVARCHAR -> true;
+      case Types.NUMERIC, Types.DECIMAL -> column.scale() == 0;
+      default -> false;
+    };
   }
 
   @Override
@@ -216,7 +237,7 @@ public class MsSqlTablePollingClient implements MsSqlPollingRowSource {
       }
     }
     if (columns.isEmpty()) {
-      throw new AdapterException("Selected base table does not exist or contains no columns: " + config.table().displayName());
+      throw new AdapterException("Selected table or view does not exist or contains no columns: " + config.table().displayName());
     }
     return columns;
   }
@@ -295,29 +316,59 @@ public class MsSqlTablePollingClient implements MsSqlPollingRowSource {
       return schema;
     }
 
+    private MsSqlCursor cursor(ResultSet result) throws SQLException {
+      List<Object> values = new ArrayList<>();
+      for (String column : config.tieBreakers()) {
+        Object value = result.getObject(column);
+        if (value == null) {
+          throw new SQLException("Null tie-breaker column: " + column);
+        }
+        values.add(value);
+      }
+      BigDecimal primary = result.getBigDecimal(config.sequenceColumn());
+      if (primary == null) {
+        throw new SQLException("Null sequence column: " + config.sequenceColumn());
+      }
+      return new MsSqlCursor(primary, values);
+    }
+
+    private List<String> quotedKey() {
+      List<String> columns = new ArrayList<>();
+      columns.add(quoteIdentifier(config.sequenceColumn()));
+      config.tieBreakers().forEach(column -> columns.add(quoteIdentifier(column)));
+      return columns;
+    }
+
     @Override
-    public Optional<BigDecimal> maximumSequence() throws SQLException {
-      String sql = "SELECT MAX(" + quoteIdentifier(config.sequenceColumn()) + ") FROM "
-          + quoteIdentifier(table.schema()) + "." + quoteIdentifier(table.table());
+    public Optional<MsSqlCursor> maximumSequence() throws SQLException {
+      List<String> key = quotedKey();
+      String sql = "SELECT TOP (1) " + String.join(", ", key) + " FROM " + table.displayName()
+          + " ORDER BY " + String.join(" DESC, ", key) + " DESC";
       try (PreparedStatement statement = prepare(connection, sql);
            ResultSet resultSet = statement.executeQuery()) {
-        if (!resultSet.next()) {
-          return Optional.empty();
-        }
-        return exactDecimal(resultSet.getObject(1));
+        return resultSet.next() ? Optional.of(cursor(resultSet)) : Optional.empty();
       }
     }
 
     @Override
-    public List<MsSqlRow> readAfter(Optional<BigDecimal> cursor, int limit) throws SQLException {
-      String sequence = quoteIdentifier(config.sequenceColumn());
-      String sql = "SELECT TOP (?) * FROM " + quoteIdentifier(table.schema()) + "." + quoteIdentifier(table.table())
-          + (cursor.isPresent() ? " WHERE " + sequence + " > ?" : "")
-          + " ORDER BY " + sequence + " ASC";
+    public List<MsSqlRow> readAfter(Optional<MsSqlCursor> cursor, int limit) throws SQLException {
+      List<String> key = quotedKey();
+      String sql = "SELECT TOP (?) * FROM " + table.displayName()
+          + (cursor.isPresent() ? " WHERE " + afterPredicate(key) : "")
+          + " ORDER BY " + String.join(", ", key);
       try (PreparedStatement statement = prepare(connection, sql)) {
         statement.setInt(1, limit);
         if (cursor.isPresent()) {
-          statement.setBigDecimal(2, cursor.orElseThrow());
+          List<Object> values = new ArrayList<>();
+          values.add(cursor.get().primary());
+          values.addAll(cursor.get().tieBreakers());
+          int parameter = 2;
+          for (int i = 0; i < values.size(); i++) {
+            statement.setObject(parameter++, values.get(i));
+            if (i + 1 < values.size()) {
+              statement.setObject(parameter++, values.get(i));
+            }
+          }
         }
         try (ResultSet resultSet = statement.executeQuery()) {
           List<MsSqlRow> rows = new ArrayList<>();
@@ -326,7 +377,7 @@ public class MsSqlTablePollingClient implements MsSqlPollingRowSource {
           schema.forEach(column -> columnsByName.put(column.name(), column));
           while (resultSet.next()) {
             Map<String, Object> event = new LinkedHashMap<>();
-            BigDecimal rowSequence = null;
+            MsSqlCursor rowCursor = cursor(resultSet);
             for (int index = 1; index <= resultMetadata.getColumnCount(); index++) {
               String name = resultMetadata.getColumnLabel(index);
               MsSqlColumn column = columnsByName.get(name);
@@ -338,17 +389,11 @@ public class MsSqlTablePollingClient implements MsSqlPollingRowSource {
               Object rawValue = resultSet.getObject(index);
               Object converted = convertValue(rawValue, column);
               if (column.name().equalsIgnoreCase(config.sequenceColumn())) {
-                rowSequence = exactDecimal(rawValue).orElseThrow(
-                    () -> new SQLException("Sequence column contains null: " + config.sequenceColumn())
-                );
-                converted = rowSequence;
+                converted = rowCursor.primary();
               }
               event.put(column.name(), converted);
             }
-            if (rowSequence == null) {
-              throw new SQLException("Sequence column is missing from query result: " + config.sequenceColumn());
-            }
-            rows.add(new MsSqlRow(rowSequence, event));
+            rows.add(new MsSqlRow(rowCursor, event));
           }
           return rows;
         }
@@ -361,13 +406,12 @@ public class MsSqlTablePollingClient implements MsSqlPollingRowSource {
     }
   }
 
-  private Optional<BigDecimal> exactDecimal(Object value) {
-    if (value == null) {
-      return Optional.empty();
+  static String afterPredicate(List<String> quotedColumns) {
+    String predicate = quotedColumns.getLast() + " > ?";
+    for (int i = quotedColumns.size() - 2; i >= 0; i--) {
+      String column = quotedColumns.get(i);
+      predicate = "(" + column + " > ? OR (" + column + " = ? AND " + predicate + "))";
     }
-    if (value instanceof BigDecimal decimal) {
-      return Optional.of(decimal);
-    }
-    return Optional.of(new BigDecimal(value.toString()));
+    return predicate;
   }
 }
