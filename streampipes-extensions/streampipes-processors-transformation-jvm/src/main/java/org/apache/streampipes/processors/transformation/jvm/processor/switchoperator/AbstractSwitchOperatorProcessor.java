@@ -18,6 +18,7 @@
 
 package org.apache.streampipes.processors.transformation.jvm.processor.switchoperator;
 
+import org.apache.streampipes.extensions.api.pe.context.EventProcessorRuntimeContext;
 import org.apache.streampipes.extensions.api.pe.param.IDataProcessorParameters;
 import org.apache.streampipes.extensions.api.pe.routing.SpOutputCollector;
 import org.apache.streampipes.model.runtime.Event;
@@ -28,6 +29,7 @@ import org.apache.streampipes.sdk.extractor.StaticPropertyExtractor;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiPredicate;
 
 public abstract class AbstractSwitchOperatorProcessor implements IStreamPipesSwitchProcessor {
   // Common Constants (moved from individual processors)
@@ -47,7 +49,22 @@ public abstract class AbstractSwitchOperatorProcessor implements IStreamPipesSwi
   protected List<SwitchCaseEntry> switchCaseEntries;
   protected String defaultOutputValue;
 
-  // Common Methods
+  @Override
+  public void onPipelineStarted(IDataProcessorParameters params, SpOutputCollector collector,
+                                EventProcessorRuntimeContext runtimeContext) {
+    this.selectedSwitchField = params.extractor().mappingPropertyValue(SWITCH_FILTER_INPUT_FIELD_KEY);
+    this.selectedOutputType = params.extractor().selectedSingleValue(OUTPUT_TYPE_SELECTION_KEY, String.class);
+    this.switchCaseEntries = getSwitchCases(params);
+    this.defaultOutputValue = params.extractor().textParameter(DEFAULT_OUTPUT_VALUE_KEY);
+  }
+
+  @Override
+  public void onPipelineStopped() {
+    this.switchCaseEntries = null;
+    this.selectedOutputType = null;
+    this.selectedSwitchField = null;
+    this.defaultOutputValue = null;
+  }
 
   /**
    * Extracts properties from a StaticPropertyGroup.
@@ -81,7 +98,24 @@ public abstract class AbstractSwitchOperatorProcessor implements IStreamPipesSwi
     }
     return cases;
   }
+
   protected abstract Object findMatchingResult(Event event);
+
+  protected <T> Object findFirstMatchingResult(T switchValue, BiPredicate<T, SwitchCaseEntry> matches) {
+    Object defaultResult = getDefaultResult();
+
+    try {
+      for (SwitchCaseEntry entry : this.switchCaseEntries) {
+        if (matches.test(switchValue, entry)) {
+          return entry.getOutputValue();
+        }
+      }
+    } catch (Exception e) {
+      // Preserve the fallback when a comparison fails, without trying later cases.
+      return getDefaultResult();
+    }
+    return defaultResult;
+  }
 
   @Override
   public void onEvent(Event event, SpOutputCollector collector) {
