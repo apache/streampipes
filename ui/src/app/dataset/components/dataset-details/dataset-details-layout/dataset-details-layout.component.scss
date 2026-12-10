@@ -41,6 +41,10 @@
     padding-top: var(--space-lg);
 }
 
+.dataset-details-layout__content--flush {
+    padding-top: 0;
+}
+
 .dataset-details-layout__loading,
 .dataset-details-layout__message {
     display: flex;
@@ -58,5 +62,9 @@
 
     .dataset-details-layout__content {
         padding-top: var(--space-md);
+    }
+
+    .dataset-details-layout__content--flush {
+        padding-top: 0;
     }
 }

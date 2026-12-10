@@ -216,4 +216,154 @@ export class DatasetBtns {
     public static multiActionExecute() {
         return cy.dataCy('sp-table-multi-action-execute');
     }
+
+    public static dataRows() {
+        return cy.dataCy('dataset-data-row', { timeout: 10000 });
+    }
+
+    public static dataRow(rowIndex: number) {
+        return this.dataRows().eq(rowIndex);
+    }
+
+    public static dataCell(rowIndex: number, columnName: string) {
+        return this.dataRow(rowIndex).find(
+            `[data-cy="dataset-details-event-cell-${columnName}"]`,
+        );
+    }
+
+    public static dataCellInput() {
+        return cy.dataCy('dataset-data-cell-input', { timeout: 10000 });
+    }
+
+    public static dataRowCheckbox(rowIndex: number) {
+        return this.dataRow(rowIndex).find(
+            '[data-cy="dataset-data-select-row"] input',
+        );
+    }
+
+    public static dataRowCheckboxes() {
+        return cy.dataCy('dataset-data-select-row');
+    }
+
+    public static dataEmptyState() {
+        return cy.dataCy('dataset-details-events-empty', { timeout: 10000 });
+    }
+
+    public static dataEditBar() {
+        return cy.dataCy('dataset-data-edit-bar');
+    }
+
+    public static dataSaveChanges() {
+        return cy.dataCy('dataset-data-save', { timeout: 10000 });
+    }
+
+    public static dataDiscardChanges() {
+        return cy.dataCy('dataset-data-discard', { timeout: 10000 });
+    }
+
+    public static dataDeleteRows() {
+        return cy.dataCy('dataset-data-delete-rows', { timeout: 10000 });
+    }
+
+    public static dataOpenReplace() {
+        return cy.dataCy('dataset-data-open-replace', { timeout: 10000 });
+    }
+
+    public static dataOpenFilters() {
+        return cy.dataCy('dataset-data-open-filters', { timeout: 10000 });
+    }
+
+    public static dataFilterColumn() {
+        return cy.dataCy('dataset-data-filter-column', { timeout: 10000 });
+    }
+
+    public static dataFilterColumnOption(columnName: string) {
+        return cy.dataCy(`dataset-data-filter-column-option-${columnName}`, {
+            timeout: 10000,
+        });
+    }
+
+    public static dataFilterOperator() {
+        return cy.dataCy('dataset-data-filter-operator', { timeout: 10000 });
+    }
+
+    public static dataFilterOperatorOption(operator: string) {
+        return cy.get(
+            `[data-cy="dataset-data-filter-operator-option-${operator}"]`,
+            { timeout: 10000 },
+        );
+    }
+
+    public static dataFilterValue() {
+        return cy.dataCy('dataset-data-filter-value', { timeout: 10000 });
+    }
+
+    public static dataApplyFilters() {
+        return cy.dataCy('dataset-data-apply-filters', { timeout: 10000 });
+    }
+
+    public static dataResetFilters() {
+        return cy.dataCy('dataset-data-reset-filters', { timeout: 10000 });
+    }
+
+    public static dataActiveFilters() {
+        return cy.dataCy('dataset-data-active-filter');
+    }
+
+    public static dataTimeRangeMenu() {
+        return cy.get(
+            '[data-cy="dataset-data-time-range"] [data-cy="time-selector-menu"]',
+            { timeout: 10000 },
+        );
+    }
+
+    public static dataTimeRangeQuickSelection(timeSelectionId: string) {
+        return cy.dataCy(`time-selector-quick-${timeSelectionId}`, {
+            timeout: 10000,
+        });
+    }
+
+    public static replaceColumn() {
+        return cy.dataCy('dataset-replace-column', { timeout: 10000 });
+    }
+
+    public static replaceColumnOption(columnName: string) {
+        return cy.dataCy(`dataset-replace-column-option-${columnName}`, {
+            timeout: 10000,
+        });
+    }
+
+    public static replaceSearch() {
+        return cy.dataCy('dataset-replace-search', { timeout: 10000 });
+    }
+
+    public static replaceReplacement() {
+        return cy.dataCy('dataset-replace-replacement', { timeout: 10000 });
+    }
+
+    public static replaceWholeValueMode() {
+        return cy.get('[data-cy="dataset-replace-mode-whole"] input', {
+            timeout: 10000,
+        });
+    }
+
+    public static replacePreview() {
+        return cy.dataCy('dataset-replace-preview', { timeout: 10000 });
+    }
+
+    public static replaceMatches() {
+        return cy.dataCy('dataset-replace-matches', { timeout: 10000 });
+    }
+
+    public static replaceConfirm() {
+        return cy.dataCy('dataset-replace-confirm', { timeout: 10000 });
+    }
+
+    public static replaceDone() {
+        return cy.dataCy('dataset-replace-done', { timeout: 10000 });
+    }
+
+    public static replaceClose() {
+        return cy.dataCy('dataset-replace-close', { timeout: 10000 });
+    }
 }

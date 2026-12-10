@@ -1,0 +1,250 @@
+<!--
+~ Licensed to the Apache Software Foundation (ASF) under one or more
+~ contributor license agreements.  See the NOTICE file distributed with
+~ this work for additional information regarding copyright ownership.
+~ The ASF licenses this file to You under the Apache License, Version 2.0
+~ (the "License"); you may not use this file except in compliance with
+~ the License.  You may obtain a copy of the License at
+~
+~    http://www.apache.org/licenses/LICENSE-2.0
+~
+~ Unless required by applicable law or agreed to in writing, software
+~ distributed under the License is distributed on an "AS IS" BASIS,
+~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+~ See the License for the specific language governing permissions and
+~ limitations under the License.
+~
+-->
+
+<div class="sp-dialog-container">
+    <div class="sp-dialog-content p-15">
+        <div class="flex-col gap-md">
+            @if (errorMessage) {
+                <sp-alert-banner
+                    type="error"
+                    [title]="errorMessage"
+                    data-cy="dataset-replace-error"
+                ></sp-alert-banner>
+            }
+
+            @if (step === 'input') {
+                <sp-form-field [level]="3" [label]="'Column' | translate">
+                    <mat-form-field appearance="outline" class="w-100">
+                        <mat-select
+                            [(ngModel)]="column"
+                            data-cy="dataset-replace-column"
+                        >
+                            @for (option of columns; track option.name) {
+                                <mat-option
+                                    [value]="option.name"
+                                    [attr.data-cy]="
+                                        'dataset-replace-column-option-' +
+                                        option.name
+                                    "
+                                >
+                                    {{ option.name }}
+                                    @if (option.kind === 'dimension') {
+                                        ({{ 'Dimension' | translate }})
+                                    }
+                                </mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+                </sp-form-field>
+                <sp-form-field [level]="3" [label]="'Search for' | translate">
+                    <mat-form-field appearance="outline" class="w-100">
+                        <input
+                            matInput
+                            [(ngModel)]="search"
+                            data-cy="dataset-replace-search"
+                        />
+                    </mat-form-field>
+                </sp-form-field>
+                <sp-form-field [level]="3" [label]="'Replace with' | translate">
+                    <mat-form-field appearance="outline" class="w-100">
+                        <input
+                            matInput
+                            [(ngModel)]="replacement"
+                            data-cy="dataset-replace-replacement"
+                        />
+                    </mat-form-field>
+                </sp-form-field>
+                <mat-radio-group
+                    class="flex-col gap-xs"
+                    [(ngModel)]="wholeValue"
+                    [attr.aria-label]="'Match' | translate"
+                >
+                    <mat-radio-button
+                        [value]="false"
+                        data-cy="dataset-replace-mode-contains"
+                    >
+                        {{
+                            'Replace the text wherever it occurs in a value'
+                                | translate
+                        }}
+                    </mat-radio-button>
+                    <mat-radio-button
+                        [value]="true"
+                        data-cy="dataset-replace-mode-whole"
+                    >
+                        {{
+                            'Replace only values that equal the text'
+                                | translate
+                        }}
+                    </mat-radio-button>
+                </mat-radio-group>
+                <mat-checkbox
+                    [(ngModel)]="caseSensitive"
+                    data-cy="dataset-replace-case-sensitive"
+                >
+                    {{ 'Match upper and lower case' | translate }}
+                </mat-checkbox>
+                @if (hasTimeRange) {
+                    <mat-checkbox
+                        [(ngModel)]="limitToTimeRange"
+                        data-cy="dataset-replace-limit-range"
+                    >
+                        {{ timeRangeText }}
+                    </mat-checkbox>
+                } @else {
+                    <p class="hint">
+                        {{
+                            'The replacement applies to the whole dataset. Set a time range in the table to limit it.'
+                                | translate
+                        }}
+                    </p>
+                }
+            }
+
+            @if (step === 'preview' && preview) {
+                <p class="summary" data-cy="dataset-replace-matches">
+                    {{ matchesText }}
+                </p>
+                @if (preview.dimensionColumn && preview.matches > 0) {
+                    <sp-alert-banner
+                        type="warning"
+                        [title]="'This column is a dimension.' | translate"
+                        [description]="
+                            'The affected events are written again with the new value and the old ones are removed afterwards. If the process is interrupted, events can exist twice until you run it again.'
+                                | translate
+                        "
+                    ></sp-alert-banner>
+                }
+                @if (preview.mergesIntoExistingValues) {
+                    <sp-alert-banner
+                        type="warning"
+                        [title]="'A new value already exists.' | translate"
+                        [description]="
+                            'Events with the same timestamp will be merged into one event and cannot be separated again.'
+                                | translate
+                        "
+                        data-cy="dataset-replace-merge-warning"
+                    ></sp-alert-banner>
+                }
+                @if (preview.samples.length > 0) {
+                    <table class="sample-table">
+                        <thead>
+                            <tr>
+                                <th>
+                                    {{
+                                        (preview.dimensionColumn
+                                            ? 'Events'
+                                            : 'Time'
+                                        ) | translate
+                                    }}
+                                </th>
+                                <th>{{ 'Before' | translate }}</th>
+                                <th>{{ 'After' | translate }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (sample of preview.samples; track $index) {
+                                <tr>
+                                    <td>
+                                        {{
+                                            preview.dimensionColumn
+                                                ? sample.count
+                                                : formatTime(sample.timestamp)
+                                        }}
+                                    </td>
+                                    <td>{{ sample.before }}</td>
+                                    <td>{{ sample.after }}</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    <p class="hint">
+                        {{ samplesText }}
+                    </p>
+                }
+                <p class="hint">
+                    {{ 'This operation cannot be undone.' | translate }}
+                </p>
+            }
+
+            @if (step === 'done') {
+                <sp-alert-banner
+                    type="success"
+                    [title]="changedText"
+                    data-cy="dataset-replace-done"
+                ></sp-alert-banner>
+            }
+
+            @if (busy) {
+                <div class="flex-row justify-center">
+                    <sp-spinner
+                        [diameter]="32"
+                        [text]="
+                            (step === 'preview'
+                                ? 'Replacing values...'
+                                : 'Searching...'
+                            ) | translate
+                        "
+                    ></sp-spinner>
+                </div>
+            }
+        </div>
+    </div>
+    <mat-divider></mat-divider>
+    <div class="sp-dialog-actions actions-align-right">
+        @if (step === 'input') {
+            <button
+                mat-flat-button
+                [disabled]="!canPreview"
+                data-cy="dataset-replace-preview"
+                (click)="showPreview()"
+            >
+                {{ 'Preview' | translate }}
+            </button>
+        }
+        @if (step === 'preview') {
+            <button
+                mat-flat-button
+                class="btn-secondary"
+                [disabled]="busy"
+                data-cy="dataset-replace-back"
+                (click)="backToInput()"
+            >
+                {{ 'Back' | translate }}
+            </button>
+            <button
+                mat-flat-button
+                class="btn-warn"
+                [disabled]="busy || !preview?.matches"
+                data-cy="dataset-replace-confirm"
+                (click)="replace()"
+            >
+                {{ 'Replace values' | translate }}
+            </button>
+        }
+        <button
+            mat-flat-button
+            class="btn-secondary"
+            [disabled]="busy"
+            data-cy="dataset-replace-close"
+            (click)="close()"
+        >
+            {{ 'Close' | translate }}
+        </button>
+    </div>
+</div>
