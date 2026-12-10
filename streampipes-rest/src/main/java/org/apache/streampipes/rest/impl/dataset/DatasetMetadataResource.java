@@ -161,12 +161,8 @@ public class DatasetMetadataResource extends AbstractDatasetResource {
         if (storedMeasure == null) {
           return notFound();
         }
-        var oldName = storedMeasure.getMeasureName();
-        var newName = this.datasetMetadataManagement.rename(elementId, measure.getMeasureName()).getMeasureName();
-        if (!newName.equals(oldName)) {
-          datasetAudit.renamed(getAuthenticatedUserSid(), elementId, oldName, newName);
-        }
-        this.datasetMetadataManagement.updateMeasurement(measure);
+        var updatedMeasure = this.datasetMetadataManagement.renameAndUpdateMeasurement(measure);
+        reportRename(storedMeasure, updatedMeasure);
         datasetAudit.edited(getAuthenticatedUserSid(), elementId);
         return ok();
       } catch (IllegalArgumentException e) {
@@ -211,15 +207,23 @@ public class DatasetMetadataResource extends AbstractDatasetResource {
 
   private void reportChangedDetails(DatasetMetadata storedMeasure,
                                     DatasetMetadata updatedMeasure) {
-    var elementId = updatedMeasure.getElementId();
+    var renamed = reportRename(storedMeasure, updatedMeasure);
+    if (renamed || !Objects.equals(storedMeasure.getDescription(), updatedMeasure.getDescription())) {
+      datasetAudit.edited(getAuthenticatedUserSid(), updatedMeasure.getElementId());
+    }
+  }
+
+  private boolean reportRename(DatasetMetadata storedMeasure,
+                               DatasetMetadata updatedMeasure) {
     var renamed = !Objects.equals(storedMeasure.getMeasureName(), updatedMeasure.getMeasureName());
     if (renamed) {
       datasetAudit.renamed(
-          getAuthenticatedUserSid(), elementId, storedMeasure.getMeasureName(), updatedMeasure.getMeasureName());
+          getAuthenticatedUserSid(),
+          updatedMeasure.getElementId(),
+          storedMeasure.getMeasureName(),
+          updatedMeasure.getMeasureName());
     }
-    if (renamed || !Objects.equals(storedMeasure.getDescription(), updatedMeasure.getDescription())) {
-      datasetAudit.edited(getAuthenticatedUserSid(), elementId);
-    }
+    return renamed;
   }
 
   /**

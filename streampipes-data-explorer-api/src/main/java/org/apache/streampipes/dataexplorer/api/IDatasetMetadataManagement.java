@@ -53,6 +53,16 @@ public interface IDatasetMetadataManagement {
   void updateMeasurement(DatasetMetadata measure);
 
   /**
+   * Updates the stored measure like {@link #updateMeasurement(DatasetMetadata)}, and renames it first as in
+   * {@link #rename(String, String)} if the given measure carries another name than the stored one.
+   *
+   * @return the measure as it is stored afterwards
+   * @throws IllegalArgumentException with a message for the user if the measure does not exist or cannot be
+   *                                  renamed, or if the new name breaks a naming rule or is used by another measure
+   */
+  DatasetMetadata renameAndUpdateMeasurement(DatasetMetadata measure);
+
+  /**
    * Checks a name for a new measure and returns it trimmed.
    *
    * @throws IllegalArgumentException with a message for the user if the name breaks a naming rule or is already

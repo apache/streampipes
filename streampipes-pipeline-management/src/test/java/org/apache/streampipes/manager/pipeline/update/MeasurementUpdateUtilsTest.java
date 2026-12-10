@@ -23,7 +23,7 @@ import org.apache.streampipes.model.dataset.DatasetSinkBinding;
 import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.staticproperty.FreeTextStaticProperty;
-import org.apache.streampipes.resource.management.DatasetSinkResolver;
+import org.apache.streampipes.resource.management.DatasetResolver;
 import org.apache.streampipes.storage.api.explorer.IDatasetMetadataStorage;
 
 import org.junit.jupiter.api.Test;
@@ -46,7 +46,7 @@ class MeasurementUpdateUtilsTest {
     dataset.setMeasureName("renamed");
     when(datasetStorage.getElementById("dataset-id")).thenReturn(dataset);
 
-    var name = MeasurementUpdateUtils.resolveDatasetName(sink("old name", "dataset-id"), datasetStorage);
+    var name = new DatasetResolver(datasetStorage).currentName(sink("old name", "dataset-id"));
 
     assertEquals(Optional.of("renamed"), name);
   }
@@ -54,14 +54,14 @@ class MeasurementUpdateUtilsTest {
   @Test
   void unboundSinkResolvesToItsText() {
     assertEquals(
-        Optional.of("machine"), MeasurementUpdateUtils.resolveDatasetName(sink("machine", null), datasetStorage));
+        Optional.of("machine"), new DatasetResolver(datasetStorage).currentName(sink("machine", null)));
   }
 
   @Test
   void boundSinkWhoseDatasetWasDeletedResolvesToItsText() {
     assertEquals(
         Optional.of("machine"),
-        MeasurementUpdateUtils.resolveDatasetName(sink("machine", "deleted-id"), datasetStorage));
+        new DatasetResolver(datasetStorage).currentName(sink("machine", "deleted-id")));
   }
 
   @Test
@@ -71,7 +71,7 @@ class MeasurementUpdateUtilsTest {
     when(datasetStorage.getByMeasureName("old name")).thenReturn(dataset("other-id", "old name"));
 
     assertEquals(
-        Optional.of(dataset), DatasetSinkResolver.resolveDataset(sink("old name", "dataset-id"), datasetStorage));
+        Optional.of(dataset), new DatasetResolver(datasetStorage).resolve(sink("old name", "dataset-id")));
   }
 
   @Test
@@ -79,8 +79,8 @@ class MeasurementUpdateUtilsTest {
     var dataset = dataset("dataset-id", "machine");
     when(datasetStorage.getByMeasureName("machine")).thenReturn(dataset);
 
-    assertEquals(Optional.of(dataset), DatasetSinkResolver.resolveDataset(sink("machine", null), datasetStorage));
-    assertEquals(Optional.empty(), DatasetSinkResolver.resolveDataset(sink("unknown", null), datasetStorage));
+    assertEquals(Optional.of(dataset), new DatasetResolver(datasetStorage).resolve(sink("machine", null)));
+    assertEquals(Optional.empty(), new DatasetResolver(datasetStorage).resolve(sink("unknown", null)));
   }
 
   @Test

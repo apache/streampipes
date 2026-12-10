@@ -28,6 +28,7 @@ import org.apache.streampipes.model.dataset.DatasetMetadata;
 import org.apache.streampipes.model.dataset.SpQueryResult;
 import org.apache.streampipes.model.dataset.param.ProvidedRestQueryParams;
 import org.apache.streampipes.model.monitoring.SpLogMessage;
+import org.apache.streampipes.resource.management.DatasetResolver;
 import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.rest.core.base.impl.AbstractAuthGuardedRestResource;
 import org.apache.streampipes.storage.api.explorer.IChartStorage;
@@ -118,19 +119,15 @@ public class KioskDashboardDataLakeResource extends AbstractAuthGuardedRestResou
   }
 
   private DatasetMetadata resolveDataset(String identifier) {
-    if (identifier == null) {
-      return null;
-    }
-    var dataset = datasetStorage.getElementById(identifier);
-    return dataset != null ? dataset : datasetStorage.getByMeasureName(identifier);
+    return new DatasetResolver(datasetStorage).resolve(identifier).orElse(null);
   }
 
   private boolean referencesDataset(DataExplorerWidgetModel widget,
                                     DatasetMetadata dataset) {
+    var resolver = new DatasetResolver(datasetStorage);
     return ChartDatasetReference.sourceConfigs(widget)
         .stream()
-        .anyMatch(sourceConfig -> ChartDatasetReference.references(
-            sourceConfig, dataset, datasetId -> datasetStorage.getElementById(datasetId) != null));
+        .anyMatch(sourceConfig -> resolver.references(sourceConfig, dataset));
   }
 
   public record KioskDashboardDataQuery(String widgetId,

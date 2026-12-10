@@ -27,7 +27,7 @@ import org.apache.streampipes.model.topology.TopologyEdge;
 import org.apache.streampipes.model.topology.TopologyNode;
 import org.apache.streampipes.model.topology.TopologyNodeStatus;
 import org.apache.streampipes.model.topology.TopologyNodeType;
-import org.apache.streampipes.resource.management.DatasetSinkResolver;
+import org.apache.streampipes.resource.management.DatasetResolver;
 import org.apache.streampipes.resource.management.topology.TopologyContribution;
 import org.apache.streampipes.resource.management.topology.TopologyContributor;
 import org.apache.streampipes.resource.management.topology.TopologyStreamLink;
@@ -85,7 +85,7 @@ public class PipelineTopologyContributor implements TopologyContributor {
             .forEach(streamId -> streams.add(TopologyStreamLink.consumes(streamId, pipelineNodeId)));
       }
       DatasetSinkBinding.datasetSinks(pipeline).stream()
-          .map(sink -> DatasetSinkResolver.resolveDataset(sink, datasetStorage))
+          .map(new DatasetResolver(datasetStorage)::resolve)
           .flatMap(Optional::stream)
           .map(DatasetMetadata::getElementId)
           .distinct()

@@ -752,6 +752,53 @@ public class DatasetMetadataManagementTest {
   }
 
   @Test
+  void renameAndUpdateStoresTheNewNameAndTheRestOfTheMeasureInOneWrite() {
+    var stored = storedMeasure("id-1", "old", "old_table");
+    stored.setRev("3-c");
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(stored);
+    var request = storedMeasure("id-1", " new ", "client_table");
+    request.setDescription(" Hall 3 ");
+
+    var updated = management().renameAndUpdateMeasurement(request);
+
+    assertEquals("new", updated.getMeasureName());
+    assertEquals("Hall 3", updated.getDescription());
+    assertEquals("old_table", updated.getStorageName());
+    assertEquals("3-c", updated.getRev());
+    verify(dataLakeStorageMock, times(1)).updateElement(any());
+    verify(dataLakeStorageMock).updateElement(request);
+    var order = inOrder(sinkReferences, dataLakeStorageMock);
+    order.verify(sinkReferences).updateDatasetReferences(stored);
+    order.verify(dataLakeStorageMock).updateElement(request);
+    order.verify(sinkReferences).updateBoundDatasetReferences(request);
+  }
+
+  @Test
+  void renameAndUpdateWithTheCurrentNameOnlyUpdates() {
+    var stored = storedMeasure("id-1", "machine", "machine_table");
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(stored);
+    var request = storedMeasure("id-1", " machine ", "client_table");
+
+    var updated = management().renameAndUpdateMeasurement(request);
+
+    assertEquals("machine", updated.getMeasureName());
+    assertEquals("machine_table", updated.getStorageName());
+    verify(dataLakeStorageMock).updateElement(request);
+    verifyNoInteractions(sinkReferences, chartSchemaUpdateCoordinator);
+  }
+
+  @Test
+  void renameAndUpdateWithRejectedNameStoresNothing() {
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(storedMeasure("id-1", "old", "old_table"));
+
+    assertThrows(
+        InvalidDatasetNameException.class,
+        () -> management().renameAndUpdateMeasurement(storedMeasure("id-1", "a/b", "old_table")));
+
+    verify(dataLakeStorageMock, never()).updateElement(any());
+  }
+
+  @Test
   void renameKeepsTheDescription() {
     var stored = storedMeasure("id-1", "old", "old_table");
     stored.setDescription("Sensor data of hall 3");

@@ -27,7 +27,7 @@ import org.apache.streampipes.model.dataset.MeasurementUpdateInfo;
 import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.schema.EventSchema;
-import org.apache.streampipes.resource.management.DatasetSinkResolver;
+import org.apache.streampipes.resource.management.DatasetResolver;
 import org.apache.streampipes.storage.api.explorer.IDatasetMetadataStorage;
 import org.apache.streampipes.storage.api.pipeline.IPipelineStorage;
 
@@ -51,6 +51,11 @@ public class MeasurementUpdateManagement {
   public List<MeasurementUpdateInfo> checkPipelineMigrations(String pipelineId,
                                                              Pipeline updatedPipeline) {
     var storedPipeline = pipelineStorage.getElementById(pipelineId);
+    // The check must look at the datasets the update will write to: saving the pipeline unbinds a sink whose
+    // dataset name was edited, so the same is done to the pipeline that is checked.
+    if (storedPipeline != null && !storedPipeline.isRunning()) {
+      DatasetSinkRetargeting.unbindRetargetedSinks(storedPipeline, updatedPipeline);
+    }
 
     return checkPipelineMigrations(storedPipeline, updatedPipeline);
   }
@@ -73,7 +78,7 @@ public class MeasurementUpdateManagement {
       return Optional.empty();
     } else {
       var measurementUpdateInfo = new MeasurementUpdateInfo();
-      measurementUpdateInfo.setMeasurementName(MeasurementUpdateUtils.resolveDatasetName(updatedSink, datasetStorage).orElse(null));
+      measurementUpdateInfo.setMeasurementName(new DatasetResolver(datasetStorage).currentName(updatedSink).orElse(null));
       measurementUpdateInfo.setCriticalMeasurementFieldChanges(criticalFieldChanges);
       measurementUpdateInfo.setChartSchemaUpdateInfos(chartSchemaUpdateInfos);
       return Optional.of(measurementUpdateInfo);
@@ -83,6 +88,10 @@ public class MeasurementUpdateManagement {
   private List<CriticalMeasurementFieldChange> findCriticalMeasurementFieldChanges(Pipeline storedPipeline,
                                                                                    DataSinkInvocation updatedSink) {
     return MeasurementUpdateUtils.getDatasetSinkById(storedPipeline, updatedSink.getElementId())
+        // A sink whose dataset name was edited writes to another dataset from now on. The schema of the stored
+        // sink belongs to the previous dataset, so it says nothing about field changes of the new one.
+        .filter(storedSink -> DatasetSinkBinding.getDatasetName(storedSink)
+            .equals(DatasetSinkBinding.getDatasetName(updatedSink)))
         .flatMap(storedSink -> getFirstInputStreamSchema(storedSink)
             .flatMap(existingSchema -> getFirstInputStreamSchema(updatedSink)
                 .map(updatedSchema -> MeasurementChangeDetector.findCriticalMeasurementFieldChanges(
@@ -95,7 +104,7 @@ public class MeasurementUpdateManagement {
   private List<ChartSchemaUpdateInfo> findChartSchemaUpdateInfos(DataSinkInvocation updatedSink) {
     return getFirstInputStreamSchema(updatedSink)
         .map(updatedSchema -> chartSchemaUpdateCoordinator.checkChartMigrations(
-            DatasetSinkResolver.resolveDataset(updatedSink, datasetStorage).stream().toList(),
+            new DatasetResolver(datasetStorage).resolve(updatedSink).stream().toList(),
             updatedSchema
         ))
         .orElse(List.of());

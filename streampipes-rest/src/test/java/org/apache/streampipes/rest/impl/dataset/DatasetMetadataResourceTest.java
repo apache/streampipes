@@ -45,12 +45,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -139,19 +136,14 @@ class DatasetMetadataResourceTest {
   }
 
   @Test
-  void updateWithChangedNameRenamesTheDatasetAndReportsIt() {
-    var stored = stored(NAME);
+  void updateWithChangedNameIsReportedAsRename() {
     request.setMeasureName(" new name ");
-    request.setStorageName("client_table");
-    when(management.getById("id")).thenReturn(stored);
-    when(management.rename("id", " new name ")).thenReturn(stored("new name"));
+    when(management.getById("id")).thenReturn(stored(NAME));
+    when(management.renameAndUpdateMeasurement(request)).thenReturn(stored("new name"));
 
     var response = resource.updateDatasetMetadata("id", request);
 
     assertEquals(HttpStatus.OK, response.getStatusCode());
-    var order = inOrder(management);
-    order.verify(management).rename("id", " new name ");
-    order.verify(management).updateMeasurement(request);
     verify(auditService).record(
         eq(StandardAuditEvents.DATASET_RENAME), eq(AuditOutcome.SUCCEEDED), eq(SID), eq("id"),
         eq(new DatasetRenamedDetails(NAME, "new name")));
@@ -161,46 +153,40 @@ class DatasetMetadataResourceTest {
   @Test
   void updateWithUnchangedNameIsNotReportedAsRename() {
     when(management.getById("id")).thenReturn(stored(NAME));
-    when(management.rename("id", NAME)).thenReturn(stored(NAME));
+    when(management.renameAndUpdateMeasurement(request)).thenReturn(stored(NAME));
 
     var response = resource.updateDatasetMetadata("id", request);
 
     assertEquals(HttpStatus.OK, response.getStatusCode());
-    verify(management).updateMeasurement(request);
     verify(auditService, never()).record(eq(StandardAuditEvents.DATASET_RENAME), any(), any(), any(), any());
+    verify(auditService).record(eq(StandardAuditEvents.DATASET_EDIT), any(), eq(SID), eq("id"), any());
   }
 
   @Test
-  void updatePassesTheDescriptionOfTheRequestToTheUpdate() {
-    request.setDescription(" Sensor data of hall 3 ");
-    when(management.getById("id")).thenReturn(stored(NAME));
-    when(management.rename("id", NAME)).thenReturn(stored(NAME));
-
+  void updateOfUnknownDatasetIsNotFound() {
     var response = resource.updateDatasetMetadata("id", request);
 
-    assertEquals(HttpStatus.OK, response.getStatusCode());
-    verify(management).updateMeasurement(argThat(measure -> " Sensor data of hall 3 ".equals(measure.getDescription())));
+    assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+    verify(management, never()).renameAndUpdateMeasurement(any());
   }
 
   @Test
-  void updateWithRejectedNameReturnsTheMessageAndStoresNothing() {
+  void updateWithRejectedNameReturnsTheMessage() {
     request.setMeasureName("other");
     when(management.getById("id")).thenReturn(stored(NAME));
-    when(management.rename("id", "other")).thenThrow(DatasetNameValidator.nameAlreadyExists("other"));
+    when(management.renameAndUpdateMeasurement(request)).thenThrow(DatasetNameValidator.nameAlreadyExists("other"));
 
     var response = resource.updateDatasetMetadata("id", request);
 
     assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
     assertEquals("A dataset with the name 'other' already exists.", response.getBody());
-    verify(management, never()).updateMeasurement(any());
     verifyNoInteractions(auditService);
   }
 
   @Test
   void updateThatConflictsWithAnotherChangeIsReportedAsConflict() {
     when(management.getById("id")).thenReturn(stored(NAME));
-    when(management.rename("id", NAME)).thenReturn(stored(NAME));
-    doThrow(new StorageConflictException("conflict")).when(management).updateMeasurement(request);
+    when(management.renameAndUpdateMeasurement(request)).thenThrow(new StorageConflictException("conflict"));
 
     var response = resource.updateDatasetMetadata("id", request);
 

@@ -31,7 +31,6 @@ import org.apache.streampipes.manager.pipeline.PipelineEditChanges;
 import org.apache.streampipes.manager.pipeline.PipelineManager;
 import org.apache.streampipes.manager.pipeline.compact.CompactPipelineManagement;
 import org.apache.streampipes.manager.pipeline.update.ChartSchemaUpdateCoordinator;
-import org.apache.streampipes.manager.pipeline.update.DatasetSinkRetargeting;
 import org.apache.streampipes.manager.pipeline.update.MeasurementUpdateManagement;
 import org.apache.streampipes.manager.recommender.ElementRecommender;
 import org.apache.streampipes.manager.storage.PipelineStorageService;
@@ -326,12 +325,7 @@ public class PipelineResource extends AbstractAuthGuardedRestResource {
     Pipeline storedPipeline = resourceManager.managePipelines().getDb().getElementById(pipelineId);
     Pipeline pipelineBeforeUpdate = storedPipeline.clone();
     if (!storedPipeline.isRunning()) {
-      DatasetSinkRetargeting.unbindRetargetedSinks(storedPipeline, pipeline);
-      storedPipeline.setStreams(pipeline.getStreams());
-      storedPipeline.setSepas(pipeline.getSepas());
-      storedPipeline.setActions(pipeline.getActions());
-      storedPipeline.setName(pipeline.getName());
-      storedPipeline.setDescription(pipeline.getDescription());
+      pipelineManager.applyEdit(storedPipeline, pipeline);
     }
     storedPipeline.setCreatedAt(System.currentTimeMillis());
     storedPipeline.setHealthStatus(pipeline.getHealthStatus());

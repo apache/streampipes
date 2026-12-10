@@ -22,7 +22,7 @@ import org.apache.streampipes.manager.execution.PipelineExecutionInfo;
 import org.apache.streampipes.model.dataset.DatasetSinkBinding;
 import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.model.pipeline.Pipeline;
-import org.apache.streampipes.resource.management.DatasetSinkResolver;
+import org.apache.streampipes.resource.management.DatasetResolver;
 import org.apache.streampipes.storage.api.explorer.IDatasetMetadataStorage;
 
 /**
@@ -47,7 +47,7 @@ public class BindDatasetSinksTask implements PipelineExecutionTask {
   }
 
   private void bind(DataSinkInvocation sink) {
-    DatasetSinkResolver.resolveDataset(sink, datasetStorage)
+    new DatasetResolver(datasetStorage).resolve(sink)
         .ifPresentOrElse(
             dataset -> {
               DatasetSinkBinding.setDatasetId(sink, dataset.getElementId());

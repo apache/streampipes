@@ -22,12 +22,6 @@ import {
     EventPropertyPrimitive,
 } from '@streampipes/platform-services';
 
-/** An existing dataset the CSV file can be imported into. */
-export interface CsvImportExistingDataset {
-    elementId: string;
-    name: string;
-}
-
 export type CsvImportColumnRole =
     'TIMESTAMP' | 'DIMENSION_PROPERTY' | 'MEASUREMENT_PROPERTY';
 

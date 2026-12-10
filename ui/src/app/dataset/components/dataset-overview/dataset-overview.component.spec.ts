@@ -20,7 +20,7 @@ import '@angular/compiler';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DatasetMetadata } from '@streampipes/platform-services';
 import { ObjectManageDialogResourceConfig } from '@streampipes/shared-ui';
-import { of, Subject } from 'rxjs';
+import { Observable, of, Subject } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import {
     DatasetOverviewComponent,
@@ -112,6 +112,28 @@ describe('DatasetOverviewComponent', () => {
         expect(updateMeasurementDetails).toHaveBeenCalledWith('dataset-id', {
             description: '',
         });
+    });
+
+    it('compares a later save with what the previous save stored', () => {
+        const { resourceConfig, data, updateMeasurementDetails } = setup();
+        const save = () =>
+            (
+                resourceConfig.saveResource?.(
+                    data.resource,
+                ) as Observable<unknown>
+            ).subscribe();
+
+        data.resource.measureName = 'Renamed';
+        save();
+        // the dialog stayed open, the user restores the original name
+        data.resource.measureName = 'Machine data';
+        save();
+
+        expect(updateMeasurementDetails).toHaveBeenCalledTimes(2);
+        expect(updateMeasurementDetails).toHaveBeenLastCalledWith(
+            'dataset-id',
+            { name: 'Machine data' },
+        );
     });
 
     it('does not update the dataset when only permissions are saved', () => {
