@@ -32,7 +32,8 @@ import com.google.gson.annotations.SerializedName;
 @TsModel
 public class DatasetMetadata implements Storable {
 
-  public static final String ASSERTION_ERROR_MESSAGE = "timestamp field requires a stream prefix (e.g. s0::timestamp)";
+  public static final String ASSERTION_ERROR_MESSAGE =
+      "timestamp field must be a runtime name or a qualified selector (e.g. s0::timestamp)";
   private static final String STREAM_PREFIX_DELIMITER = "::";
 
   protected @SerializedName("_id") String elementId;
@@ -133,7 +134,8 @@ public class DatasetMetadata implements Storable {
   }
 
   public void setTimestampField(String timestampField) {
-    assert timestampField.split(STREAM_PREFIX_DELIMITER).length == 2 : ASSERTION_ERROR_MESSAGE;
+    assert !timestampField.isBlank() && (!timestampField.contains(STREAM_PREFIX_DELIMITER)
+        || timestampField.split(STREAM_PREFIX_DELIMITER).length == 2) : ASSERTION_ERROR_MESSAGE;
     this.timestampField = timestampField;
   }
 

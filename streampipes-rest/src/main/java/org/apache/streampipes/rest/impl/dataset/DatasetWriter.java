@@ -20,6 +20,7 @@ package org.apache.streampipes.rest.impl.dataset;
 
 import org.apache.streampipes.commons.environment.Environments;
 import org.apache.streampipes.commons.exceptions.SpRuntimeException;
+import org.apache.streampipes.dataexplorer.DatasetTimestamp;
 import org.apache.streampipes.dataexplorer.TimeSeriesStore;
 import org.apache.streampipes.dataexplorer.management.DataExplorerDispatcher;
 import org.apache.streampipes.model.dataset.DataSeries;
@@ -86,10 +87,12 @@ public class DatasetWriter {
     checkRuntimeNames(runtimeNames, new HashSet<>(headers));
 
     var events = new ArrayList<Event>(dataSeries.getRows().size());
+    var timestampColumn = getSubstringAfterColons(measure.getTimestampField());
     for (var row : dataSeries.getRows()) {
       var eventMap = toEventMap(row, headers);
       var event = EventFactory.fromMap(eventMap);
-      renameTimestampField(event, measure.getTimestampField());
+      var timestamp = DatasetTimestamp.readColumn(event, measure, timestampColumn);
+      event.addField(measure.getTimestampField(), timestamp);
       if (eventMap.size() != headers.size()) {
         checkRuntimeNames(runtimeNames, event);
       }
@@ -178,12 +181,6 @@ public class DatasetWriter {
       }
     }
     return eventMap;
-  }
-
-  private void renameTimestampField(Event event, String timestampField){
-    var strippedTime = getSubstringAfterColons(timestampField);
-    event.addField(timestampField, event.getFieldByRuntimeName(strippedTime).getAsPrimitive()
-          .getAsLong());
   }
 
 }

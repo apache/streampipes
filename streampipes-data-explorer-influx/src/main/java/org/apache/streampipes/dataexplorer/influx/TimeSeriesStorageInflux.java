@@ -20,6 +20,7 @@ package org.apache.streampipes.dataexplorer.influx;
 
 import org.apache.streampipes.commons.environment.Environment;
 import org.apache.streampipes.commons.exceptions.SpRuntimeException;
+import org.apache.streampipes.dataexplorer.DatasetTimestamp;
 import org.apache.streampipes.dataexplorer.TimeSeriesStorage;
 import org.apache.streampipes.dataexplorer.influx.client.InfluxClientProvider;
 import org.apache.streampipes.dataexplorer.influx.sanitize.InfluxNameSanitizer;
@@ -219,11 +220,8 @@ public class TimeSeriesStorageInflux extends TimeSeriesStorage {
    * Creates a point object which is later written to the influxDB and adds the value of the timestamp field
    */
   private Point.Builder initializePointWithTimestamp(Event event) {
-    var timestampValue = event.getFieldBySelector(measure.getTimestampField())
-        .getAsPrimitive()
-        .getAsLong();
-    return Point.measurement(measure.getMeasureName())
-        .time((long) timestampValue, TimeUnit.MILLISECONDS);
+    var timestamp = DatasetTimestamp.read(event, measure);
+    return Point.measurement(measure.getMeasureName()).time(timestamp, TimeUnit.MILLISECONDS);
   }
 
   /**
@@ -246,7 +244,7 @@ public class TimeSeriesStorageInflux extends TimeSeriesStorage {
   protected void sanitizeRuntimeNamesInEvent(Event event) {
     normalizeFieldSelectors(event);
     for (var key : new ArrayList<>(event.getRaw().keySet())) {
-      if (InfluxNameSanitizer.isReservedKeyword(key)) {
+      if (InfluxNameSanitizer.isReservedKeyword(key) && !key.equals(measure.getTimestampFieldName())) {
         event.renameFieldByRuntimeName(key, InfluxNameSanitizer.renameReservedKeywords(key));
       }
     }
