@@ -94,25 +94,24 @@ public final class SettingsAuditRecorder {
   }
 
   private AssetTransferDetails transferDetails(List<String> assetIds,
-                                                boolean overwriteExistingDocuments,
-                                                boolean overrideBrokerSettings) {
+                                                boolean overwriteExistingDocuments) {
     var allAssetIds = assetIds == null ? List.<String>of() : assetIds.stream()
         .filter(Objects::nonNull)
         .filter(id -> !id.isBlank())
         .toList();
     return new AssetTransferDetails(allAssetIds.stream().limit(MAX_ASSET_IDS).toList(), allAssetIds.size(),
-        overwriteExistingDocuments, overrideBrokerSettings);
+        overwriteExistingDocuments);
   }
 
   private AssetTransferDetails transferDetails(ExportConfiguration configuration) {
     if (configuration == null || configuration.getAssetExportConfiguration() == null) {
-      return transferDetails(List.of(), false, false);
+      return transferDetails(List.of(), false);
     }
     return transferDetails(configuration.getAssetExportConfiguration());
   }
 
   private AssetTransferDetails transferDetails(AssetExportConfiguration configuration) {
-    return configuration == null ? transferDetails(List.of(), false, false)
+    return configuration == null ? transferDetails(List.of(), false)
         : transferDetails(List.of(configuration));
   }
 
@@ -123,9 +122,7 @@ public final class SettingsAuditRecorder {
     var assetIds = validConfigurations.stream().map(AssetExportConfiguration::getAssetId).toList();
     boolean overwriteExistingDocuments = validConfigurations.stream()
         .anyMatch(AssetExportConfiguration::isOverwriteExistingDocuments);
-    boolean overrideBrokerSettings = validConfigurations.stream()
-        .anyMatch(AssetExportConfiguration::isOverrideBrokerSettings);
-    return transferDetails(assetIds, overwriteExistingDocuments, overrideBrokerSettings);
+    return transferDetails(assetIds, overwriteExistingDocuments);
   }
 
   private ExportProviderAuditDetails providerDetails(ExportProviderSettings settings, List<String> changedFields) {

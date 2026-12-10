@@ -21,7 +21,6 @@ package org.apache.streampipes.client.api;
 import org.apache.streampipes.client.api.annotation.NotYetImplemented;
 import org.apache.streampipes.client.api.constants.InputStreamIndex;
 import org.apache.streampipes.client.api.live.EventProcessor;
-import org.apache.streampipes.client.api.live.IBrokerConfigOverride;
 import org.apache.streampipes.client.api.live.ISubscription;
 import org.apache.streampipes.model.graph.DataProcessorInvocation;
 
@@ -52,15 +51,6 @@ public interface IDataProcessorApi extends CRUDApi<String, DataProcessorInvocati
                           EventProcessor callback);
 
   ISubscription subscribe(DataProcessorInvocation processor,
-                          IBrokerConfigOverride brokerConfigOverride,
-                          EventProcessor callback);
-
-  ISubscription subscribe(DataProcessorInvocation processor,
                           InputStreamIndex index,
-                          EventProcessor callback);
-
-  ISubscription subscribe(DataProcessorInvocation processor,
-                          InputStreamIndex index,
-                          IBrokerConfigOverride brokerConfigOverride,
                           EventProcessor callback);
 }

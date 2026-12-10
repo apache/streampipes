@@ -25,7 +25,7 @@ import org.apache.streampipes.extensions.api.pe.param.IDataSinkParameters;
 import org.apache.streampipes.model.SpDataStream;
 import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.model.grounding.EventGrounding;
-import org.apache.streampipes.model.grounding.KafkaTransportProtocol;
+import org.apache.streampipes.model.grounding.SimpleTopicDefinition;
 import org.apache.streampipes.wrapper.standalone.manager.ProtocolManager;
 import org.apache.streampipes.wrapper.standalone.routing.StandaloneSpInputCollector;
 
@@ -45,8 +45,8 @@ class StandaloneRuntimeSubscriptionTest {
 
   @Test
   void eachInputSubscribesWithIdDerivedFromPipelineElementAndIndex() {
-    var first = new KafkaTransportProtocol("ignored", 9092, "first-topic");
-    var second = new KafkaTransportProtocol("ignored", 9092, "second-topic");
+    var first = new SimpleTopicDefinition("first-topic");
+    var second = new SimpleTopicDefinition("second-topic");
     var invocation = new DataSinkInvocation();
     invocation.setElementId("sink-1");
     invocation.setCorrespondingPipeline("pipeline-1");
@@ -67,9 +67,8 @@ class StandaloneRuntimeSubscriptionTest {
     }
   }
 
-  private static SpDataStream stream(KafkaTransportProtocol protocol) {
-    var grounding = new EventGrounding();
-    grounding.setTransportProtocol(protocol);
+  private static SpDataStream stream(SimpleTopicDefinition topic) {
+    var grounding = new EventGrounding(topic);
     var stream = new SpDataStream();
     stream.setEventGrounding(grounding);
     return stream;

@@ -24,7 +24,7 @@ import org.apache.streampipes.messaging.internal.InternalBroker;
 import org.apache.streampipes.messaging.internal.InternalBrokerConnector;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
 import org.apache.streampipes.model.grounding.EventGrounding;
-import org.apache.streampipes.model.grounding.NatsTransportProtocol;
+import org.apache.streampipes.model.grounding.SimpleTopicDefinition;
 
 import org.junit.jupiter.api.Test;
 
@@ -52,7 +52,6 @@ class SendToBrokerAdapterSinkTest {
     sink.process(Map.of("value", 1));
     sink.close();
 
-    // The grounding names another broker; only its topic is used.
     verify(connector).producer(argThat(topic -> "adapter-topic".equals(topic.getActualTopicName())));
     verify(producer).connect();
     verify(producer).publish(any());
@@ -60,8 +59,7 @@ class SendToBrokerAdapterSinkTest {
   }
 
   private static AdapterDescription adapter() {
-    var grounding = new EventGrounding();
-    grounding.setTransportProtocol(new NatsTransportProtocol("other-broker", 4223, "adapter-topic"));
+    var grounding = new EventGrounding(new SimpleTopicDefinition("adapter-topic"));
     var adapter = new AdapterDescription();
     adapter.setElementId("adapter-1");
     adapter.setEventGrounding(grounding);

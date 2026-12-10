@@ -26,19 +26,17 @@ import org.apache.streampipes.messaging.EventProducer;
 import org.apache.streampipes.messaging.internal.InternalBroker;
 import org.apache.streampipes.messaging.internal.InternalBrokers;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
-import org.apache.streampipes.model.grounding.TransportProtocol;
 
 import java.util.Map;
 
 /**
  * Publishes the normalized adapter output to the topic of the adapter's stream on the
- * internal broker. Connection fields of the event grounding are not used.
+ * internal broker.
  */
 public class SendToBrokerAdapterSink implements IAdapterPipelineElement, AutoCloseable {
 
   protected AdapterDescription adapterDescription;
   protected SpDataFormatDefinition dataFormatDefinition;
-  protected TransportProtocol protocol;
   private final EventProducer producer;
 
   public SendToBrokerAdapterSink(AdapterDescription adapterDescription) {
@@ -47,10 +45,7 @@ public class SendToBrokerAdapterSink implements IAdapterPipelineElement, AutoClo
 
   SendToBrokerAdapterSink(AdapterDescription adapterDescription, InternalBroker broker) {
     this.adapterDescription = adapterDescription;
-    this.protocol = adapterDescription
-        .getEventGrounding()
-        .getTransportProtocol();
-    this.producer = broker.producer(protocol.getTopicDefinition());
+    this.producer = broker.producer(adapterDescription.getEventGrounding().getTopicDefinition());
     this.dataFormatDefinition = SpDataFormatManager.getFormatDefinition();
     producer.connect();
   }

@@ -20,6 +20,7 @@ package org.apache.streampipes.client.live;
 
 import org.apache.streampipes.client.model.StreamPipesClientConfig;
 import org.apache.streampipes.commons.environment.Environment;
+import org.apache.streampipes.commons.exceptions.SpRuntimeException;
 import org.apache.streampipes.messaging.EventConsumer;
 import org.apache.streampipes.messaging.EventProducer;
 import org.apache.streampipes.messaging.InternalEventProcessor;
@@ -33,7 +34,7 @@ import org.apache.streampipes.messaging.internal.InternalBrokerSupport;
 import org.apache.streampipes.messaging.internal.InternalBrokers;
 import org.apache.streampipes.messaging.internal.LocalBrokerEndpoint;
 import org.apache.streampipes.model.grounding.EventGrounding;
-import org.apache.streampipes.model.grounding.NatsTransportProtocol;
+import org.apache.streampipes.model.grounding.SimpleTopicDefinition;
 import org.apache.streampipes.model.grounding.TopicDefinition;
 import org.apache.streampipes.model.grounding.TransportProtocol;
 
@@ -81,6 +82,12 @@ class InternalBrokerLiveClientTest {
   }
 
   @Test
+  void subscriptionAndProducerRequireAConfiguredBroker() {
+    assertThrows(SpRuntimeException.class, () -> new SubscriptionManager(grounding(), event -> { }).subscribe());
+    assertThrows(SpRuntimeException.class, () -> new ProducerManager(grounding()).makeProducer());
+  }
+
+  @Test
   void clientConfigConfiguresBrokerOnceAndRejectsADifferentOne() {
     var config = new StreamPipesClientConfig(null);
     config.addTransportProtocol(protocolFactory);
@@ -94,9 +101,7 @@ class InternalBrokerLiveClientTest {
   }
 
   private static EventGrounding grounding() {
-    var grounding = new EventGrounding();
-    grounding.setTransportProtocol(new NatsTransportProtocol("unused-host", 4222, "live-topic"));
-    return grounding;
+    return new EventGrounding(new SimpleTopicDefinition("live-topic"));
   }
 
   private static class RecordingConnector implements InternalBrokerConnector {

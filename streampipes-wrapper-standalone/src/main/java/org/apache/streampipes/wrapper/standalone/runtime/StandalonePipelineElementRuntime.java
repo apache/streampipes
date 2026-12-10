@@ -151,7 +151,7 @@ public abstract class StandalonePipelineElementRuntime<
     List<SpInputCollector> inputCollectors = new ArrayList<>();
     for (int i = 0; i < inputStreams.size(); i++) {
       inputCollectors.add(ProtocolManager.findInputCollector(
-          inputStreams.get(i).getEventGrounding().getTransportProtocol(),
+          inputStreams.get(i).getEventGrounding().getTopicDefinition(),
           false,
           SubscriptionIds.forPipelineElementInput(pipelineId, instanceId, i)));
     }

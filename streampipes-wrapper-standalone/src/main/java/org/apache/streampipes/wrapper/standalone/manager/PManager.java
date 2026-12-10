@@ -24,24 +24,22 @@ import org.apache.streampipes.dataformat.SpDataFormatManager;
 import org.apache.streampipes.messaging.EventConsumer;
 import org.apache.streampipes.messaging.EventProducer;
 import org.apache.streampipes.messaging.internal.InternalBrokers;
-import org.apache.streampipes.model.grounding.TransportProtocol;
+import org.apache.streampipes.model.grounding.TopicDefinition;
 
 public class PManager {
 
   /**
-   * Consumer of the internal broker for the topic of the grounding protocol. Connection fields
-   * of the protocol are not used.
+   * Consumer of the internal broker for the topic.
    */
-  public static EventConsumer makeConsumer(TransportProtocol protocol, String subscriptionId) {
-    return InternalBrokers.INSTANCE.get().consumer(protocol.getTopicDefinition(), subscriptionId);
+  public static EventConsumer makeConsumer(TopicDefinition topic, String subscriptionId) {
+    return InternalBrokers.INSTANCE.get().consumer(topic, subscriptionId);
   }
 
   /**
-   * Producer of the internal broker for the topic of the grounding protocol. Connection fields
-   * of the protocol are not used.
+   * Producer of the internal broker for the topic.
    */
-  public static EventProducer makeProducer(TransportProtocol protocol) {
-    return InternalBrokers.INSTANCE.get().producer(protocol.getTopicDefinition());
+  public static EventProducer makeProducer(TopicDefinition topic) {
+    return InternalBrokers.INSTANCE.get().producer(topic);
   }
 
   public static SpDataFormatDefinition getDataFormat() throws SpRuntimeException {

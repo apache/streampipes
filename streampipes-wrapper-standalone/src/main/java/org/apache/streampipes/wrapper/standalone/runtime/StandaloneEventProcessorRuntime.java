@@ -55,7 +55,7 @@ public class StandaloneEventProcessorRuntime extends StandalonePipelineElementRu
             .getModel()
             .getOutputStream()
             .getEventGrounding()
-            .getTransportProtocol(),
+            .getTopicDefinition(),
         this.instanceId);
   }
 

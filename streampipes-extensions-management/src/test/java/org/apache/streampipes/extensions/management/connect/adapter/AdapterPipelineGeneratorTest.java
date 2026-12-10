@@ -20,7 +20,7 @@ package org.apache.streampipes.extensions.management.connect.adapter;
 
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
 import org.apache.streampipes.model.grounding.EventGrounding;
-import org.apache.streampipes.model.grounding.NatsTransportProtocol;
+import org.apache.streampipes.model.grounding.SimpleTopicDefinition;
 
 import org.junit.jupiter.api.Test;
 
@@ -32,26 +32,21 @@ class AdapterPipelineGeneratorTest {
   private final AdapterPipelineGenerator generator = new AdapterPipelineGenerator();
 
   @Test
-  void groundingWithTopicIsValidWithoutBrokerHost() {
-    var protocol = new NatsTransportProtocol(null, 0, "adapter-topic");
-
-    assertTrue(generator.hasValidGrounding(adapter(protocol)));
+  void groundingWithTopicIsValid() {
+    assertTrue(generator.hasValidGrounding(adapter(new EventGrounding(new SimpleTopicDefinition("adapter-topic")))));
   }
 
   @Test
   void groundingWithoutTopicIsInvalid() {
-    assertFalse(generator.hasValidGrounding(adapter(new NatsTransportProtocol())));
+    assertFalse(generator.hasValidGrounding(adapter(new EventGrounding())));
+    assertFalse(generator.hasValidGrounding(adapter(new EventGrounding(new SimpleTopicDefinition(" ")))));
     assertFalse(generator.hasValidGrounding(adapter(null)));
     assertFalse(generator.hasValidGrounding(new AdapterDescription()));
   }
 
-  private static AdapterDescription adapter(NatsTransportProtocol protocol) {
+  private static AdapterDescription adapter(EventGrounding grounding) {
     var adapter = new AdapterDescription();
-    if (protocol != null) {
-      var grounding = new EventGrounding();
-      grounding.setTransportProtocol(protocol);
-      adapter.setEventGrounding(grounding);
-    }
+    adapter.setEventGrounding(grounding);
     return adapter;
   }
 }

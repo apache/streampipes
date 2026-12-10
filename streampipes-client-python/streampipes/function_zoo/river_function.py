@@ -18,7 +18,6 @@ from collections.abc import Callable
 from typing import Any
 
 from streampipes.client.client import StreamPipesClient
-from streampipes.functions.broker.broker_handler import get_broker_description
 from streampipes.functions.function_handler import FunctionHandler
 from streampipes.functions.registration import Registration
 from streampipes.functions.streampipes_function import StreamPipesFunction
@@ -181,7 +180,6 @@ class OnlineML:
         output_stream = create_data_stream(
             name=output_stream_name,
             attributes=attributes,
-            broker=get_broker_description(client.dataStreamApi.get(stream_ids[0])),  # type: ignore
             stream_id=output_stream_name,
         )
         function_definition = FunctionDefinition(consumed_streams=stream_ids).add_output_data_stream(output_stream)

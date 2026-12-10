@@ -41,7 +41,6 @@ public class ProcessingElementParameterExtractor extends AbstractParameterExtrac
     return sepaElement
         .getOutputStream()
         .getEventGrounding()
-        .getTransportProtocol()
         .getTopicDefinition()
         .getActualTopicName();
   }

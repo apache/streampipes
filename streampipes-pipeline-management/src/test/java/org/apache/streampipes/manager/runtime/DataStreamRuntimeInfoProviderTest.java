@@ -24,7 +24,6 @@ import org.apache.streampipes.messaging.internal.InternalBroker;
 import org.apache.streampipes.messaging.internal.InternalBrokerConnector;
 import org.apache.streampipes.model.SpDataStream;
 import org.apache.streampipes.model.grounding.EventGrounding;
-import org.apache.streampipes.model.grounding.KafkaTransportProtocol;
 import org.apache.streampipes.model.grounding.SimpleTopicDefinition;
 
 import org.junit.jupiter.api.Test;
@@ -119,9 +118,7 @@ class DataStreamRuntimeInfoProviderTest {
 
   private SpDataStream stream(String topic) {
     var stream = new SpDataStream();
-    var grounding = new EventGrounding();
-    grounding.setTransportProtocol(new KafkaTransportProtocol("other-broker", 9999, topic));
-    stream.setEventGrounding(grounding);
+    stream.setEventGrounding(new EventGrounding(new SimpleTopicDefinition(topic)));
     return stream;
   }
 

@@ -18,30 +18,19 @@
 package org.apache.streampipes.client.live;
 
 import org.apache.streampipes.client.api.live.EventProcessor;
-import org.apache.streampipes.client.api.live.IBrokerConfigOverride;
 import org.apache.streampipes.client.api.live.ISubscription;
 import org.apache.streampipes.commons.exceptions.SpRuntimeException;
 import org.apache.streampipes.dataformat.SpDataFormatDefinition;
 import org.apache.streampipes.dataformat.SpDataFormatManager;
 import org.apache.streampipes.messaging.EventConsumer;
-import org.apache.streampipes.messaging.SpProtocolDefinition;
-import org.apache.streampipes.messaging.SpProtocolManager;
-import org.apache.streampipes.messaging.internal.InternalBrokers;
 import org.apache.streampipes.model.grounding.EventGrounding;
-import org.apache.streampipes.model.grounding.KafkaTransportProtocol;
-import org.apache.streampipes.model.grounding.TransportProtocol;
 import org.apache.streampipes.model.runtime.Event;
 import org.apache.streampipes.model.runtime.EventFactory;
-
-import java.util.NoSuchElementException;
 
 public class SubscriptionManager {
 
   private final EventGrounding grounding;
   private final EventProcessor callback;
-
-  private IBrokerConfigOverride brokerConfigOverride;
-  private boolean overrideSettings = false;
 
   public SubscriptionManager(EventGrounding grounding,
                              EventProcessor callback) {
@@ -49,62 +38,22 @@ public class SubscriptionManager {
     this.callback = callback;
   }
 
-  public SubscriptionManager(IBrokerConfigOverride brokerConfigOverride,
-                             EventGrounding grounding,
-                             EventProcessor callback) {
-    this(grounding, callback);
-    this.brokerConfigOverride = brokerConfigOverride;
-    this.overrideSettings = true;
-  }
-
   public ISubscription subscribe() {
-
-    try {
-      final SpDataFormatDefinition converter = SpDataFormatManager.getFormatDefinition();
-      EventConsumer consumer = makeConsumer();
-      consumer.connect(event -> {
-        try {
-          Event spEvent = EventFactory.fromMap(converter.toMap(event));
-          callback.onEvent(spEvent);
-        } catch (SpRuntimeException e) {
-          e.printStackTrace();
-        }
-      });
-
-      return new Subscription(consumer);
-    } catch (NoSuchElementException e) {
-      throw new SpRuntimeException(
-          "Could not find an implementation for messaging protocol "
-              + this.grounding.getTransportProtocol().getClass().getCanonicalName()
-              + "- please add the corresponding module (streampipes-messaging-*) to your project dependencies.");
-
-    }
+    final SpDataFormatDefinition converter = SpDataFormatManager.getFormatDefinition();
+    EventConsumer consumer = makeConsumer();
+    consumer.connect(event -> {
+      try {
+        Event spEvent = EventFactory.fromMap(converter.toMap(event));
+        callback.onEvent(spEvent);
+      } catch (SpRuntimeException e) {
+        e.printStackTrace();
+      }
+    });
+    return new Subscription(consumer);
   }
 
   private EventConsumer makeConsumer() {
-    var protocol = getTransportProtocol();
-    var broker = InternalBrokers.INSTANCE.current();
-    if (!overrideSettings && broker.isPresent()) {
-      // An independent subscription: live clients must not take events from pipeline consumers.
-      return broker.get().consumer(protocol.getTopicDefinition(), null);
-    }
-    // Explicit override or no internal broker configured: use the connection details of the grounding.
-    SpProtocolDefinition<TransportProtocol> protocolDefinition = findProtocol(protocol);
-    if (overrideSettings) {
-      if (protocol instanceof KafkaTransportProtocol) {
-        brokerConfigOverride.overrideKafkaHostname((KafkaTransportProtocol) protocol);
-      }
-      brokerConfigOverride.overrideHostname(protocol);
-      brokerConfigOverride.overridePort(protocol);
-    }
-    return protocolDefinition.getConsumer(protocol);
-  }
-
-  private SpProtocolDefinition<TransportProtocol> findProtocol(TransportProtocol protocol) {
-    return SpProtocolManager.INSTANCE.findDefinition(protocol).orElseThrow();
-  }
-
-  private TransportProtocol getTransportProtocol() {
-    return this.grounding.getTransportProtocol();
+    // An independent subscription: live clients must not take events from pipeline consumers.
+    return LiveClientBroker.require().consumer(grounding.getTopicDefinition(), null);
   }
 }

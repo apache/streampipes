@@ -31,7 +31,7 @@ import org.apache.streampipes.messaging.internal.BrokerConnectionSettings;
 import org.apache.streampipes.messaging.internal.InternalBroker;
 import org.apache.streampipes.messaging.internal.InternalBrokerConnector;
 import org.apache.streampipes.messaging.internal.InternalBrokers;
-import org.apache.streampipes.model.grounding.MqttTransportProtocol;
+import org.apache.streampipes.model.grounding.SimpleTopicDefinition;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -282,7 +282,7 @@ class StandaloneSpInputCollectorTest {
     }
   }
 
-  private static class TestCollector extends StandaloneSpInputCollector<MqttTransportProtocol> {
+  private static class TestCollector extends StandaloneSpInputCollector {
     private int decodes;
 
     List<String> consumerIds() {
@@ -290,7 +290,7 @@ class StandaloneSpInputCollectorTest {
     }
 
     TestCollector(boolean singleton) {
-      super(new MqttTransportProtocol("test.invalid", 1883, "test"), singleton);
+      super(new SimpleTopicDefinition("test"), singleton);
       dataFormatDefinition = new JsonDataFormatDefinition() {
         @Override
         public Map<String, Object> toMap(byte[] event) {
