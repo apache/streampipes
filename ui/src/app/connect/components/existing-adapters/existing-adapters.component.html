@@ -75,10 +75,21 @@
                 matSort
             >
                 <ng-container matColumnDef="status">
-                    <th mat-header-cell mat-sort-header *matHeaderCellDef>
-                        {{ 'Status' | translate }}
+                    <th
+                        mat-header-cell
+                        mat-sort-header
+                        *matHeaderCellDef
+                        class="sp-table-icon-column sp-table-icon-column--start"
+                        [matTooltip]="'Status' | translate"
+                        [attr.aria-label]="'Status' | translate"
+                    >
+                        <mat-icon aria-hidden="true">adjust</mat-icon>
                     </th>
-                    <td mat-cell *matCellDef="let adapter">
+                    <td
+                        mat-cell
+                        *matCellDef="let adapter"
+                        class="sp-table-icon-column sp-table-icon-column--start"
+                    >
                         <sp-status-label
                             [tone]="adapter.running ? 'success' : 'neutral'"
                             [label]="
@@ -90,9 +101,18 @@
                     </td>
                 </ng-container>
                 <ng-container matColumnDef="start">
-                    <th mat-header-cell *matHeaderCellDef>Start</th>
+                    <th
+                        mat-header-cell
+                        *matHeaderCellDef
+                        class="sp-table-icon-column"
+                    >
+                        <span class="cdk-visually-hidden">{{
+                            'Start' | translate
+                        }}</span>
+                    </th>
                     <td
                         (click)="$event.stopPropagation()"
+                        class="sp-table-icon-column"
                         mat-cell
                         *matCellDef="let adapter"
                         data-cy="adapters-table"
@@ -110,7 +130,7 @@
                             <button
                                 color="accent"
                                 mat-icon-button
-                                matTooltip="Start adapter"
+                                [matTooltip]="'Start adapter' | translate"
                                 matTooltipPosition="above"
                                 data-cy="start-adapter"
                                 (click)="
@@ -124,7 +144,7 @@
                             <button
                                 color="accent"
                                 mat-icon-button
-                                matTooltip="Stop adapter"
+                                [matTooltip]="'Stop adapter' | translate"
                                 matTooltipPosition="above"
                                 data-cy="stop-adapter"
                                 (click)="
@@ -201,7 +221,11 @@
                     <th mat-header-cell mat-sort-header *matHeaderCellDef>
                         {{ 'Created' | translate }}
                     </th>
-                    <td mat-cell *matCellDef="let adapter">
+                    <td
+                        mat-cell
+                        *matCellDef="let adapter"
+                        class="sp-table-nowrap-column"
+                    >
                         <span>
                             {{ adapter.createdAt | date: 'dd.MM.yyyy HH:mm' }}
                         </span>
@@ -213,20 +237,27 @@
                         mat-header-cell
                         mat-sort-header
                         *matHeaderCellDef
-                        matTooltip="Messages sent since last start"
+                        class="sp-table-center-column"
+                        [matTooltip]="
+                            'Messages sent since last start' | translate
+                        "
                     >
                         #{{ 'Messages' | translate }}
                     </th>
-                    <td mat-cell *matCellDef="let adapter">
+                    <td
+                        mat-cell
+                        *matCellDef="let adapter"
+                        class="sp-table-center-column"
+                    >
+                        @let messageCount =
+                            adapterMetrics[adapter.elementId]?.messagesOut
+                                .counter || 0;
                         <sp-label
                             minWidth="50px"
-                            tone="neutral"
                             size="small"
                             shape="badge"
-                            [labelText]="
-                                adapterMetrics[adapter.elementId]?.messagesOut
-                                    .counter || 0
-                            "
+                            [tone]="messageCount > 0 ? 'info' : 'neutral'"
+                            [labelText]="messageCount"
                         ></sp-label>
                     </td>
                 </ng-container>
@@ -235,18 +266,23 @@
                     <th mat-header-cell mat-sort-header *matHeaderCellDef>
                         {{ 'Last message' | translate }}
                     </th>
-                    <td mat-cell *matCellDef="let adapter">
-                        <span>
-                            {{
-                                adapterMetrics[adapter.elementId] &&
-                                adapterMetrics[adapter.elementId]
-                                    .lastTimestamp > 0
-                                    ? (adapterMetrics[adapter.elementId]
-                                          .lastTimestamp
-                                      | date: 'dd.MM.yyyy HH:mm')
-                                    : 'n/a'
-                            }}
-                        </span>
+                    <td
+                        mat-cell
+                        *matCellDef="let adapter"
+                        class="sp-table-nowrap-column"
+                    >
+                        @if (
+                            adapterMetrics[adapter.elementId]?.lastTimestamp > 0
+                        ) {
+                            <span>{{
+                                adapterMetrics[adapter.elementId].lastTimestamp
+                                    | date: 'dd.MM.yyyy HH:mm'
+                            }}</span>
+                        } @else {
+                            <span class="adapter-no-value" aria-hidden="true"
+                                >–</span
+                            >
+                        }
                     </td>
                 </ng-container>
 

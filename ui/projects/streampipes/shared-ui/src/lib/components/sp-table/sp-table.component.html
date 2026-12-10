@@ -187,7 +187,9 @@
             data-cy="sp-table-favorites-filter"
             (click)="toggleFavoritesOnly()"
         >
-            <mat-icon aria-hidden="true">star</mat-icon>
+            <mat-icon aria-hidden="true">{{
+                favoritesOnly ? 'star' : 'star_border'
+            }}</mat-icon>
             {{ 'Favorites' | translate }}
         </button>
     </ng-template>
