@@ -28,6 +28,7 @@ import org.apache.streampipes.extensions.connectors.plc.adapter.migration.Plc4xM
 import org.apache.streampipes.extensions.connectors.plc.adapter.migration.Plc4xS7AdapterMigrationV1;
 import org.apache.streampipes.extensions.connectors.plc.adapter.modbus.Plc4xModbusAdapter;
 import org.apache.streampipes.extensions.connectors.plc.adapter.s7.Plc4xS7Adapter;
+import org.apache.streampipes.extensions.connectors.plc.adapter.sunspec.SunSpecAdapter;
 import org.apache.streampipes.extensions.connectors.plc.cache.SpCachedPlcConnectionManager;
 
 import org.apache.plc4x.java.api.PlcDriverManager;
@@ -48,9 +49,10 @@ public class PlcConnectorsModuleExport implements IExtensionModuleExport {
         .withMaxWaitTime(Duration.ofMillis(env.getPlc4xMaxWaitTimeMs().getValueOrDefault()))
         .withMaxLeaseTime(Duration.ofMillis(env.getPlc4xMaxLeaseTimeMs().getValueOrDefault()))
         .build();
-    var adapters = new ArrayList<>(List.of(
+    List<StreamPipesAdapter> adapters = new ArrayList<>(List.of(
         new Plc4xModbusAdapter(cachedConnectionManager),
-        new Plc4xS7Adapter(cachedConnectionManager)
+        new Plc4xS7Adapter(cachedConnectionManager),
+        new SunSpecAdapter(cachedConnectionManager)
     ));
     adapters.addAll(new GenericAdapterGenerator().makeAvailableAdapters(driverManager, cachedConnectionManager));
     return adapters;

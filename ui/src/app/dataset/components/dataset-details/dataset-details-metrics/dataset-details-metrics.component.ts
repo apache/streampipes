@@ -111,9 +111,9 @@ export class DatasetDetailsMetricsComponent
 
     private loadLatestEventTimestamp(): Observable<number> {
         return this.datalakeRestService
-            .getLatestMeasurementEvents([this.dataset.measureName])
+            .getLatestMeasurementEvents([this.dataset.elementId])
             .pipe(
-                map(result => result[this.dataset.measureName] ?? 0),
+                map(result => result[this.dataset.elementId] ?? 0),
                 catchError(() => of(0)),
             );
     }
@@ -128,7 +128,7 @@ export class DatasetDetailsMetricsComponent
         }
 
         return this.datalakeRestService
-            .getData(this.dataset.measureName, {
+            .getData(this.dataset.elementId, {
                 endDate: now.getTime(),
                 startDate: dayBuckets[0].timestamp,
                 order: 'ASC',

@@ -17,12 +17,13 @@
   -->
 
 <div
+    spRangeSelection
     class="table-outer flex-col"
     [class.no-border]="noBorder"
     [class.no-padding-top]="noToolbarBorderTop"
 >
     @if (
-        (shouldShowGroupingControls || shouldShowNameSearch) &&
+        (shouldShowGroupingControls || shouldShowNameSearch || favoriteIds) &&
         !showSelectionToolbar
     ) {
         <div
@@ -33,6 +34,11 @@
             <div
                 class="grouping-toolbar__controls flex-row flex-wrap justify-end items-center content-center gap-md"
             >
+                @if (favoriteIds) {
+                    <ng-container
+                        *ngTemplateOutlet="favoritesFilter"
+                    ></ng-container>
+                }
                 @if (shouldShowNameSearch) {
                     <ng-container *ngTemplateOutlet="nameSearchField">
                     </ng-container>
@@ -146,10 +152,19 @@
                 }
             </div>
 
-            @if (shouldShowGroupingControls || shouldShowNameSearch) {
+            @if (
+                shouldShowGroupingControls ||
+                shouldShowNameSearch ||
+                favoriteIds
+            ) {
                 <div
                     class="selection-toolbar__right flex-row flex-wrap justify-end items-center content-center gap-sm"
                 >
+                    @if (favoriteIds) {
+                        <ng-container
+                            *ngTemplateOutlet="favoritesFilter"
+                        ></ng-container>
+                    }
                     @if (shouldShowNameSearch) {
                         <ng-container *ngTemplateOutlet="nameSearchField">
                         </ng-container>
@@ -162,6 +177,20 @@
             }
         </div>
     }
+
+    <ng-template #favoritesFilter>
+        <button
+            type="button"
+            mat-flat-button
+            [class.btn-secondary]="!favoritesOnly"
+            [attr.aria-pressed]="favoritesOnly"
+            data-cy="sp-table-favorites-filter"
+            (click)="toggleFavoritesOnly()"
+        >
+            <mat-icon aria-hidden="true">star</mat-icon>
+            {{ 'Favorites' | translate }}
+        </button>
+    </ng-template>
 
     <ng-template #nameSearchField>
         <mat-form-field class="form-field-small table-search-field">
@@ -190,7 +219,10 @@
     </ng-template>
 
     <ng-template #groupingControls>
-        @if (viewMode === 'grouped') {
+        @if (groupForRow && viewMode === 'grouped') {
+            <span>{{ groupLabel }}</span>
+        }
+        @if (viewMode === 'grouped' && !groupForRow) {
             <mat-form-field class="form-field-small grouping-toolbar__select">
                 <mat-select
                     [value]="groupBy"
@@ -286,6 +318,7 @@
                     class="checkbox-multi-select"
                 >
                     <mat-checkbox
+                        spRangeSelectionItem
                         data-cy="sp-table-row-checkbox"
                         [checked]="isRowSelected(element)"
                         (change)="toggleRowSelection(element, $event.checked)"
@@ -424,6 +457,7 @@
 <ng-template #cardSelectionCell let-row>
     @if (showSelectionCheckboxes) {
         <mat-checkbox
+            spRangeSelectionItem
             class="sp-table-card-checkbox"
             data-cy="sp-table-card-checkbox"
             [checked]="isRowSelected(row)"

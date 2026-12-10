@@ -17,6 +17,7 @@
  */
 
 export * from './lib/dialog/base-dialog/base-dialog.model';
+export * from './lib/components/favorite-button/favorite-button.component';
 export * from './lib/dialog/base-dialog/base-dialog.service';
 export * from './lib/dialog/base-dialog/dialog-ref';
 export * from './lib/dialog/data-download-dialog/data-download-dialog.component';
@@ -112,3 +113,5 @@ export * from './lib/components/feature-card-host/feature-card.service';
 export * from './lib/pipes/sort-by-runtime-name.pipe';
 
 export * from './lib/services/ui-update.service';
+
+export * from './lib/range-selection/range-selection.directive';

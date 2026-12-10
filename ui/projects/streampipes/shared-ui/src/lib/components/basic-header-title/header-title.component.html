@@ -17,22 +17,22 @@
   -->
 
 <div
-    class="header-title title-left-border"
-    [class.text-2xl]="level === 1"
-    [class.text-xl]="level === 2"
-    [class.text-md]="level === 3"
-    [class.compact]="level === 3"
-    [ngStyle]="{ margin: margin }"
+    class="header-title"
+    [class.header-title--level-1]="level() === 1"
+    [class.header-title--level-2]="level() === 2"
+    [class.header-title--level-3]="level() === 3"
+    [style.margin]="resolvedMargin()"
 >
-    {{ title }}
-    @if (description) {
-        <div
-            class="header-description"
-            [class.text-lg]="level === 1"
-            [class.text-md]="level === 2"
-            [class.text-sm]="level === 3"
-        >
-            {{ description }}
+    <div
+        class="header-title__text"
+        role="heading"
+        [attr.aria-level]="ariaLevel()"
+    >
+        {{ title() }}
+    </div>
+    @if (description()) {
+        <div class="header-title__description">
+            {{ description() }}
         </div>
     }
 </div>

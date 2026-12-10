@@ -1,0 +1,168 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License.  You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ */
+
+// The toolbar stays in place; only the table scrolls.
+:host {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.topology-findings {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--space-md);
+    min-height: 0;
+}
+
+// Without the toolbar, keep the spacing below the tabs.
+.topology-findings--no-toolbar {
+    padding-top: var(--space-lg);
+}
+
+.topology-findings__table {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+}
+
+.topology-findings__filter {
+    width: 12rem;
+}
+
+.topology-findings__summary,
+.topology-findings__muted {
+    color: var(--fg-muted);
+    font-size: var(--font-size-sm);
+}
+
+p.topology-findings__muted {
+    margin: 0;
+}
+
+.topology-findings__summary strong {
+    color: var(--color-default-text);
+    font-variant-numeric: tabular-nums;
+}
+
+// Status light, then rule and what it means; the light is centred on both
+// lines. It has a glow around it; a wider gap keeps it off the text.
+.topology-findings__finding {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+
+    sp-status-label {
+        flex: none;
+    }
+}
+
+.topology-findings__text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.topology-findings__rule {
+    font-weight: 500;
+    overflow-wrap: anywhere;
+
+    &:focus-visible {
+        outline: 2px solid var(--color-primary);
+        outline-offset: 2px;
+    }
+}
+
+// Related resources follow their heading on one line and wrap as needed.
+.topology-findings__related {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-sm);
+    row-gap: 2px;
+}
+
+.topology-findings__node {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    mat-icon {
+        flex: none;
+        width: 20px;
+        height: 20px;
+        font-size: 20px;
+    }
+
+    &:hover .topology-findings__label {
+        text-decoration: underline;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--color-primary);
+        outline-offset: 2px;
+    }
+}
+
+.topology-findings__label {
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.topology-findings__node--small {
+    font-size: var(--font-size-sm);
+
+    mat-icon {
+        width: 16px;
+        height: 16px;
+        font-size: 16px;
+    }
+
+    .topology-findings__label {
+        font-weight: 400;
+    }
+}
+
+td.topology-findings__cell {
+    padding-top: var(--space-sm);
+    padding-bottom: var(--space-sm);
+}
+
+// Wide enough for a resource name on one line, narrow enough to leave the
+// finding most of a small screen.
+.topology-findings__resource {
+    width: 35%;
+    min-width: 10rem;
+}
+
+td.topology-findings__actions {
+    width: 1%;
+    text-align: right;
+    white-space: nowrap;
+}

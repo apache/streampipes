@@ -221,7 +221,7 @@ public class TimeSeriesStorageInflux extends TimeSeriesStorage {
    */
   private Point.Builder initializePointWithTimestamp(Event event) {
     var timestamp = DatasetTimestamp.read(event, measure);
-    return Point.measurement(measure.getMeasureName()).time(timestamp, TimeUnit.MILLISECONDS);
+    return Point.measurement(measure.getStorageName()).time(timestamp, TimeUnit.MILLISECONDS);
   }
 
   /**

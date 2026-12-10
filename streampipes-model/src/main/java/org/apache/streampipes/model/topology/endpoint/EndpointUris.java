@@ -109,6 +109,23 @@ public final class EndpointUris {
   }
 
   /**
+   * A host and port that are configured as separate settings, in endpoint form. A host that is typed
+   * with its own scheme or port keeps them.
+   *
+   * @param scheme      scheme of the connection, e.g. {@code jdbc:sqlserver} is written as {@code sqlserver}
+   * @param host        configured host
+   * @param port        configured port, or null to use the default port
+   * @param defaultPort port to use when neither the host nor the port setting has one, or -1 for none
+   * @return the endpoint URI, or null for a blank host
+   */
+  public static String ofHostAndPort(String scheme, String host, Integer port, int defaultPort) {
+    if (host == null || host.isBlank()) {
+      return null;
+    }
+    return of(host, scheme, port != null && port > 0 ? port : defaultPort);
+  }
+
+  /**
    * @return the lowercase scheme of the URI, or null if it has none
    */
   public static String scheme(String uri) {

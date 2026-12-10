@@ -40,6 +40,7 @@ import org.apache.streampipes.audit.events.dataset.DatasetDataTruncatedDetails;
 import org.apache.streampipes.audit.events.dataset.DatasetDeletedDetails;
 import org.apache.streampipes.audit.events.dataset.DatasetDroppedDetails;
 import org.apache.streampipes.audit.events.dataset.DatasetEditedDetails;
+import org.apache.streampipes.audit.events.dataset.DatasetRenamedDetails;
 import org.apache.streampipes.audit.events.dataset.DatasetRetentionConfiguredDetails;
 import org.apache.streampipes.audit.events.dataset.DatasetRetentionRemovedDetails;
 import org.apache.streampipes.audit.events.dataset.DatasetRetentionRunDetails;
@@ -66,6 +67,8 @@ public final class StandardAuditEvents implements AuditEventProvider {
       new AuditEventDefinition<>("sp.dataset.create", DatasetCreatedDetails.class, "dataset");
   public static final AuditEventDefinition<DatasetEditedDetails> DATASET_EDIT =
       new AuditEventDefinition<>("sp.dataset.edit", DatasetEditedDetails.class, "dataset");
+  public static final AuditEventDefinition<DatasetRenamedDetails> DATASET_RENAME =
+      new AuditEventDefinition<>("sp.dataset.rename", DatasetRenamedDetails.class, "dataset");
   public static final AuditEventDefinition<DatasetDeletedDetails> DATASET_DELETE =
       new AuditEventDefinition<>("sp.dataset.delete", DatasetDeletedDetails.class, "dataset");
   public static final AuditEventDefinition<DatasetDataDeletedDetails> DATASET_DATA_DELETE =
@@ -155,7 +158,7 @@ public final class StandardAuditEvents implements AuditEventProvider {
       EXPORT_DOWNLOAD, IMPORT_EXECUTE,
       EXPORT_PROVIDER_CREATE, EXPORT_PROVIDER_UPDATE, EXPORT_PROVIDER_DELETE,
       FILE_UPLOAD, FILE_DELETE, MAIL_CONFIGURATION_UPDATE, MAIL_TEMPLATE_UPDATE,
-      DATASET_CREATE, DATASET_EDIT, DATASET_DELETE,
+      DATASET_CREATE, DATASET_EDIT, DATASET_RENAME, DATASET_DELETE,
       DATASET_DATA_DELETE, DATASET_DATA_TRUNCATE, DATASET_DROP, DATASET_DATA_CLEAR,
       DATASET_RETENTION_CONFIGURE, DATASET_RETENTION_REMOVE, DATASET_RETENTION_RUN,
       DASHBOARD_CREATE, DASHBOARD_EDIT, DASHBOARD_DELETE,

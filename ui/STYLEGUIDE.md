@@ -150,6 +150,11 @@ Use `sp-basic-header-title-component` only for embedded headings where a
 Level can be either 1, 2 or 3. Do not use level 1 as a second page title below
 `sp-page-header`. Prefer `sp-split-section` for titled content groups.
 
+The component draws the heading mark, the short primary bar before the title
+(DESIGN.md, "The Heading Mark Rule"). Never recreate it with a local
+`border-left`; restyle it only through `--heading-mark-color`,
+`--heading-mark-width`, `--heading-mark-radius` and `--heading-mark-gap`.
+
 #### Sections
 
 In some views it might make sense to organize the layout based on panels.
@@ -160,6 +165,29 @@ In some views it might make sense to organize the layout based on panels.
 
 Use level to control the size of the section header and margins.
 In views with enough space, we use level=2. In dialogs and in dense layouts, we use level=3.
+
+#### Inner panels
+
+Use `sp-basic-inner-panel` for a bordered, titled block inside a page or a wizard step,
+for example a group of settings or a preview. Its title is the same
+`sp-basic-header-title-component` (with the heading mark) that `sp-split-section` uses;
+pass an optional `description`. `level` is 2 (default) for panels that are sections of a
+page or wizard step, and 3 for panels nested in a section or placed side by side, so the
+panel title always stays above the field labels inside it. Project header actions with the `header` attribute.
+
+```html
+<sp-basic-inner-panel [panelTitle]="A" [description]="B">
+  <button header mat-button>Action</button>
+  ...
+</sp-basic-inner-panel>
+```
+
+`padding` is `default` for form content, `compact` for lists that bring their own
+row spacing, and `none` for tables and previews that run to the panel edge;
+`compact` and `none` add a divider under the header. Set `[collapsible]="true"` and
+bind `[(collapsed)]` for an optional block. Space stacked panels from the parent
+(`flex-col gap-lg`); `innerPadding`, `outerMargin`, `headerHeight` and
+`headerBackground` are deprecated.
 
 #### Status
 
@@ -405,6 +433,33 @@ For compact inline loading states, use a smaller diameter and row layout:
 For rendering tables, always use the `sp-table` component which comes with pre-defined features for paging, sorting and layout. For server-paged results, set `[showPaginator]="false"` and provide feature-specific pagination controls; this disables client-side pagination. Set `[rowsClickable]="true"` and handle `(rowClicked)` for row activation by click, Enter or Space; nested controls retain their own keyboard behavior.
 In most cases, table actions should be shown in a popup menu to ensure a clean UI.
 Check the examples to see how to add table actions.
+
+##### Checkbox range selection
+
+`sp-table` supports Shift-click and Shift-Space range selection when
+`showSelectionCheckboxes` is enabled. Arrow keys move checkbox focus; Shift+Arrow
+extends the range, and Space toggles the focused checkbox. The last ordinary activation sets the anchor;
+its checked state determines whether the range is selected or deselected. Ranges
+follow rendered order on the current page, skip disabled items and reset the anchor
+when the visible checkbox sequence changes.
+
+Enabled in Adapter, Pipeline and Data Lake overviews, account/group assignments,
+and application import/export checkbox lists.
+
+For other lists, import `SpRangeSelectionDirective`, add `spRangeSelection` to the
+container and `spRangeSelectionItem` to participating checkboxes. Leave header and
+setting checkboxes unmarked. An optional stable `[spRangeSelection]` context also
+resets the anchor when its value changes.
+
+```html
+<div [spRangeSelection]="items">
+  @for (item of items; track item.id) {
+  <mat-checkbox spRangeSelectionItem [(ngModel)]="item.selected">
+    {{ item.name }}
+  </mat-checkbox>
+  }
+</div>
+```
 
 ### Localization & Internationalization (i18n)
 

@@ -19,6 +19,7 @@
 package org.apache.streampipes.rest.impl.dataset.importer;
 
 import org.apache.streampipes.dataexplorer.api.IDatasetMetadataManagement;
+import org.apache.streampipes.dataexplorer.management.DatasetNameValidator;
 import org.apache.streampipes.model.dataset.DatasetMetadata;
 import org.apache.streampipes.model.dataset.importer.CsvImportColumn;
 import org.apache.streampipes.model.dataset.importer.CsvImportConfiguration;
@@ -33,7 +34,6 @@ import org.apache.streampipes.model.dataset.importer.CsvImportTargetMode;
 import org.apache.streampipes.model.schema.EventPropertyPrimitive;
 import org.apache.streampipes.model.schema.EventSchema;
 import org.apache.streampipes.rest.impl.dataset.DatasetWriter;
-import org.apache.streampipes.storage.api.explorer.IDatasetMetadataStorage;
 import org.apache.streampipes.vocabulary.SO;
 import org.apache.streampipes.vocabulary.XSD;
 
@@ -52,6 +52,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -65,10 +66,8 @@ class CsvDatasetImportServiceTest {
     var dataWriter = mock(DatasetWriter.class);
     var service = new CsvDatasetImportService(schemaManagement, dataWriter);
 
-    var existingMeasure = new DatasetMetadata();
-    existingMeasure.setMeasureName("existing-measure");
-    when(schemaManagement.getExistingMeasureByName("existing-measure"))
-        .thenReturn(Optional.of(existingMeasure));
+    when(schemaManagement.validateNewName("existing-measure"))
+        .thenThrow(DatasetNameValidator.nameAlreadyExists("existing-measure"));
 
     var result = service.preview(makePreviewRequest("existing-measure"));
 
@@ -92,7 +91,7 @@ class CsvDatasetImportServiceTest {
     existingMeasure.setTimestampField("s0::timestamp");
     existingMeasure.setEventSchema(makeExistingSchema());
 
-    when(schemaManagement.getExistingMeasureByName("existing-measure"))
+    when(schemaManagement.resolve("existing-measure"))
         .thenReturn(Optional.of(existingMeasure));
 
     var request = new CsvImportSchemaValidationRequest();
@@ -126,7 +125,7 @@ class CsvDatasetImportServiceTest {
         makePrimitive("booleanValue", XSD.BOOLEAN.toString(), "DIMENSION_PROPERTY"),
         makePrimitive("stringValue", XSD.STRING.toString(), "DIMENSION_PROPERTY")
     )));
-    when(schemaManagement.getExistingMeasureByName("existing-measure"))
+    when(schemaManagement.resolve("existing-measure"))
         .thenReturn(Optional.of(existingMeasure));
 
     var previewRequest = new CsvImportPreviewRequest();
@@ -171,8 +170,6 @@ class CsvDatasetImportServiceTest {
     var dataWriter = mock(DatasetWriter.class);
     var service = new CsvDatasetImportService(schemaManagement, dataWriter);
 
-    when(schemaManagement.getExistingMeasureByName("new-measure"))
-        .thenReturn(Optional.empty());
     when(schemaManagement.createOrUpdateMeasurement(any(DatasetMetadata.class), any()))
         .thenAnswer(invocation -> {
           var measure = invocation.getArgument(0, DatasetMetadata.class);
@@ -194,8 +191,6 @@ class CsvDatasetImportServiceTest {
     var dataWriter = mock(DatasetWriter.class);
     var service = new CsvDatasetImportService(schemaManagement, dataWriter);
 
-    when(schemaManagement.getExistingMeasureByName("new-measure"))
-        .thenReturn(Optional.empty());
     when(schemaManagement.createOrUpdateMeasurement(any(DatasetMetadata.class), eq("sid")))
         .thenAnswer(invocation -> invocation.getArgument(0, DatasetMetadata.class));
 
@@ -216,8 +211,6 @@ class CsvDatasetImportServiceTest {
     var uploadStorage = new CsvImportUploadStorage();
     var service = new CsvDatasetImportService(schemaManagement, dataWriter, uploadStorage);
 
-    when(schemaManagement.getExistingMeasureByName("uploaded-measure"))
-        .thenReturn(Optional.empty());
     when(schemaManagement.createOrUpdateMeasurement(any(DatasetMetadata.class), any()))
         .thenAnswer(invocation -> {
           var measure = invocation.getArgument(0, DatasetMetadata.class);
@@ -266,8 +259,6 @@ class CsvDatasetImportServiceTest {
     var dataWriter = mock(DatasetWriter.class);
     var service = new CsvDatasetImportService(schemaManagement, dataWriter);
 
-    when(schemaManagement.getExistingMeasureByName("new-measure"))
-        .thenReturn(Optional.empty());
     when(schemaManagement.createOrUpdateMeasurement(any(DatasetMetadata.class), any()))
         .thenAnswer(invocation -> {
           var measure = invocation.getArgument(0, DatasetMetadata.class);
@@ -291,8 +282,8 @@ class CsvDatasetImportServiceTest {
     var measure = makeExistingMeasure();
     measure.setTimestampField("timestamp");
     var schemaManagement = mock(IDatasetMetadataManagement.class);
-    when(schemaManagement.getExistingMeasureByName(measure.getMeasureName())).thenReturn(Optional.of(measure));
-    var service = new CsvDatasetImportService(schemaManagement, mock(IDatasetMetadataStorage.class));
+    when(schemaManagement.resolve(measure.getMeasureName())).thenReturn(Optional.of(measure));
+    var service = new CsvDatasetImportService(schemaManagement);
     var request = makeImportRequest(CsvImportTargetMode.EXISTING, measure.getMeasureName());
     request.setHeaders(List.of("temperature"));
     request.setColumns(List.of(request.getColumns().get(1)));
@@ -332,8 +323,6 @@ class CsvDatasetImportServiceTest {
     var uploadStorage = new CsvImportUploadStorage();
     var service = new CsvDatasetImportService(schemaManagement, dataWriter, uploadStorage);
 
-    when(schemaManagement.getExistingMeasureByName("uploaded-measure"))
-        .thenReturn(Optional.empty());
     when(schemaManagement.createOrUpdateMeasurement(any(DatasetMetadata.class), any()))
         .thenAnswer(invocation -> {
           var measure = invocation.getArgument(0, DatasetMetadata.class);
@@ -408,7 +397,7 @@ class CsvDatasetImportServiceTest {
     existingMeasure.setTimestampField("s0::timestamp");
     existingMeasure.setEventSchema(makeExistingSchema());
 
-    when(schemaManagement.getExistingMeasureByName("existing-measure"))
+    when(schemaManagement.resolve("existing-measure"))
         .thenReturn(Optional.of(existingMeasure));
 
     var request = makeImportRequest(CsvImportTargetMode.EXISTING, "existing-measure");
@@ -435,7 +424,7 @@ class CsvDatasetImportServiceTest {
     existingMeasure.setTimestampField("s0::timestamp");
     existingMeasure.setEventSchema(makeStoredExistingSchema());
 
-    when(schemaManagement.getExistingMeasureByName("existing-measure"))
+    when(schemaManagement.resolve("existing-measure"))
         .thenReturn(Optional.of(existingMeasure));
 
     var result = service.importData(makeImportRequest(CsvImportTargetMode.EXISTING, "existing-measure"), "sid");
@@ -446,10 +435,32 @@ class CsvDatasetImportServiceTest {
   }
 
   @Test
+  void shouldImportIntoTheDatasetWithTheTargetDatasetIdEvenIfTheTargetNameIsOutdated() {
+    var schemaManagement = mock(IDatasetMetadataManagement.class);
+    var dataWriter = mock(DatasetWriter.class);
+    var service = new CsvDatasetImportService(schemaManagement, dataWriter);
+    var existingMeasure = new DatasetMetadata();
+    existingMeasure.setElementId("dataset-id");
+    existingMeasure.setMeasureName("renamed");
+    existingMeasure.setTimestampField("s0::timestamp");
+    existingMeasure.setEventSchema(makeStoredExistingSchema());
+    when(schemaManagement.resolve("dataset-id")).thenReturn(Optional.of(existingMeasure));
+    var request = makeImportRequest(CsvImportTargetMode.EXISTING, "old name");
+    request.getTarget().setDatasetId("dataset-id");
+
+    var result = service.importData(request, "sid");
+
+    assertEquals(Optional.of(existingMeasure), service.findExistingTarget(request.getTarget()));
+    assertEquals("dataset-id", result.getMeasurementId());
+    assertEquals("renamed", result.getMeasurementName());
+    verify(dataWriter).writeData(same(existingMeasure), anyList(), anyList());
+  }
+
+  @Test
   void shouldReportUnknownColumnUnlessItIsIgnored() {
     var schemaManagement = mock(IDatasetMetadataManagement.class);
     var service = new CsvDatasetImportService(schemaManagement, mock(DatasetWriter.class));
-    when(schemaManagement.getExistingMeasureByName("existing-measure"))
+    when(schemaManagement.resolve("existing-measure"))
         .thenReturn(Optional.of(makeExistingMeasure()));
 
     var request = new CsvImportSchemaValidationRequest();
@@ -474,7 +485,7 @@ class CsvDatasetImportServiceTest {
     var schemaManagement = mock(IDatasetMetadataManagement.class);
     var dataWriter = mock(DatasetWriter.class);
     var service = new CsvDatasetImportService(schemaManagement, dataWriter);
-    when(schemaManagement.getExistingMeasureByName("existing-measure"))
+    when(schemaManagement.resolve("existing-measure"))
         .thenReturn(Optional.of(makeExistingMeasure()));
 
     var result = service.importData(makeImportRequestWithStatusColumn(CsvImportTargetMode.EXISTING, true), "sid");
@@ -491,7 +502,7 @@ class CsvDatasetImportServiceTest {
     var schemaManagement = mock(IDatasetMetadataManagement.class);
     var dataWriter = mock(DatasetWriter.class);
     var service = new CsvDatasetImportService(schemaManagement, dataWriter, new CsvImportUploadStorage());
-    when(schemaManagement.getExistingMeasureByName("existing-measure"))
+    when(schemaManagement.resolve("existing-measure"))
         .thenReturn(Optional.of(makeExistingMeasure()));
 
     var previewRequest = new CsvImportPreviewRequest();

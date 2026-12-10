@@ -19,9 +19,9 @@
 <div class="flex-row gap-md flex-100">
     <div class="flex-col basis-50">
         <sp-basic-inner-panel
-            [showTitle]="true"
-            innerPadding="0"
             [panelTitle]="'Original (Parsed)' | translate"
+            padding="none"
+            [level]="3"
         >
             <pre
                 [innerHTML]="originalPreview | jsonpretty"
@@ -33,9 +33,9 @@
 
     <div class="flex-col basis-50">
         <sp-basic-inner-panel
-            [showTitle]="true"
             [panelTitle]="'Result' | translate"
-            innerPadding="0"
+            padding="none"
+            [level]="3"
             class="flex-100"
             data-cy="connect-schema-update-preview"
         >

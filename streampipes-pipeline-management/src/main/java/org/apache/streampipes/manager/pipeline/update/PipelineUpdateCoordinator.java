@@ -65,7 +65,8 @@ public class PipelineUpdateCoordinator {
                                    SpResourceManager resourceManager) {
     this.requestManager = requestManager;
     this.resourceManager = resourceManager;
-    this.chartSchemaUpdateCoordinator = new ChartSchemaUpdateCoordinator(resourceManager.manageCharts().getDb());
+    this.chartSchemaUpdateCoordinator = new ChartSchemaUpdateCoordinator(
+        resourceManager.manageCharts().getDb(), resourceManager.manageDataLakeMeasures().getDb());
     this.pipelineManager = new PipelineManager(resourceManager);
     this.pipelineStorage = resourceManager.managePipelines().getDb();
   }
@@ -169,7 +170,10 @@ public class PipelineUpdateCoordinator {
         var modificationMessage = verificationHandler.verifyPipeline();
         var updateInfo = makeUpdateInfo(modificationMessage, updatedPipeline);
         updateInfo.setChartSchemaUpdateInfos(
-            chartSchemaUpdateCoordinator.checkChartMigrations(updatedPipeline, updatedEventSchema));
+            chartSchemaUpdateCoordinator.checkChartMigrations(
+                MeasurementUpdateUtils.resolveDatasets(
+                    updatedPipeline, resourceManager.manageDataLakeMeasures().getDb()),
+                updatedEventSchema));
         pipelineUpdateInfos.add(updateInfo);
       } catch (OutputSchemaUnavailableException e) {
         pipelineUpdateInfos.add(makeUnavailableUpdateInfo(pipeline, e));

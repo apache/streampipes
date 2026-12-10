@@ -175,6 +175,16 @@
     );
     --focus-ring: 0 0 0 3px var(--color-focus-ring);
 
+    /* The heading mark opens every titled section (DESIGN.md, "The Heading
+       Mark Rule"). One geometry everywhere; it spans the heading block. */
+    --heading-mark-color: var(--color-primary);
+    --heading-mark-width: 4px;
+    --heading-mark-radius: 999px;
+    --heading-mark-gap: var(--space-md);
+    /* Level 3 (dense sections, dialogs, inner panels): lighter and tighter. */
+    --heading-mark-width-compact: 3px;
+    --heading-mark-gap-compact: var(--space-sm);
+
     --shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.16);
     --motion-duration-fast: 120ms;
     --motion-duration-standard: 180ms;

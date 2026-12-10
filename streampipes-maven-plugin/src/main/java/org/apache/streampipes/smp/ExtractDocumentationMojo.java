@@ -26,7 +26,6 @@ import org.apache.streampipes.smp.generator.IconResourceGenerator;
 import org.apache.streampipes.smp.generator.SidebarConfigGenerator;
 import org.apache.streampipes.smp.model.AssetModel;
 
-import com.google.common.base.Charsets;
 import org.apache.commons.io.FileUtils;
 import org.apache.maven.artifact.DependencyResolutionRequiredException;
 import org.apache.maven.execution.MavenSession;
@@ -43,6 +42,7 @@ import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.net.URLClassLoader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
@@ -139,7 +139,7 @@ public class ExtractDocumentationMojo extends AbstractMojo {
       var sidebarPath = docsBasePath.resolve("sidebars.json");
       log.info(String.format("Writing sidebar config to %s", sidebarPath));
       FileUtils.writeStringToFile(sidebarPath.toFile(),
-          sidebarConfig, Charsets.UTF_8);
+          sidebarConfig, StandardCharsets.UTF_8);
 
     } catch (IOException | DependencyResolutionRequiredException | ClassNotFoundException
              | IllegalAccessException | InstantiationException e) {

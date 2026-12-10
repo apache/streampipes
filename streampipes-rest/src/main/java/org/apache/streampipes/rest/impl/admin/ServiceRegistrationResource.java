@@ -24,6 +24,7 @@ import org.apache.streampipes.health.monitoring.ServiceRegistrationManager;
 import org.apache.streampipes.health.monitoring.StaleRegistrationCleanup;
 import org.apache.streampipes.health.monitoring.model.RunningExtensionInstances;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestManager;
+import org.apache.streampipes.manager.event.ExtensionsServiceRegisteredEvent;
 import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceRegistration;
 import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceStatus;
 import org.apache.streampipes.model.message.Notifications;
@@ -33,6 +34,7 @@ import org.apache.streampipes.rest.security.AuthConstants;
 import org.apache.streampipes.rest.shared.exception.SpMessageException;
 import org.apache.streampipes.storage.api.system.IExtensionsServiceStorage;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -57,13 +59,16 @@ public class ServiceRegistrationResource extends AbstractAuthGuardedRestResource
   private final IExtensionsServiceStorage extensionsServiceStorage;
   private final ExtensionServiceRequestManager extensionServiceRequestManager;
   private final SpResourceManager resourceManager;
+  private final ApplicationEventPublisher eventPublisher;
 
   public ServiceRegistrationResource(ExtensionServiceRequestManager extensionServiceRequestManager,
                                      SpResourceManager resourceManager,
-                                     IExtensionsServiceStorage extensionsServiceStorage) {
+                                     IExtensionsServiceStorage extensionsServiceStorage,
+                                     ApplicationEventPublisher eventPublisher) {
     this.extensionServiceRequestManager = extensionServiceRequestManager;
     this.resourceManager = resourceManager;
     this.extensionsServiceStorage = extensionsServiceStorage;
+    this.eventPublisher = eventPublisher;
   }
 
   @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
@@ -123,6 +128,7 @@ public class ServiceRegistrationResource extends AbstractAuthGuardedRestResource
     CompletableFuture.runAsync(() -> new StaleRegistrationCleanup(
         extensionsServiceStorage, extensionServiceRequestManager, resourceManager
     ).removePredecessorsOf(serviceRegistration));
+    eventPublisher.publishEvent(new ExtensionsServiceRegisteredEvent(serviceRegistration.getSvcId()));
     return ok();
   }
 

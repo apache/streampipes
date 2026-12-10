@@ -20,13 +20,12 @@ package org.apache.streampipes.rest.impl.dataset;
 
 import org.apache.streampipes.audit.events.dataset.DatasetAuditReporter;
 import org.apache.streampipes.dataexplorer.management.DataExplorerDispatcher;
-import org.apache.streampipes.manager.pipeline.update.ChartSchemaUpdateCoordinator;
+import org.apache.streampipes.dataexplorer.management.DatasetNameValidator;
 import org.apache.streampipes.model.dataset.DatasetMetadata;
 import org.apache.streampipes.model.dataset.DatasetSummaryDto;
 import org.apache.streampipes.model.monitoring.SpLogMessage;
 import org.apache.streampipes.model.resource.ResourceSummaryDto;
 import org.apache.streampipes.resource.management.SpResourceManager;
-import org.apache.streampipes.storage.api.explorer.IChartStorage;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -53,9 +52,8 @@ public class DatasetMetadataResource extends AbstractDatasetResource {
   private final DatasetAuditReporter datasetAudit;
   private final SpResourceManager resourceManager;
 
-  public DatasetMetadataResource(IChartStorage chartStorage,
-                                 SpResourceManager resourceManager) {
-    super(new ChartSchemaUpdateCoordinator(chartStorage), resourceManager);
+  public DatasetMetadataResource(SpResourceManager resourceManager) {
+    super(resourceManager);
     this.datasetAudit = new DatasetAuditReporter(resourceManager.getAuditService());
     this.resourceManager = resourceManager;
   }
@@ -70,8 +68,11 @@ public class DatasetMetadataResource extends AbstractDatasetResource {
   @PreAuthorize("this.hasWriteAuthority()")
   public ResponseEntity<?> addDataLake(@RequestBody DatasetMetadata datasetMetadata) {
     try {
-      var existingDataset = this.datasetMetadataManagement
-          .getExistingMeasureByName(datasetMetadata.getMeasureName());
+      var existingDataset = this.datasetMetadataManagement.findExistingMeasure(datasetMetadata);
+      if (existingDataset.isPresent() && !hasPermission(existingDataset.get(), "WRITE")) {
+        // Never update a dataset the caller may not write to, only report that the name is taken.
+        throw DatasetNameValidator.nameAlreadyExists(existingDataset.get().getMeasureName());
+      }
       DatasetMetadata result = this.datasetMetadataManagement.createOrUpdateMeasurement(
           datasetMetadata,
           getAuthenticatedUserSid()
@@ -133,9 +134,9 @@ public class DatasetMetadataResource extends AbstractDatasetResource {
   }
 
   @GetMapping(path = "byName/{measureName}", produces = MediaType.APPLICATION_JSON_VALUE)
- @PreAuthorize("this.hasReadAuthority() and this.checkPermissionByName(#measureName, 'READ')")
+ @PreAuthorize("this.hasReadAuthority() and this.hasDatasetPermission(#measureName, 'READ')")
   public ResponseEntity<?> getDatasetMetadataName(@PathVariable("measureName") String measureName) {
-    var measureOpt = this.datasetMetadataManagement.getExistingMeasureByName(measureName);
+    var measureOpt = resolveDataset(measureName);
     if (measureOpt.isPresent()) {
       return ok(measureOpt.get());
     } else {
@@ -143,6 +144,9 @@ public class DatasetMetadataResource extends AbstractDatasetResource {
     }
   }
 
+  /**
+   * Updates the dataset. A changed name renames the dataset; the storage name cannot be changed.
+   */
   @PutMapping(path = "{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
    @PreAuthorize("this.hasWriteAuthority() and hasPermission(#elementId, 'WRITE')")
   public ResponseEntity<?> updateDatasetMetadata(
@@ -150,6 +154,15 @@ public class DatasetMetadataResource extends AbstractDatasetResource {
       @RequestBody DatasetMetadata measure) {
     if (elementId.equals(measure.getElementId())) {
       try {
+        var storedMeasure = this.datasetMetadataManagement.getById(elementId);
+        if (storedMeasure == null) {
+          return notFound();
+        }
+        var oldName = storedMeasure.getMeasureName();
+        var newName = this.datasetMetadataManagement.rename(elementId, measure.getMeasureName()).getMeasureName();
+        if (!newName.equals(oldName)) {
+          datasetAudit.renamed(getAuthenticatedUserSid(), elementId, oldName, newName);
+        }
         this.datasetMetadataManagement.updateMeasurement(measure);
         datasetAudit.edited(getAuthenticatedUserSid(), elementId);
         return ok();

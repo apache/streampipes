@@ -53,6 +53,18 @@ describe('Topology', () => {
         cy.dataCy('topology-endpoints-empty').should('be.visible');
     });
 
+    it('reports a running pipeline whose adapter was stopped', () => {
+        TopologyUtils.goToFindings();
+        TopologyBtns.findingsEmpty().should('be.visible');
+
+        ConnectUtils.goToConnect();
+        ConnectUtils.stopAdapterAndWaitForStateTransition();
+
+        TopologyUtils.goToFindings();
+        TopologyBtns.findingsOfRule('broken-chain').should('have.length', 1);
+        TopologyBtns.findings().should('contain', 'topology-simulator');
+    });
+
     it('dims resources that do not match the search', () => {
         TopologyUtils.goToTopology();
 

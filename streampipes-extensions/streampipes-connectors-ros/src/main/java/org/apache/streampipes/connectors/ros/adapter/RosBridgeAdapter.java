@@ -21,6 +21,7 @@ package org.apache.streampipes.connectors.ros.adapter;
 
 import org.apache.streampipes.commons.exceptions.connect.AdapterException;
 import org.apache.streampipes.connectors.ros.config.RosConfig;
+import org.apache.streampipes.connectors.ros.config.RosEndpointResolver;
 import org.apache.streampipes.extensions.api.connect.IAdapterConfiguration;
 import org.apache.streampipes.extensions.api.connect.IEventCollector;
 import org.apache.streampipes.extensions.api.connect.StreamPipesAdapter;
@@ -29,9 +30,11 @@ import org.apache.streampipes.extensions.api.connect.context.IAdapterRuntimeCont
 import org.apache.streampipes.extensions.api.extractor.IAdapterParameterExtractor;
 import org.apache.streampipes.extensions.api.extractor.IStaticPropertyExtractor;
 import org.apache.streampipes.extensions.api.runtime.ResolvesContainerProvidedOptions;
+import org.apache.streampipes.extensions.api.runtime.SupportsEndpointResolution;
 import org.apache.streampipes.model.connect.guess.SampleData;
 import org.apache.streampipes.model.extensions.ExtensionAssetType;
 import org.apache.streampipes.model.staticproperty.Option;
+import org.apache.streampipes.model.topology.endpoint.ExternalEndpoint;
 import org.apache.streampipes.sdk.builder.adapter.AdapterConfigurationBuilder;
 import org.apache.streampipes.sdk.builder.adapter.SampleDataBuilder;
 import org.apache.streampipes.sdk.helpers.Labels;
@@ -62,7 +65,7 @@ import static org.apache.streampipes.connectors.ros.config.RosConfig.ROS_HOST_KE
 import static org.apache.streampipes.connectors.ros.config.RosConfig.ROS_PORT_KEY;
 import static org.apache.streampipes.connectors.ros.config.RosConfig.TOPIC_KEY;
 
-public class RosBridgeAdapter implements StreamPipesAdapter, ResolvesContainerProvidedOptions {
+public class RosBridgeAdapter implements StreamPipesAdapter, ResolvesContainerProvidedOptions, SupportsEndpointResolution {
 
   public static final String ID = "org.apache.streampipes.connect.iiot.adapters.ros";
 
@@ -225,5 +228,10 @@ public class RosBridgeAdapter implements StreamPipesAdapter, ResolvesContainerPr
     }
 
     return result;
+  }
+
+  @Override
+  public List<ExternalEndpoint> resolveEndpoints(IStaticPropertyExtractor extractor) {
+    return RosEndpointResolver.resolveAdapter(extractor);
   }
 }

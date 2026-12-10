@@ -62,6 +62,9 @@ import { MatIcon } from '@angular/material/icon';
 import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
 import { DashboardOverviewCardComponent } from '../dashboard-overview-card/dashboard-overview-card.component';
 
+import { FavoriteToggleComponent } from '../../../../favorites/favorite-toggle.component';
+import { FavoritesStore } from '../../../../favorites/favorites.store';
+
 @Component({
     selector: 'sp-dashboard-overview-table',
     host: { class: 'flex-row' },
@@ -72,6 +75,7 @@ import { DashboardOverviewCardComponent } from '../dashboard-overview-card/dashb
     ],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
+        FavoriteToggleComponent,
         SpTableComponent,
         MatSort,
         MatColumnDef,
@@ -100,6 +104,7 @@ export class DashboardOverviewTableComponent implements OnInit, OnDestroy {
     sort: MatSort;
 
     displayedColumns: string[] = [
+        'favorite',
         'name',
         'assetContext',
         'lastModified',
@@ -127,6 +132,8 @@ export class DashboardOverviewTableComponent implements OnInit, OnDestroy {
 
     assetFilter$: Subscription;
     currentFilterIds = new Set<string>();
+
+    readonly favorites = inject(FavoritesStore);
 
     ngOnInit(): void {
         this.assetFilterService.applyAssetLinkType('dashboard');

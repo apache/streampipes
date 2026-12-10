@@ -93,7 +93,7 @@ export class DatasetFeatureCardComponent implements OnInit {
     loadSampleData(): void {
         forkJoin({
             dataPreview: this.datalakeRestService
-                .getData(this.dataset.measureName, {
+                .getData(this.dataset.elementId, {
                     endDate: new Date().getTime(),
                     startDate: 0,
                     limit: 1,

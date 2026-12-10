@@ -109,7 +109,8 @@ func (d *Dataset) DeleteSingleDatasetMetadata(elementId string) error {
 
 // GetSingleDataSeries retrieves the data stored in the dataset with the given id.
 // Currently not supporting parameter queries.
-// The datasetId can also be considered the dataset's measureName.
+// The datasetId is either the dataset's element id or its current name (measureName).
+// A dataset that has been renamed is no longer reachable by its old name.
 func (d *Dataset) GetSingleDataSeries(datasetId string) (*data_lake.DataSeries, error) {
 
 	endPointUrl := util.NewStreamPipesApiPath(d.config.Url, datasetDataPath, []string{datasetId})
@@ -130,7 +131,8 @@ func (d *Dataset) GetSingleDataSeries(datasetId string) (*data_lake.DataSeries, 
 }
 
 // ClearDatasetData removes the data stored in the dataset with the given id while keeping the dataset itself.
-// The datasetId can also be considered the dataset's measureName.
+// The datasetId is either the dataset's element id or its current name (measureName).
+// A dataset that has been renamed is no longer reachable by its old name.
 func (d *Dataset) ClearDatasetData(datasetId string) error {
 
 	endPointUrl := util.NewStreamPipesApiPath(d.config.Url, datasetDataPath, []string{datasetId})
@@ -145,7 +147,8 @@ func (d *Dataset) ClearDatasetData(datasetId string) error {
 }
 
 // DeleteDataset drops the dataset with the given id including its data and metadata.
-// The datasetId can also be considered the dataset's measureName.
+// The datasetId is either the dataset's element id or its current name (measureName).
+// A dataset that has been renamed is no longer reachable by its old name.
 func (d *Dataset) DeleteDataset(datasetId string) error {
 
 	endPointUrl := util.NewStreamPipesApiPath(d.config.Url, datasetDataPath, []string{datasetId, "drop"})

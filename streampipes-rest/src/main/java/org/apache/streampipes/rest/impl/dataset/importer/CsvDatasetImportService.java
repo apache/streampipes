@@ -35,7 +35,6 @@ import org.apache.streampipes.model.dataset.importer.CsvImportTargetMode;
 import org.apache.streampipes.model.dataset.importer.CsvImportValidationMessage;
 import org.apache.streampipes.model.schema.EventSchema;
 import org.apache.streampipes.rest.impl.dataset.DatasetWriter;
-import org.apache.streampipes.storage.api.explorer.IDatasetMetadataStorage;
 
 import org.springframework.web.multipart.MultipartFile;
 
@@ -64,11 +63,10 @@ public class CsvDatasetImportService {
   private final IDatasetMetadataManagement schemaManagement;
   private final CsvImportJobManager jobManager;
 
-  public CsvDatasetImportService(IDatasetMetadataManagement schemaManagement,
-                                  IDatasetMetadataStorage datasetStorage) {
+  public CsvDatasetImportService(IDatasetMetadataManagement schemaManagement) {
     this(
         schemaManagement,
-        new DatasetWriter(false, true, datasetStorage),
+        new DatasetWriter(false, true),
         new CsvImportUploadStorage(),
         new CsvImportParser());
   }
@@ -220,6 +218,17 @@ public class CsvDatasetImportService {
     return buildImportResult(measure, convertedRows.rows().size(), convertedRows.skippedRows());
   }
 
+  /**
+   * Returns the dataset an import with this target writes to, empty if the target creates a new dataset or its
+   * dataset does not exist.
+   */
+  public Optional<DatasetMetadata> findExistingTarget(CsvImportTarget target) {
+    if (target == null || target.getMode() != CsvImportTargetMode.EXISTING) {
+      return Optional.empty();
+    }
+    return validationService.findExistingTarget(target);
+  }
+
   public CsvImportJobStartResult startImportJob(CsvImportRequest request, String principalSid) {
     return jobManager.start(request, principalSid, getTotalRows(request, principalSid));
   }
@@ -350,7 +359,7 @@ public class CsvDatasetImportService {
       return columns;
     }
 
-    var existingMeasure = schemaManagement.getExistingMeasureByName(target.getMeasurementName().trim());
+    var existingMeasure = validationService.findExistingTarget(target);
     if (existingMeasure.isEmpty()) {
       return columns;
     }
@@ -384,9 +393,7 @@ public class CsvDatasetImportService {
       return new StoredMeasure(schemaManagement.createOrUpdateMeasurement(measure, principalSid), true);
     }
 
-    return new StoredMeasure(
-        validationService.requireExistingMeasurement(request.getTarget().getMeasurementName()),
-        false);
+    return new StoredMeasure(validationService.requireExistingTarget(request.getTarget()), false);
   }
 
   private void requireImportedRows(int importedRowCount, CsvImportParser.SkippedRows skippedRows) {

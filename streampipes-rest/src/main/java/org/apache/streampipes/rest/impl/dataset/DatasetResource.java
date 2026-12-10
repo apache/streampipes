@@ -28,7 +28,6 @@ import org.apache.streampipes.dataexplorer.management.DatasetQueryService;
 import org.apache.streampipes.dataexplorer.management.DatasetServices;
 import org.apache.streampipes.dataexplorer.param.RestQuerySpecMapper;
 import org.apache.streampipes.export.DatasetExportManager;
-import org.apache.streampipes.manager.pipeline.update.ChartSchemaUpdateCoordinator;
 import org.apache.streampipes.model.dataset.DataSeries;
 import org.apache.streampipes.model.dataset.DatasetMetadata;
 import org.apache.streampipes.model.dataset.RetentionTimeConfig;
@@ -39,8 +38,6 @@ import org.apache.streampipes.model.monitoring.SpLogMessage;
 import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.rest.security.AuthConstants;
 import org.apache.streampipes.rest.shared.exception.SpMessageException;
-import org.apache.streampipes.storage.api.explorer.IChartStorage;
-import org.apache.streampipes.storage.api.explorer.IDatasetMetadataStorage;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -68,6 +65,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -105,14 +103,11 @@ public class DatasetResource extends AbstractDatasetResource {
   private final DatasetExportManager datasetExportManager;
   private final DatasetAdministrationService administrationService;
   private final DatasetExportService exportService;
-  private final IDatasetMetadataStorage datasetStorage;
   private final ConfiguredOutputWriterFactory outputWriterFactory;
   private final DatasetAuditReporter datasetAudit;
 
-  public DatasetResource(IChartStorage chartStorage,
-                          SpResourceManager resourceManager, DatasetServices services) {
-    super(new ChartSchemaUpdateCoordinator(chartStorage), resourceManager);
-    this.datasetStorage = resourceManager.manageDataLakeMeasures().getDb();
+  public DatasetResource(SpResourceManager resourceManager, DatasetServices services) {
+    super(resourceManager);
     this.queryService = services.queries();
     this.administrationService = services.administration();
     this.exportService = services.exports();
@@ -128,7 +123,7 @@ public class DatasetResource extends AbstractDatasetResource {
   }
 
   @DeleteMapping(path = "/measurements/{measurementName}")
-  @PreAuthorize("this.hasWriteAuthority() and this.checkPermissionByName(#measurementName, 'WRITE')")
+  @PreAuthorize("this.hasWriteAuthority() and this.hasDatasetPermission(#measurementName, 'WRITE')")
   @Operation(summary = "Remove data from a single measurement series with given id", tags = {
       "Data Lake" }, responses = {
           @ApiResponse(responseCode = "200", description = "Data from measurement series successfully removed"),
@@ -138,10 +133,9 @@ public class DatasetResource extends AbstractDatasetResource {
       @Parameter(in = ParameterIn.QUERY, description = "start date for slicing operation") @RequestParam(value = "startDate", required = false) Long startDate,
       @Parameter(in = ParameterIn.QUERY, description = "end date for slicing operation") @RequestParam(value = "endDate", required = false) Long endDate) {
 
-    var datasetId = this.datasetMetadataManagement.getExistingMeasureByName(measurementName)
-        .map(DatasetMetadata::getElementId)
-        .orElse(measurementName);
-    if (this.administrationService.deleteData(measurementName, startDate, endDate)) {
+    var dataset = resolveDataset(measurementName);
+    if (dataset.isPresent() && this.administrationService.deleteData(dataset.get(), startDate, endDate)) {
+      var datasetId = dataset.get().getElementId();
       if (startDate == null && endDate == null) {
         datasetAudit.dataTruncated(getAuthenticatedUserSid(), datasetId);
       } else {
@@ -157,7 +151,7 @@ public class DatasetResource extends AbstractDatasetResource {
   }
 
   @DeleteMapping(path = "/measurements/{measurementID}/drop")
-  @PreAuthorize("this.hasWriteAuthority() and this.checkPermissionByName(#measurementID, 'WRITE')")
+  @PreAuthorize("this.hasWriteAuthority() and this.hasDatasetPermission(#measurementID, 'WRITE')")
   @Operation(summary = "Drop a single measurement series with given id from Data Lake and "
       + "remove related event property", tags = {
           "Data Lake" }, responses = {
@@ -166,17 +160,15 @@ public class DatasetResource extends AbstractDatasetResource {
   public ResponseEntity<?> dropMeasurementSeries(
       @Parameter(in = ParameterIn.PATH, description = "the id of the measurement series", required = true) @PathVariable("measurementID") String measurementID) {
 
-    var datasetId = this.datasetMetadataManagement.getExistingMeasureByName(measurementID)
-        .map(DatasetMetadata::getElementId)
-        .orElse(measurementID);
-    boolean isSuccessDataLake = this.administrationService.deleteData(measurementID);
+    var dataset = resolveDataset(measurementID);
 
-    if (isSuccessDataLake) {
-      boolean isSuccessEventProperty = this.datasetMetadataManagement.deleteMeasurementByName(measurementID);
-      if (isSuccessEventProperty) {
+    if (dataset.isPresent() && this.administrationService.deleteData(dataset.get())) {
+      var datasetId = dataset.get().getElementId();
+      try {
+        this.datasetMetadataManagement.deleteMeasurement(datasetId);
         datasetAudit.dropped(getAuthenticatedUserSid(), datasetId);
         return ok();
-      } else {
+      } catch (IllegalArgumentException e) {
         return ResponseEntity
             .status(HttpStatus.NOT_FOUND)
             .body("Event property related to measurement series with given id not found.");
@@ -199,16 +191,16 @@ public class DatasetResource extends AbstractDatasetResource {
   }
 
   @GetMapping(path = "/measurements/{measurementId}/tags", produces = MediaType.APPLICATION_JSON_VALUE)
-   @PreAuthorize("this.hasReadAuthority() and this.checkPermissionByName(#measurementId, 'READ')")
+   @PreAuthorize("this.hasReadAuthority() and this.hasDatasetPermission(#measurementId, 'READ')")
   public ResponseEntity<Map<String, Object>> getTagValues(@PathVariable("measurementId") String measurementId,
       @RequestParam("fields") String fields) {
-    Map<String, Object> tagValues = administrationService.dimensionValues(measurementId,
+    Map<String, Object> tagValues = administrationService.dimensionValues(requireDataset(measurementId),
         fields == null || fields.isBlank() ? List.of() : java.util.Arrays.asList(fields.split(",")));
     return ok(tagValues);
   }
 
   @GetMapping(path = "/measurements/{measurementID}", produces = MediaType.APPLICATION_JSON_VALUE)
-  @PreAuthorize("this.hasReadAuthority() and this.checkPermissionByName(#measurementID, 'READ')")
+  @PreAuthorize("this.hasReadAuthority() and this.hasDatasetPermission(#measurementID, 'READ')")
   @Operation(summary = "Get data from a single measurement series by a given id", tags = { "Data Lake" }, responses = {
       @ApiResponse(responseCode = "400", description = "Measurement series with given id and requested query specification not found"),
       @ApiResponse(responseCode = "200", description = "requested data", content = @Content(schema = @Schema(implementation = DataSeries.class))) })
@@ -237,9 +229,10 @@ public class DatasetResource extends AbstractDatasetResource {
     if (!(checkProvidedQueryParams(queryParams))) {
       return badRequest();
     } else {
+      var dataset = requireDataset(measurementID);
       ProvidedRestQueryParams sanitizedParams = populate(measurementID, queryParams);
       try {
-        SpQueryResult result = executeQuery(sanitizedParams,
+        SpQueryResult result = executeQuery(dataset, sanitizedParams,
             isIgnoreMissingValues(missingValueBehaviour));
         return ok(result);
       } catch (RuntimeException e) {
@@ -257,7 +250,7 @@ public class DatasetResource extends AbstractDatasetResource {
 
     var unauthorizedMeasureName = queryParams.stream()
         .map(params -> params.get("measureName"))
-        .filter(measureName -> !checkPermissionByName(measureName, "READ"))
+        .filter(measureName -> !hasDatasetPermission(measureName, "READ"))
         .findFirst();
     if (unauthorizedMeasureName.isPresent()) {
       return badRequest(String.format("No read permission for measurement %s", unauthorizedMeasureName.get()));
@@ -265,7 +258,8 @@ public class DatasetResource extends AbstractDatasetResource {
 
     var results = queryParams.stream()
         .map(params -> new ProvidedRestQueryParams(params.get("measureName"), params))
-        .map(params -> executeQuery(params, isIgnoreMissingValues(params.getAsString(QP_MISSING_VALUE_BEHAVIOUR))))
+        .map(params -> executeQuery(requireDataset(params.getMeasurementId()), params,
+            isIgnoreMissingValues(params.getAsString(QP_MISSING_VALUE_BEHAVIOUR))))
         .collect(Collectors.toList());
 
     return ok(results);
@@ -287,7 +281,7 @@ public class DatasetResource extends AbstractDatasetResource {
         .toList();
 
     var unauthorizedMeasureName = distinctMeasurementNames.stream()
-        .filter(measureName -> !checkPermissionByName(measureName, "READ"))
+        .filter(measureName -> !hasDatasetPermission(measureName, "READ"))
         .findFirst();
     if (unauthorizedMeasureName.isPresent()) {
       return badRequest(
@@ -295,13 +289,21 @@ public class DatasetResource extends AbstractDatasetResource {
       );
     }
 
-    Map<String, Long> latestEvents = this.queryService.getLatestTimestamps(distinctMeasurementNames);
+    var datasetsByIdentifier = new LinkedHashMap<String, DatasetMetadata>();
+    distinctMeasurementNames.forEach(identifier -> datasetsByIdentifier.put(identifier, requireDataset(identifier)));
+    var latestEventsByDatasetId = this.queryService.getLatestTimestamps(
+        datasetsByIdentifier.values().stream().distinct().toList());
+
+    // the response is keyed by the identifier the caller sent, which is an element ID or a name
+    Map<String, Long> latestEvents = new LinkedHashMap<>();
+    datasetsByIdentifier.forEach((identifier, dataset) ->
+        latestEvents.put(identifier, latestEventsByDatasetId.getOrDefault(dataset.getElementId(), 0L)));
 
     return ok(latestEvents);
   }
 
   @GetMapping(path = "/measurements/{measurementID}/download", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
-  @PreAuthorize("this.hasReadAuthority() and this.checkPermissionByName(#measurementID, 'READ')")
+  @PreAuthorize("this.hasReadAuthority() and this.hasDatasetPermission(#measurementID, 'READ')")
   @Operation(summary = "Download data from a single measurement series by a given id", tags = {
       "Data Lake" }, responses = {
           @ApiResponse(responseCode = "400", description = "Measurement series with given id and requested query specification not found"),
@@ -341,9 +343,10 @@ public class DatasetResource extends AbstractDatasetResource {
       var outputFormat = OutputFormat.fromString(format);
       var specification = RestQuerySpecMapper.parse(sanitizedParams);
       var options = RestQuerySpecMapper.options(sanitizedParams, isIgnoreMissingValues(missingValueBehaviour));
-      StreamingResponseBody streamingOutput = output -> exportService.exportByName(
-          sanitizedParams.getMeasurementId(), specification, options,
-          dataset -> outputWriterFactory.getConfiguredWriter(dataset, outputFormat, sanitizedParams,
+      var dataset = requireDataset(measurementID);
+      StreamingResponseBody streamingOutput = output -> exportService.export(
+          dataset, specification, options,
+          outputWriterFactory.getConfiguredWriter(dataset, outputFormat, sanitizedParams,
               options.ignoreMissingValues()), output);
 
       HttpHeaders headers = new HttpHeaders();
@@ -358,7 +361,7 @@ public class DatasetResource extends AbstractDatasetResource {
   }
 
   @PostMapping(path = "/measurements/{measureName}", produces = MediaType.APPLICATION_JSON_VALUE, consumes = MediaType.APPLICATION_JSON_VALUE)
-  @PreAuthorize("this.hasWriteAuthority() and this.checkPermissionByName(#measureName, 'WRITE')")
+  @PreAuthorize("this.hasWriteAuthority() and this.hasDatasetPermission(#measureName, 'WRITE')")
   @Operation(summary = "Store a measurement series to a data lake with the given id", tags = {
       "Data Lake" }, responses = {
           @ApiResponse(responseCode = "400", description = "Can't store the given data to this data lake"),
@@ -367,9 +370,10 @@ public class DatasetResource extends AbstractDatasetResource {
       @PathVariable String measureName,
       @RequestBody SpQueryResult queryResult,
       @Parameter(in = ParameterIn.QUERY, description = "should not identical schemas be stored") @RequestParam(value = "ignoreSchemaMismatch", required = false) boolean ignoreSchemaMismatch) {
-    var dataWriter = new DatasetWriter(ignoreSchemaMismatch, datasetStorage);
+    var dataset = requireDataset(measureName);
+    var dataWriter = new DatasetWriter(ignoreSchemaMismatch);
     try {
-      dataWriter.writeData(measureName, queryResult);
+      dataWriter.writeData(dataset, queryResult);
     } catch (SpRuntimeException e) {
       LOG.warn("Could not store event", e);
       return badRequest(Notifications.error("Could not store event for measurement " + measureName, e.getMessage()));
@@ -452,8 +456,10 @@ public class DatasetResource extends AbstractDatasetResource {
 
   }
 
-  private SpQueryResult executeQuery(ProvidedRestQueryParams params, boolean ignoreMissingValues) {
-    var result = queryService.queryByName(params.getMeasurementId(), RestQuerySpecMapper.parse(params),
+  private SpQueryResult executeQuery(DatasetMetadata dataset,
+                                     ProvidedRestQueryParams params,
+                                     boolean ignoreMissingValues) {
+    var result = queryService.query(dataset, RestQuerySpecMapper.parse(params),
         RestQuerySpecMapper.options(params, ignoreMissingValues));
     if (params.has("forId")) {
       result.setForId(params.getAsString("forId"));

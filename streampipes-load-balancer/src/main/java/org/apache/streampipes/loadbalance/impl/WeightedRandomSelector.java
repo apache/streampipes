@@ -25,8 +25,6 @@ import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceRegistratio
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -111,45 +109,13 @@ public class WeightedRandomSelector implements ExtensionServiceSelector {
   @Override
   public Map<SpServiceRegistration, List<InvocableStreamPipesEntity>> allocateSinksAndProcessors(List<InvocableStreamPipesEntity> sinksAndProcessors,
                                                                                                  List<SpServiceRegistration> availableServices) {
-
-    if (sinksAndProcessors == null || sinksAndProcessors.isEmpty()) {
-      return new HashMap<>();
-    }
-    if (availableServices == null || availableServices.isEmpty()) {
-      throw new IllegalArgumentException("Available services list cannot be null or empty");
-    }
-
-    Map<SpServiceRegistration, List<InvocableStreamPipesEntity>> allocationMap = new HashMap<>();
-
-    // Allocate each element using weighted random selection
-    for (InvocableStreamPipesEntity element : sinksAndProcessors) {
-      SpServiceRegistration selectedService = aResAlgorithm(availableServices);
-      allocationMap.computeIfAbsent(selectedService, k -> new ArrayList<>()).add(element);
-    }
-
-    return allocationMap;
+    return ServiceAllocation.allocate(sinksAndProcessors, availableServices, this::aResAlgorithm);
   }
 
   @Override
   public Map<SpServiceRegistration, List<AdapterDescription>> allocateAdapters(List<AdapterDescription> adapters,
                                                                                List<SpServiceRegistration> availableServices) {
-
-    if (adapters == null || adapters.isEmpty()) {
-      return new HashMap<>();
-    }
-    if (availableServices == null || availableServices.isEmpty()) {
-      throw new IllegalArgumentException("Available services list cannot be null or empty");
-    }
-
-    Map<SpServiceRegistration, List<AdapterDescription>> allocationMap = new HashMap<>();
-
-    // Allocate each adapter using weighted random selection
-    for (AdapterDescription adapter : adapters) {
-      SpServiceRegistration selectedService = aResAlgorithm(availableServices);
-      allocationMap.computeIfAbsent(selectedService, k -> new ArrayList<>()).add(adapter);
-    }
-
-    return allocationMap;
+    return ServiceAllocation.allocate(adapters, availableServices, this::aResAlgorithm);
   }
 
 }

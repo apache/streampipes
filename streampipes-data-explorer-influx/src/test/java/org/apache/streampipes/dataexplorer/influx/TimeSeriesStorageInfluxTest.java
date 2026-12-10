@@ -68,6 +68,7 @@ public class TimeSeriesStorageInfluxTest {
   private RawFieldSerializer serializer;
 
   private static final String EXPECTED_MEASUREMENT = "testMeasure";
+  private static final String DISPLAY_NAME = "Test measure display name";
   private static final String FIELD_NAME = "testId";
   private static final String TIMESTAMP = "timestamp";
   private static final long SAMPLE_TIMESTAMP = 1701270890000L;
@@ -531,8 +532,9 @@ public class TimeSeriesStorageInfluxTest {
 
   @Test
   public void closeOnlyFlushesSharedClient() {
-    var measure = new DatasetMetadata(EXPECTED_MEASUREMENT, "s0::%s".formatted(TIMESTAMP),
+    var measure = new DatasetMetadata(DISPLAY_NAME, "s0::%s".formatted(TIMESTAMP),
         getEventSchemaBuilderWithTimestamp().build());
+    measure.setStorageName(EXPECTED_MEASUREMENT);
 
     new TimeSeriesStorageInflux(measure, false, influxDBMock, false, (title, details) -> { }).close();
 
@@ -604,7 +606,8 @@ public class TimeSeriesStorageInfluxTest {
 
   @Test
   public void onEventsWritesDatasetImportWithUnprefixedTimestamp() {
-    var measure = new DatasetMetadata(EXPECTED_MEASUREMENT, TIMESTAMP, legacyEventSchema());
+    var measure = new DatasetMetadata(DISPLAY_NAME, TIMESTAMP, legacyEventSchema());
+    measure.setStorageName(EXPECTED_MEASUREMENT);
     var store = new TimeSeriesStorageInflux(measure, false, influxDBMock, false, (title, details) -> { });
 
     store.onEvents(List.of(datasetImportEvent(TIMESTAMP)));
@@ -623,7 +626,7 @@ public class TimeSeriesStorageInfluxTest {
     var error = assertThrows(SpRuntimeException.class, () -> store.onEvents(List.of(event)));
 
     assertTrue(error.getMessage().contains("s0::timestamp"));
-    assertTrue(error.getMessage().contains(EXPECTED_MEASUREMENT));
+    assertTrue(error.getMessage().contains(DISPLAY_NAME));
     Mockito.verifyNoInteractions(influxDBMock);
   }
 
@@ -742,10 +745,11 @@ public class TimeSeriesStorageInfluxTest {
                                                 BiConsumer<String, String> warningReporter) {
 
     DatasetMetadata measure = new DatasetMetadata(
-        EXPECTED_MEASUREMENT,
+        DISPLAY_NAME,
         "s0::%s".formatted(TIMESTAMP),
         eventSchema
     );
+    measure.setStorageName(EXPECTED_MEASUREMENT);
 
     var influxClientProviderMock = Mockito.mock(InfluxClientProvider.class);
     Mockito.when(influxClientProviderMock.getSetUpInfluxDBClient((Environment) ArgumentMatchers.any()))

@@ -20,6 +20,7 @@ package streampipes
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/apache/streampipes/streampipes-client-go/streampipes/config"
@@ -29,6 +30,8 @@ const datasetMetadataJson = `{
   "@class": "org.apache.streampipes.model.dataset.DatasetMetadata",
   "elementId": "abc",
   "measureName": "flowrate",
+  "storageName": "flowrate_table",
+  "description": "Flow rate of pump 3",
   "timestampField": "s0::timestamp",
   "eventSchema": {"eventProperties": []},
   "pipelineId": "p1",
@@ -69,6 +72,9 @@ func TestGetAllDatasetMetadata(t *testing.T) {
 	if datasets[0].MeasureName != "flowrate" || datasets[0].SchemaUpdateStrategy != "UPDATE_SCHEMA" || datasets[0].ElementId != "abc" {
 		t.Errorf("unexpected dataset metadata: %+v", datasets[0])
 	}
+	if datasets[0].StorageName != "flowrate_table" {
+		t.Errorf("expected storage name flowrate_table, got %q", datasets[0].StorageName)
+	}
 }
 
 func TestGetSingleDatasetMetadata(t *testing.T) {
@@ -80,6 +86,26 @@ func TestGetSingleDatasetMetadata(t *testing.T) {
 		t.Fatal(err)
 	}
 	if dataset.MeasureName != "flowrate" || dataset.TimestampField != "s0::timestamp" {
+		t.Errorf("unexpected dataset metadata: %+v", dataset)
+	}
+	if dataset.StorageName != "flowrate_table" {
+		t.Errorf("expected storage name flowrate_table, got %q", dataset.StorageName)
+	}
+	if dataset.Description != "Flow rate of pump 3" {
+		t.Errorf("expected description, got %q", dataset.Description)
+	}
+}
+
+func TestGetSingleDatasetMetadataWithoutStorageName(t *testing.T) {
+	body := strings.Replace(datasetMetadataJson, `"storageName": "flowrate_table",`, "", 1)
+	server := newDatasetTestServer(t, "GET", "/streampipes-backend/api/v4/datalake/measure/abc", body)
+	defer server.Close()
+
+	dataset, err := newDatasetApi(server.URL).GetSingleDatasetMetadata("abc")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dataset.MeasureName != "flowrate" || dataset.StorageName != "" || dataset.Description != "Flow rate of pump 3" {
 		t.Errorf("unexpected dataset metadata: %+v", dataset)
 	}
 }
