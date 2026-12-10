@@ -28,6 +28,7 @@ import org.apache.streampipes.model.DataProcessorType;
 import org.apache.streampipes.model.extensions.ExtensionAssetType;
 import org.apache.streampipes.model.runtime.Event;
 import org.apache.streampipes.model.schema.PropertyScope;
+import org.apache.streampipes.processors.filters.jvm.processor.util.NumericComparison;
 import org.apache.streampipes.sdk.builder.ProcessingElementBuilder;
 import org.apache.streampipes.sdk.builder.StreamRequirementsBuilder;
 import org.apache.streampipes.sdk.builder.processor.DataProcessorConfiguration;
@@ -44,7 +45,7 @@ public class NumericalFilterProcessor implements IStreamPipesDataProcessor {
   protected static final String OPERATION = "operation";
 
   private double threshold;
-  private NumericalOperator numericalOperator;
+  private NumericComparison comparison;
   private String filterProperty;
 
   @Override
@@ -62,8 +63,7 @@ public class NumericalFilterProcessor implements IStreamPipesDataProcessor {
                     Labels.withId(NUMBER_MAPPING),
                     PropertyScope.NONE).build())
             .outputStrategy(OutputStrategies.keep())
-            .requiredSingleValueSelection(Labels.withId(OPERATION), Options.from("<", "<=", ">",
-                ">=", "==", "!="))
+            .requiredSingleValueSelection(Labels.withId(OPERATION), Options.from(NumericComparison.symbols()))
             .requiredFloatParameter(Labels.withId(VALUE))
             .build()
     );
@@ -74,51 +74,16 @@ public class NumericalFilterProcessor implements IStreamPipesDataProcessor {
                                 SpOutputCollector collector,
                                 EventProcessorRuntimeContext runtimeContext) {
     this.threshold = params.extractor().singleValueParameter(VALUE, Double.class);
-    String stringOperation = params.extractor().selectedSingleValue(OPERATION, String.class);
-    String operation = "GT";
-
-    if (stringOperation.equals("<=")) {
-      operation = "LE";
-    } else if (stringOperation.equals("<")) {
-      operation = "LT";
-    } else if (stringOperation.equals(">=")) {
-      operation = "GE";
-    } else if (stringOperation.equals("==")) {
-      operation = "EQ";
-    } else if (stringOperation.equals("!=")) {
-      operation = "IE";
-    }
-
-    this.numericalOperator = NumericalOperator.valueOf(operation);
+    var operation = params.extractor().selectedSingleValue(OPERATION, String.class);
+    this.comparison = NumericComparison.fromSymbol(operation);
 
     this.filterProperty = params.extractor().mappingPropertyValue(NUMBER_MAPPING);
-
   }
 
   @Override
   public void onEvent(Event event, SpOutputCollector spOutputCollector) throws SpRuntimeException {
-    Boolean satisfiesFilter = false;
-
-    Double value = event.getFieldBySelector(this.filterProperty).getAsPrimitive()
-        .getAsDouble();
-
-    Double threshold = this.threshold;
-
-    if (this.numericalOperator == NumericalOperator.EQ) {
-      satisfiesFilter = (Math.abs(value - threshold) < 0.000001);
-    } else if (this.numericalOperator == NumericalOperator.GE) {
-      satisfiesFilter = (value >= threshold);
-    } else if (this.numericalOperator == NumericalOperator.GT) {
-      satisfiesFilter = value > threshold;
-    } else if (this.numericalOperator == NumericalOperator.LE) {
-      satisfiesFilter = (value <= threshold);
-    } else if (this.numericalOperator == NumericalOperator.LT) {
-      satisfiesFilter = (value < threshold);
-    } else if (this.numericalOperator == NumericalOperator.IE) {
-      satisfiesFilter = (Math.abs(value - threshold) > 0.000001);
-    }
-
-    if (satisfiesFilter) {
+    var value = event.getFieldBySelector(this.filterProperty).getAsPrimitive().getAsDouble();
+    if (this.comparison != null && this.comparison.matches(value, this.threshold)) {
       spOutputCollector.collect(event);
     }
   }
