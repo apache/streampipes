@@ -191,6 +191,38 @@
     font-weight: var(--font-weight-semibold);
 }
 
+// The favorite column is declared by the consuming view, so its cells sit
+// outside this component's style scope.
+:host ::ng-deep .mat-column-favorite {
+    box-sizing: border-box;
+    width: 3.25rem;
+    min-width: 3.25rem;
+    max-width: 3.25rem;
+    padding-left: var(--space-sm);
+    padding-right: var(--space-sm);
+    text-align: center;
+}
+
+// Keep the header star on the same axis as the row stars: the sort arrow
+// floats beside it instead of pushing it off centre.
+:host ::ng-deep th.mat-column-favorite .mat-sort-header-container {
+    position: relative;
+    justify-content: center;
+}
+
+:host ::ng-deep th.mat-column-favorite .mat-sort-header-arrow {
+    position: absolute;
+    left: calc(50% + 0.5rem);
+    margin: 0;
+}
+
+:host ::ng-deep th.mat-column-favorite .mat-icon {
+    width: 1.125rem;
+    height: 1.125rem;
+    font-size: 1.125rem;
+    color: var(--mat-sys-on-surface-variant);
+}
+
 .mat-mdc-row {
     transition: background-color var(--motion-duration-fast)
         var(--motion-easing-standard);

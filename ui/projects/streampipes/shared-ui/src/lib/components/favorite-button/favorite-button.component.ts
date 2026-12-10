@@ -24,10 +24,12 @@ import { MatTooltip } from '@angular/material/tooltip';
 @Component({
     selector: 'sp-favorite-button',
     imports: [MatIconButton, MatIcon, MatTooltip],
+    styleUrls: ['./favorite-button.component.scss'],
     template: `
         @if (readOnly()) {
             @if (selected()) {
                 <mat-icon
+                    class="sp-favorite-icon sp-favorite-icon--selected"
                     role="img"
                     [attr.aria-label]="label()"
                     [matTooltip]="label()"
@@ -39,6 +41,7 @@ import { MatTooltip } from '@angular/material/tooltip';
             <button
                 type="button"
                 mat-icon-button
+                class="sp-favorite-button"
                 [disabled]="disabled()"
                 [attr.aria-pressed]="selected()"
                 [attr.aria-label]="label()"
@@ -46,9 +49,12 @@ import { MatTooltip } from '@angular/material/tooltip';
                 data-cy="favorite-toggle"
                 (click)="toggle($event)"
             >
-                <mat-icon aria-hidden="true">{{
-                    selected() ? 'star' : 'star_border'
-                }}</mat-icon>
+                <mat-icon
+                    class="sp-favorite-icon"
+                    [class.sp-favorite-icon--selected]="selected()"
+                    aria-hidden="true"
+                    >{{ selected() ? 'star' : 'star_border' }}</mat-icon
+                >
             </button>
         }
     `,
