@@ -33,7 +33,6 @@ import org.apache.streampipes.model.schema.PropertyScope;
 import org.apache.streampipes.processors.transformation.jvm.processor.state.labeler.LabelerUtils;
 import org.apache.streampipes.processors.transformation.jvm.processor.state.labeler.model.Statement;
 import org.apache.streampipes.processors.transformation.jvm.processor.state.labeler.model.StatementUtils;
-import org.apache.streampipes.sdk.StaticProperties;
 import org.apache.streampipes.sdk.builder.ProcessingElementBuilder;
 import org.apache.streampipes.sdk.builder.StreamRequirementsBuilder;
 import org.apache.streampipes.sdk.builder.processor.DataProcessorConfiguration;
@@ -49,15 +48,9 @@ import org.apache.streampipes.vocabulary.SPSensor;
 import java.util.DoubleSummaryStatistics;
 import java.util.List;
 
-import static org.apache.streampipes.processors.transformation.jvm.processor.state.StateUtils.COMPARATOR_ID;
 import static org.apache.streampipes.processors.transformation.jvm.processor.state.StateUtils.LABEL_COLLECTION_ID;
 import static org.apache.streampipes.processors.transformation.jvm.processor.state.StateUtils.LABEL_NAME;
-import static org.apache.streampipes.processors.transformation.jvm.processor.state.StateUtils.LABEL_STRING_ID;
-import static org.apache.streampipes.processors.transformation.jvm.processor.state.StateUtils.NUMBER_VALUE_ID;
-import static org.apache.streampipes.processors.transformation.jvm.processor.state.StateUtils.getComparators;
 import static org.apache.streampipes.processors.transformation.jvm.processor.state.StateUtils.getLabelName;
-import static org.apache.streampipes.processors.transformation.jvm.processor.state.StateUtils.getLabelStrings;
-import static org.apache.streampipes.processors.transformation.jvm.processor.state.StateUtils.getNumberValues;
 
 public class StateBufferLabelerProcessor implements IStreamPipesDataProcessor,
     ResolvesContainerProvidedOutputStrategy<DataProcessorInvocation, ProcessingElementParameterExtractor> {
@@ -105,12 +98,7 @@ public class StateBufferLabelerProcessor implements IStreamPipesDataProcessor,
                 Options.from(MINIMUM, MAXIMUM, AVERAGE))
             .requiredCollection(
                 Labels.withId(LABEL_COLLECTION_ID),
-                StaticProperties.group(Labels.from("group", "Group", ""), false,
-                    StaticProperties.singleValueSelection(Labels.withId(COMPARATOR_ID),
-                        Options.from("<", "<=", ">", ">=", "==", "*")),
-                    StaticProperties.doubleFreeTextProperty(Labels.withId(NUMBER_VALUE_ID)),
-                    StaticProperties.stringFreeTextProperty(Labels.withId(LABEL_STRING_ID))
-                )
+                LabelerUtils.labelRuleGroup()
             )
             .outputStrategy(OutputStrategies.append(
                 EpProperties.stringEp(Labels.withId(LABEL), LABEL, SPSensor.STATE, PropertyScope.DIMENSION_PROPERTY)
@@ -122,9 +110,7 @@ public class StateBufferLabelerProcessor implements IStreamPipesDataProcessor,
   @Override
   public EventSchema resolveOutputStrategy(DataProcessorInvocation processingElement,
                                            ProcessingElementParameterExtractor parameterExtractor) {
-    String labelName = getLabelName(parameterExtractor);
-    List<String> labelStrings = getLabelStrings(parameterExtractor);
-    return LabelerUtils.resolveOutputStrategy(processingElement, labelName, labelStrings);
+    return LabelerUtils.resolveOutputStrategy(processingElement, parameterExtractor);
   }
 
   @Override
@@ -137,13 +123,7 @@ public class StateBufferLabelerProcessor implements IStreamPipesDataProcessor,
     stateFilter = extractor.singleValueParameter(STATE_FILTER_ID, String.class);
     selectedOperation = extractor.selectedSingleValue(OPERATIONS_ID, String.class);
     labelName = getLabelName(extractor);
-    List<Double> numberValues = getNumberValues(extractor);
-    List<String> labelStrings = getLabelStrings(extractor);
-    List<String> comparators = getComparators(extractor);
-    statements = StatementUtils.getStatements(
-        numberValues,
-        labelStrings,
-        comparators);
+    statements = LabelerUtils.buildStatements(extractor);
   }
 
   @Override
