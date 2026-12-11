@@ -94,11 +94,7 @@ public class DeclarersSingleton implements IDeclarersSingleton {
     allPipelineElements.forEach(this::add);
   }
 
-  @Deprecated
-  /**
-   * @Deprecated Use ServiceDefinitionBuilder instead
-   */
-  public DeclarersSingleton add(IStreamPipesPipelineElement<?> d) {
+  private void add(IStreamPipesPipelineElement<?> d) {
     if (d instanceof IStreamPipesDataProcessor) {
       addDataProcessor((IStreamPipesDataProcessor) d);
     } else if (d instanceof IStreamPipesDataStream) {
@@ -106,8 +102,6 @@ public class DeclarersSingleton implements IDeclarersSingleton {
     } else if (d instanceof IStreamPipesDataSink) {
       addDataSink((IStreamPipesDataSink) d);
     }
-
-    return getInstance();
   }
 
   public Map<String, IStreamPipesPipelineElement<?>> getDeclarers() {
