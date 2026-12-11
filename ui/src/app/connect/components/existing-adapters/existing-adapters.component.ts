@@ -53,7 +53,6 @@ import {
     SpBasicViewComponent,
     SpBreadcrumbService,
     SpExceptionDetailsDialogComponent,
-    SpLabelComponent,
     SpPageHeaderComponent,
     SpSpinnerComponent,
     SpStatusLabelComponent,
@@ -63,6 +62,7 @@ import {
     SpTableComponent,
     SpTableMultiActionExecuteEvent,
     SpTableMultiActionOption,
+    SpLabelComponent,
 } from '@streampipes/shared-ui';
 import { AdapterCodeDialogComponent } from '../../dialog/adapter-code-dialog/adapter-code-dialog.component';
 import { DeleteAdapterDialogComponent } from '../../dialog/delete-adapter-dialog/delete-adapter-dialog.component';
@@ -95,6 +95,7 @@ import { FavoritesStore } from '../../../favorites/favorites.store';
         MatIcon,
         MatIconButton,
         MatTooltip,
+        SpLabelComponent,
         SpPageHeaderComponent,
         SpTableComponent,
         MatSort,
@@ -106,7 +107,6 @@ import { FavoritesStore } from '../../../favorites/favorites.store';
         MatCell,
         SpStatusLabelComponent,
         SpSpinnerComponent,
-        SpLabelComponent,
         SpTableActionsDirective,
         SpTableCardDirective,
         AdapterOverviewCardComponent,

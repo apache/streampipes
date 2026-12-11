@@ -14,21 +14,29 @@
 # limitations under the License.
 
 github:
-  description: "Apache StreamPipes - A self-service (Industrial) IoT toolbox to enable non-technical users to connect, analyze and explore IoT data streams."
+  description: "Apache StreamPipes is an Industrial IoT Data Management and Exploration Platform."
   homepage: https://streampipes.apache.org
   labels:
     - iot
     - iiot
-    - edge
-    - analytics
-    - stream-processing
-    - self-service
-    - opcua
-    - s7
+    - industrial-iot
     - iot-platform
-    - iot-analytics
-    - microservices
+    - industrial-automation
+    - industry-40
+    - analytics
+    - data-engineering
+    - data-integration
+    - data-visualization
+    - data-management
+    - data-pipelines
+    - stream-processing
+    - time-series
     - dashboard
+    - low-code
+    - no-code
+    - edge-computing
+    - opc-ua
+    - mqtt
 
   features:
     wiki: false

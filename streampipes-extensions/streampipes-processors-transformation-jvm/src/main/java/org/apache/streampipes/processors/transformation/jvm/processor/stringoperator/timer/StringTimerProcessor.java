@@ -27,6 +27,7 @@ import org.apache.streampipes.model.DataProcessorType;
 import org.apache.streampipes.model.extensions.ExtensionAssetType;
 import org.apache.streampipes.model.runtime.Event;
 import org.apache.streampipes.model.schema.PropertyScope;
+import org.apache.streampipes.processors.transformation.jvm.processor.datetime.DurationOutputUnit;
 import org.apache.streampipes.sdk.builder.ProcessingElementBuilder;
 import org.apache.streampipes.sdk.builder.StreamRequirementsBuilder;
 import org.apache.streampipes.sdk.builder.processor.DataProcessorConfiguration;
@@ -46,9 +47,9 @@ public class StringTimerProcessor implements IStreamPipesDataProcessor {
   public static final String FIELD_VALUE_ID = "fieldValue";
 
   public static final String OUTPUT_UNIT_ID = "outputUnit";
-  public static final String MILLISECONDS = "Milliseconds";
-  public static final String SECONDS = "Seconds";
-  public static final String MINUTES = "Minutes";
+  public static final String MILLISECONDS = DurationOutputUnit.MILLISECONDS;
+  public static final String SECONDS = DurationOutputUnit.SECONDS;
+  public static final String MINUTES = DurationOutputUnit.MINUTES;
 
   public static final String OUTPUT_FREQUENCY = "outputFrequency";
   public static final String ON_INPUT_EVENT = "On Input Event";
@@ -79,7 +80,7 @@ public class StringTimerProcessor implements IStreamPipesDataProcessor {
                     PropertyScope.NONE)
                 .build())
             .requiredSingleValueSelection(Labels.withId(OUTPUT_UNIT_ID),
-                Options.from(MILLISECONDS, SECONDS, MINUTES))
+                DurationOutputUnit.options())
             .requiredSingleValueSelection(Labels.withId(OUTPUT_FREQUENCY),
                 Options.from(ON_INPUT_EVENT, ON_STRING_VALUE_CHANGE))
             .outputStrategy(OutputStrategies.append(
@@ -100,12 +101,7 @@ public class StringTimerProcessor implements IStreamPipesDataProcessor {
     this.selectedFieldName = extractor.mappingPropertyValue(FIELD_ID);
     String outputUnit = extractor.selectedSingleValue(OUTPUT_UNIT_ID, String.class);
     String outputFrequency = extractor.selectedSingleValue(OUTPUT_FREQUENCY, String.class);
-    this.outputDivisor = 1.0;
-    if (SECONDS.equals(outputUnit)) {
-      this.outputDivisor = 1000.0;
-    } else if (MINUTES.equals(outputUnit)) {
-      this.outputDivisor = 60000.0;
-    }
+    this.outputDivisor = DurationOutputUnit.divisor(outputUnit == null ? MILLISECONDS : outputUnit);
     useInputFrequencyForOutputFrequency = ON_INPUT_EVENT.equals(outputFrequency);
   }
 

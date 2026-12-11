@@ -124,6 +124,23 @@ class TestThresholdDetectionProcessor {
   }
 
   @Test
+  void inequalityRequiresAValueBeyondTheTolerance() {
+    var configuration = createConfiguration("!=", 0.0);
+    var inputs = List.of(
+        Map.<String, Object>of(FIELD_NAME, 0.0000005),
+        Map.<String, Object>of(FIELD_NAME, 0.000001),
+        Map.<String, Object>of(FIELD_NAME, 0.000002)
+    );
+    var expected = List.of(
+        Map.<String, Object>of(FIELD_NAME, 0.0000005, ThresholdDetectionProcessor.RESULT_FIELD, false),
+        Map.<String, Object>of(FIELD_NAME, 0.000001, ThresholdDetectionProcessor.RESULT_FIELD, false),
+        Map.<String, Object>of(FIELD_NAME, 0.000002, ThresholdDetectionProcessor.RESULT_FIELD, true)
+    );
+
+    executeTest(configuration, inputs, expected);
+  }
+
+  @Test
   void thresholdDetection1() {
     var configuration = createConfiguration(">", 50.0, "randomnumber");
     var inputEvents = List.of(

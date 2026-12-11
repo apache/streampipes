@@ -17,6 +17,7 @@
  */
 
 import { Provider } from '@angular/core';
+import { _ } from '@ngx-translate/core';
 import {
     SpConfigurationSection,
     provideConfigurationSection,
@@ -25,7 +26,7 @@ import {
 const CORE_CONFIGURATION_SECTIONS: SpConfigurationSection[] = [
     {
         itemId: 'general',
-        itemTitle: 'General',
+        itemTitle: _('General'),
         itemIcon: 'tune',
         roles: ['ROLE_ADMIN'],
         loadComponent: () =>
@@ -36,7 +37,7 @@ const CORE_CONFIGURATION_SECTIONS: SpConfigurationSection[] = [
     },
     {
         itemId: 'export',
-        itemTitle: 'Export/Import',
+        itemTitle: _('Export/Import'),
         itemIcon: 'import_export',
         roles: ['ROLE_ADMIN'],
         loadComponent: () =>
@@ -47,7 +48,7 @@ const CORE_CONFIGURATION_SECTIONS: SpConfigurationSection[] = [
     },
     {
         itemId: 'extensions-installation',
-        itemTitle: 'Extensions',
+        itemTitle: _('Extensions'),
         itemIcon: 'extension',
         roles: ['ROLE_ADMIN'],
         loadComponent: () =>
@@ -58,7 +59,7 @@ const CORE_CONFIGURATION_SECTIONS: SpConfigurationSection[] = [
     },
     {
         itemId: 'extensions-services',
-        itemTitle: 'Extension Services',
+        itemTitle: _('Extension Services'),
         itemIcon: 'dns',
         roles: ['ROLE_ADMIN'],
         loadComponent: () =>
@@ -69,7 +70,7 @@ const CORE_CONFIGURATION_SECTIONS: SpConfigurationSection[] = [
     },
     {
         itemId: 'files',
-        itemTitle: 'Files',
+        itemTitle: _('Files'),
         itemIcon: 'folder',
         roles: ['PRIVILEGE_WRITE_FILES'],
         loadComponent: () =>
@@ -78,7 +79,7 @@ const CORE_CONFIGURATION_SECTIONS: SpConfigurationSection[] = [
     },
     {
         itemId: 'labels',
-        itemTitle: 'Labels',
+        itemTitle: _('Labels'),
         itemIcon: 'label',
         roles: ['PRIVILEGE_WRITE_LABELS'],
         loadComponent: () =>
@@ -89,7 +90,7 @@ const CORE_CONFIGURATION_SECTIONS: SpConfigurationSection[] = [
     },
     {
         itemId: 'email',
-        itemTitle: 'Mail',
+        itemTitle: _('Mail'),
         itemIcon: 'mail',
         roles: ['ROLE_ADMIN'],
         loadComponent: () =>
@@ -100,7 +101,7 @@ const CORE_CONFIGURATION_SECTIONS: SpConfigurationSection[] = [
     },
     {
         itemId: 'audit-log',
-        itemTitle: 'Audit Log',
+        itemTitle: _('Audit Log'),
         itemIcon: 'history',
         roles: ['ROLE_ADMIN'],
         loadComponent: () =>
@@ -111,7 +112,7 @@ const CORE_CONFIGURATION_SECTIONS: SpConfigurationSection[] = [
     },
     {
         itemId: 'security',
-        itemTitle: 'Security',
+        itemTitle: _('Security'),
         itemIcon: 'security',
         roles: ['ROLE_ADMIN'],
         loadComponent: () =>
@@ -122,7 +123,7 @@ const CORE_CONFIGURATION_SECTIONS: SpConfigurationSection[] = [
     },
     {
         itemId: 'sites',
-        itemTitle: 'Sites',
+        itemTitle: _('Sites'),
         itemIcon: 'location_on',
         roles: ['PRIVILEGE_WRITE_ASSETS'],
         loadComponent: () =>

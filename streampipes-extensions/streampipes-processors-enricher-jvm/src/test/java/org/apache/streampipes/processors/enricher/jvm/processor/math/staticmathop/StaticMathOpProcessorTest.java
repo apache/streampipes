@@ -17,14 +17,23 @@
  */
 package org.apache.streampipes.processors.enricher.jvm.processor.math.staticmathop;
 
+import org.apache.streampipes.extensions.api.pe.param.IDataProcessorParameters;
 import org.apache.streampipes.test.executors.ProcessingElementTestExecutor;
 import org.apache.streampipes.test.executors.TestConfiguration;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.List;
 import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class StaticMathOpProcessorTest {
 
@@ -65,6 +74,28 @@ class StaticMathOpProcessorTest {
             Map.of("timestamp", 1623871500059L, "temperature1", 2.0d)
         )
     );
+  }
+
+  @ParameterizedTest
+  @CsvSource({"+, 4.0, 15.0", "-, 4.0, 7.0", "/, 4.0, 2.75", "*, 4.0, 44.0", "%, 4.0, 3.0",
+      "/, 0.0, Infinity", "%, 0.0, NaN"})
+  void appliesSelectedOperationInPlace(String operation, double rightOperand, double expected) {
+    executeFixtureTest(operation, rightOperand,
+        List.of(Map.of("temperature1", 11.0)), List.of(Map.of("temperature1", expected)));
+  }
+
+  @Test
+  void unknownOperationDoesNotReplaceAnyPreviouslySelectedOperation() {
+    var params = mock(IDataProcessorParameters.class, RETURNS_DEEP_STUBS);
+    when(params.extractor().singleValueParameter("rightOperandValue", Double.class)).thenReturn(4.0);
+    when(params.extractor().selectedSingleValue("operation", String.class)).thenReturn("legacy", "+", "legacy");
+
+    processor.onPipelineStarted(params, null, null);
+    assertNull(processor.arithmeticOperation);
+    processor.onPipelineStarted(params, null, null);
+    var selectedOperation = processor.arithmeticOperation;
+    processor.onPipelineStarted(params, null, null);
+    assertSame(selectedOperation, processor.arithmeticOperation);
   }
 
   private void executeFixtureTest(

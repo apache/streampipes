@@ -51,6 +51,13 @@
             <sp-spinner [diameter]="15"></sp-spinner>
         }
     </div>
+    @if (error) {
+        <div class="mb-10 flex-col">
+            <sp-exception-message
+                [message]="errorMessage"
+            ></sp-exception-message>
+        </div>
+    }
     @if (!staticProperty.horizontalRendering) {
         <div class="flex-col">
             @for (option of staticProperty.options; track option) {

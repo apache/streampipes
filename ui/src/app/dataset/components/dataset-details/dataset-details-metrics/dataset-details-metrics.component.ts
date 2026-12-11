@@ -25,7 +25,6 @@ import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SpSimpleMetricsComponent } from '../../../../core-ui/monitoring/simple-metrics/simple-metrics.component';
-import { SpConfigurationRoutes } from '../../../../configuration/configuration.breadcrumb';
 import { catchError, finalize, forkJoin, map, Observable, of } from 'rxjs';
 import {
     DailyEventCount,
@@ -68,12 +67,7 @@ export class DatasetDetailsMetricsComponent
     }
 
     onDatasetLoaded(): void {
-        this.breadcrumbService.updateBreadcrumb([
-            SpConfigurationRoutes.BASE,
-            { label: 'Datasets', link: ['datasets'] },
-            { label: this.dataset.measureName },
-            { label: 'Metrics' },
-        ]);
+        this.updateDetailsBreadcrumb('metrics');
         this.triggerUpdate();
     }
 

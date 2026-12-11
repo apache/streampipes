@@ -24,7 +24,7 @@ import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
 import { KeyValuePipe } from '@angular/common';
 import { SpSimpleMetricsComponent } from '../../../../core-ui/monitoring/simple-metrics/simple-metrics.component';
-import { TranslatePipe } from '@ngx-translate/core';
+import { _, TranslatePipe } from '@ngx-translate/core';
 import { SpFunctionDetailsLayoutComponent } from '../function-details-layout/function-details-layout.component';
 import { finalize } from 'rxjs';
 
@@ -68,6 +68,6 @@ export class SpFunctionsMetricsComponent
     }
 
     getBreadcrumbLabel(): string {
-        return 'Metrics';
+        return _('Metrics');
     }
 }

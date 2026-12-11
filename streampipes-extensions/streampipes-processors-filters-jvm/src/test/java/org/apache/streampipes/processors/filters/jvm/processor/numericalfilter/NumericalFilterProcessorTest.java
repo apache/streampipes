@@ -81,6 +81,21 @@ public class NumericalFilterProcessorTest {
   }
 
   @Test
+  void equalityUsesAStrictTolerance() {
+    var configuration = TestConfiguration.builder()
+        .configWithDefaultPrefix(NumericalFilterProcessor.NUMBER_MAPPING, PROPERTY_NAME)
+        .config(NumericalFilterProcessor.OPERATION, "==")
+        .config(NumericalFilterProcessor.VALUE, 0.0)
+        .build();
+    var withinTolerance = Map.<String, Object>of(PROPERTY_NAME, 0.0000005);
+    var atTolerance = Map.<String, Object>of(PROPERTY_NAME, 0.000001);
+    var outsideTolerance = Map.<String, Object>of(PROPERTY_NAME, 0.000002);
+
+    new ProcessingElementTestExecutor(processor, configuration)
+        .run(List.of(withinTolerance, atTolerance, outsideTolerance), List.of(withinTolerance));
+  }
+
+  @Test
   public void numericalFilter1() {
     TestConfiguration configuration = TestConfiguration.builder()
         .configWithDefaultPrefix(NumericalFilterProcessor.NUMBER_MAPPING, "randomnumber")
