@@ -21,6 +21,7 @@ import org.apache.streampipes.commons.prometheus.loadbalancer.LoadBalancerStats;
 import org.apache.streampipes.loadbalance.LoadManager;
 import org.apache.streampipes.loadbalance.pipeline.ExtensionsLogProvider;
 import org.apache.streampipes.model.base.InvocableStreamPipesEntity;
+import org.apache.streampipes.model.base.NamedStreamPipesEntity;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
 import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceRegistration;
 import org.apache.streampipes.model.loadbalancer.LoadBalanceResourceUnit;
@@ -69,7 +70,7 @@ public class ResourceUnitStatsScanner {
 
     for (LoadBalanceResourceUnit<InvocableStreamPipesEntity> unit : pipelineUnits) {
       LoadBalanceResourceUnitStats<InvocableStreamPipesEntity> stats =
-          generateStatsForPipelineUnit(unit);
+          generateStats(unit);
       allStats.add(stats);
     }
 
@@ -78,7 +79,7 @@ public class ResourceUnitStatsScanner {
         ResourceUnitScanner.findAdapterUnitsForService(service, resourceManager);
 
     for (LoadBalanceResourceUnit<AdapterDescription> unit : adapterUnits) {
-      LoadBalanceResourceUnitStats<AdapterDescription> stats = generateStatsForAdapterUnit(unit);
+      LoadBalanceResourceUnitStats<AdapterDescription> stats = generateAdapterStats(unit);
       allStats.add(stats);
     }
 
@@ -87,16 +88,11 @@ public class ResourceUnitStatsScanner {
     return allStats;
   }
 
-  /**
-   * Generate statistics for a pipeline resource unit
-   * 
-   * @param resourceUnit Pipeline resource unit
-   * @return Resource unit statistics
-   */
-  private static LoadBalanceResourceUnitStats<InvocableStreamPipesEntity> generateStatsForPipelineUnit(LoadBalanceResourceUnit<InvocableStreamPipesEntity> resourceUnit) {
-
-    LoadBalanceResourceUnitStats<InvocableStreamPipesEntity> stats =
-        new LoadBalanceResourceUnitStats();
+  private static <T extends NamedStreamPipesEntity> LoadBalanceResourceUnitStats<T> aggregateMetrics(
+      LoadBalanceResourceUnit<T> resourceUnit,
+      String elementType,
+      String unitType) {
+    LoadBalanceResourceUnitStats<T> stats = new LoadBalanceResourceUnitStats<>();
     stats.setUnit(resourceUnit);
 
     ExtensionsLogProvider provider = ExtensionsLogProvider.INSTANCE;
@@ -106,22 +102,19 @@ public class ResourceUnitStatsScanner {
     long totalThroughputIn = 0;
     long totalThroughputOut = 0;
 
-    // Aggregate metrics from all elements in the resource unit
-    for (InvocableStreamPipesEntity element : resourceUnit.getElements()) {
+    for (T element : resourceUnit.getElements()) {
       SpMetricsEntry metricsEntry = provider.getMetricInfosForResource(element.getElementId());
 
       if (metricsEntry == null) {
-        logger.warn("No metrics found for element {}", element.getElementId());
+        logger.warn("No metrics found for {} {}", elementType, element.getElementId());
         continue;
       }
 
-      // Process incoming messages
-      for (Map.Entry<String, MessageCounter> entry : metricsEntry.getMessagesIn().entrySet()) {
-        totalCountIn += entry.getValue().getCounter();
-        totalThroughputIn += entry.getValue().getSize();
+      for (MessageCounter messagesIn : metricsEntry.getMessagesIn().values()) {
+        totalCountIn += messagesIn.getCounter();
+        totalThroughputIn += messagesIn.getSize();
       }
 
-      // Process outgoing messages
       MessageCounter messagesOut = metricsEntry.getMessagesOut();
       if (messagesOut != null) {
         totalCountOut += messagesOut.getCounter();
@@ -129,67 +122,13 @@ public class ResourceUnitStatsScanner {
       }
     }
 
-    // Set aggregated statistics
     stats.setEventRateIn((double) totalCountIn);
     stats.setEventRateOut((double) totalCountOut);
     stats.setEventThroughputIn((double) totalThroughputIn);
     stats.setEventThroughputOut((double) totalThroughputOut);
 
-    logger.debug("Generated stats for resource unit {}: in={}, out={}", resourceUnit.getId(),
-                 totalCountIn, totalCountOut);
-
-    return stats;
-  }
-
-  /**
-   * Generate statistics for an adapter resource unit
-   * 
-   * @param resourceUnit Adapter resource unit
-   * @return Resource unit statistics
-   */
-  private static LoadBalanceResourceUnitStats<AdapterDescription> generateStatsForAdapterUnit(LoadBalanceResourceUnit<AdapterDescription> resourceUnit) {
-
-    LoadBalanceResourceUnitStats<AdapterDescription> stats = new LoadBalanceResourceUnitStats<>();
-    stats.setUnit(resourceUnit);
-
-    ExtensionsLogProvider provider = ExtensionsLogProvider.INSTANCE;
-
-    long totalCountIn = 0;
-    long totalCountOut = 0;
-    long totalThroughputIn = 0;
-    long totalThroughputOut = 0;
-
-    // Aggregate metrics from all adapters in the resource unit
-    for (AdapterDescription adapter : resourceUnit.getElements()) {
-      SpMetricsEntry metricsEntry = provider.getMetricInfosForResource(adapter.getElementId());
-
-      if (metricsEntry == null) {
-        logger.warn("No metrics found for adapter {}", adapter.getElementId());
-        continue;
-      }
-
-      // Process incoming messages
-      for (Map.Entry<String, MessageCounter> entry : metricsEntry.getMessagesIn().entrySet()) {
-        totalCountIn += entry.getValue().getCounter();
-        totalThroughputIn += entry.getValue().getSize();
-      }
-
-      // Process outgoing messages
-      MessageCounter messagesOut = metricsEntry.getMessagesOut();
-      if (messagesOut != null) {
-        totalCountOut += messagesOut.getCounter();
-        totalThroughputOut += messagesOut.getSize();
-      }
-    }
-
-    // Set aggregated statistics
-    stats.setEventRateIn((double) totalCountIn);
-    stats.setEventRateOut((double) totalCountOut);
-    stats.setEventThroughputIn((double) totalThroughputIn);
-    stats.setEventThroughputOut((double) totalThroughputOut);
-
-    logger.debug("Generated stats for adapter unit {}: in={}, out={}", resourceUnit.getId(),
-                 totalCountIn, totalCountOut);
+    logger.debug("Generated stats for {} unit {}: in={}, out={}",
+        unitType, resourceUnit.getId(), totalCountIn, totalCountOut);
 
     return stats;
   }
@@ -218,7 +157,7 @@ public class ResourceUnitStatsScanner {
    * @return Resource unit statistics
    */
   public static LoadBalanceResourceUnitStats<InvocableStreamPipesEntity> generateStats(LoadBalanceResourceUnit<InvocableStreamPipesEntity> resourceUnit) {
-    return generateStatsForPipelineUnit(resourceUnit);
+    return aggregateMetrics(resourceUnit, "element", "resource");
   }
 
   /**
@@ -228,7 +167,7 @@ public class ResourceUnitStatsScanner {
    * @return Resource unit statistics
    */
   public static LoadBalanceResourceUnitStats<AdapterDescription> generateAdapterStats(LoadBalanceResourceUnit<AdapterDescription> adapterUnit) {
-    return generateStatsForAdapterUnit(adapterUnit);
+    return aggregateMetrics(adapterUnit, "adapter", "adapter");
   }
 
   /**
