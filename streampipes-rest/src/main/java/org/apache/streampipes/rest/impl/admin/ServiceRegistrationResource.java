@@ -22,11 +22,13 @@ import org.apache.streampipes.health.monitoring.ExtensionInstanceRemovalService;
 import org.apache.streampipes.health.monitoring.ResourceProvider;
 import org.apache.streampipes.health.monitoring.ServiceRegistrationManager;
 import org.apache.streampipes.health.monitoring.StaleRegistrationCleanup;
+import org.apache.streampipes.health.monitoring.UnsupportedInternalBrokerException;
 import org.apache.streampipes.health.monitoring.model.RunningExtensionInstances;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestManager;
 import org.apache.streampipes.manager.event.ExtensionsServiceRegisteredEvent;
+import org.apache.streampipes.messaging.internal.InternalBrokers;
 import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceRegistration;
-import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceStatus;
+import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceRegistrationResponse;
 import org.apache.streampipes.model.message.Notifications;
 import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.rest.core.base.impl.AbstractAuthGuardedRestResource;
@@ -120,16 +122,23 @@ public class ServiceRegistrationResource extends AbstractAuthGuardedRestResource
     }
   }
 
-  @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
-  public ResponseEntity<Void> registerService(@RequestBody SpServiceRegistration serviceRegistration) {
-    new ServiceRegistrationManager(extensionsServiceStorage).addService(serviceRegistration,
-                                                                        SpServiceStatus.REGISTERED);
+  @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+  public ResponseEntity<SpServiceRegistrationResponse> registerService(
+      @RequestBody SpServiceRegistration serviceRegistration) {
+    var internalBroker = InternalBrokers.INSTANCE.get().getSettings().toRegistrationDefaults();
+    SpServiceRegistrationResponse response;
+    try {
+      response = new ServiceRegistrationManager(extensionsServiceStorage)
+          .registerService(serviceRegistration, internalBroker);
+    } catch (UnsupportedInternalBrokerException e) {
+      throw new SpMessageException(HttpStatus.BAD_REQUEST, Notifications.error(e.getMessage()));
+    }
     // Probing predecessors may wait for connection timeouts; do not delay the registration.
     CompletableFuture.runAsync(() -> new StaleRegistrationCleanup(
         extensionsServiceStorage, extensionServiceRequestManager, resourceManager
     ).removePredecessorsOf(serviceRegistration));
     eventPublisher.publishEvent(new ExtensionsServiceRegisteredEvent(serviceRegistration.getSvcId()));
-    return ok();
+    return ok(response);
   }
 
   @PostMapping(path = "/{serviceId}", produces = MediaType.APPLICATION_JSON_VALUE)

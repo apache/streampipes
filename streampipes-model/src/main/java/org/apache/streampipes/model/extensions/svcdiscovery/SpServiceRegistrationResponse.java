@@ -16,22 +16,27 @@
  *
  */
 
-package org.apache.streampipes.messaging;
+package org.apache.streampipes.model.extensions.svcdiscovery;
 
-import org.apache.streampipes.commons.environment.Environments;
-import org.apache.streampipes.model.grounding.NatsTransportProtocol;
-import org.apache.streampipes.model.grounding.TransportProtocol;
+/**
+ * Response of core to an accepted extension service registration.
+ */
+public class SpServiceRegistrationResponse {
 
-public class ProtocolOverrides {
+  private InternalBrokerDefaults internalBroker;
 
-  public static void addNatsTokenIfConfigured(TransportProtocol protocol) {
-    if (protocol instanceof NatsTransportProtocol natsProtocol) {
-      var natsToken = Environments.getEnvironment().getNatsToken().getValueOrDefault();
-      if ((natsProtocol.getToken() == null || natsProtocol.getToken().isBlank())
-          && natsToken != null
-          && !natsToken.isBlank()) {
-        natsProtocol.setToken(natsToken);
-      }
-    }
+  public SpServiceRegistrationResponse() {
+  }
+
+  public SpServiceRegistrationResponse(InternalBrokerDefaults internalBroker) {
+    this.internalBroker = internalBroker;
+  }
+
+  public InternalBrokerDefaults getInternalBroker() {
+    return internalBroker;
+  }
+
+  public void setInternalBroker(InternalBrokerDefaults internalBroker) {
+    this.internalBroker = internalBroker;
   }
 }

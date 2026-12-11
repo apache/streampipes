@@ -14,54 +14,88 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
-
 from unittest import TestCase
 
+from streampipes.model.common import EventGrounding, TopicDefinition
 from streampipes.model.resource import DataStream
 
 
-class TestDataStreamWorkaround(TestCase):
-    """
-    Testcase that assures behavior of workaround introduced
-    as a temporary fix for https://github.com/apache/streampipes/issues/1245
-    Needs to be removed as soon as possible
-    """
+def _legacy_protocol(class_name: str, topic: str, **connection) -> dict:
+    return {
+        "@class": f"org.apache.streampipes.model.grounding.{class_name}",
+        "brokerHostname": "broker-host-name",
+        "topicDefinition": {
+            "@class": "org.apache.streampipes.model.grounding.SimpleTopicDefinition",
+            "actualTopicName": topic,
+        },
+        **connection,
+    }
 
-    def test_nats_case(self):
-        data_stream_def = {
-            "elementId": "some-random-id",
-            "eventGrounding": {
-                "transportProtocols": [
-                    {
-                        "@class": "org.apache.streampipes.model.grounding.NatsTransportProtocol",
-                        "brokerHostname": "broker-host-name",
-                        "topicDefinition": {"@class": "some-class-name", "actualTopicName": "actual-topic-name"},
-                        "port": 50,
+
+class TestDataStreamGrounding(TestCase):
+    """Event groundings only name the topic; groundings of older servers listed transport protocols."""
+
+    def test_reads_topic_only_grounding(self):
+        data_stream = DataStream.model_validate(
+            {
+                "elementId": "some-random-id",
+                "eventGrounding": {
+                    "topicDefinition": {
+                        "@class": "org.apache.streampipes.model.grounding.SimpleTopicDefinition",
+                        "actualTopicName": "actual-topic-name",
                     }
-                ]
+                },
+            }
+        )
+
+        self.assertEqual("actual-topic-name", data_stream.event_grounding.topic_definition.actual_topic_name)
+        self.assertEqual(
+            {
+                "topicDefinition": {
+                    "@class": "org.apache.streampipes.model.grounding.SimpleTopicDefinition",
+                    "actualTopicName": "actual-topic-name",
+                }
             },
-        }
+            data_stream.to_dict()["eventGrounding"],
+        )
 
-        data_stream = DataStream.model_validate(data_stream_def)
+    def test_reads_legacy_grounding_as_topic_of_the_first_protocol(self):
+        data_stream = DataStream.model_validate(
+            {
+                "elementId": "some-random-id",
+                "eventGrounding": {
+                    "transportProtocols": [
+                        _legacy_protocol("KafkaTransportProtocol", "first", kafkaPort=50),
+                        _legacy_protocol("NatsTransportProtocol", "second", port=4222),
+                    ],
+                    "transportFormats": [{"rdfType": ["http://sepa.event-processing.org/sepa#json"]}],
+                },
+            }
+        )
 
-        self.assertEqual(50, data_stream.to_dict()["eventGrounding"]["transportProtocols"][0]["port"])
+        self.assertEqual("first", data_stream.event_grounding.topic_definition.actual_topic_name)
+        self.assertEqual(["topicDefinition"], list(data_stream.to_dict()["eventGrounding"].keys()))
 
-    def test_kafka_case(self):
+    def test_topic_definition_wins_over_legacy_protocols(self):
+        grounding = EventGrounding.model_validate(
+            {
+                "topicDefinition": {"actualTopicName": "current"},
+                "transportProtocols": [_legacy_protocol("NatsTransportProtocol", "legacy")],
+            }
+        )
 
-        data_stream_def = {
-            "elementId": "some-random-id",
-            "eventGrounding": {
-                "transportProtocols": [
-                    {
-                        "@class": "org.apache.streampipes.model.grounding.KafkaTransportProtocol",
-                        "brokerHostname": "broker-host-name",
-                        "topicDefinition": {"@class": "some-class-name", "actualTopicName": "actual-topic-name"},
-                        "kafkaPort": 50,
-                    }
-                ]
-            },
-        }
+        self.assertEqual("current", grounding.topic_definition.actual_topic_name)
 
-        data_stream = DataStream.model_validate(data_stream_def)
+    def test_legacy_grounding_without_topic_gets_a_generated_one(self):
+        grounding = EventGrounding.model_validate({"transportProtocols": [{"@class": "x"}, "invalid"]})
 
-        self.assertEqual(50, data_stream.to_dict()["eventGrounding"]["transportProtocols"][0]["kafkaPort"])
+        self.assertTrue(grounding.topic_definition.actual_topic_name.startswith("org.apache.streampipes.connect."))
+        mixed = EventGrounding.model_validate(
+            {"transportProtocols": "invalid", "topicDefinition": {"actualTopicName": "t"}}
+        )
+        self.assertEqual("t", mixed.topic_definition.actual_topic_name)
+
+    def test_python_names_are_accepted(self):
+        grounding = EventGrounding(topic_definition=TopicDefinition(actual_topic_name="t"))
+
+        self.assertEqual("t", grounding.topic_definition.actual_topic_name)

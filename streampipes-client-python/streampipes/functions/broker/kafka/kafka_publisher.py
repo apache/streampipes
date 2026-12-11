@@ -22,6 +22,7 @@ from typing import Any
 from confluent_kafka import Producer
 
 from streampipes.functions.broker import Publisher
+from streampipes.functions.broker.internal_broker import InternalBrokerConfig
 
 logger = logging.getLogger(__name__)
 
@@ -29,24 +30,21 @@ logger = logging.getLogger(__name__)
 class KafkaPublisher(Publisher):
     """Implementation of a publisher for Kafka"""
 
-    async def _make_connection(self, hostname: str, port: int) -> None:
-        """Helper function to connect to a server.
+    async def _make_connection(self, config: InternalBrokerConfig) -> None:
+        """Helper function to connect to the Kafka brokers.
 
         Parameters
         ----------
-
-        hostname: str
-            The hostname of the server, which the broker connects to.
-
-        port: int
-            The port number of the connection.
+        config: InternalBrokerConfig
+            The connection settings of the internal broker.
 
         Returns
         -------
         None
         """
-        self.kafka_producer = Producer({"bootstrap.servers": f"{hostname}:{port}"})
-        logger.info(f"Connecting to Kafka at {hostname}:{port}")
+        bootstrap_servers = ",".join(config.endpoints)
+        self.kafka_producer = Producer({"bootstrap.servers": bootstrap_servers})
+        logger.info(f"Connecting to Kafka at {bootstrap_servers}")
 
     async def publish_event(self, event: dict[str, Any]):
         """Publish an event to a connected data stream.

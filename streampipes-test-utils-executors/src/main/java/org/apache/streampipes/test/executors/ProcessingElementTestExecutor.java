@@ -252,7 +252,7 @@ public class ProcessingElementTestExecutor {
 
   private boolean isMissingGrounding(SpDataStream inputStream) {
     return inputStream.getEventGrounding() == null || inputStream.getEventGrounding()
-                                                             .getTransportProtocol() == null;
+                                                             .getTopicDefinition() == null;
   }
 
   private InputStreamParams makeInputStreamParams(Integer streamIndex, SpDataStream inputStream) {

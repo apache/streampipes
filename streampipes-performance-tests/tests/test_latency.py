@@ -92,13 +92,11 @@ def environment(monkeypatch):
             if method == 'GET':
                 return list(input_streams.values())
             payload = kwargs['json']
-            protocol = payload['eventGrounding']['transportProtocols'][0]
-            assert protocol['brokerHostname'] == 'nats'
-            assert protocol['port'] == 4222
+            assert list(payload['eventGrounding']) == ['topicDefinition']
             assert {p['runtimeName'] for p in payload['eventSchema']['eventProperties']} == {
                 'eventId', 'timestamp', 'value'
             }
-            topic = protocol['topicDefinition']['actualTopicName']
+            topic = payload['eventGrounding']['topicDefinition']['actualTopicName']
             streams[payload['elementId']] = (topic, topic)
             input_streams[payload['elementId']] = payload
             return None
@@ -110,10 +108,7 @@ def environment(monkeypatch):
                 del streams[stream]
                 return None
             _, topic = streams[stream]
-            return {'eventGrounding': {'transportProtocols': [{
-                '@class': 'org.apache.streampipes.model.grounding.NatsTransportProtocol',
-                'topicDefinition': {'actualTopicName': topic},
-            }]}}
+            return {'eventGrounding': {'topicDefinition': {'actualTopicName': topic}}}
         raise NotImplementedError(f'{method} {path}')
 
     server.request_json = request
@@ -202,11 +197,18 @@ def test_readiness_timeout_cleans_resources(environment):
     assert context.client.streamApi.all() == []
 
 
-def test_non_nats_output_fails_clearly(environment):
+def test_output_subject_reads_legacy_groundings(environment):
     context, _, _ = environment
-    context.client.request_json = Mock(return_value={'eventGrounding': {'transportProtocol': {
-        '@class': 'org.apache.streampipes.model.grounding.KafkaTransportProtocol'}}})
-    with pytest.raises(EvaluationError, match='latency_requires_nats_output_transport'):
+    context.client.request_json = Mock(return_value={'eventGrounding': {'transportProtocols': [{
+        '@class': 'org.apache.streampipes.model.grounding.NatsTransportProtocol',
+        'topicDefinition': {'actualTopicName': 'legacy-topic'}}]}})
+    assert output_subject(context, 'stream') == 'legacy-topic'
+
+
+def test_output_without_topic_fails_clearly(environment):
+    context, _, _ = environment
+    context.client.request_json = Mock(return_value={'eventGrounding': {}})
+    with pytest.raises(EvaluationError, match='latency_invalid_output_subject'):
         output_subject(context, 'stream')
 
 

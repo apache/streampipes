@@ -15,20 +15,29 @@
  * limitations under the License.
  *
  */
-package org.apache.streampipes.test.generator.grounding.protocol;
 
-import org.apache.streampipes.model.grounding.KafkaTransportProtocol;
+package org.apache.streampipes.messaging.pulsar;
+
+import org.apache.streampipes.messaging.internal.BrokerConnectionSettings;
 import org.apache.streampipes.model.grounding.SimpleTopicDefinition;
-import org.apache.streampipes.model.grounding.TransportProtocol;
 
-public class ProtocolGenerator {
+import org.junit.jupiter.api.Test;
 
-  public static TransportProtocol makeDummyProtocol() {
-    KafkaTransportProtocol protocol = new KafkaTransportProtocol();
-    protocol.setKafkaPort(0);
-    protocol.setBrokerHostname("kafka");
-    protocol.setTopicDefinition(new SimpleTopicDefinition("test-topic"));
+import java.net.URI;
+import java.util.List;
 
-    return protocol;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class PulsarInternalBrokerConnectorTest {
+
+  @Test
+  void combinesEndpointsIntoOneServiceUrl() {
+    var connector = new PulsarInternalBrokerConnector(new BrokerConnectionSettings("pulsar",
+        List.of(URI.create("pulsar://pulsar-1:6650"), URI.create("pulsar://pulsar-2:6651"))));
+
+    var protocol = connector.makeProtocol(new SimpleTopicDefinition("events"));
+
+    assertEquals("pulsar://pulsar-1:6650,pulsar-2:6651", protocol.getBrokerHostname());
+    assertEquals("events", protocol.getTopicDefinition().getActualTopicName());
   }
 }

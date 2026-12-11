@@ -16,16 +16,14 @@
  *
  */
 
-package org.apache.streampipes.client.api.live;
+package org.apache.streampipes.health.monitoring;
 
-import org.apache.streampipes.model.grounding.KafkaTransportProtocol;
-import org.apache.streampipes.model.grounding.TransportProtocol;
+/**
+ * Thrown when an extension service cannot connect to the internal broker protocol of the deployment.
+ */
+public class UnsupportedInternalBrokerException extends IllegalArgumentException {
 
-public interface IBrokerConfigOverride {
-
-  void overrideHostname(TransportProtocol protocol);
-
-  void overridePort(TransportProtocol protocol);
-
-  void overrideKafkaHostname(KafkaTransportProtocol protocol);
+  public UnsupportedInternalBrokerException(String message) {
+    super(message);
+  }
 }

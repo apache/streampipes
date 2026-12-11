@@ -49,12 +49,7 @@
                 @if (isSpDataStream(pipelineElement)) {
                     <table
                         mat-table
-                        [dataSource]="
-                            $safeNavigationMigration(
-                                pipelineElement?.eventGrounding
-                                    ?.transportProtocols
-                            )
-                        "
+                        [dataSource]="groundingsOf(pipelineElement)"
                     >
                         <ng-container matColumnDef="outputTopics">
                             <th mat-header-cell *matHeaderCellDef>
@@ -113,16 +108,14 @@
                                     class="flex-row justify-between items-center"
                                 >
                                     <span>{{
-                                        element?.eventGrounding
-                                            ?.transportProtocols?.[0]
-                                            ?.topicDefinition?.actualTopicName
+                                        element?.eventGrounding?.topicDefinition
+                                            ?.actualTopicName
                                     }}</span>
                                     <button
                                         mat-icon-button
                                         [cdkCopyToClipboard]="
                                             $safeNavigationMigration(
                                                 element?.eventGrounding
-                                                    ?.transportProtocols?.[0]
                                                     ?.topicDefinition
                                                     ?.actualTopicName
                                             )
@@ -146,10 +139,7 @@
                     <table
                         mat-table
                         [dataSource]="
-                            $safeNavigationMigration(
-                                pipelineElement?.outputStream?.eventGrounding
-                                    ?.transportProtocols
-                            )
+                            groundingsOf(pipelineElement?.outputStream)
                         "
                     >
                         <ng-container matColumnDef="outputTopics">
@@ -211,16 +201,14 @@
                                     class="flex-row justify-between items-center"
                                 >
                                     <span>{{
-                                        element?.eventGrounding
-                                            ?.transportProtocols?.[0]
-                                            ?.topicDefinition?.actualTopicName
+                                        element?.eventGrounding?.topicDefinition
+                                            ?.actualTopicName
                                     }}</span>
                                     <button
                                         mat-icon-button
                                         [cdkCopyToClipboard]="
                                             $safeNavigationMigration(
                                                 element?.eventGrounding
-                                                    ?.transportProtocols?.[0]
                                                     ?.topicDefinition
                                                     ?.actualTopicName
                                             )

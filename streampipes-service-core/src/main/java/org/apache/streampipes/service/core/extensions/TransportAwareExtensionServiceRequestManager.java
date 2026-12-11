@@ -22,7 +22,6 @@ import org.apache.streampipes.manager.api.extensions.ExtensionServiceOperationRe
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequest;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestManager;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestTarget;
-import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceTagPrefix;
 import org.apache.streampipes.model.extensions.transport.ExtensionServiceBrokerOperations;
 import org.apache.streampipes.model.extensions.transport.ExtensionServiceBrokerTopics;
 import org.apache.streampipes.storage.api.system.IExtensionsServiceStorage;
@@ -97,10 +96,7 @@ public class TransportAwareExtensionServiceRequestManager implements ExtensionSe
       return false;
     }
 
-    return service.getTags().stream().anyMatch(tag ->
-        tag.getPrefix() == SpServiceTagPrefix.CUSTOM
-            && ExtensionServiceBrokerTopics.TRANSPORT_TAG_NATS.equals(tag.getValue())
-    );
+    return service.getTags().stream().anyMatch(ExtensionServiceBrokerTopics::isNatsTransportTag);
   }
 
   private boolean isServiceLoad(ExtensionServiceRequestTarget target) {

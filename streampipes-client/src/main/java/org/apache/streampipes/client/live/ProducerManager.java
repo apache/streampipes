@@ -21,7 +21,6 @@ package org.apache.streampipes.client.live;
 import org.apache.streampipes.client.api.live.IConfiguredEventProducer;
 import org.apache.streampipes.dataformat.SpDataFormatManager;
 import org.apache.streampipes.messaging.EventProducer;
-import org.apache.streampipes.messaging.SpProtocolManager;
 import org.apache.streampipes.model.grounding.EventGrounding;
 
 public class ProducerManager {
@@ -43,11 +42,6 @@ public class ProducerManager {
   }
 
   private EventProducer findProducer() {
-    var protocol = grounding.getTransportProtocol();
-    return SpProtocolManager
-        .INSTANCE
-        .findDefinition(protocol)
-        .orElseThrow()
-        .getProducer(protocol);
+    return LiveClientBroker.require().producer(grounding.getTopicDefinition());
   }
 }

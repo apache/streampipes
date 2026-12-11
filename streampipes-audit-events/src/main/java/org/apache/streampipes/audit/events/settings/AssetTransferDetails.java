@@ -24,8 +24,7 @@ import java.util.List;
 
 /** Bounded transfer scope. The package contents and export item labels are deliberately excluded. */
 public record AssetTransferDetails(List<String> assetIds, int assetCount,
-                                   boolean overwriteExistingDocuments,
-                                   boolean overrideBrokerSettings) implements AuditDetails {
+                                   boolean overwriteExistingDocuments) implements AuditDetails {
   public AssetTransferDetails {
     assetIds = List.copyOf(assetIds);
   }

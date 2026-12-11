@@ -27,11 +27,11 @@ import org.apache.streampipes.dataformat.JsonDataFormatDefinition;
 import org.apache.streampipes.extensions.api.limiter.SpRateLimiter;
 import org.apache.streampipes.extensions.api.memorymanager.SpMemoryManager;
 import org.apache.streampipes.messaging.EventConsumer;
-import org.apache.streampipes.messaging.EventProducer;
-import org.apache.streampipes.messaging.SpProtocolDefinition;
-import org.apache.streampipes.messaging.SpProtocolDefinitionFactory;
-import org.apache.streampipes.messaging.SpProtocolManager;
-import org.apache.streampipes.model.grounding.MqttTransportProtocol;
+import org.apache.streampipes.messaging.internal.BrokerConnectionSettings;
+import org.apache.streampipes.messaging.internal.InternalBroker;
+import org.apache.streampipes.messaging.internal.InternalBrokerConnector;
+import org.apache.streampipes.messaging.internal.InternalBrokers;
+import org.apache.streampipes.model.grounding.SimpleTopicDefinition;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -39,6 +39,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
@@ -50,6 +51,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -59,33 +61,13 @@ class StandaloneSpInputCollectorTest {
   private long initialMemory;
 
   @BeforeAll
-  static void registerProtocol() {
-    SpProtocolManager.INSTANCE.register(new SpProtocolDefinitionFactory<MqttTransportProtocol>() {
-      @Override
-      public MqttTransportProtocol getTransportProtocol() {
-        return new MqttTransportProtocol();
-      }
-
-      @Override
-      public String getTransportProtocolClass() {
-        return MqttTransportProtocol.class.getCanonicalName();
-      }
-
-      @Override
-      public SpProtocolDefinition<MqttTransportProtocol> createInstance() {
-        return new SpProtocolDefinition<>() {
-          @Override
-          public EventConsumer getConsumer(MqttTransportProtocol protocol) {
-            return mock(EventConsumer.class);
-          }
-
-          @Override
-          public EventProducer getProducer(MqttTransportProtocol protocol) {
-            throw new UnsupportedOperationException();
-          }
-        };
-      }
-    });
+  static void configureInternalBroker() {
+    var connector = mock(InternalBrokerConnector.class);
+    when(connector.consumer(any(), any())).thenAnswer(invocation -> mock(EventConsumer.class));
+    when(connector.producer(any())).thenThrow(new UnsupportedOperationException());
+    InternalBrokers.INSTANCE.reset();
+    InternalBrokers.INSTANCE.configure(new InternalBroker(
+        new BrokerConnectionSettings("mqtt", List.of(URI.create("tcp://test.invalid:1883"))), connector));
   }
 
   @BeforeEach
@@ -103,6 +85,7 @@ class StandaloneSpInputCollectorTest {
 
   @AfterAll
   static void shutdownScheduler() {
+    InternalBrokers.INSTANCE.reset();
     SpMemoryManager.shutdown();
   }
 
@@ -299,7 +282,7 @@ class StandaloneSpInputCollectorTest {
     }
   }
 
-  private static class TestCollector extends StandaloneSpInputCollector<MqttTransportProtocol> {
+  private static class TestCollector extends StandaloneSpInputCollector {
     private int decodes;
 
     List<String> consumerIds() {
@@ -307,7 +290,7 @@ class StandaloneSpInputCollectorTest {
     }
 
     TestCollector(boolean singleton) {
-      super(new MqttTransportProtocol("test.invalid", 1883, "test"), singleton);
+      super(new SimpleTopicDefinition("test"), singleton);
       dataFormatDefinition = new JsonDataFormatDefinition() {
         @Override
         public Map<String, Object> toMap(byte[] event) {

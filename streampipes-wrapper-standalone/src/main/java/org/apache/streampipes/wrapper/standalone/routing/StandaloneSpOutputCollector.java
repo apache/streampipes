@@ -24,8 +24,9 @@ import org.apache.streampipes.extensions.api.pe.routing.SpOutputCollector;
 import org.apache.streampipes.extensions.management.monitoring.ExtensionsLogger;
 import org.apache.streampipes.messaging.EventProducer;
 import org.apache.streampipes.messaging.InternalEventProcessor;
-import org.apache.streampipes.model.grounding.TransportProtocol;
+import org.apache.streampipes.model.grounding.TopicDefinition;
 import org.apache.streampipes.model.runtime.Event;
+import org.apache.streampipes.wrapper.standalone.manager.PManager;
 import org.apache.streampipes.wrapper.standalone.manager.ProtocolManager;
 
 import org.slf4j.Logger;
@@ -33,8 +34,8 @@ import org.slf4j.LoggerFactory;
 
 import java.util.Map;
 
-public class StandaloneSpOutputCollector<T extends TransportProtocol> extends
-    StandaloneSpCollector<T, InternalEventProcessor<Map<String,
+public class StandaloneSpOutputCollector extends
+    StandaloneSpCollector<InternalEventProcessor<Map<String,
         Object>>> implements SpOutputCollector {
 
   private static final Logger LOG = LoggerFactory.getLogger(StandaloneSpOutputCollector.class);
@@ -44,10 +45,10 @@ public class StandaloneSpOutputCollector<T extends TransportProtocol> extends
   private final String resourceId;
   private final ExtensionsLogger extensionsLogger;
 
-  public StandaloneSpOutputCollector(T protocol,
+  public StandaloneSpOutputCollector(TopicDefinition topic,
                                      String resourceId) throws SpRuntimeException {
-    super(protocol);
-    this.producer = protocolDefinition.getProducer(protocol);
+    super(topic);
+    this.producer = PManager.makeProducer(topic);
     this.resourceId = resourceId;
     this.extensionsLogger = new ExtensionsLogger(resourceId);
   }
@@ -77,7 +78,7 @@ public class StandaloneSpOutputCollector<T extends TransportProtocol> extends
       producer.disconnect();
       connectionStarted = false;
     }
-    ProtocolManager.removeOutputCollector(transportProtocol, this);
+    ProtocolManager.removeOutputCollector(topicDefinition, this);
   }
 
 }

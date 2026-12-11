@@ -17,7 +17,9 @@
  */
 package org.apache.streampipes.health.monitoring;
 
+import org.apache.streampipes.model.extensions.svcdiscovery.InternalBrokerDefaults;
 import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceRegistration;
+import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceRegistrationResponse;
 import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceStatus;
 import org.apache.streampipes.storage.api.system.IExtensionsServiceStorage;
 
@@ -61,6 +63,32 @@ public class ServiceRegistrationManager {
     storage.updateElement(serviceRegistration);
     logService(serviceRegistration);
     notifyIfAvailable(status);
+  }
+
+  /**
+   * Registers an extension service after checking that it supports the internal broker
+   * protocol of this deployment. An unsupported service is rejected before anything is stored.
+   *
+   * @throws UnsupportedInternalBrokerException if the service does not support the protocol
+   */
+  public SpServiceRegistrationResponse registerService(SpServiceRegistration serviceRegistration,
+                                                       InternalBrokerDefaults internalBroker) {
+    verifySupportsInternalBroker(serviceRegistration, internalBroker.getProtocolId());
+    addService(serviceRegistration, SpServiceStatus.REGISTERED);
+    return new SpServiceRegistrationResponse(internalBroker);
+  }
+
+  void verifySupportsInternalBroker(SpServiceRegistration serviceRegistration, String protocolId) {
+    var supportedProtocols = serviceRegistration.getSupportedProtocols();
+    if (supportedProtocols == null || !supportedProtocols.contains(protocolId)) {
+      throw new UnsupportedInternalBrokerException(String.format(
+          "Extension service %s does not support the internal broker protocol '%s' of this deployment "
+              + "(supported: %s). Register the messaging protocol '%s' in the service.",
+          serviceRegistration.getSvcId(),
+          protocolId,
+          supportedProtocols == null ? "none" : supportedProtocols,
+          protocolId));
+    }
   }
 
   public void addService(SpServiceRegistration serviceRegistration, SpServiceStatus status) {

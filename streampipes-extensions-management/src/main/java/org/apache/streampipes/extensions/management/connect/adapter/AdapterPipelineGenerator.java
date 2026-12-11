@@ -53,10 +53,13 @@ public class AdapterPipelineGenerator extends AdapterPipelineGeneratorBase {
     return new SendToBrokerAdapterSink(adapterDescription);
   }
 
-  private boolean hasValidGrounding(AdapterDescription adapterDescription) {
-    return adapterDescription.getEventGrounding() != null
-        && adapterDescription.getEventGrounding().getTransportProtocol() != null
-        && adapterDescription.getEventGrounding().getTransportProtocol().getBrokerHostname() != null;
+  boolean hasValidGrounding(AdapterDescription adapterDescription) {
+    var grounding = adapterDescription.getEventGrounding();
+    if (grounding == null) {
+      return false;
+    }
+    var topic = grounding.getTopicDefinition();
+    return topic != null && topic.getActualTopicName() != null && !topic.getActualTopicName().isBlank();
   }
 
   private String getUserId(AdapterDescription adapterDescription) {

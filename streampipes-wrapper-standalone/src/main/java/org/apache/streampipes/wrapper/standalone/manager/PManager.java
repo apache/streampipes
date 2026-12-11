@@ -21,16 +21,25 @@ package org.apache.streampipes.wrapper.standalone.manager;
 import org.apache.streampipes.commons.exceptions.SpRuntimeException;
 import org.apache.streampipes.dataformat.SpDataFormatDefinition;
 import org.apache.streampipes.dataformat.SpDataFormatManager;
-import org.apache.streampipes.messaging.SpProtocolDefinition;
-import org.apache.streampipes.messaging.SpProtocolManager;
-import org.apache.streampipes.model.grounding.TransportProtocol;
-
-import java.util.Optional;
+import org.apache.streampipes.messaging.EventConsumer;
+import org.apache.streampipes.messaging.EventProducer;
+import org.apache.streampipes.messaging.internal.InternalBrokers;
+import org.apache.streampipes.model.grounding.TopicDefinition;
 
 public class PManager {
 
-  public static <T extends TransportProtocol> Optional<SpProtocolDefinition<T>> getProtocolDefinition(T protocol) {
-    return SpProtocolManager.INSTANCE.findDefinition(protocol);
+  /**
+   * Consumer of the internal broker for the topic.
+   */
+  public static EventConsumer makeConsumer(TopicDefinition topic, String subscriptionId) {
+    return InternalBrokers.INSTANCE.get().consumer(topic, subscriptionId);
+  }
+
+  /**
+   * Producer of the internal broker for the topic.
+   */
+  public static EventProducer makeProducer(TopicDefinition topic) {
+    return InternalBrokers.INSTANCE.get().producer(topic);
   }
 
   public static SpDataFormatDefinition getDataFormat() throws SpRuntimeException {

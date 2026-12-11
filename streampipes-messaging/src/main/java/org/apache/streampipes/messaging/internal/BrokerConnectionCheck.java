@@ -16,19 +16,21 @@
  *
  */
 
-package org.apache.streampipes.extensions.management.util;
+package org.apache.streampipes.messaging.internal;
 
-import org.apache.streampipes.model.grounding.EventGrounding;
-import org.apache.streampipes.model.grounding.KafkaTransportProtocol;
-import org.apache.streampipes.model.grounding.TransportProtocol;
+import java.time.Duration;
 
-public class GroundingDebugUtils {
+/**
+ * Checks whether the internal broker can be reached, without publishing and without
+ * creating topics.
+ */
+@FunctionalInterface
+public interface BrokerConnectionCheck {
 
-  public static void modifyGrounding(EventGrounding grounding) {
-    TransportProtocol protocol = grounding.getTransportProtocol();
-    protocol.setBrokerHostname("localhost");
-    if (protocol instanceof KafkaTransportProtocol) {
-      ((KafkaTransportProtocol) protocol).setKafkaPort(9094);
-    }
-  }
+  /**
+   * Returns normally if the broker accepted a connection within the timeout.
+   *
+   * @throws Exception if the broker cannot be reached or rejected the connection
+   */
+  void check(Duration timeout) throws Exception;
 }

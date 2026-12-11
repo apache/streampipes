@@ -18,7 +18,6 @@
 package org.apache.streampipes.client.api;
 
 import org.apache.streampipes.client.api.live.EventProcessor;
-import org.apache.streampipes.client.api.live.IBrokerConfigOverride;
 import org.apache.streampipes.client.api.live.IConfiguredEventProducer;
 import org.apache.streampipes.client.api.live.ISubscription;
 import org.apache.streampipes.client.live.ProducerManager;
@@ -103,20 +102,6 @@ public class DataStreamApi extends AbstractTypedClientApi<SpDataStream> implemen
   public ISubscription subscribe(SpDataStream stream,
                                  EventProcessor callback) {
     return new SubscriptionManager(stream.getEventGrounding(), callback).subscribe();
-  }
-
-  /**
-   * Subscribe to a data stream
-   *
-   * @param stream      The data stream to subscribe to
-   * @param kafkaConfig Additional kafka settings which will override the default value (see docs)
-   * @param callback    The callback where events will be received
-   */
-  @Override
-  public ISubscription subscribe(SpDataStream stream,
-                                 IBrokerConfigOverride kafkaConfig,
-                                 EventProcessor callback) {
-    return new SubscriptionManager(kafkaConfig, stream.getEventGrounding(), callback).subscribe();
   }
 
   @Override

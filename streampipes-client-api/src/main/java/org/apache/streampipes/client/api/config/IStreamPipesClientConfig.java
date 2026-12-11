@@ -22,6 +22,7 @@ import org.apache.streampipes.messaging.SpProtocolDefinitionFactory;
 
 import org.apache.http.Header;
 
+import java.util.List;
 import java.util.Set;
 
 public interface IStreamPipesClientConfig {
@@ -33,4 +34,21 @@ public interface IStreamPipesClientConfig {
   Set<Header> getCustomHeaders();
 
   ClientConnectionUrlResolver getConnectionConfig();
+
+  /**
+   * Configures the internal event broker used by live subscriptions and producers of this
+   * client, for clients that run outside a StreamPipes service. Explicitly set local broker
+   * variables (e.g. {@code SP_NATS_HOST}, {@code SP_NATS_TOKEN}) apply on top of the given
+   * endpoints. Register the messaging protocol with {@link #addTransportProtocol} first.
+   *
+   * <p>Live subscriptions and producers need it outside a StreamPipes service, since event
+   * groundings only name the topic.</p>
+   *
+   * @param protocolId protocol id of the deployment's internal broker, e.g. {@code nats}
+   * @param endpoints  broker endpoints, e.g. {@code nats://localhost:4222}
+   * @throws IllegalStateException if this process already uses a different internal broker
+   */
+  default void configureInternalBroker(String protocolId, List<String> endpoints) {
+    throw new UnsupportedOperationException("This client configuration cannot configure an internal broker");
+  }
 }

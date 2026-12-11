@@ -15,28 +15,37 @@
  * limitations under the License.
  *
  */
-package org.apache.streampipes.model.configuration;
 
-public enum SpProtocol {
+package org.apache.streampipes.service.base.health;
 
-  KAFKA("Kafka", "org.apache.streampipes.model.grounding.KafkaTransportProtocol"),
-  MQTT("MQTT", "org.apache.streampipes.model.grounding.MqttTransportProtocol"),
-  NATS("NATS", "org.apache.streampipes.model.grounding.NatsTransportProtocol"),
-  PULSAR("PULSAR", "org.apache.streampipes.model.grounding.PulsarTransportProtocol");
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
-  private final String name;
-  private final String protocolClass;
+/**
+ * Problems that make this service report itself unhealthy on its health endpoint.
+ *
+ * <p>Components report a problem under their own key and clear it once resolved. Core
+ * treats a service that stays unhealthy like an unreachable one.</p>
+ */
+public enum ServiceHealthState {
 
-  SpProtocol(String name, String protocolClass) {
-    this.name = name;
-    this.protocolClass = protocolClass;
+  INSTANCE;
+
+  private final Map<String, String> problems = new ConcurrentHashMap<>();
+
+  public void reportProblem(String key, String description) {
+    problems.put(key, description);
   }
 
-  public String getName() {
-    return name;
+  public void clearProblem(String key) {
+    problems.remove(key);
   }
 
-  public String getProtocolClass() {
-    return protocolClass;
+  public boolean isHealthy() {
+    return problems.isEmpty();
+  }
+
+  public Map<String, String> getProblems() {
+    return Map.copyOf(problems);
   }
 }

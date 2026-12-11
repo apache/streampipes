@@ -32,6 +32,7 @@ public class NatsConsumer extends AbstractNatsConnector implements EventConsumer
 
   private NatsConfig natsConfig;
   private NatsTransportProtocol protocol;
+  private String token;
 
   public NatsConsumer(NatsTransportProtocol protocol) {
     this.protocol = protocol;
@@ -39,6 +40,14 @@ public class NatsConsumer extends AbstractNatsConnector implements EventConsumer
 
   public NatsConsumer(NatsConfig natsConfig) {
     this.natsConfig = natsConfig;
+  }
+
+  /**
+   * Consumer that authenticates with a token in addition to the settings of the config.
+   */
+  public NatsConsumer(NatsConfig natsConfig, String token) {
+    this.natsConfig = natsConfig;
+    this.token = token;
   }
 
   public void connect(NatsConfig natsConfig,
@@ -57,7 +66,7 @@ public class NatsConsumer extends AbstractNatsConnector implements EventConsumer
     if (protocol != null) {
       makeBrokerConnection(protocol, initializer);
     } else {
-      makeBrokerConnection(natsConfig, initializer);
+      makeBrokerConnection(natsConfig, token, initializer);
     }
   }
 

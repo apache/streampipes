@@ -21,6 +21,7 @@ from collections.abc import AsyncIterator
 from confluent_kafka import Consumer as KafkaConnection
 
 from streampipes.functions.broker import Consumer
+from streampipes.functions.broker.internal_broker import InternalBrokerConfig
 from streampipes.functions.broker.kafka.kafka_message_fetcher import KafkaMessageFetcher
 from streampipes.model.common import random_letters
 
@@ -30,26 +31,23 @@ logger = logging.getLogger(__name__)
 class KafkaConsumer(Consumer):
     """Implementation of a consumer for Kafka"""
 
-    async def _make_connection(self, hostname: str, port: int) -> None:
-        """Helper function to connect to a server.
+    async def _make_connection(self, config: InternalBrokerConfig) -> None:
+        """Helper function to connect to the Kafka brokers.
 
         Parameters
         ----------
-
-        hostname: str
-            The hostname of the server, which the broker connects to.
-
-        port: int
-            The port number of the connection.
+        config: InternalBrokerConfig
+            The connection settings of the internal broker.
 
         Returns
         -------
         None
         """
+        bootstrap_servers = ",".join(config.endpoints)
         self.kafka_consumer = KafkaConnection(
-            {"bootstrap.servers": f"{hostname}:{port}", "group.id": random_letters(6), "auto.offset.reset": "latest"}
+            {"bootstrap.servers": bootstrap_servers, "group.id": random_letters(6), "auto.offset.reset": "latest"}
         )
-        logger.info(f"Connecting to Kafka at {hostname}:{port}")
+        logger.info(f"Connecting to Kafka at {bootstrap_servers}")
 
     async def _create_subscription(self) -> None:
         """Creates a subscription to a data stream.

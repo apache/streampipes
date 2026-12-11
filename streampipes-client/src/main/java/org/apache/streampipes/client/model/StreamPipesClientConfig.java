@@ -19,13 +19,18 @@ package org.apache.streampipes.client.model;
 
 import org.apache.streampipes.client.api.config.ClientConnectionUrlResolver;
 import org.apache.streampipes.client.api.config.IStreamPipesClientConfig;
+import org.apache.streampipes.commons.environment.Environments;
 import org.apache.streampipes.messaging.SpProtocolDefinitionFactory;
 import org.apache.streampipes.messaging.SpProtocolManager;
+import org.apache.streampipes.messaging.internal.InternalBrokerSettingsResolver;
+import org.apache.streampipes.messaging.internal.InternalBrokers;
+import org.apache.streampipes.model.extensions.svcdiscovery.InternalBrokerDefaults;
 
 import org.apache.http.Header;
 import org.apache.http.message.BasicHeader;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 public class StreamPipesClientConfig implements IStreamPipesClientConfig {
@@ -56,5 +61,15 @@ public class StreamPipesClientConfig implements IStreamPipesClientConfig {
   @Override
   public ClientConnectionUrlResolver getConnectionConfig() {
     return connectionConfig;
+  }
+
+  @Override
+  public void configureInternalBroker(String protocolId, List<String> endpoints) {
+    var resolver = new InternalBrokerSettingsResolver(Environments.getEnvironment());
+    var settings = resolver.resolve(new InternalBrokerDefaults(protocolId, endpoints));
+    if (InternalBrokers.INSTANCE.configure(resolver.createBroker(settings))
+        == InternalBrokers.ConfigurationResult.CHANGED) {
+      throw new IllegalStateException("This process already uses a different internal broker");
+    }
   }
 }

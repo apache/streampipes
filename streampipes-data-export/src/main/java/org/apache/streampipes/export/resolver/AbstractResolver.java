@@ -19,10 +19,8 @@
 package org.apache.streampipes.export.resolver;
 
 import org.apache.streampipes.commons.exceptions.ElementNotFoundException;
-import org.apache.streampipes.export.utils.EventGroundingProcessor;
 import org.apache.streampipes.model.assets.AssetLink;
 import org.apache.streampipes.model.export.ExportItem;
-import org.apache.streampipes.model.grounding.EventGrounding;
 import org.apache.streampipes.serializers.json.JacksonSerializer;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -70,11 +68,6 @@ public abstract class AbstractResolver<T> implements DocumentResolver<T> {
 
   public String serializeDocument(T document) throws JsonProcessingException {
     return getObjectMapper().writeValueAsString(document);
-  }
-
-  protected void overrideProtocol(EventGrounding grounding) {
-    var newProtocol = new EventGroundingProcessor().applyOverride(grounding.getTransportProtocol());
-    grounding.setTransportProtocol(newProtocol);
   }
 
   protected ObjectMapper getObjectMapper() {
