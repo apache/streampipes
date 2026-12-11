@@ -100,7 +100,7 @@ def test_generator_and_query_options():
     assert events[1][HEADERS.index("timestamp")] - events[0][HEADERS.index("timestamp")] == 1000
     assert events[0][HEADERS.index("sensor_fault_flags")] is False
     assert events[1][HEADERS.index("sensor_fault_flags")] is True
-    from streampipes.endpoint.api.data_lake_measure import MeasurementGetQueryConfig
+    from streampipes.endpoint.api.dataset import MeasurementGetQueryConfig
     for row_count in (1, 2, 10000):
         for options in QUERIES.values():
             parameters = Parameters(rows_per_dataset=row_count)

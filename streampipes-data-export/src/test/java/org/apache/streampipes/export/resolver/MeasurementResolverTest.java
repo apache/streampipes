@@ -82,8 +82,25 @@ class MeasurementResolverTest {
     verify(datasetStorage, never()).persist(any());
   }
 
+  /**
+   * Packages exported before 0.99.0 name the dataset by its former model class.
+   */
+  @Test
+  void importsDatasetOfPackageExportedBeforeRename() throws JsonProcessingException {
+    when(datasetStorage.findAll()).thenReturn(List.of());
+    var document = serialize(dataset("imported-id", "machine", null)).replace(
+        DatasetMetadata.class.getName(), "org.apache.streampipes.model.datalake.DataLakeMeasure");
+
+    assertEquals("machine", resolver.readDocument(document).getMeasureName());
+    assertEquals("machine", importDocument(document).getMeasureName());
+  }
+
   private DatasetMetadata importDataset(DatasetMetadata dataset) throws JsonProcessingException {
-    resolver.writeDocument(serialize(dataset), null);
+    return importDocument(serialize(dataset));
+  }
+
+  private DatasetMetadata importDocument(String document) throws JsonProcessingException {
+    resolver.writeDocument(document, null);
     var captor = ArgumentCaptor.forClass(DatasetMetadata.class);
     verify(datasetStorage, atLeastOnce()).persist(captor.capture());
     return captor.getValue();

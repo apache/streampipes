@@ -69,14 +69,6 @@ func (s *StreamPipesClient) Datasets() *Dataset {
 	return NewDatasets(s.config)
 }
 
-// DataLakeMeasures returns the legacy data lake measure API.
-//
-// Deprecated: since 0.99.0, scheduled for removal in the release following 0.99.0. Use Datasets instead.
-func (s *StreamPipesClient) DataLakeMeasures() *DataLakeMeasure {
-
-	return NewDataLakeMeasures(s.config)
-}
-
 func (s *StreamPipesClient) StreamPipesVersion() *Versions {
 
 	return NewVersions(s.config)

@@ -35,6 +35,7 @@ public class JacksonConfiguration {
             DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES,
             DeserializationFeature.FAIL_ON_IGNORED_PROPERTIES)
         .enable(DeserializationFeature.ACCEPT_SINGLE_VALUE_AS_ARRAY)
+        .addHandler(new LegacyTypeIdHandler())
         .findAndAddModules();
   }
 }
