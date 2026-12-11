@@ -22,21 +22,14 @@ import org.apache.streampipes.model.connect.guess.GuessSchema;
 import org.apache.streampipes.model.connect.guess.SampleData;
 import org.apache.streampipes.model.schema.PropertyScope;
 import org.apache.streampipes.sdk.builder.PrimitivePropertyBuilder;
-import org.apache.streampipes.sdk.builder.adapter.GuessSchemaBuilder;
-import org.apache.streampipes.sdk.builder.adapter.SampleDataBuilder;
 import org.apache.streampipes.sdk.utils.Datatypes;
 import org.apache.streampipes.units.StandardUnits;
 import org.apache.streampipes.vocabulary.SO;
 
-import java.util.HashMap;
 import java.util.Map;
 
-import static org.apache.streampipes.connect.iiot.adapters.simulator.machine.MachineDataSimulatorUtils.HAS_SENSOR_ID;
 import static org.apache.streampipes.connect.iiot.adapters.simulator.machine.MachineDataSimulatorUtils.MASS_FLOW;
-import static org.apache.streampipes.connect.iiot.adapters.simulator.machine.MachineDataSimulatorUtils.SENSOR_ID;
 import static org.apache.streampipes.connect.iiot.adapters.simulator.machine.MachineDataSimulatorUtils.TEMPERATURE;
-import static org.apache.streampipes.connect.iiot.adapters.simulator.machine.MachineDataSimulatorUtils.TIMESTAMP;
-import static org.apache.streampipes.sdk.helpers.EpProperties.timestampProperty;
 
 public class FlowSimulator implements EventSimulator {
 
@@ -48,10 +41,7 @@ public class FlowSimulator implements EventSimulator {
 
   @Override
   public Map<String, Object> buildEvent(int simulationPhase, int sensorIndex, long timestamp) {
-    Map<String, Object> event = new HashMap<>();
-
-    event.put("timestamp", timestamp);
-    event.put("sensorId", String.format("flowrate%02d", sensorIndex));
+    Map<String, Object> event = SensorEventSupport.createEvent("flowrate", sensorIndex, timestamp);
     event.put("mass_flow", valueSimulator.randomDoubleBetween(0, 10));
     event.put("volume_flow", valueSimulator.randomDoubleBetween(0, 10));
     event.put("temperature",
@@ -64,23 +54,11 @@ public class FlowSimulator implements EventSimulator {
 
   @Override
   public SampleData getSampleData() {
-    return SampleDataBuilder.create()
-        .sample(buildEvent(0, 0, System.currentTimeMillis()))
-        .build();
+    return SensorEventSupport.createSample(this);
   }
 
   public GuessSchema getSchema() {
-    return GuessSchemaBuilder.create()
-        .property(timestampProperty(TIMESTAMP))
-        .sample(TIMESTAMP, System.currentTimeMillis())
-        .property(PrimitivePropertyBuilder
-            .create(Datatypes.String, SENSOR_ID)
-            .label("Sensor ID")
-            .description("The ID of the sensor")
-            .semanticType(HAS_SENSOR_ID)
-            .scope(PropertyScope.DIMENSION_PROPERTY)
-            .build())
-        .sample(SENSOR_ID, "sensor01")
+    return SensorEventSupport.createSchema()
         .property(PrimitivePropertyBuilder
             .create(Datatypes.Float, MASS_FLOW)
             .label("Mass Flow")
