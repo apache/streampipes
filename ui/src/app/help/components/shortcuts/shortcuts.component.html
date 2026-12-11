@@ -18,9 +18,11 @@
 
 <div class="fixed-height flex-col flex-100">
     <div class="shortcuts-content flex-col">
-        <sp-basic-header-title-component
-            [title]="title"
-        ></sp-basic-header-title-component>
+        @if (showTitle) {
+            <sp-basic-header-title-component
+                [title]="title"
+            ></sp-basic-header-title-component>
+        }
 
         <div class="shortcuts-list flex-100">
             @for (shortcut of shortcuts; track shortcut.combo) {

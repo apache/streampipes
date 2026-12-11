@@ -34,7 +34,6 @@ import { MatTooltip } from '@angular/material/tooltip';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { catchError, finalize, of } from 'rxjs';
-import { SpConfigurationRoutes } from '../../../../configuration/configuration.breadcrumb';
 import { DatePipe } from '@angular/common';
 import { SpDatasetDetailsLayoutComponent } from '../dataset-details-layout/dataset-details-layout.component';
 
@@ -77,12 +76,7 @@ export class DatasetDetailsEventsComponent
     }
 
     onDatasetLoaded(): void {
-        this.breadcrumbService.updateBreadcrumb([
-            SpConfigurationRoutes.BASE,
-            { label: 'Datasets', link: ['datasets'] },
-            { label: this.dataset.measureName },
-            { label: 'Latest events' },
-        ]);
+        this.updateDetailsBreadcrumb('events');
         this.loadLatestEvents();
     }
 

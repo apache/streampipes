@@ -16,6 +16,7 @@
  *
  */
 
+import { _ } from '@ngx-translate/core';
 import { SpNavigationItem } from '@streampipes/shared-ui';
 
 export class SpAdapterDetailsTabs {
@@ -23,25 +24,25 @@ export class SpAdapterDetailsTabs {
         return [
             {
                 itemId: 'data',
-                itemTitle: 'Data',
+                itemTitle: _('Data'),
                 itemLink: ['connect', 'details', elementId, 'data'],
                 itemIcon: 'table_view',
             },
             {
                 itemId: 'metrics',
-                itemTitle: 'Metrics',
+                itemTitle: _('Metrics'),
                 itemLink: ['connect', 'details', elementId, 'metrics'],
                 itemIcon: 'monitoring',
             },
             {
                 itemId: 'logs',
-                itemTitle: 'Logs',
+                itemTitle: _('Logs'),
                 itemLink: ['connect', 'details', elementId, 'logs'],
                 itemIcon: 'receipt_long',
             },
             {
                 itemId: 'code',
-                itemTitle: 'Code',
+                itemTitle: _('Code'),
                 itemLink: ['connect', 'details', elementId, 'code'],
                 itemIcon: 'code',
             },

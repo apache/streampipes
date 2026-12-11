@@ -141,6 +141,20 @@
 
 .view-mode-toggle {
     align-self: center;
+
+    mat-icon {
+        width: var(--size-icon-compact);
+        height: var(--size-icon-compact);
+        font-size: var(--size-icon-compact);
+        line-height: var(--size-icon-compact);
+        vertical-align: middle;
+    }
+}
+
+// The label wrapper is rendered by MatButtonToggle; icon-only toggles need
+// less side padding than Material's text default.
+:host ::ng-deep .view-mode-toggle .mat-button-toggle-label-content {
+    padding: 0 var(--space-sm);
 }
 
 .selection-toolbar__actions-inline .mat-mdc-form-field,
