@@ -105,22 +105,26 @@ public class CoreRequestSubmitter {
     return response.get();
   }
 
+  /**
+   * Sends the migration request, which is the readiness handshake: core starts routing work to
+   * this service once it is accepted. If core does not accept it, the service registers again
+   * and retries. Nothing is sent once the service is exiting, e.g. because a registration found
+   * a changed internal broker configuration.
+   */
   public void submitMigrationRequest(IStreamPipesClient client,
                                      List<ModelMigratorConfig> migrationConfigs,
                                      String serviceId,
                                      SpServiceRegistration serviceReg) {
-    submitRepeatedRequest(
-        () -> {
-          try {
-            client.adminApi().registerMigrations(migrationConfigs, serviceId);
-            return true;
-          } catch (RuntimeException e) {
-            submitRegistrationRequest(client, serviceReg);
-            submitMigrationRequest(client, migrationConfigs, serviceId, serviceReg);
-            return true;
-          }
-        },
-        "Successfully sent migration request",
-        "Core currently doesn't accept migration requests.");
+    while (!ServiceExit.isExiting()) {
+      try {
+        client.adminApi().registerMigrations(migrationConfigs, serviceId);
+        LOG.info("Successfully sent migration request");
+        return;
+      } catch (RuntimeException e) {
+        LOG.warn("Core currently doesn't accept migration requests. Registering again.");
+        submitRegistrationRequest(client, serviceReg);
+      }
+    }
+    LOG.info("Service is exiting - not sending the migration request");
   }
 }

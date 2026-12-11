@@ -38,6 +38,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -47,9 +48,11 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -172,6 +175,34 @@ class StreamPipesExtensionsServiceBaseTest {
 
     verify(client.adminApi()).registerService(registration);
     verify(client.adminApi(), never()).registerMigrations(any(), any());
+  }
+
+  @Test
+  void registrationRefreshThatTriggersExitSkipsReadinessHandshake() {
+    var service = mock(StreamPipesExtensionsServiceBase.class, CALLS_REAL_METHODS);
+    var definition = mock(SpServiceDefinition.class);
+    when(definition.getMigrators()).thenReturn(List.of());
+    var registration = registration(HTTP_TAG);
+    var client = mock(StreamPipesClient.class, RETURNS_DEEP_STUBS);
+    var exiting = new AtomicBoolean();
+
+    try (var resolvers = clientResolvers(client);
+         var exit = mockStatic(ServiceExit.class);
+         // The refreshed registration finds a changed internal broker configuration.
+         var configurators = mockConstruction(InternalBrokerConfigurator.class,
+             (configurator, context) -> doAnswer(invocation -> {
+               exiting.set(true);
+               return null;
+             }).when(configurator).apply(any()))) {
+      exit.when(ServiceExit::isExiting).thenAnswer(invocation -> exiting.get());
+      service.completeReadinessHandshake(definition, registration);
+      service.refreshServiceRegistration(definition, registration);
+    }
+
+    var requests = inOrder(client.adminApi());
+    requests.verify(client.adminApi()).registerMigrations(List.of(), "service-1");
+    requests.verify(client.adminApi()).registerService(registration);
+    requests.verifyNoMoreInteractions();
   }
 
   private static ExtensionBrokerRequestReceiver receiver(boolean starts) {

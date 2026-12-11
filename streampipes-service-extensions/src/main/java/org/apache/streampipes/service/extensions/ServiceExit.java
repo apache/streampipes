@@ -18,6 +18,8 @@
 
 package org.apache.streampipes.service.extensions;
 
+import java.util.concurrent.atomic.AtomicBoolean;
+
 /**
  * Ends the process of an extension service that cannot continue, so that its orchestrator
  * starts it again. Shutdown hooks run as usual, including the deregistration at core.
@@ -25,6 +27,8 @@ package org.apache.streampipes.service.extensions;
 final class ServiceExit {
 
   static final int EXIT_CODE = 1;
+
+  private static final AtomicBoolean EXITING = new AtomicBoolean();
 
   private ServiceExit() {
   }
@@ -34,6 +38,16 @@ final class ServiceExit {
    * (e.g. of a NATS connection) that the shutdown hooks need.
    */
   static void exitAsync() {
-    Thread.ofPlatform().name("streampipes-service-exit").start(() -> System.exit(EXIT_CODE));
+    if (EXITING.compareAndSet(false, true)) {
+      Thread.ofPlatform().name("streampipes-service-exit").start(() -> System.exit(EXIT_CODE));
+    }
+  }
+
+  /**
+   * Whether the exit has been triggered. Work that would announce the service to core as
+   * ready, such as the readiness handshake, must not start once this is true.
+   */
+  static boolean isExiting() {
+    return EXITING.get();
   }
 }

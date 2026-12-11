@@ -132,6 +132,9 @@ public abstract class StreamPipesExtensionsServiceBase extends StreamPipesServic
   public void afterServiceRegistered(SpServiceDefinition serviceDef,
                                      SpServiceRegistration serviceReg) {
     completeReadinessHandshake(serviceDef, serviceReg);
+    if (ServiceExit.isExiting()) {
+      return;
+    }
 
     // initialize all function instances
     StreamPipesFunctionHandler.INSTANCE.initializeFunctions(serviceDef.getServiceGroup());
@@ -298,12 +301,14 @@ public abstract class StreamPipesExtensionsServiceBase extends StreamPipesServic
   /**
    * Registers the service again. Registration resets readiness at core, so once startup has
    * completed the readiness handshake, it is sent again; function instances that are already
-   * running are not initialized again. Before that, startup sends the handshake itself.
+   * running are not initialized again. Before that, startup sends the handshake itself. If the
+   * registration found a changed internal broker configuration, the service is exiting and the
+   * handshake is not sent.
    */
   void refreshServiceRegistration(SpServiceDefinition serviceDef, SpServiceRegistration registration) {
     synchronized (REGISTRATION_LOCK) {
       registerService(registration);
-      if (readinessHandshakeCompleted) {
+      if (readinessHandshakeCompleted && !ServiceExit.isExiting()) {
         registerMigrations(serviceDef, registration);
       }
     }

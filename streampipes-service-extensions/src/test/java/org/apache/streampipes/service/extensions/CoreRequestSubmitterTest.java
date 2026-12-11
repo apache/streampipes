@@ -27,13 +27,18 @@ import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceRegistratio
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -72,5 +77,45 @@ class CoreRequestSubmitterTest {
     assertTrue(e.getMessage().contains("rejected"));
     verify(client.adminApi(), times(1)).registerService(registration);
     verify(configurator, never()).apply(any());
+  }
+
+  @Test
+  void migrationRequestIsNotRetriedOnceRegistrationTriggersExit() {
+    var client = mock(StreamPipesClient.class, RETURNS_DEEP_STUBS);
+    var admin = client.adminApi();
+    var registration = new SpServiceRegistration();
+    doThrow(new RuntimeException("core not ready"))
+        .when(admin).registerMigrations(any(), eq("service-1"));
+    var exiting = new AtomicBoolean();
+    var configurator = mock(InternalBrokerConfigurator.class);
+    // The registration finds a changed internal broker configuration.
+    doAnswer(invocation -> {
+      exiting.set(true);
+      return null;
+    }).when(configurator).apply(any());
+
+    try (var exit = mockStatic(ServiceExit.class)) {
+      exit.when(ServiceExit::isExiting).thenAnswer(invocation -> exiting.get());
+      new CoreRequestSubmitter(configurator).submitMigrationRequest(client, List.of(), "service-1", registration);
+    }
+
+    verify(admin, times(1)).registerMigrations(List.of(), "service-1");
+    verify(client.adminApi(), times(1)).registerService(registration);
+  }
+
+  @Test
+  void migrationRequestIsRetriedAfterRegisteringAgain() {
+    var client = mock(StreamPipesClient.class, RETURNS_DEEP_STUBS);
+    var admin = client.adminApi();
+    var registration = new SpServiceRegistration();
+    doThrow(new RuntimeException("core not ready"))
+        .doNothing()
+        .when(admin).registerMigrations(any(), eq("service-1"));
+
+    new CoreRequestSubmitter(mock(InternalBrokerConfigurator.class))
+        .submitMigrationRequest(client, List.of(), "service-1", registration);
+
+    verify(admin, times(2)).registerMigrations(List.of(), "service-1");
+    verify(client.adminApi(), times(1)).registerService(registration);
   }
 }
