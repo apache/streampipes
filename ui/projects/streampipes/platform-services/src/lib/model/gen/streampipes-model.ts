@@ -17,7 +17,7 @@
  * under the License.
  */
 // @ts-nocheck
-// Generated using typescript-generator version 3.2.1263 on 2026-12-09 08:53:47.
+// Generated using typescript-generator version 3.2.1263 on 2026-12-11 17:36:54.
 
 export class NamedStreamPipesEntity implements Storable {
     '@class':
@@ -98,10 +98,6 @@ export class AdapterDescription extends VersionedNamedStreamPipesEntity {
     '@class': 'org.apache.streampipes.model.connect.adapter.AdapterDescription';
     'config': StaticPropertyUnion[];
     'correspondingDataStreamElementId': string;
-    /**
-     * @deprecated
-     */
-    'correspondingServiceGroup': string;
     'createdAt': number;
     'dataStream': SpDataStream;
     'deploymentConfiguration': ExtensionDeploymentConfiguration;
@@ -128,7 +124,6 @@ export class AdapterDescription extends VersionedNamedStreamPipesEntity {
         );
         instance.correspondingDataStreamElementId =
             data.correspondingDataStreamElementId;
-        instance.correspondingServiceGroup = data.correspondingServiceGroup;
         instance.createdAt = data.createdAt;
         instance.dataStream = SpDataStream.fromData(data.dataStream);
         instance.deploymentConfiguration =
