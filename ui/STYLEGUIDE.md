@@ -274,6 +274,31 @@ open the others in cards; a table that lacks the mode shows its list.
 </ng-template>
 ```
 
+#### Field names
+
+Add `sp-field-name` to wrap long field names, including identifiers without spaces.
+Use `sp-field-checkbox` for field checkboxes. These shared classes live in
+`src/scss/sp/field-names.scss`, loaded by `main.scss`. Keep layout and any conflicting
+nowrap or ellipsis rules in the owning component's stylesheet.
+
+For field dropdowns, import `MatTooltip` and use the bindings below. The
+`sp-field-options` class allows long options to wrap. Check narrow widths and
+browser zoom.
+
+```html
+<mat-select
+  #fieldSelect
+  [(value)]="selectedField"
+  [matTooltip]="fieldSelect.triggerValue"
+  [matTooltipDisabled]="fieldSelect.panelOpen || fieldSelect.empty"
+  panelClass="sp-field-options"
+>
+  @for (field of fields; track field.runtimeName) {
+  <mat-option [value]="field">{{ field.runtimeName }}</mat-option>
+  }
+</mat-select>
+```
+
 #### Buttons
 
 Buttons are defined as follows:

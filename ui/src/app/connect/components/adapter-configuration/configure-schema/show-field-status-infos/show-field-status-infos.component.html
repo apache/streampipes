@@ -30,7 +30,9 @@
                     @let runtimeName = entry[0];
                     @let info = entry[1];
                     <div class="flex-col">
-                        <div class="font-bold text-sm">{{ runtimeName }}</div>
+                        <div class="sp-field-name font-bold text-sm">
+                            {{ runtimeName }}
+                        </div>
 
                         @if (info.additionalInfo) {
                             <span class="text-sm">{{

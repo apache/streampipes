@@ -92,6 +92,12 @@
     word-break: break-word;
 }
 
+.v.number,
+.v.boolean,
+.v.nullish {
+    white-space: nowrap;
+}
+
 .v.string {
     color: #0ea5e9;
 }

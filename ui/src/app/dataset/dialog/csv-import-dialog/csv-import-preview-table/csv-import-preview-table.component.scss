@@ -77,9 +77,13 @@
     flex-direction: column;
     gap: 10px;
     min-width: 220px;
+    max-width: 20rem;
 }
 
 .header-title {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
     font-weight: 700;
     font-size: 14px;
     color: #111827;
