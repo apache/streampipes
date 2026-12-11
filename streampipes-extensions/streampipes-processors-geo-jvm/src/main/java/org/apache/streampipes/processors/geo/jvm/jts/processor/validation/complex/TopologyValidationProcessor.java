@@ -30,17 +30,13 @@ import org.apache.streampipes.model.extensions.ExtensionAssetType;
 import org.apache.streampipes.model.monitoring.SpLogEntry;
 import org.apache.streampipes.model.monitoring.SpLogMessage;
 import org.apache.streampipes.model.runtime.Event;
-import org.apache.streampipes.model.schema.PropertyScope;
 import org.apache.streampipes.processors.geo.jvm.jts.exceptions.SpJtsGeoemtryException;
-import org.apache.streampipes.processors.geo.jvm.jts.helper.SpGeometryBuilder;
+import org.apache.streampipes.processors.geo.jvm.jts.processor.validation.GeometryValidationInput;
 import org.apache.streampipes.processors.geo.jvm.jts.processor.validation.ValidationOutput;
 import org.apache.streampipes.sdk.builder.ProcessingElementBuilder;
-import org.apache.streampipes.sdk.builder.StreamRequirementsBuilder;
 import org.apache.streampipes.sdk.builder.processor.DataProcessorConfiguration;
-import org.apache.streampipes.sdk.helpers.EpRequirements;
 import org.apache.streampipes.sdk.helpers.Labels;
 import org.apache.streampipes.sdk.helpers.Locales;
-import org.apache.streampipes.sdk.helpers.Options;
 import org.apache.streampipes.sdk.helpers.OutputStrategies;
 import org.apache.streampipes.wrapper.params.compat.ProcessorParams;
 
@@ -50,13 +46,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public class TopologyValidationProcessor implements IStreamPipesDataProcessor {
-  public static final String GEOM_KEY = "geom-key";
-  public static final String EPSG_KEY = "epsg-key";
-  public static final String VALIDATION_OUTPUT_KEY = "validation-output-key";
+  public static final String GEOM_KEY = GeometryValidationInput.GEOM_KEY;
+  public static final String EPSG_KEY = GeometryValidationInput.EPSG_KEY;
+  public static final String VALIDATION_OUTPUT_KEY = ValidationOutput.KEY;
   public static final String LOG_OUTPUT_KEY = "log-output-key";
-  private String geometryMapper;
-  private String epsgMapper;
-  private String outputChoice;
+  private GeometryValidationInput input;
+  private ValidationOutput outputChoice;
   private boolean isLogOutput;
   ProcessorParams params;
   private static final Logger LOG = LoggerFactory.getLogger(TopologyValidationProcessor.class);
@@ -70,26 +65,11 @@ public class TopologyValidationProcessor implements IStreamPipesDataProcessor {
             .category(DataProcessorType.GEO)
             .withAssets(ExtensionAssetType.DOCUMENTATION, ExtensionAssetType.ICON)
             .withLocales(Locales.EN)
-            .requiredStream(StreamRequirementsBuilder
-                                .create()
-                                .requiredPropertyWithUnaryMapping(
-                                    EpRequirements.semanticTypeReq("http://www.opengis.net/ont/geosparql#Geometry"),
-                                    Labels.withId(GEOM_KEY),
-                                    PropertyScope.MEASUREMENT_PROPERTY
-                                )
-                                .requiredPropertyWithUnaryMapping(
-                                    EpRequirements.semanticTypeReq("http://data.ign.fr/def/ignf#CartesianCS"),
-                                    Labels.withId(EPSG_KEY),
-                                    PropertyScope.MEASUREMENT_PROPERTY
-                                )
-                                .build())
+            .requiredStream(GeometryValidationInput.requirements())
             .outputStrategy(OutputStrategies.keep())
             .requiredSingleValueSelection(
                 Labels.withId(VALIDATION_OUTPUT_KEY),
-                Options.from(
-                    ValidationOutput.VALID.name(),
-                    ValidationOutput.INVALID.name()
-                )
+                ValidationOutput.options()
             )
             .requiredSlideToggle(
                 Labels.withId(LOG_OUTPUT_KEY),
@@ -105,32 +85,18 @@ public class TopologyValidationProcessor implements IStreamPipesDataProcessor {
       SpOutputCollector spOutputCollector,
       EventProcessorRuntimeContext runtimeContext
   ) throws SpRuntimeException {
-    this.geometryMapper = params.extractor()
-                                .mappingPropertyValue(GEOM_KEY);
-    this.epsgMapper = params.extractor()
-                            .mappingPropertyValue(EPSG_KEY);
+    this.input = GeometryValidationInput.from(params.extractor());
     this.isLogOutput = params.extractor()
                              .slideToggleValue(LOG_OUTPUT_KEY);
     String readValidationOutput = params.extractor()
                                         .selectedSingleValue(VALIDATION_OUTPUT_KEY, String.class);
 
-    if (readValidationOutput.equals(ValidationOutput.VALID.name())) {
-      this.outputChoice = ValidationOutput.VALID.name();
-    } else {
-      this.outputChoice = ValidationOutput.INVALID.name();
-    }
+    this.outputChoice = ValidationOutput.fromSelection(readValidationOutput);
   }
 
   @Override
   public void onEvent(Event event, SpOutputCollector collector) throws SpRuntimeException {
-    String geom = event.getFieldBySelector(geometryMapper)
-                       .getAsPrimitive()
-                       .getAsString();
-    Integer epsg = event.getFieldBySelector(epsgMapper)
-                        .getAsPrimitive()
-                        .getAsInt();
-
-    Geometry geometry = SpGeometryBuilder.createSPGeom(geom, epsg);
+    Geometry geometry = input.readGeometry(event);
     IsValidOp validator = new IsValidOp(geometry);
     validator.setSelfTouchingRingFormingHoleValid(true);
     boolean itIsValid = validator.isValid();
@@ -149,14 +115,8 @@ public class TopologyValidationProcessor implements IStreamPipesDataProcessor {
       }
     }
 
-    if (outputChoice.equals(ValidationOutput.VALID.name())) {
-      if (itIsValid) {
-        collector.collect(event);
-      }
-    } else if (outputChoice.equals(ValidationOutput.INVALID.name())) {
-      if (!itIsValid) {
-        collector.collect(event);
-      }
+    if (outputChoice.matches(itIsValid)) {
+      collector.collect(event);
     }
   }
 
