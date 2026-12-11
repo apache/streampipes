@@ -21,9 +21,11 @@ import {
     Component,
     EventEmitter,
     Input,
+    OnInit,
     Output,
     inject,
 } from '@angular/core';
+import { Observable } from 'rxjs';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -60,7 +62,8 @@ import { PipelineElementConfig } from '../../model/editor.model';
         FormLabelComponent,
     ],
 })
-export class OutputSinksComponent {
+export class OutputSinksComponent implements OnInit {
+    @Input() sinkCatalog?: Observable<DataSinkInvocation[]>;
     @Input() pipelines: Pipeline[] = [];
     @Input({ required: true }) prepareSink: PrepareOutputSink;
     @Output() pipelinesChange = new EventEmitter<Pipeline[]>();
@@ -69,14 +72,16 @@ export class OutputSinksComponent {
     private readonly translate = inject(TranslateService);
     sinks: DataSinkInvocation[] = [];
 
-    constructor() {
-        inject(PipelineElementService)
-            .getDataSinks()
-            .subscribe(sinks => {
+    private readonly pipelineElements = inject(PipelineElementService);
+
+    ngOnInit(): void {
+        (this.sinkCatalog ?? this.pipelineElements.getDataSinks()).subscribe(
+            sinks => {
                 this.sinks = [...sinks].sort((a, b) =>
                     a.name.localeCompare(b.name),
                 );
-            });
+            },
+        );
     }
 
     configure(child?: Pipeline): void {

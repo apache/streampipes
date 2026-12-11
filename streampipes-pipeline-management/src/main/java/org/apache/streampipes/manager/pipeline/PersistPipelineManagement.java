@@ -23,6 +23,7 @@ import org.apache.streampipes.manager.matching.PipelineVerificationHandlerV2;
 import org.apache.streampipes.manager.storage.PipelineStorageService;
 import org.apache.streampipes.model.SpDataStream;
 import org.apache.streampipes.model.graph.DataSinkInvocation;
+import org.apache.streampipes.model.pipeline.PersistPipelineOwner;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.pipeline.PipelineElementStatus;
 import org.apache.streampipes.model.pipeline.PipelineHealthStatus;
@@ -46,8 +47,11 @@ public class PersistPipelineManagement {
   }
 
   /** Accept only sink configuration. Runtime identities and stream connections belong to the server. */
-  public List<Pipeline> configure(SpDataStream output, List<DataSinkInvocation> sinks,
-                                         List<Pipeline> previous) {
+  public List<Pipeline> configure(String parentId, SpDataStream output, List<DataSinkInvocation> sinks,
+                                  List<Pipeline> previous) {
+    if (parentId == null || parentId.isBlank()) {
+      throw new IllegalArgumentException("A managed pipeline requires a parent resource ID");
+    }
     var result = new ArrayList<Pipeline>();
     var used = new HashSet<String>();
     for (var requested : sinks) {
@@ -65,7 +69,7 @@ public class PersistPipelineManagement {
       } else {
         pipeline.setPipelineId(UUID.randomUUID().toString());
       }
-      pipeline.setManagedByParent(true);
+      pipeline.setManagedBy(parentId);
       result.add(pipeline);
     }
     return result;
@@ -106,11 +110,14 @@ public class PersistPipelineManagement {
     return pipeline;
   }
 
-  public List<Pipeline> resolve(List<String> ids, String streamId) {
-    return ids.stream().map(id -> {
+  public List<Pipeline> resolve(PersistPipelineOwner parent) {
+    var streamIds = parent.outputStreamIds();
+    return parent.getPersistPipelineIds().stream().map(id -> {
       var pipeline = resources.managePipelines().getDb().getElementById(id);
-      if (pipeline == null || !pipeline.isManagedByParent() || pipeline.getStreams().size() != 1
-          || !Objects.equals(streamId, pipeline.getStreams().getFirst().getElementId())) {
+      if (pipeline == null || pipeline.getManagedBy() == null || !pipeline.getManagedBy().equals(parent.getElementId())
+          || pipeline.getStreams().size() != 1
+          || pipeline.getStreams().getFirst().getElementId() == null
+          || !streamIds.contains(pipeline.getStreams().getFirst().getElementId())) {
         throw new IllegalStateException("Missing or invalid output pipeline " + id);
       }
       return pipeline;

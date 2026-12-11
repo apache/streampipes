@@ -20,8 +20,10 @@ package org.apache.streampipes.manager.pipeline;
 
 import org.apache.streampipes.manager.util.GroundingUtils;
 import org.apache.streampipes.model.SpDataStream;
+import org.apache.streampipes.model.connect.adapter.AdapterDescription;
 import org.apache.streampipes.model.graph.DataSinkDescription;
 import org.apache.streampipes.model.graph.DataSinkInvocation;
+import org.apache.streampipes.model.pipeline.PersistPipelineOwner;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.pipeline.PipelineHealthStatus;
 import org.apache.streampipes.model.pipeline.PipelineOperationStatus;
@@ -62,15 +64,17 @@ class PersistPipelineManagementTest {
     output.setEventGrounding(GroundingUtils.createEventGrounding());
     var management = new PersistPipelineManagement(resources, null);
     var preview = management.prepareSink(output, new DataSinkInvocation(description));
-    assertThrows(IllegalArgumentException.class, () -> management.configure(output, List.of(preview), List.of()));
+    assertThrows(IllegalArgumentException.class, () -> management.configure("adapter-1", output, List.of(preview), List.of()));
     ((FreeTextStaticProperty) preview.getStaticProperties().getFirst()).setValue("first");
-    var children = management.configure(output, List.of(preview), List.of());
+    var children = management.configure("adapter-1", output, List.of(preview), List.of());
     var child = children.getFirst();
     assertFalse(child.isRunning());
+    assertEquals("adapter-1", child.getManagedBy());
     var storedSink = child.getActions().getFirst();
     ((FreeTextStaticProperty) storedSink.getStaticProperties().getFirst()).setValue("second");
-    var edited = management.configure(output, List.of(storedSink), children).getFirst();
+    var edited = management.configure("adapter-1", output, List.of(storedSink), children).getFirst();
     assertEquals(child.getPipelineId(), edited.getPipelineId());
+    assertEquals("adapter-1", edited.getManagedBy());
     assertEquals(storedSink.getElementId(), edited.getActions().getFirst().getElementId());
     assertEquals(output.getElementId(), edited.getStreams().getFirst().getElementId());
   }
@@ -89,10 +93,29 @@ class PersistPipelineManagementTest {
     output.setStreams(List.of(stream));
     when(db.getElementById("sink")).thenReturn(output);
 
-    assertThrows(IllegalStateException.class, () -> management.resolve(List.of("sink"), "stream-A"));
-    output.setManagedByParent(true);
-    assertThrows(IllegalStateException.class, () -> management.resolve(List.of("sink"), "stream-B"));
-    assertEquals(List.of(output), management.resolve(List.of("sink"), "stream-A"));
+    var parent = mock(PersistPipelineOwner.class);
+    when(parent.getElementId()).thenReturn("adapter-1");
+    when(parent.getPersistPipelineIds()).thenReturn(List.of("sink"));
+    when(parent.outputStreamIds()).thenReturn(List.of("stream-B", "stream-A"));
+    assertThrows(IllegalStateException.class, () -> management.resolve(parent));
+    output.setManagedBy("other-parent");
+    assertThrows(IllegalStateException.class, () -> management.resolve(parent));
+    output.setManagedBy("adapter-1");
+    assertEquals(List.of(output), management.resolve(parent));
+    when(parent.outputStreamIds()).thenReturn(List.of("stream-B", "stream-C"));
+    assertThrows(IllegalStateException.class, () -> management.resolve(parent));
+    when(parent.outputStreamIds()).thenReturn(List.of());
+    assertThrows(IllegalStateException.class, () -> management.resolve(parent));
+    stream.setElementId(null);
+    assertThrows(IllegalStateException.class, () -> management.resolve(parent));
+  }
+
+  @Test
+  void adapterWithoutAnOutputStreamResolvesNoChildren() {
+    var adapter = new AdapterDescription();
+    var management = new PersistPipelineManagement(mock(SpResourceManager.class), null);
+    assertEquals(List.of(), adapter.outputStreamIds());
+    assertEquals(List.of(), management.resolve(adapter));
   }
 
   @Test

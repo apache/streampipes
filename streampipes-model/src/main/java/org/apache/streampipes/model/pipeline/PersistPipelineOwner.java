@@ -23,7 +23,14 @@ import java.util.List;
 /** A producer whose output sinks are stored as ordinary pipelines. */
 public interface PersistPipelineOwner {
 
+  String getElementId();
+
   List<String> getPersistPipelineIds();
 
   String outputStreamId();
+
+  default List<String> outputStreamIds() {
+    var streamId = outputStreamId();
+    return streamId == null ? List.of() : List.of(streamId);
+  }
 }

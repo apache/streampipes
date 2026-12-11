@@ -226,7 +226,7 @@ public class PipelineResource extends AbstractAuthGuardedRestResource {
   @PreAuthorize("this.hasWriteAuthority()")
   public ResponseEntity<SuccessMessage> addPipeline(@RequestBody Pipeline pipeline) {
 
-    if (pipeline.isManagedByParent()) {
+    if (pipeline.getManagedBy() != null) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only a parent can create an output pipeline");
     }
     String pipelineId = pipelineManager.addPipeline(getAuthenticatedUserSid(), pipeline);
@@ -367,7 +367,7 @@ public class PipelineResource extends AbstractAuthGuardedRestResource {
 
   private Pipeline requireIndependentPipeline(String pipelineId) {
     var pipeline = pipelineManager.getPipeline(pipelineId);
-    if (pipeline == null || pipeline.isManagedByParent()) {
+    if (pipeline == null || pipeline.getManagedBy() != null) {
       throw new ResponseStatusException(NOT_FOUND, "Pipeline with " + pipelineId + " not found.");
     }
     return pipeline;

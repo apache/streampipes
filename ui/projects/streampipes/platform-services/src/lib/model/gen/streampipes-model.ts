@@ -2968,6 +2968,7 @@ export class OutputConfiguration {
 }
 
 export interface PersistPipelineOwner {
+    elementId: string;
     persistPipelineIds: string[];
 }
 
@@ -2982,7 +2983,7 @@ export class Pipeline implements Storable {
     healthStatus: PipelineHealthStatus;
     labels: string[];
     lastMigratedAt: number;
-    managedByParent: boolean;
+    managedBy: string;
     name: string;
     pipelineNotifications: string[];
     publicElement: boolean;
@@ -3011,7 +3012,7 @@ export class Pipeline implements Storable {
         instance.healthStatus = data.healthStatus;
         instance.labels = __getCopyArrayFn(__identity<string>())(data.labels);
         instance.lastMigratedAt = data.lastMigratedAt;
-        instance.managedByParent = data.managedByParent;
+        instance.managedBy = data.managedBy;
         instance.name = data.name;
         instance.pipelineNotifications = __getCopyArrayFn(__identity<string>())(
             data.pipelineNotifications,

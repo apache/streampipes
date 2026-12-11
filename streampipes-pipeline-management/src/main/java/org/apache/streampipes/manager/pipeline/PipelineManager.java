@@ -59,7 +59,7 @@ public class PipelineManager {
    * @return all pipelines
    */
   public List<Pipeline> getAllPipelines() {
-    return pipelineStorage.findAll().stream().filter(p -> !p.isManagedByParent()).collect(Collectors.toList());
+    return pipelineStorage.findAll().stream().filter(p -> p.getManagedBy() == null).collect(Collectors.toList());
   }
 
   /**

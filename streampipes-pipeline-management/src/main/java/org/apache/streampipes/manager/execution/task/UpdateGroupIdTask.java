@@ -29,7 +29,7 @@ public class UpdateGroupIdTask implements PipelineExecutionTask {
   @Override
   public void executeTask(Pipeline pipeline,
                           PipelineExecutionInfo executionInfo) {
-    var sanitizedPipelineName = Utils.filterSpecialChar(pipeline.isManagedByParent() ? pipeline.getPipelineId() : pipeline.getName());
+    var sanitizedPipelineName = Utils.filterSpecialChar(pipeline.getManagedBy() != null ? pipeline.getPipelineId() : pipeline.getName());
     pipeline.getSepas().forEach(processor -> updateGroupIds(processor, sanitizedPipelineName));
     pipeline.getActions().forEach(sink -> updateGroupIds(sink, sanitizedPipelineName));
   }

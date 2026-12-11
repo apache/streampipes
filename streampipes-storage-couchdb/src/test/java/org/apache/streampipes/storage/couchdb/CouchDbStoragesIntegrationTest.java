@@ -217,10 +217,10 @@ public class CouchDbStoragesIntegrationTest {
     var adapters = new AdapterInstanceStorageImpl(stores);
     var output = new Pipeline();
     output.setPipelineId("managed-sink");
-    output.setManagedByParent(true);
-    pipelines.persist(output);
     var adapter = new AdapterDescription();
     adapter.setElementId("managed-adapter");
+    output.setManagedBy(adapter.getElementId());
+    pipelines.persist(output);
     adapter.setPersistPipelineIds(List.of(output.getPipelineId()));
     adapter.setPersistPipelines(List.of(output));
     adapters.persist(adapter);
@@ -229,9 +229,10 @@ public class CouchDbStoragesIntegrationTest {
     assertFalse(properties.containsKey("persistPipelines"));
     assertEquals(List.of("managed-sink"), properties.get("persistPipelineIds"));
     var row = stores.database("pipeline").raw().get("managed-sink");
-    assertEquals(true, row.get("managedByParent"));
+    assertEquals(adapter.getElementId(), row.get("managedBy"));
     assertTrue(row.containsKey("actions"));
     var read = pipelines.getElementById("managed-sink");
+    assertEquals(adapter.getElementId(), read.getManagedBy());
     read.setRunning(true);
     assertTrue(pipelines.updateElement(read).isRunning());
     assertTrue(adapters.getElementById(adapter.getElementId()).getPersistPipelines().isEmpty());

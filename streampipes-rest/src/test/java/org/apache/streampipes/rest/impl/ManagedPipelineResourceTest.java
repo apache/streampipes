@@ -40,7 +40,7 @@ class ManagedPipelineResourceTest {
     var storage = resources.managePipelines().getDb();
     var managed = new Pipeline();
     managed.setPipelineId("output");
-    managed.setManagedByParent(true);
+    managed.setManagedBy("adapter-1");
     var standalone = new Pipeline();
     when(storage.getElementById("output")).thenReturn(managed);
     when(storage.findAll()).thenReturn(List.of(standalone, managed));

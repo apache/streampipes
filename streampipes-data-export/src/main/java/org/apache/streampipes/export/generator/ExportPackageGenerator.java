@@ -194,7 +194,7 @@ public class ExportPackageGenerator {
     // Include each selected producer's outputs using the same archive format and importer as other pipelines.
     var outputs = new PersistPipelineManagement(resourceManager, extensionServiceRequestManager);
     var pipelineResolver = new PipelineResolver(extensionServiceRequestManager, pipelineManager, pipelineResourceManager);
-    Consumer<PersistPipelineOwner> addOutputs = owner -> outputs.resolve(owner.getPersistPipelineIds(), owner.outputStreamId())
+    Consumer<PersistPipelineOwner> addOutputs = owner -> outputs.resolve(owner)
         .forEach(p -> addDoc(builder, p.getPipelineId(), pipelineResolver, manifest::addPipeline));
     exportConfiguration.getAssetExportConfiguration().stream().flatMap(config -> config.getAdapters().stream())
         .filter(ExportItem::isSelected).map(item -> resourceManager.manageAdapters().getDb().getElementById(item.getResourceId()))

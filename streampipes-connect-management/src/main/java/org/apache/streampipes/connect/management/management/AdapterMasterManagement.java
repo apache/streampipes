@@ -122,7 +122,7 @@ public class AdapterMasterManagement {
   }
 
   public List<Pipeline> outputs(AdapterDescription adapter) {
-    return persistPipelineManagement.resolve(adapter.getPersistPipelineIds(), adapter.getCorrespondingDataStreamElementId());
+    return persistPipelineManagement.resolve(adapter);
   }
 
   void updateOutputs(AdapterDescription adapter, List<Pipeline> configured, List<Pipeline> previous)
@@ -143,7 +143,7 @@ public class AdapterMasterManagement {
       }
       return child.getActions().getFirst();
     }).toList();
-    return persistPipelineManagement.configure(stream, sinks, previous);
+    return persistPipelineManagement.configure(adapter.getElementId(), stream, sinks, previous);
   }
 
   private List<Pipeline> transitionOutputs(List<Pipeline> pipelines, boolean start) throws AdapterException {

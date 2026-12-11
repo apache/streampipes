@@ -267,6 +267,10 @@ public class AdapterResource extends AbstractAdapterResource<AdapterMasterManage
     if (!checkAdapterPermission(adapter, "READ") || !adapter.getPersistPipelineIds().contains(outputId)) {
       return ResponseEntity.notFound().build();
     }
+    var child = resourceManager.managePipelines().getDb().getElementById(outputId);
+    if (child == null || !id.equals(child.getManagedBy())) {
+      return ResponseEntity.notFound().build();
+    }
     return ResponseEntity.ok(PipelineStatusManager.getPipelineStatus(outputId, 5));
   }
 
