@@ -61,15 +61,6 @@ public abstract class AbstractProcessingElementBuilder<K extends
   }
 
   /**
-   * @deprecated Use {@link #requiredStream(CollectedStreamRequirements)} instead
-   */
-  @Deprecated
-  public K requiredStream(SpDataStream stream) {
-    this.streamRequirements.add(stream);
-    return me();
-  }
-
-  /**
    * Set a new stream requirement by adding restrictions on this stream. Use
    * {@link StreamRequirementsBuilder} to create requirements for a single stream.
    *
