@@ -29,6 +29,7 @@ import org.apache.streampipes.model.extensions.ExtensionAssetType;
 import org.apache.streampipes.model.runtime.Event;
 import org.apache.streampipes.model.runtime.field.ListField;
 import org.apache.streampipes.model.schema.PropertyScope;
+import org.apache.streampipes.processors.textmining.jvm.processor.UploadedTextModel;
 import org.apache.streampipes.sdk.builder.ProcessingElementBuilder;
 import org.apache.streampipes.sdk.builder.StreamRequirementsBuilder;
 import org.apache.streampipes.sdk.builder.processor.DataProcessorConfiguration;
@@ -41,10 +42,6 @@ import org.apache.streampipes.sdk.utils.Datatypes;
 
 import opennlp.tools.postag.POSModel;
 import opennlp.tools.postag.POSTaggerME;
-
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
-import java.io.InputStream;
 
 public class PartOfSpeechProcessor implements IStreamPipesDataProcessor {
 
@@ -96,23 +93,11 @@ public class PartOfSpeechProcessor implements IStreamPipesDataProcessor {
       SpOutputCollector collector,
       EventProcessorRuntimeContext runtimeContext
   ) {
-    String filename = params.extractor()
-                            .selectedFilename(BINARY_FILE_KEY);
-    byte[] fileContent = runtimeContext.getStreamPipesClient()
-                                       .fileApi()
-                                       .getFileContent(filename);
+    byte[] fileContent = UploadedTextModel.fetch(params, runtimeContext, BINARY_FILE_KEY);
     this.detection = params.extractor()
                            .mappingPropertyValue(DETECTION_FIELD_KEY);
 
-    InputStream modelIn = new ByteArrayInputStream(fileContent);
-    POSModel model;
-    try {
-      model = new POSModel(modelIn);
-    } catch (IOException e) {
-      throw new SpRuntimeException("Error when loading the uploaded model.", e);
-    }
-
-    posTagger = new POSTaggerME(model);
+    posTagger = new POSTaggerME(UploadedTextModel.parse(fileContent, POSModel::new));
   }
 
   @Override
