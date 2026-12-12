@@ -89,7 +89,7 @@ def dataset_payload(name):
             "propertyScope": "DIMENSION_PROPERTY" if field == "sensorId" else "MEASUREMENT_PROPERTY",
         })
     return {
-        "@class": "org.apache.streampipes.model.datalake.DataLakeMeasure",
+        "@class": "org.apache.streampipes.model.dataset.DatasetMetadata",
         "measureName": name,
         "timestampField": "s0::timestamp",
         "eventSchema": {"eventProperties": properties},

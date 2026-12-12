@@ -40,52 +40,6 @@ type Deserializer interface {
 	Unmarshal(body []byte) (interface{}, error)
 }
 
-// DataLakeMeasuresDeserializer unmarshals a list of legacy data lake measures.
-//
-// Deprecated: since 0.99.0, scheduled for removal in the release following 0.99.0. Use DatasetMetadataListDeserializer instead.
-type DataLakeMeasuresDeserializer struct{}
-
-// NewDataLakeMeasuresDeserializer returns a DataLakeMeasuresDeserializer.
-//
-// Deprecated: since 0.99.0, scheduled for removal in the release following 0.99.0. Use NewDatasetMetadataListDeserializer instead.
-func NewDataLakeMeasuresDeserializer() *DataLakeMeasuresDeserializer {
-	return &DataLakeMeasuresDeserializer{}
-}
-
-func (d DataLakeMeasuresDeserializer) Unmarshal(data []byte) (interface{}, error) {
-	var dataLakeMeasures []data_lake.DataLakeMeasure
-	dec := json.NewDecoder(strings.NewReader(string(data)))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&dataLakeMeasures); err != nil && !strings.Contains(err.Error(), "unknown field") {
-		log.Println(err)
-		return nil, err
-	}
-	return dataLakeMeasures, nil
-}
-
-// DataLakeMeasureDeserializer unmarshals a single legacy data lake measure.
-//
-// Deprecated: since 0.99.0, scheduled for removal in the release following 0.99.0. Use DatasetMetadataDeserializer instead.
-type DataLakeMeasureDeserializer struct{}
-
-// NewDataLakeMeasureDeserializer returns a DataLakeMeasureDeserializer.
-//
-// Deprecated: since 0.99.0, scheduled for removal in the release following 0.99.0. Use NewDatasetMetadataDeserializer instead.
-func NewDataLakeMeasureDeserializer() *DataLakeMeasureDeserializer {
-	return &DataLakeMeasureDeserializer{}
-}
-
-func (d DataLakeMeasureDeserializer) Unmarshal(data []byte) (interface{}, error) {
-	var dataLakeMeasure data_lake.DataLakeMeasure
-	dec := json.NewDecoder(strings.NewReader(string(data)))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&dataLakeMeasure); err != nil && !strings.Contains(err.Error(), "unknown field") {
-		log.Println(err)
-		return nil, err
-	}
-	return dataLakeMeasure, nil
-}
-
 type DatasetMetadataListDeserializer struct{}
 
 func NewDatasetMetadataListDeserializer() *DatasetMetadataListDeserializer {

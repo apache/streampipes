@@ -16,7 +16,6 @@
 #
 
 from .adapter import AdapterDescription, AdapterSummary
-from .data_lake_measure import DataLakeMeasure
 from .data_series import DataSeries
 from .data_stream import DataStream
 from .dataset_metadata import DatasetMetadata
@@ -27,7 +26,6 @@ from .version import Version
 __all__ = [
     "AdapterDescription",
     "AdapterSummary",
-    "DataLakeMeasure",
     "DataSeries",
     "DatasetMetadata",
     "DataStream",
