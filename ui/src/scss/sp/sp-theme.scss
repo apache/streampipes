@@ -223,3 +223,41 @@ html {
         );
     }
 }
+
+// Checkboxes: a compact box with a thin outline and softly rounded corners.
+// There is no circular state layer; hover darkens the outline and keyboard
+// focus draws the shared focus outline around the box.
+.mat-mdc-checkbox {
+    --mat-checkbox-unselected-icon-color: var(--mat-sys-outline);
+    --mat-checkbox-unselected-hover-icon-color: var(--mat-sys-on-surface);
+    --mat-checkbox-unselected-focus-icon-color: var(--mat-sys-on-surface);
+    --mat-checkbox-unselected-pressed-icon-color: var(--mat-sys-on-surface);
+}
+
+.mat-mdc-checkbox .mdc-checkbox__background {
+    top: calc((var(--mat-checkbox-state-layer-size, 40px) - 16px) / 2);
+    left: calc((var(--mat-checkbox-state-layer-size, 40px) - 16px) / 2);
+    width: 16px;
+    height: 16px;
+    border-width: 1.5px;
+    border-radius: var(--radius-xs);
+}
+
+.mat-mdc-checkbox .mdc-checkbox__ripple,
+.mat-mdc-checkbox .mat-mdc-checkbox-ripple {
+    display: none;
+}
+
+.mat-mdc-checkbox
+    .mdc-checkbox__native-control:focus-visible
+    ~ .mdc-checkbox__background {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+}
+
+// The check marks of multi-select options follow the same shape.
+.mat-pseudo-checkbox-full {
+    --mat-pseudo-checkbox-full-unselected-icon-color: var(--mat-sys-outline);
+    border-width: 1.5px;
+    border-radius: var(--radius-xs);
+}

@@ -133,7 +133,8 @@ class IotDbQueryIntegrationTest {
 
   private DatasetMetadata metadata() {
     var metadata = new DatasetMetadata();
-    metadata.setMeasureName(dataset);
+    metadata.setMeasureName("Query test");
+    metadata.setStorageName(dataset);
     return metadata;
   }
 
@@ -141,7 +142,8 @@ class IotDbQueryIntegrationTest {
     var params = RestQuerySpecMapper.parse(new ProvidedRestQueryParams(dataset, values));
     var metadata = new DatasetMetadata();
     metadata.setElementId("test-dataset-id");
-    metadata.setMeasureName(dataset);
+    metadata.setMeasureName("Query test");
+    metadata.setStorageName(dataset);
     var result = new SpQueryResult();
     try (var cursor = new IotDbQueryBackend(pool).open(metadata, params)) {
       while (cursor.hasNext()) {

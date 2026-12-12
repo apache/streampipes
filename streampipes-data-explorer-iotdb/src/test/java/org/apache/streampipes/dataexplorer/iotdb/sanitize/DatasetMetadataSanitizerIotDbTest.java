@@ -67,7 +67,7 @@ public class DatasetMetadataSanitizerIotDbTest {
     sanitizer.cleanDatasetMetadata();
     var result = sanitizer.getMeasure();
 
-    assertEquals("invalid_Measure", result.getMeasureName());
+    assertEquals("invalid.Measure", result.getMeasureName());
     assertEquals(3, result.getEventSchema().getEventProperties().size());
     assertEquals("timestamp_", result.getEventSchema().getEventProperties().get(0).getRuntimeName());
     assertEquals("all_", result.getEventSchema().getEventProperties().get(1).getRuntimeName());

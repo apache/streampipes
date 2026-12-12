@@ -20,13 +20,17 @@ package org.apache.streampipes.extensions.connectors.pulsar.sink;
 import org.apache.streampipes.commons.exceptions.SpRuntimeException;
 import org.apache.streampipes.dataformat.JsonDataFormatDefinition;
 import org.apache.streampipes.dataformat.SpDataFormatDefinition;
+import org.apache.streampipes.extensions.api.extractor.IStaticPropertyExtractor;
 import org.apache.streampipes.extensions.api.pe.IStreamPipesDataSink;
 import org.apache.streampipes.extensions.api.pe.config.IDataSinkConfiguration;
 import org.apache.streampipes.extensions.api.pe.context.EventSinkRuntimeContext;
 import org.apache.streampipes.extensions.api.pe.param.IDataSinkParameters;
+import org.apache.streampipes.extensions.api.runtime.SupportsEndpointResolution;
+import org.apache.streampipes.extensions.connectors.pulsar.PulsarEndpointResolver;
 import org.apache.streampipes.model.DataSinkType;
 import org.apache.streampipes.model.extensions.ExtensionAssetType;
 import org.apache.streampipes.model.runtime.Event;
+import org.apache.streampipes.model.topology.endpoint.ExternalEndpoint;
 import org.apache.streampipes.sdk.builder.DataSinkBuilder;
 import org.apache.streampipes.sdk.builder.StreamRequirementsBuilder;
 import org.apache.streampipes.sdk.builder.sink.DataSinkConfiguration;
@@ -34,15 +38,15 @@ import org.apache.streampipes.sdk.helpers.EpRequirements;
 import org.apache.streampipes.sdk.helpers.Labels;
 import org.apache.streampipes.sdk.helpers.Locales;
 
-import com.google.common.annotations.VisibleForTesting;
 import org.apache.pulsar.client.api.ClientBuilder;
 import org.apache.pulsar.client.api.Producer;
 import org.apache.pulsar.client.api.PulsarClient;
 import org.apache.pulsar.client.api.PulsarClientException;
 
+import java.util.List;
 import java.util.Map;
 
-public class PulsarPublisherSink implements IStreamPipesDataSink {
+public class PulsarPublisherSink implements IStreamPipesDataSink, SupportsEndpointResolution {
 
   public static final String TOPIC_KEY = "topic";
   public static final String PULSAR_HOST_KEY = "pulsar-host";
@@ -59,7 +63,6 @@ public class PulsarPublisherSink implements IStreamPipesDataSink {
     this.clientBuilder = PulsarClient.builder();
   }
 
-  @VisibleForTesting
   public PulsarPublisherSink(ClientBuilder pulsarClientBuilder) {
     this.clientBuilder = pulsarClientBuilder;
   }
@@ -126,4 +129,8 @@ public class PulsarPublisherSink implements IStreamPipesDataSink {
     return PulsarScheme + hostname + Colon + port;
   }
 
+  @Override
+  public List<ExternalEndpoint> resolveEndpoints(IStaticPropertyExtractor extractor) {
+    return PulsarEndpointResolver.resolveSink(extractor);
+  }
 }

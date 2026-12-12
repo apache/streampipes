@@ -18,6 +18,8 @@
 
 package org.apache.streampipes.dataexplorer.management;
 
+import org.apache.streampipes.dataexplorer.api.MeasureNameRules;
+
 /**
  * Class containing constants for supported time series storage implementations.
  * <p>
@@ -27,6 +29,6 @@ package org.apache.streampipes.dataexplorer.management;
  * </ul>
  */
 public class SupportedDataExplorerStorages {
-  public static final String INFLUX_DB = "influxdb";
-  public static final String IOT_DB = "iotdb";
+  public static final String INFLUX_DB = MeasureNameRules.INFLUX_DB;
+  public static final String IOT_DB = MeasureNameRules.IOT_DB;
 }

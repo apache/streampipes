@@ -35,7 +35,7 @@ public abstract class PipelineElementParameterGenerator<T extends InvocableStrea
     pipelineElementInvocation
         .getInputStreams()
         .forEach(is ->
-            inEventTypes.put(is.getEventGrounding().getTransportProtocol().getTopicDefinition().getActualTopicName(),
+            inEventTypes.put(is.getEventGrounding().getTopicDefinition().getActualTopicName(),
                 SchemaUtils
                     .toRuntimeMap
                         (is.getEventSchema().getEventProperties())));

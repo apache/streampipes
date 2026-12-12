@@ -26,10 +26,17 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: {
         '[class.secondary-toolbar--padded]': 'padding',
+        '[class.secondary-toolbar--no-border-top]': '!borderTop',
     },
 })
 export class SpSecondaryToolbarComponent {
     /** Disable when projected content already provides its own toolbar spacing. */
     @Input()
     padding = true;
+
+    /**
+     * Disable directly below page tabs, whose divider already is the top edge.
+     */
+    @Input()
+    borderTop = true;
 }

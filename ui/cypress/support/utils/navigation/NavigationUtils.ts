@@ -23,6 +23,7 @@ export class NavigationUtils {
     public static readonly CHART = 'chart';
     public static readonly ASSET_MANAGEMENT = 'assets';
     public static readonly CONFIGURATION = 'configuration';
+    public static readonly TOPOLOGY = 'topology';
 
     public static readonly ALL_MODULES = [
         NavigationUtils.PIPELINES,
@@ -31,6 +32,7 @@ export class NavigationUtils {
         NavigationUtils.CHART,
         NavigationUtils.ASSET_MANAGEMENT,
         NavigationUtils.CONFIGURATION,
+        NavigationUtils.TOPOLOGY,
     ];
 
     /**

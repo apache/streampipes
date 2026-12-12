@@ -20,7 +20,6 @@ package org.apache.streampipes.client.api;
 
 import org.apache.streampipes.client.api.annotation.NotYetImplemented;
 import org.apache.streampipes.client.api.live.EventProcessor;
-import org.apache.streampipes.client.api.live.IBrokerConfigOverride;
 import org.apache.streampipes.client.api.live.ISubscription;
 import org.apache.streampipes.model.graph.DataSinkInvocation;
 
@@ -46,10 +45,6 @@ public interface IDataSinkApi extends CRUDApi<String, DataSinkInvocation> {
   void update(DataSinkInvocation element);
 
   ISubscription subscribe(DataSinkInvocation sink,
-                          EventProcessor callback);
-
-  ISubscription subscribe(DataSinkInvocation sink,
-                          IBrokerConfigOverride brokerConfigOverride,
                           EventProcessor callback);
 
   DataSinkInvocation getDataSinkForPipelineElement(String templateId, DataSinkInvocation pipelineElement);

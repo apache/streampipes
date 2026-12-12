@@ -30,10 +30,12 @@ import org.apache.streampipes.extensions.api.connect.context.IAdapterGuessSchema
 import org.apache.streampipes.extensions.api.connect.context.IAdapterRuntimeContext;
 import org.apache.streampipes.extensions.api.extractor.IAdapterParameterExtractor;
 import org.apache.streampipes.extensions.api.extractor.IStaticPropertyExtractor;
+import org.apache.streampipes.extensions.api.runtime.SupportsEndpointResolution;
 import org.apache.streampipes.extensions.api.runtime.SupportsRuntimeConfig;
 import org.apache.streampipes.extensions.connectors.kafka.shared.kafka.KafkaBaseConfig;
 import org.apache.streampipes.extensions.connectors.kafka.shared.kafka.KafkaConfigExtractor;
 import org.apache.streampipes.extensions.connectors.kafka.shared.kafka.KafkaConfigProvider;
+import org.apache.streampipes.extensions.connectors.kafka.shared.kafka.KafkaEndpointResolver;
 import org.apache.streampipes.extensions.management.connect.adapter.BrokerEventProcessor;
 import org.apache.streampipes.extensions.management.connect.adapter.parser.Parsers;
 import org.apache.streampipes.messaging.kafka.SpKafkaConsumer;
@@ -45,6 +47,7 @@ import org.apache.streampipes.model.staticproperty.Option;
 import org.apache.streampipes.model.staticproperty.RuntimeResolvableOneOfStaticProperty;
 import org.apache.streampipes.model.staticproperty.StaticProperty;
 import org.apache.streampipes.model.staticproperty.StaticPropertyAlternative;
+import org.apache.streampipes.model.topology.endpoint.ExternalEndpoint;
 import org.apache.streampipes.sdk.builder.adapter.AdapterConfigurationBuilder;
 import org.apache.streampipes.sdk.helpers.Labels;
 import org.apache.streampipes.sdk.helpers.Locales;
@@ -66,7 +69,7 @@ import java.util.List;
 import java.util.Properties;
 import java.util.stream.Collectors;
 
-public class KafkaProtocol implements StreamPipesAdapter, SupportsRuntimeConfig {
+public class KafkaProtocol implements StreamPipesAdapter, SupportsRuntimeConfig, SupportsEndpointResolution {
 
   private static final Logger LOG = LoggerFactory.getLogger(KafkaProtocol.class);
   private KafkaBaseConfig config;
@@ -243,5 +246,10 @@ public class KafkaProtocol implements StreamPipesAdapter, SupportsRuntimeConfig 
     } finally {
       LOG.debug("Closed consumer for topic {}", config.getTopic());
     }
+  }
+
+  @Override
+  public List<ExternalEndpoint> resolveEndpoints(IStaticPropertyExtractor extractor) {
+    return KafkaEndpointResolver.resolveAdapter(extractor);
   }
 }

@@ -33,9 +33,6 @@ public class DatasetMetadataSanitizerInflux extends DatasetMetadataSanitizer {
 
   @Override
   protected void cleanDatasetMetadata() throws SpRuntimeException {
-    // Sanitize the data lake measure name
-    measure.setMeasureName(new MeasureNameSanitizer().sanitize(measure.getMeasureName()));
-
     // Removes all spaces with _ and validates that no special terms are used as runtime names
     measure.getEventSchema()
            .getEventProperties()

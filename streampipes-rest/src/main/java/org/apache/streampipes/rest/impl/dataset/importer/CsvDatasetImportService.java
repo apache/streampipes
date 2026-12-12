@@ -35,7 +35,6 @@ import org.apache.streampipes.model.dataset.importer.CsvImportTargetMode;
 import org.apache.streampipes.model.dataset.importer.CsvImportValidationMessage;
 import org.apache.streampipes.model.schema.EventSchema;
 import org.apache.streampipes.rest.impl.dataset.DatasetWriter;
-import org.apache.streampipes.storage.api.explorer.IDatasetMetadataStorage;
 
 import org.springframework.web.multipart.MultipartFile;
 
@@ -64,11 +63,10 @@ public class CsvDatasetImportService {
   private final IDatasetMetadataManagement schemaManagement;
   private final CsvImportJobManager jobManager;
 
-  public CsvDatasetImportService(IDatasetMetadataManagement schemaManagement,
-                                  IDatasetMetadataStorage datasetStorage) {
+  public CsvDatasetImportService(IDatasetMetadataManagement schemaManagement) {
     this(
         schemaManagement,
-        new DatasetWriter(false, true, datasetStorage),
+        new DatasetWriter(false, true),
         new CsvImportUploadStorage(),
         new CsvImportParser());
   }
@@ -207,15 +205,28 @@ public class CsvDatasetImportService {
       throw new CsvImportValidationException(validationMessages);
     }
 
+    var convertedRows = parser.toImportRows(request);
+    requireImportedRows(convertedRows.rows().size(), convertedRows.skippedRows());
+
     var measure = resolveTargetMeasurement(request, principalSid, eventSchema);
-    var rows = parser.toImportRows(request);
     dataWriter.writeData(
         measure.measure(),
-        request.getColumns().stream().map(CsvImportColumn::getRuntimeName).collect(Collectors.toList()),
-        rows);
-    progressConsumer.accept(rows.size());
+        parser.importedRuntimeNames(request.getColumns()),
+        convertedRows.rows());
+    progressConsumer.accept(convertedRows.rows().size() + convertedRows.skippedRows().count());
 
-    return buildImportResult(measure, rows.size());
+    return buildImportResult(measure, convertedRows.rows().size(), convertedRows.skippedRows());
+  }
+
+  /**
+   * Returns the dataset an import with this target writes to, empty if the target creates a new dataset or its
+   * dataset does not exist.
+   */
+  public Optional<DatasetMetadata> findExistingTarget(CsvImportTarget target) {
+    if (target == null || target.getMode() != CsvImportTargetMode.EXISTING) {
+      return Optional.empty();
+    }
+    return validationService.findExistingTarget(target);
   }
 
   public CsvImportJobStartResult startImportJob(CsvImportRequest request, String principalSid) {
@@ -254,13 +265,14 @@ public class CsvDatasetImportService {
     var measure = resolveTargetMeasurement(request, principalSid, eventSchema);
 
     try {
-      var importedRowCount = parser.importCsvFile(
+      var outcome = parser.importCsvFile(
           upload.path(),
           request,
           measure.measure(),
           dataWriter,
           progressConsumer);
-      return buildImportResult(measure, importedRowCount);
+      requireImportedRows(outcome.importedRows(), outcome.skippedRows());
+      return buildImportResult(measure, outcome.importedRows(), outcome.skippedRows());
     } catch (IOException | UncheckedIOException e) {
       throw new CsvImportValidationException(List.of(
           message("file", "The CSV file could not be parsed with the current settings.")));
@@ -347,7 +359,7 @@ public class CsvDatasetImportService {
       return columns;
     }
 
-    var existingMeasure = schemaManagement.getExistingMeasureByName(target.getMeasurementName().trim());
+    var existingMeasure = validationService.findExistingTarget(target);
     if (existingMeasure.isEmpty()) {
       return columns;
     }
@@ -381,18 +393,29 @@ public class CsvDatasetImportService {
       return new StoredMeasure(schemaManagement.createOrUpdateMeasurement(measure, principalSid), true);
     }
 
-    return new StoredMeasure(
-        validationService.requireExistingMeasurement(request.getTarget().getMeasurementName()),
-        false);
+    return new StoredMeasure(validationService.requireExistingTarget(request.getTarget()), false);
   }
 
-  private CsvImportResult buildImportResult(StoredMeasure measure, int importedRowCount) {
+  private void requireImportedRows(int importedRowCount, CsvImportParser.SkippedRows skippedRows) {
+    if (importedRowCount == 0 && skippedRows.count() > 0) {
+      var messages = new ArrayList<CsvImportValidationMessage>();
+      messages.add(message("rows", "No rows were imported because all rows contain invalid values."));
+      messages.addAll(skippedRows.messages());
+      throw new CsvImportValidationException(messages);
+    }
+  }
+
+  private CsvImportResult buildImportResult(
+      StoredMeasure measure,
+      int importedRowCount,
+      CsvImportParser.SkippedRows skippedRows) {
     var result = new CsvImportResult();
     result.setMeasurementId(measure.measure().getElementId());
     result.setMeasurementName(measure.measure().getMeasureName());
     result.setCreatedNewMeasurement(measure.createdNewMeasurement());
     result.setImportedRowCount(importedRowCount);
-    result.setValidationMessages(List.of());
+    result.setSkippedRowCount(skippedRows.count());
+    result.setValidationMessages(new ArrayList<>(skippedRows.messages()));
     return result;
   }
 

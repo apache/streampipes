@@ -54,16 +54,19 @@ public abstract class AbstractNatsConnector {
   }
 
   protected void makeBrokerConnection(NatsTransportProtocol protocol, Consumer<Connection> initializeConnection) {
-    var config = makeNatsConfig(protocol);
-    var builder = new Options.Builder(NatsUtils.makeNatsOptions(config));
-    if (protocol.getToken() != null && !protocol.getToken().isBlank()) {
-      builder.token(protocol.getToken());
-    }
-    makeBrokerConnection(builder.build(), config.getSubject(), initializeConnection);
+    makeBrokerConnection(makeNatsConfig(protocol), protocol.getToken(), initializeConnection);
   }
 
   protected void makeBrokerConnection(NatsConfig config, Consumer<Connection> initializeConnection) {
-    makeBrokerConnection(NatsUtils.makeNatsOptions(config), config.getSubject(), initializeConnection);
+    makeBrokerConnection(config, null, initializeConnection);
+  }
+
+  protected void makeBrokerConnection(NatsConfig config, String token, Consumer<Connection> initializeConnection) {
+    var builder = new Options.Builder(NatsUtils.makeNatsOptions(config));
+    if (token != null && !token.isBlank()) {
+      builder.token(token);
+    }
+    makeBrokerConnection(builder.build(), config.getSubject(), initializeConnection);
   }
 
   private synchronized void makeBrokerConnection(Options options, String subject,

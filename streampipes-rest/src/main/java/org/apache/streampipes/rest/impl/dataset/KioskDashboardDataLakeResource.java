@@ -22,7 +22,9 @@ import org.apache.streampipes.dataexplorer.management.DatasetQueryService;
 import org.apache.streampipes.dataexplorer.management.DatasetServices;
 import org.apache.streampipes.dataexplorer.param.RestQuerySpecMapper;
 import org.apache.streampipes.model.client.user.DefaultPrivilege;
+import org.apache.streampipes.model.dataset.ChartDatasetReference;
 import org.apache.streampipes.model.dataset.DataExplorerWidgetModel;
+import org.apache.streampipes.model.dataset.DatasetMetadata;
 import org.apache.streampipes.model.dataset.SpQueryResult;
 import org.apache.streampipes.model.dataset.param.ProvidedRestQueryParams;
 import org.apache.streampipes.model.monitoring.SpLogMessage;
@@ -30,6 +32,7 @@ import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.rest.core.base.impl.AbstractAuthGuardedRestResource;
 import org.apache.streampipes.storage.api.explorer.IChartStorage;
 import org.apache.streampipes.storage.api.explorer.IDashboardStorage;
+import org.apache.streampipes.storage.api.explorer.IDatasetMetadataStorage;
 import org.apache.streampipes.storage.api.user.IPermissionStorage;
 
 import org.springframework.http.MediaType;
@@ -54,6 +57,7 @@ public class KioskDashboardDataLakeResource extends AbstractAuthGuardedRestResou
   private final IDashboardStorage dashboardStorage;
   private final IChartStorage dataExplorerWidgetStorage;
   private final IPermissionStorage permissionStorage;
+  private final IDatasetMetadataStorage datasetStorage;
 
   public KioskDashboardDataLakeResource(IChartStorage dataExplorerWidgetStorage,
                                         SpResourceManager resourceManager, DatasetServices services) {
@@ -61,6 +65,7 @@ public class KioskDashboardDataLakeResource extends AbstractAuthGuardedRestResou
     this.queryService = services.queries();
     this.dataExplorerWidgetStorage = dataExplorerWidgetStorage;
     this.permissionStorage = resourceManager.managePermissions().getDb();
+    this.datasetStorage = resourceManager.manageDataLakeMeasures().getDb();
   }
 
   @PostMapping(path = "/{dashboardId}/data",
@@ -90,40 +95,42 @@ public class KioskDashboardDataLakeResource extends AbstractAuthGuardedRestResou
     }
   }
 
+  /**
+   * The {@code measureName} query parameter is the element ID or the current name of the dataset. The query is only
+   * executed if a source config of the widget references that dataset.
+   */
   private SpQueryResult executeKioskDataQuery(String widgetId,
                                               Map<String, String> queryParams) {
     var widget = dataExplorerWidgetStorage.getElementById(widgetId);
-    var measureName = queryParams.get("measureName");
-    if (!checkMeasureNameInWidget(widget, measureName)) {
+    var identifier = queryParams.get("measureName");
+    var dataset = resolveDataset(identifier);
+    if (dataset == null || !referencesDataset(widget, dataset)) {
       throw new IllegalArgumentException("Measure name not found in widget configuration");
-    } else {
-      ProvidedRestQueryParams sanitizedParams = new ProvidedRestQueryParams(measureName, queryParams);
-      var result = queryService.queryByName(measureName, RestQuerySpecMapper.parse(sanitizedParams),
-          RestQuerySpecMapper.options(sanitizedParams,
-              "ignore".equals(sanitizedParams.getAsString(QP_MISSING_VALUE_BEHAVIOUR))));
-      if (sanitizedParams.has("forId")) {
-        result.setForId(sanitizedParams.getAsString("forId"));
-      }
-      return result;
     }
+    ProvidedRestQueryParams sanitizedParams = new ProvidedRestQueryParams(identifier, queryParams);
+    var result = queryService.query(dataset, RestQuerySpecMapper.parse(sanitizedParams),
+        RestQuerySpecMapper.options(sanitizedParams,
+            "ignore".equals(sanitizedParams.getAsString(QP_MISSING_VALUE_BEHAVIOUR))));
+    if (sanitizedParams.has("forId")) {
+      result.setForId(sanitizedParams.getAsString("forId"));
+    }
+    return result;
   }
 
-  private boolean checkMeasureNameInWidget(DataExplorerWidgetModel widget,
-                                           String measureName) {
-    var sourceConfigs = widget.getDataConfig().get("sourceConfigs");
-    if (sourceConfigs instanceof List<?>) {
-      return ((List<?>) sourceConfigs)
-          .stream()
-          .anyMatch(config -> {
-            if (!(config instanceof Map<?, ?>)) {
-              return false;
-            } else {
-              return ((Map<?, ?>) config).get("measureName").equals(measureName);
-            }
-          });
-    } else {
-      return false;
+  private DatasetMetadata resolveDataset(String identifier) {
+    if (identifier == null) {
+      return null;
     }
+    var dataset = datasetStorage.getElementById(identifier);
+    return dataset != null ? dataset : datasetStorage.getByMeasureName(identifier);
+  }
+
+  private boolean referencesDataset(DataExplorerWidgetModel widget,
+                                    DatasetMetadata dataset) {
+    return ChartDatasetReference.sourceConfigs(widget)
+        .stream()
+        .anyMatch(sourceConfig -> ChartDatasetReference.references(
+            sourceConfig, dataset, datasetId -> datasetStorage.getElementById(datasetId) != null));
   }
 
   public record KioskDashboardDataQuery(String widgetId,

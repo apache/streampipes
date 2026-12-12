@@ -38,9 +38,11 @@ import org.apache.streampipes.model.schema.EventPropertyPrimitive;
 import org.apache.streampipes.model.schema.EventSchema;
 import org.apache.streampipes.model.schema.PropertyScope;
 import org.apache.streampipes.resource.management.ChartResourceManager;
+import org.apache.streampipes.resource.management.DatasetMetadataResourceManager;
 import org.apache.streampipes.resource.management.PipelineResourceManager;
 import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.storage.api.explorer.IChartStorage;
+import org.apache.streampipes.storage.api.explorer.IDatasetMetadataStorage;
 import org.apache.streampipes.storage.api.pipeline.IPipelineStorage;
 import org.apache.streampipes.vocabulary.XSD;
 
@@ -363,6 +365,9 @@ class PipelineUpdateCoordinatorTest {
     when(resourceManager.managePipelines()).thenReturn(pipelineResourceManager);
     when(pipelineResourceManager.getDb()).thenReturn(pipelineStorage);
     when(resourceManager.manageCharts()).thenReturn(chartResourceManager);
+    var datasetResourceManager = mock(DatasetMetadataResourceManager.class);
+    when(resourceManager.manageDataLakeMeasures()).thenReturn(datasetResourceManager);
+    when(datasetResourceManager.getDb()).thenReturn(mock(IDatasetMetadataStorage.class));
     when(chartResourceManager.getDb()).thenReturn(chartStorage);
     when(chartStorage.findAll()).thenReturn(List.of());
     when(resourceManager.getAuditService()).thenReturn(AuditService.disabled());

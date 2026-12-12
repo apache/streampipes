@@ -32,13 +32,17 @@ import org.apache.streampipes.extensions.api.runtime.SupportsRuntimeConfig;
 import org.apache.streampipes.model.DataSinkType;
 import org.apache.streampipes.model.dataset.DatasetMetadata;
 import org.apache.streampipes.model.dataset.DatasetMetadataSchemaUpdateStrategy;
+import org.apache.streampipes.model.dataset.DatasetSinkBinding;
 import org.apache.streampipes.model.dataset.RetentionTimeConfig;
 import org.apache.streampipes.model.extensions.ExtensionAssetType;
+import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.model.runtime.Event;
 import org.apache.streampipes.model.schema.EventSchema;
 import org.apache.streampipes.model.schema.PropertyScope;
+import org.apache.streampipes.model.staticproperty.FreeTextStaticProperty;
 import org.apache.streampipes.model.staticproperty.RuntimeResolvableAnyStaticProperty;
 import org.apache.streampipes.model.staticproperty.StaticProperty;
+import org.apache.streampipes.sdk.StaticProperties;
 import org.apache.streampipes.sdk.builder.DataSinkBuilder;
 import org.apache.streampipes.sdk.builder.StreamRequirementsBuilder;
 import org.apache.streampipes.sdk.builder.sink.DataSinkConfiguration;
@@ -51,10 +55,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
+import java.util.Optional;
 
 public class DatasetSink implements IStreamPipesDataSink, SupportsRuntimeConfig {
 
-  private static final String DATABASE_MEASUREMENT_KEY = "db_measurement";
+  private static final String DATABASE_MEASUREMENT_KEY = DatasetSinkBinding.DATASET_NAME_KEY;
   private static final String TIMESTAMP_MAPPING_KEY = "timestamp_mapping";
   public static final String SCHEMA_UPDATE_KEY = "schema_update";
   public static final String DIMENSIONS_KEY = "dimensions_selection";
@@ -73,7 +78,7 @@ public class DatasetSink implements IStreamPipesDataSink, SupportsRuntimeConfig 
     return DataSinkConfiguration.create(
         DatasetSink::new,
         DataSinkBuilder
-            .create("org.apache.streampipes.sinks.internal.jvm.dataset", 2)
+            .create(DatasetSinkBinding.APP_ID, 3)
             .withLocales(Locales.EN)
             .withAssets(ExtensionAssetType.DOCUMENTATION, ExtensionAssetType.ICON)
             .category(DataSinkType.INTERNAL)
@@ -92,6 +97,7 @@ public class DatasetSink implements IStreamPipesDataSink, SupportsRuntimeConfig 
             )
             .requiredMultiValueSelectionFromContainer(Labels.withId(DIMENSIONS_KEY))
             .requiredSlideToggle(Labels.withId(IGNORE_DUPLICATES_KEY), false)
+            .requiredStaticProperty(makeDatasetIdProperty())
             .build()
     );
   }
@@ -101,7 +107,6 @@ public class DatasetSink implements IStreamPipesDataSink, SupportsRuntimeConfig 
 
     var extractor = parameters.extractor();
     var timestampField = extractor.mappingPropertyValue(TIMESTAMP_MAPPING_KEY);
-    var measureName = extractor.singleValueParameter(DATABASE_MEASUREMENT_KEY, String.class);
     var dimensions = extractor.selectedMultiValues(DIMENSIONS_KEY, String.class);
     var ignoreDuplicates = extractor.slideToggleValue(IGNORE_DUPLICATES_KEY);
     var eventSchema = this.assignPropertyScopesBasedOnDimensions(
@@ -113,9 +118,8 @@ public class DatasetSink implements IStreamPipesDataSink, SupportsRuntimeConfig 
 
     this.ensureMeasurementPropertiesExist(eventSchema);
 
-    var retentionTimeConfig = getRetentionTime(measureName, runtimeContext.getStreamPipesClient());
-
-    var measure = new DatasetMetadata(measureName, timestampField, eventSchema, retentionTimeConfig);
+    var measure = makeMeasure(
+        parameters.getModel(), timestampField, eventSchema, runtimeContext.getStreamPipesClient());
 
     var schemaUpdateOptionString = extractor.selectedSingleValue(SCHEMA_UPDATE_KEY, String.class);
 
@@ -163,16 +167,36 @@ public class DatasetSink implements IStreamPipesDataSink, SupportsRuntimeConfig 
     return staticProperty;
   }
 
-  private RetentionTimeConfig getRetentionTime(String measureName, IStreamPipesClient client){
+  private static FreeTextStaticProperty makeDatasetIdProperty() {
+    var property = StaticProperties.stringFreeTextProperty(Labels.withId(DatasetSinkBinding.DATASET_ID_KEY));
+    property.setOptional(true);
+    return property;
+  }
 
+  /**
+   * A sink that is bound to a dataset registers with the element ID of that dataset, so that it keeps writing to it
+   * after the dataset was renamed. An unbound sink registers by name.
+   */
+  DatasetMetadata makeMeasure(DataSinkInvocation sink,
+                              String timestampField,
+                              EventSchema eventSchema,
+                              IStreamPipesClient client) {
+    var measureName = DatasetSinkBinding.getDatasetName(sink).orElse(null);
+    var datasetId = DatasetSinkBinding.getDatasetId(sink);
+    var retentionTime = getRetentionTime(datasetId, measureName, client);
+    var measure = new DatasetMetadata(measureName, timestampField, eventSchema, retentionTime);
+    datasetId.ifPresent(measure::setElementId);
+    return measure;
+  }
+
+  private RetentionTimeConfig getRetentionTime(Optional<String> datasetId,
+                                               String measureName,
+                                               IStreamPipesClient client) {
     try {
-      var originalMeasure = client.datasetMetadataApi().getByDatasetName(measureName);
-      RetentionTimeConfig retentionTime = null;
-
-      if (originalMeasure.isPresent()) {
-        retentionTime = originalMeasure.get().getRetentionTime();
-      }
-      return retentionTime;
+      var originalMeasure = datasetId
+          .flatMap(id -> client.datasetMetadataApi().get(id))
+          .or(() -> client.datasetMetadataApi().getByDatasetName(measureName));
+      return originalMeasure.map(DatasetMetadata::getRetentionTime).orElse(null);
     } catch (Exception e) {
       return null;
     }

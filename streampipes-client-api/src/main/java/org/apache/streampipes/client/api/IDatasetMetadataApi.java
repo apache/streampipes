@@ -26,6 +26,10 @@ import java.util.Optional;
 public interface IDatasetMetadataApi extends CRUDApi<String, DatasetMetadata> {
   Optional<DatasetMetadata> get(String id);
 
+  /**
+   * Returns the dataset with the given current name. After a rename the dataset is no longer found by its previous
+   * name; use {@link #get(String)} with the element ID for a reference that survives renames.
+   */
   Optional<DatasetMetadata> getByDatasetName(String datasetName);
 
   @Override
@@ -34,9 +38,19 @@ public interface IDatasetMetadataApi extends CRUDApi<String, DatasetMetadata> {
   @Override
   void create(DatasetMetadata element);
 
+  /**
+   * Creates the dataset or updates the schema of the existing one, like {@link #create(DatasetMetadata)}, and
+   * returns the metadata as stored by the server, including the server-assigned element ID and storage name.
+   */
+  DatasetMetadata createOrUpdate(DatasetMetadata element);
+
   @Override
   void delete(String elementId);
 
+  /**
+   * Updates the dataset with the element ID of the given metadata. A changed name renames the dataset; the storage
+   * name is assigned by the server and cannot be changed.
+   */
   @Override
   void update(DatasetMetadata measure);
 }

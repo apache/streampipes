@@ -27,7 +27,9 @@ import org.apache.streampipes.extensions.api.connect.context.IAdapterGuessSchema
 import org.apache.streampipes.extensions.api.connect.context.IAdapterRuntimeContext;
 import org.apache.streampipes.extensions.api.extractor.IAdapterParameterExtractor;
 import org.apache.streampipes.extensions.api.extractor.IStaticPropertyExtractor;
+import org.apache.streampipes.extensions.api.runtime.SupportsEndpointResolution;
 import org.apache.streampipes.extensions.api.runtime.SupportsRuntimeConfig;
+import org.apache.streampipes.extensions.connectors.plc.adapter.PlcEndpointResolver;
 import org.apache.streampipes.extensions.connectors.plc.adapter.generic.config.AdapterConfigurationProvider;
 import org.apache.streampipes.extensions.connectors.plc.adapter.generic.config.MetadataOptionGenerator;
 import org.apache.streampipes.extensions.connectors.plc.adapter.generic.connection.ContinuousPlcRequestReader;
@@ -38,6 +40,7 @@ import org.apache.streampipes.extensions.management.connect.PullAdapterScheduler
 import org.apache.streampipes.model.connect.guess.SampleData;
 import org.apache.streampipes.model.staticproperty.RuntimeResolvableGroupStaticProperty;
 import org.apache.streampipes.model.staticproperty.StaticProperty;
+import org.apache.streampipes.model.topology.endpoint.ExternalEndpoint;
 import org.apache.streampipes.sdk.builder.adapter.SampleDataBuilder;
 
 import org.apache.plc4x.java.api.PlcConnectionManager;
@@ -52,7 +55,7 @@ import static org.apache.streampipes.extensions.connectors.plc.adapter.generic.m
 import static org.apache.streampipes.extensions.connectors.plc.adapter.generic.model.Plc4xLabels.REQUIRED_GROUP_TRANSPORT;
 import static org.apache.streampipes.extensions.connectors.plc.adapter.generic.model.Plc4xLabels.SUPPORTED_TRANSPORTS;
 
-public class GenericPlc4xAdapter implements StreamPipesAdapter, SupportsRuntimeConfig {
+public class GenericPlc4xAdapter implements StreamPipesAdapter, SupportsRuntimeConfig, SupportsEndpointResolution {
 
   private PullAdapterScheduler pullAdapterScheduler;
   private final PlcRequestProvider requestProvider;
@@ -141,5 +144,10 @@ public class GenericPlc4xAdapter implements StreamPipesAdapter, SupportsRuntimeC
       return transportMetadataSelection;
     }
     throw new SpConfigurationException(String.format("Not supported internal name %s", staticPropertyInternalName));
+  }
+
+  @Override
+  public List<ExternalEndpoint> resolveEndpoints(IStaticPropertyExtractor extractor) {
+    return PlcEndpointResolver.resolveGeneric(extractor, driver.getProtocolCode(), driver.getProtocolName());
   }
 }

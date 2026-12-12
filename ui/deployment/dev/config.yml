@@ -26,4 +26,5 @@ modules:
     - spAssets
     - spConnect
     - spDatasets
+    - spTopology
     - spConfiguration

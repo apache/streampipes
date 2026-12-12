@@ -83,12 +83,12 @@ export class DatasetUtils {
             .click({ force: true });
     }
 
-    public static selectCsvImportDelimiterComma() {
+    public static selectCsvImportDelimiterComma(expectedColumnCount = 7) {
         DatasetBtns.csvImportDelimiter().click();
         DatasetBtns.csvImportDelimiterComma().click();
         cy.dataCy('csv-import-column-scope', { timeout: 10000 }).should(
             'have.length',
-            7,
+            expectedColumnCount,
         );
     }
 
@@ -127,6 +127,22 @@ export class DatasetUtils {
                 detailText,
             );
         }
+    }
+
+    public static expectCsvImportUnknownColumns(columnNames: string) {
+        DatasetBtns.csvImportUnknownColumns().should('be.visible');
+        DatasetBtns.csvImportUnknownColumnNames().should(
+            'contain.text',
+            columnNames,
+        );
+    }
+
+    public static expectNoCsvImportUnknownColumns() {
+        DatasetBtns.csvImportUnknownColumns().should('not.exist');
+    }
+
+    public static ignoreCsvImportUnknownColumns() {
+        DatasetBtns.csvImportIgnoreUnknownColumnsBtn().click();
     }
 
     public static openDatasetPreview(datasetName: string) {
@@ -332,5 +348,93 @@ export class DatasetUtils {
         DatasetBtns.multiActionSelect().click();
         DatasetBtns.multiActionOptionDownload().click();
         DatasetBtns.multiActionExecute().should('not.be.disabled').click();
+    }
+
+    /** Renames a dataset through the Manage dialog of the dataset overview. */
+    public static renameDataset(datasetName: string, newName: string) {
+        this.goToDatasets();
+        PermissionUtils.openManagePermissions(datasetName);
+        DatasetBtns.managedResourceName().clear().type(newName);
+        DatasetBtns.managedResourceName().should('have.value', newName);
+        PermissionUtils.save();
+        DatasetBtns.datasetRow(newName).should('exist');
+    }
+
+    public static expectDatasetDetailsName(datasetName: string) {
+        DatasetBtns.datasetDetailsHeader().should('contain.text', datasetName);
+    }
+
+    public static expectDatasetDetailsStorageName(storageName: string) {
+        DatasetBtns.datasetDetailsStorageName().should(
+            'contain.text',
+            storageName,
+        );
+    }
+
+    /** Loads the dataset metadata by the element ID or the current name. */
+    public static getDataset(datasetIdOrName: string): Cypress.Chainable<{
+        elementId: string;
+        measureName: string;
+        storageName: string;
+    }> {
+        return this.authenticatedGet(
+            `/streampipes-backend/api/v4/datalake/measure/byName/${encodeURIComponent(datasetIdOrName)}`,
+        ).its('body');
+    }
+
+    /** Requests the data of a dataset without failing on an error status. */
+    public static requestDatasetData(
+        datasetIdOrName: string,
+    ): Cypress.Chainable<Cypress.Response<unknown>> {
+        return this.authenticatedGet(
+            `/streampipes-backend/api/v4/datalake/measurements/${encodeURIComponent(datasetIdOrName)}?limit=1`,
+            false,
+        );
+    }
+
+    public static getDatasetEventCount(
+        datasetId: string,
+    ): Cypress.Chainable<number> {
+        return this.authenticatedGet(
+            `/streampipes-backend/api/v4/datalake/measure/${encodeURIComponent(datasetId)}/count`,
+        ).then(response => Number(response.body));
+    }
+
+    public static waitForDatasetEventCountAbove(
+        datasetId: string,
+        previousCount: number,
+        attempts = 30,
+    ): Cypress.Chainable<number> {
+        return this.getDatasetEventCount(datasetId).then(
+            (count): Cypress.Chainable<number> => {
+                if (count > previousCount) {
+                    return cy.wrap(count);
+                } else if (attempts > 0) {
+                    cy.wait(1000);
+                    return DatasetUtils.waitForDatasetEventCountAbove(
+                        datasetId,
+                        previousCount,
+                        attempts - 1,
+                    );
+                } else {
+                    expect(count).to.be.greaterThan(previousCount);
+                    return cy.wrap(count);
+                }
+            },
+        );
+    }
+
+    private static authenticatedGet(
+        url: string,
+        failOnStatusCode = true,
+    ): Cypress.Chainable<Cypress.Response<any>> {
+        return cy.window().then(win =>
+            cy.request({
+                method: 'GET',
+                url,
+                auth: { bearer: win.localStorage.getItem('auth-token') },
+                failOnStatusCode,
+            }),
+        );
     }
 }

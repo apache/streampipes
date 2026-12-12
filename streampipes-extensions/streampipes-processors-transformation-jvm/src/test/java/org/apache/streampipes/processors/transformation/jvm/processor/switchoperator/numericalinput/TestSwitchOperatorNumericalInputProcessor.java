@@ -124,6 +124,34 @@ public class TestSwitchOperatorNumericalInputProcessor {
   }
 
   @Test
+  void onEvent_UsesFirstMatchingCase() {
+    verifyCaseOrder(List.of(
+        createSingleNumericalSwitchCaseConfig("5.0", ">", "first"),
+        createSingleNumericalSwitchCaseConfig("10.0", "==", "second")
+    ), "first");
+  }
+
+  @Test
+  void onEvent_FailedComparisonUsesDefaultWithoutTryingLaterCases() {
+    verifyCaseOrder(List.of(
+        createSingleNumericalSwitchCaseConfig("not a number", ">", "invalid"),
+        createSingleNumericalSwitchCaseConfig("10.0", "==", "later")
+    ), "fallback");
+  }
+
+  private void verifyCaseOrder(List<Map<String, Object>> cases, String expected) {
+    var config = Map.<String, Object>of(
+        SWITCH_FILTER_INPUT_FIELD_KEY, "s0::value",
+        OUTPUT_TYPE_SELECTION_KEY, "String",
+        SWITCH_CASE_GROUP_KEY, cases,
+        DEFAULT_OUTPUT_VALUE_KEY, "fallback"
+    );
+
+    new ProcessingElementTestExecutor(processor, new TestConfiguration(config, List.of("s0")))
+        .run(List.of(Map.of("value", 10.0)), List.of(Map.of("value", 10.0, SWITCH_FILTER_OUTPUT_KEY, expected)));
+  }
+
+  @Test
   void onEvent_StringOutputType_NoMatchingCase_UsesDefault() {
     String inputField = "flowRate";
     Double inputFlowRate = 75.0;

@@ -22,6 +22,8 @@ import org.apache.streampipes.audit.api.AuditOutcome;
 import org.apache.streampipes.audit.events.pipeline.PipelineAuditRecorder;
 import org.apache.streampipes.commons.exceptions.NoSuitableSepasAvailableException;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestManager;
+import org.apache.streampipes.manager.event.PipelineDeletedEvent;
+import org.apache.streampipes.manager.event.PipelineSavedEvent;
 import org.apache.streampipes.manager.execution.status.PipelineStatusManager;
 import org.apache.streampipes.manager.matching.PipelineVerificationHandlerV2;
 import org.apache.streampipes.manager.matching.output.OutputSchemaUnavailableException;
@@ -29,6 +31,7 @@ import org.apache.streampipes.manager.pipeline.PipelineEditChanges;
 import org.apache.streampipes.manager.pipeline.PipelineManager;
 import org.apache.streampipes.manager.pipeline.compact.CompactPipelineManagement;
 import org.apache.streampipes.manager.pipeline.update.ChartSchemaUpdateCoordinator;
+import org.apache.streampipes.manager.pipeline.update.DatasetSinkRetargeting;
 import org.apache.streampipes.manager.pipeline.update.MeasurementUpdateManagement;
 import org.apache.streampipes.manager.recommender.ElementRecommender;
 import org.apache.streampipes.manager.storage.PipelineStorageService;
@@ -65,6 +68,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -103,13 +107,16 @@ public class PipelineResource extends AbstractAuthGuardedRestResource {
   private final PipelineAuditRecorder pipelineAudit;
   private final SpResourceManager resourceManager;
   private final IPipelineElementDescriptionStorage descriptionStorage;
+  private final ApplicationEventPublisher eventPublisher;
 
   public PipelineResource(ExtensionServiceRequestManager requestManager,
                           SpResourceManager resourceManager,
                           IChartStorage chartStorage,
-                          IPipelineElementDescriptionStorage descriptionStorage) {
+                          IPipelineElementDescriptionStorage descriptionStorage,
+                          ApplicationEventPublisher eventPublisher) {
     this.resourceManager = resourceManager;
     this.descriptionStorage = descriptionStorage;
+    this.eventPublisher = eventPublisher;
     this.compactPipelineManagement = new CompactPipelineManagement(
         resourceManager.getServiceDiscovery(),
         descriptionStorage,
@@ -118,7 +125,8 @@ public class PipelineResource extends AbstractAuthGuardedRestResource {
     this.requestManager = requestManager;
     this.measurementUpdateManagement = new MeasurementUpdateManagement(
         resourceManager.managePipelines().getDb(),
-        new ChartSchemaUpdateCoordinator(chartStorage)
+        resourceManager.manageDataLakeMeasures().getDb(),
+        new ChartSchemaUpdateCoordinator(chartStorage, resourceManager.manageDataLakeMeasures().getDb())
     );
     this.pipelineManager = new PipelineManager(resourceManager);
     this.dataProcessorResourceManager = resourceManager.manageDataProcessors();
@@ -165,6 +173,7 @@ public class PipelineResource extends AbstractAuthGuardedRestResource {
   @PreAuthorize("this.hasWriteAuthority() and hasPermission(#pipelineId, 'WRITE')")
   public Message delete(@PathVariable("pipelineId") String pipelineId) {
     pipelineManager.deletePipeline(pipelineId);
+    eventPublisher.publishEvent(new PipelineDeletedEvent(pipelineId));
     return Notifications.success("Pipeline deleted");
   }
 
@@ -220,6 +229,7 @@ public class PipelineResource extends AbstractAuthGuardedRestResource {
   public ResponseEntity<SuccessMessage> addPipeline(@RequestBody Pipeline pipeline) {
 
     String pipelineId = pipelineManager.addPipeline(getAuthenticatedUserSid(), pipeline);
+    eventPublisher.publishEvent(new PipelineSavedEvent(pipelineId));
     SuccessMessage message = Notifications.success("Pipeline stored");
     message.addNotification(new Notification("id", pipelineId));
     return ok(message);
@@ -316,6 +326,7 @@ public class PipelineResource extends AbstractAuthGuardedRestResource {
     Pipeline storedPipeline = resourceManager.managePipelines().getDb().getElementById(pipelineId);
     Pipeline pipelineBeforeUpdate = storedPipeline.clone();
     if (!storedPipeline.isRunning()) {
+      DatasetSinkRetargeting.unbindRetargetedSinks(storedPipeline, pipeline);
       storedPipeline.setStreams(pipeline.getStreams());
       storedPipeline.setSepas(pipeline.getSepas());
       storedPipeline.setActions(pipeline.getActions());
@@ -334,6 +345,7 @@ public class PipelineResource extends AbstractAuthGuardedRestResource {
       pipelineAudit.edited(getAuthenticatedUserSid(), pipelineId, AuditOutcome.FAILED, changes);
       throw e;
     }
+    eventPublisher.publishEvent(new PipelineSavedEvent(pipelineId));
     SuccessMessage message = Notifications.success("Pipeline modified");
     message.addNotification(new Notification("id", pipelineId));
     return ok(message);

@@ -18,6 +18,7 @@
 
 package org.apache.streampipes.health.monitoring;
 
+import org.apache.streampipes.model.extensions.svcdiscovery.InternalBrokerDefaults;
 import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceRegistration;
 import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceStatus;
 import org.apache.streampipes.storage.api.system.IExtensionsServiceStorage;
@@ -25,11 +26,16 @@ import org.apache.streampipes.storage.api.system.IExtensionsServiceStorage;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class ServiceRegistrationManagerTest {
@@ -60,6 +66,46 @@ class ServiceRegistrationManagerTest {
 
     verify(storage, never()).deleteElement(any());
     verify(storage).updateElement(refreshed);
+  }
+
+  @Test
+  void registrationSupportingTheDeploymentProtocolReturnsBrokerDefaults() {
+    var storage = mock(IExtensionsServiceStorage.class);
+    var registration = registration("iiot-1", "iiot", "extensions", 8090);
+    registration.setSupportedProtocols(Set.of("kafka", "nats"));
+    var defaults = new InternalBrokerDefaults("nats", List.of("nats://nats:4222"));
+
+    var response = new ServiceRegistrationManager(storage).registerService(registration, defaults);
+
+    assertSame(defaults, response.getInternalBroker());
+    verify(storage).persist(registration);
+  }
+
+  @Test
+  void registrationWithoutTheDeploymentProtocolIsRejectedBeforeStoring() {
+    var storage = mock(IExtensionsServiceStorage.class);
+    var registration = registration("iiot-1", "iiot", "extensions", 8090);
+    registration.setSupportedProtocols(Set.of("kafka"));
+    var defaults = new InternalBrokerDefaults("nats", List.of("nats://nats:4222"));
+    var manager = new ServiceRegistrationManager(storage);
+
+    var e = assertThrows(UnsupportedInternalBrokerException.class,
+        () -> manager.registerService(registration, defaults));
+
+    assertTrue(e.getMessage().contains("'nats'"));
+    verifyNoInteractions(storage);
+  }
+
+  @Test
+  void registrationWithoutSupportedProtocolsIsRejected() {
+    var storage = mock(IExtensionsServiceStorage.class);
+    var registration = registration("iiot-1", "iiot", "extensions", 8090);
+    registration.setSupportedProtocols(null);
+    var defaults = new InternalBrokerDefaults("nats", List.of("nats://nats:4222"));
+    var manager = new ServiceRegistrationManager(storage);
+
+    assertThrows(UnsupportedInternalBrokerException.class, () -> manager.registerService(registration, defaults));
+    verifyNoInteractions(storage);
   }
 
   private SpServiceRegistration registration(String svcId, String group, String host, int port) {

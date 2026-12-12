@@ -29,6 +29,7 @@ import org.apache.streampipes.connect.management.management.CompactAdapterManage
 import org.apache.streampipes.connect.management.management.GuessManagement;
 import org.apache.streampipes.connect.management.management.WorkerRestClient;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestManager;
+import org.apache.streampipes.manager.event.AdapterSavedEvent;
 import org.apache.streampipes.manager.execution.endpoint.ExtensionsServiceEndpointGenerator;
 import org.apache.streampipes.manager.pipeline.PipelineManager;
 import org.apache.streampipes.manager.pipeline.compact.CompactPipelineManagement;
@@ -50,6 +51,7 @@ import org.apache.streampipes.svcdiscovery.api.ISpServiceDiscovery;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -73,6 +75,7 @@ public class CompactAdapterResource extends AbstractAdapterResource<AdapterMaste
   private final ISpServiceDiscovery serviceDiscovery;
   private final ICompactPipelineTemplateStorage pipelineTemplateStorage;
   private final IPipelineElementDescriptionStorage descriptionStorage;
+  private final ApplicationEventPublisher eventPublisher;
 
   public CompactAdapterResource(WorkerRestClient workerRestClient,
                                 ExtensionServiceRequestManager requestManager,
@@ -82,7 +85,8 @@ public class CompactAdapterResource extends AbstractAdapterResource<AdapterMaste
                                 IExtensionsServiceStorage extensionsServiceStorage,
                                 ISpServiceDiscovery serviceDiscovery,
                                 ICompactPipelineTemplateStorage pipelineTemplateStorage,
-                                IPipelineElementDescriptionStorage descriptionStorage) {
+                                IPipelineElementDescriptionStorage descriptionStorage,
+                                ApplicationEventPublisher eventPublisher) {
     super(() -> new AdapterMasterManagement(
         resourceManager,
         AdapterMetricsManager.INSTANCE.getAdapterMetrics(),
@@ -100,6 +104,7 @@ public class CompactAdapterResource extends AbstractAdapterResource<AdapterMaste
     this.serviceDiscovery = serviceDiscovery;
     this.pipelineTemplateStorage = pipelineTemplateStorage;
     this.descriptionStorage = descriptionStorage;
+    this.eventPublisher = eventPublisher;
     this.compactAdapterManagement = new CompactAdapterManagement(
         new AdapterGenerationSteps(guessManagement).getGenerators(), adapterDescriptionStorage
     );
@@ -148,6 +153,7 @@ public class CompactAdapterResource extends AbstractAdapterResource<AdapterMaste
       return ResponseEntity.status(HttpStatus.CONFLICT)
                            .body(Notifications.error(e.getMessage()));
     }
+    eventPublisher.publishEvent(new AdapterSavedEvent(adapterId));
 
     try {
       if (compactAdapter.createOptions() != null) {
@@ -206,6 +212,7 @@ public class CompactAdapterResource extends AbstractAdapterResource<AdapterMaste
         LOG.error("Error while updating adapter with id {}", adapterDescription.getElementId(), e);
         return ok(Notifications.error(e.getMessage()));
       }
+      eventPublisher.publishEvent(new AdapterSavedEvent(adapterDescription.getElementId()));
 
       return ok(Notifications.success(adapterDescription.getElementId()));
     } else {

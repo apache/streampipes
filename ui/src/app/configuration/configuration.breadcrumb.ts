@@ -16,8 +16,13 @@
  *
  */
 
+import { _ } from '@ngx-translate/core';
 import { SpBreadcrumbItem } from '@streampipes/shared-ui';
 
 export class SpConfigurationRoutes {
-    static BASE: SpBreadcrumbItem = { label: 'Settings' };
+    static BASE: SpBreadcrumbItem = {
+        label: _('Settings'),
+        link: ['configuration'],
+        translate: true,
+    };
 }

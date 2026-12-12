@@ -31,11 +31,20 @@
         <sp-page-header
             variant="workspace"
             [title]="dataset.measureName"
+            [description]="dataset.description"
             icon="dataset"
             iconColor="var(--color-measurement)"
+            data-cy="dataset-details-header"
         >
             <div pageActions class="dataset-details-layout__actions">
                 <sp-element-id [value]="dataset.elementId"></sp-element-id>
+                @if (dataset.storageName) {
+                    <sp-element-id
+                        [label]="'Database table' | translate"
+                        [value]="dataset.storageName"
+                        data-cy="dataset-details-storage-name"
+                    ></sp-element-id>
+                }
                 <ng-content select="[pageActions]"></ng-content>
             </div>
         </sp-page-header>

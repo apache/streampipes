@@ -30,17 +30,19 @@ import org.apache.streampipes.manager.file.FileManager;
 import org.apache.streampipes.manager.pipeline.PipelineCacheManager;
 import org.apache.streampipes.manager.pipeline.PipelineCanvasMetadataCacheManager;
 import org.apache.streampipes.manager.pipeline.PipelineManager;
-import org.apache.streampipes.manager.pipeline.update.ChartSchemaUpdateCoordinator;
+import org.apache.streampipes.model.assets.SpAssetModel;
 import org.apache.streampipes.model.configuration.SystemNotificationConfig;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
 import org.apache.streampipes.model.dataset.DatasetMetadata;
 import org.apache.streampipes.model.file.FileMetadata;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.resource.management.SpResourceManager;
+import org.apache.streampipes.resource.management.topology.TopologyService;
 import org.apache.streampipes.storage.api.exceptions.StorageException;
 import org.apache.streampipes.storage.api.pipeline.IPipelineElementTemplateStorage;
 import org.apache.streampipes.storage.api.system.IExtensionsServiceStorage;
 import org.apache.streampipes.storage.api.system.IGenericStorage;
+import org.apache.streampipes.storage.api.topology.IEndpointResolutionStorage;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -57,10 +59,11 @@ public class ResetManagement {
   private final WorkerRestClient workerRestClient;
   private final IExtensionsServiceStorage extensionsServiceStorage;
   private final ExtensionServiceRequestManager requestManager;
-  private final ChartSchemaUpdateCoordinator chartSchemaUpdateCoordinator;
   private final PipelineManager pipelineManager;
   private final SpResourceManager resourceManager;
   private final IPipelineElementTemplateStorage pipelineElementTemplateStorage;
+  private final IEndpointResolutionStorage endpointResolutionStorage;
+  private final TopologyService topologyService;
 
   public ResetManagement(WorkerRestClient workerRestClient,
                          IGenericStorage genericStorage,
@@ -69,7 +72,8 @@ public class ResetManagement {
                          PipelineManager pipelineManager,
                          SpResourceManager resourceManager,
                          IPipelineElementTemplateStorage pipelineElementTemplateStorage,
-                         ChartSchemaUpdateCoordinator chartSchemaUpdateCoordinator) {
+                         IEndpointResolutionStorage endpointResolutionStorage,
+                         TopologyService topologyService) {
     this.workerRestClient = workerRestClient;
     this.genericStorage = genericStorage;
     this.extensionsServiceStorage = extensionsServiceStorage;
@@ -77,7 +81,8 @@ public class ResetManagement {
     this.pipelineManager = pipelineManager;
     this.resourceManager = resourceManager;
     this.pipelineElementTemplateStorage = pipelineElementTemplateStorage;
-    this.chartSchemaUpdateCoordinator = chartSchemaUpdateCoordinator;
+    this.endpointResolutionStorage = endpointResolutionStorage;
+    this.topologyService = topologyService;
   }
 
   private static final Logger logger = LoggerFactory.getLogger(ResetManagement.class);
@@ -99,6 +104,8 @@ public class ResetManagement {
 
     stopAndDeleteAllAdapters(workerRestClient, extensionsServiceStorage, requestManager);
 
+    clearEndpointResolutions();
+
     deleteAllFiles();
 
     removeAllDataInDataLake();
@@ -114,6 +121,8 @@ public class ResetManagement {
     clearGenericStorage();
 
     disableSystemNotification();
+
+    topologyService.invalidate();
 
     logger.info("Resetting the system was completed");
   }
@@ -171,20 +180,15 @@ public class ResetManagement {
   }
 
   private void removeAllDataInDataLake() {
-    var datasetMetadataManagement = new DataExplorerDispatcher()
-        .getSchemaManagement(
-            chartSchemaUpdateCoordinator,
-            resourceManager.managePermissions().getDb(),
-            resourceManager.manageDataLakeMeasures().getDb(),
-            resourceManager.getResourceDeletionManager());
+    var datasetMetadataManagement = new DataExplorerDispatcher().getSchemaManagement(resourceManager);
     var dataExplorerQueryManagement = new DataExplorerDispatcher()
         .getDatasetServices(datasetMetadataManagement).administration();
     List<DatasetMetadata> allMeasurements = datasetMetadataManagement.getAllMeasurements();
     allMeasurements.forEach(measurement -> {
-      boolean isSuccessDataLake = dataExplorerQueryManagement.deleteData(measurement.getMeasureName());
+      boolean isSuccessDataLake = dataExplorerQueryManagement.deleteData(measurement);
 
       if (isSuccessDataLake) {
-        datasetMetadataManagement.deleteMeasurementByName(measurement.getMeasureName());
+        datasetMetadataManagement.deleteMeasurement(measurement.getElementId());
       }
     });
   }
@@ -205,6 +209,7 @@ public class ResetManagement {
     try {
       for (Map<String, Object> asset : genericStorage.findAll("asset-management")) {
         genericStorage.delete((String) asset.get("_id"), (String) asset.get("_rev"));
+        resourceManager.manageFavoriteCleanup().resourceDeleted(SpAssetModel.class, (String) asset.get("_id"));
       }
     } catch (StorageException e) {
       throw new SpRuntimeException("Could not delete assets of user %s".formatted(username));
@@ -216,6 +221,16 @@ public class ResetManagement {
         .findAll()
         .forEach(pipelineElementTemplateStorage::deleteElement);
 
+  }
+
+  /**
+   * Removes the stored endpoint results. Pipelines and adapters are deleted above without the events
+   * that remove their results, so the results would otherwise outlive the reset.
+   */
+  void clearEndpointResolutions() {
+    endpointResolutionStorage
+        .findAll()
+        .forEach(endpointResolutionStorage::deleteElement);
   }
 
   private void clearGenericStorage() {
@@ -235,6 +250,9 @@ public class ResetManagement {
               doc.get("_rev")
                  .toString()
           );
+          if ("asset-management".equals(docType)) {
+            resourceManager.manageFavoriteCleanup().resourceDeleted(SpAssetModel.class, doc.get("_id").toString());
+          }
         }
       } catch (StorageException e) {
         throw new RuntimeException(e);

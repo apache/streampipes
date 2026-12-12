@@ -231,7 +231,10 @@ export class ChartUtils {
     }
 
     public static saveDashboard() {
-        return ChartBtns.saveDashboardBtn().click();
+        ChartBtns.saveDashboardBtn().click();
+        // Saving returns to the overview. Leaving the dashboard before that, e.g. by logging out, opens
+        // the unsaved changes dialog, which blocks the navigation.
+        cy.dataCy('save-dashboard-btn', { timeout: 10000 }).should('not.exist');
     }
 
     public static waitForDashboardInOverview(name: string) {
@@ -599,6 +602,10 @@ export class ChartUtils {
         ChartBtns.datasetInput().should('be.visible').clear().type(dataSet);
         this.chooseSearchOption(dataSet);
         ChartBtns.datasetInput().should('have.value', dataSet);
+    }
+
+    public static expectSelectedDataSet(dataSet: string) {
+        ChartBtns.dataSetSelect().should('have.value', dataSet);
     }
 
     public static assertSelectDataSet(dataSet: string) {

@@ -30,6 +30,12 @@ import { MatButton } from '@angular/material/button';
 import { catchError, from, map, mergeMap, of, toArray } from 'rxjs';
 import { MatDivider } from '@angular/material/divider';
 
+/** A dataset to delete or truncate: requests use the element ID, the name is only displayed. */
+export interface DatasetReference {
+    elementId: string;
+    name: string;
+}
+
 @Component({
     selector: 'sp-delete-dataset-dialog',
     templateUrl: './delete-dataset-dialog.component.html',
@@ -37,19 +43,20 @@ import { MatDivider } from '@angular/material/divider';
     imports: [MatButton, SpSpinnerComponent, MatDivider, TranslatePipe],
 })
 export class DeleteDatasetDialogComponent implements OnInit {
+    /** Set when the dialog acts on a single dataset. */
     @Input()
-    datasetName: string;
+    dataset: DatasetReference;
 
     @Input()
     deleteDialog: boolean;
 
     @Input()
-    datasetNames: string[];
+    datasets: DatasetReference[];
 
     @Input()
     skippedDatasetNames: string[] = [];
 
-    failedDatasetNames: string[] = [];
+    failedDatasets: DatasetReference[] = [];
     hasChanges = false;
     isInProgress = false;
     currentStatus: any;
@@ -62,18 +69,18 @@ export class DeleteDatasetDialogComponent implements OnInit {
     confirmTruncateMessage = '';
 
     ngOnInit() {
-        this.datasetNames ??= [this.datasetName];
+        this.datasets ??= [this.dataset];
         this.confirmDeleteMessage = this.translateService.instant(
-            this.datasetName
+            this.dataset
                 ? 'Do you really want to delete the dataset {{index}}?'
                 : 'Delete the selected datasets?',
-            { index: this.datasetName },
+            { index: this.dataset?.name },
         );
         this.confirmTruncateMessage = this.translateService.instant(
-            this.datasetName
+            this.dataset
                 ? 'Do you really want to truncate the data in {{index}}?'
                 : 'Truncate all data in the selected datasets?',
-            { index: this.datasetName },
+            { index: this.dataset?.name },
         );
     }
 
@@ -90,26 +97,28 @@ export class DeleteDatasetDialogComponent implements OnInit {
     }
 
     private execute(deleteDatasets: boolean): void {
-        if (this.isInProgress || !this.datasetNames.length) {
+        if (this.isInProgress || !this.datasets.length) {
             return;
         }
         this.isInProgress = true;
-        this.failedDatasetNames = [];
+        this.failedDatasets = [];
         this.currentStatus = this.translateService.instant(
             deleteDatasets ? 'Deleting data...' : 'Truncating data...',
         );
-        from(this.datasetNames)
+        from(this.datasets)
             .pipe(
                 mergeMap(
-                    name =>
+                    dataset =>
                         (deleteDatasets
                             ? this.datalakeRestService.dropSingleMeasurementSeries(
-                                  name,
+                                  dataset.elementId,
                               )
-                            : this.datalakeRestService.removeData(name)
+                            : this.datalakeRestService.removeData(
+                                  dataset.elementId,
+                              )
                         ).pipe(
-                            map(() => ({ name, success: true })),
-                            catchError(() => of({ name, success: false })),
+                            map(() => ({ dataset, success: true })),
+                            catchError(() => of({ dataset, success: false })),
                         ),
                     4,
                 ),
@@ -118,13 +127,13 @@ export class DeleteDatasetDialogComponent implements OnInit {
             .subscribe(results => {
                 this.isInProgress = false;
                 this.hasChanges ||= results.some(result => result.success);
-                this.failedDatasetNames = results
+                this.failedDatasets = results
                     .filter(result => !result.success)
-                    .map(result => result.name);
-                if (!this.failedDatasetNames.length) {
+                    .map(result => result.dataset);
+                if (!this.failedDatasets.length) {
                     this.close(true);
                 } else {
-                    this.datasetNames = [...this.failedDatasetNames];
+                    this.datasets = [...this.failedDatasets];
                 }
             });
     }
