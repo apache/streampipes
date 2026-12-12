@@ -18,7 +18,25 @@
 
 package org.apache.streampipes.processors.geo.jvm.jts.processor.validation;
 
+import org.apache.streampipes.model.staticproperty.Option;
+import org.apache.streampipes.sdk.helpers.Options;
+
+import java.util.List;
+
 public enum ValidationOutput {
   VALID, INVALID;
-}
 
+  public static final String KEY = "validation-output-key";
+
+  public static List<Option> options() {
+    return Options.from(VALID.name(), INVALID.name());
+  }
+
+  public static ValidationOutput fromSelection(String selection) {
+    return selection.equals(VALID.name()) ? VALID : INVALID;
+  }
+
+  public boolean matches(boolean valid) {
+    return valid == (this == VALID);
+  }
+}
