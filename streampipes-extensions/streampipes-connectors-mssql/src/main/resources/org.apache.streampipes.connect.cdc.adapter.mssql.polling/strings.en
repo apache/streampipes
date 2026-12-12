@@ -16,7 +16,7 @@
 #
 
 org.apache.streampipes.connect.cdc.adapter.mssql.polling.title=Microsoft SQL Server Table Polling
-org.apache.streampipes.connect.cdc.adapter.mssql.polling.description=Polls newly appended rows from an ordinary SQL Server table without CDC
+org.apache.streampipes.connect.cdc.adapter.mssql.polling.description=Polls newly appended rows from a SQL Server table or view without CDC
 
 host.title=Host
 host.description=SQL Server hostname or IP address
@@ -34,10 +34,14 @@ trust-server-certificate.title=Trust Server Certificate
 trust-server-certificate.description=Trust the SQL Server certificate without validating its chain
 timezone.title=Timezone
 timezone.description=Timezone for DATETIME and DATETIME2 values without timezone information
-table.title=Base Table
-table.description=Ordinary user table to poll; views and system tables are excluded
+table.title=Table or View
+table.description=User table or view to poll
 sequence-column.title=Sequence Column
-sequence-column.description=Non-null exact integer column backed by a single-column unique constraint
+sequence-column.description=First ordering column (non-null exact integer). For views, the full sequence key must be unique and increasing.
+tie-breakers.title=Tie-breaker Columns
+tie-breakers.description=Add column names in comparison order when the sequence column repeats. Leave empty for a single-column key.
+tie-breaker-column.title=Column Name
+tie-breaker-column.description=Exact name of a non-null integer or character column
 polling-interval-seconds.title=Polling Interval (seconds)
 polling-interval-seconds.description=Fixed delay between polls
 batch-size.title=Batch Size

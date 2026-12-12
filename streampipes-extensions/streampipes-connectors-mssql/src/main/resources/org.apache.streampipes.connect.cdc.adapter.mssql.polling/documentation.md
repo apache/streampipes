@@ -18,14 +18,21 @@
 
 ## Microsoft SQL Server Table Polling Adapter
 
-This adapter polls appended rows from one ordinary SQL Server table. It does not use Debezium and does not require
+This adapter polls appended rows from one SQL Server table or view. It does not use Debezium and does not require
 Change Data Capture (CDC).
 
 ### Source requirements
 
-Select a non-null `TINYINT`, `SMALLINT`, `INT`, `BIGINT`, or scale-zero `DECIMAL`/`NUMERIC` sequence column backed by
-a single-column unique constraint. The table must be append-only and sequence values must become visible in increasing
-order. Updates, deletes, views, joins, and late lower-sequence commits are not supported.
+Select a non-null `TINYINT`, `SMALLINT`, `INT`, `BIGINT`, or scale-zero `DECIMAL`/`NUMERIC` sequence column.
+For tables, the adapter requires a single-column primary key or unique constraint on that column.
+For views, the adapter checks the column type and nullability. You must ensure each output row has a unique,
+stable sequence key, including after any joins. If the first column repeats, add tie-breaker column names in order.
+For example, select `batch_id` and add `event_day`, then `event_time`. Values are compared in SQL Server order, from left to right.
+Tie-breakers accept non-null integer, scale-zero decimal/numeric, or character columns. For dates and times stored as
+text, fixed-width `YYYYMMDD` and `HHMMSS` sort chronologically. Duplicate complete keys at a batch boundary can cause skipped rows.
+
+New rows must become visible in increasing sequence order and remain available until polled. Rows that appear
+later with a sequence at or below the cursor are skipped. Updates and deletes are not emitted.
 
 ### Startup behavior
 
