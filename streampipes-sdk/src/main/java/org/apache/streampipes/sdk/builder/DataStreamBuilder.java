@@ -20,7 +20,8 @@ package org.apache.streampipes.sdk.builder;
 
 import org.apache.streampipes.model.SpDataStream;
 import org.apache.streampipes.model.grounding.EventGrounding;
-import org.apache.streampipes.model.grounding.TransportProtocol;
+import org.apache.streampipes.model.grounding.SimpleTopicDefinition;
+import org.apache.streampipes.model.grounding.TopicDefinition;
 import org.apache.streampipes.model.schema.EventProperty;
 import org.apache.streampipes.model.schema.EventSchema;
 
@@ -94,15 +95,25 @@ public class DataStreamBuilder extends AbstractPipelineElementBuilder<DataStream
   }
 
   /**
-   * Assigns a new {@link org.apache.streampipes.model.grounding.TransportProtocol} to the stream definition.
+   * Assigns the topic of the stream at runtime. The broker connection is not part of the
+   * stream: services connect to the internal broker of the deployment.
    *
-   * @param protocol The transport protocol of the stream at runtime (e.g., Kafka or MQTT).
-   *                 Use {@link org.apache.streampipes.sdk.helpers.Protocols} to use some pre-defined protocols
-   *                 (or create a new protocol as described in the developer guide).
+   * @param topic The topic identifier
    * @return this
    */
-  public DataStreamBuilder protocol(TransportProtocol protocol) {
-    this.eventGrounding.setTransportProtocol(protocol);
+  public DataStreamBuilder topic(String topic) {
+    return topic(new SimpleTopicDefinition(topic));
+  }
+
+  /**
+   * Assigns the topic definition of the stream at runtime, e.g., a
+   * {@link org.apache.streampipes.model.grounding.WildcardTopicDefinition}.
+   *
+   * @param topicDefinition The topic definition
+   * @return this
+   */
+  public DataStreamBuilder topic(TopicDefinition topicDefinition) {
+    this.eventGrounding.setTopicDefinition(topicDefinition);
     return this;
   }
 

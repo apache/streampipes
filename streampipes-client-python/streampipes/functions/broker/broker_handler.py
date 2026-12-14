@@ -14,7 +14,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
-from enum import Enum
+import warnings
 
 from streampipes.functions.broker import (
     Broker,
@@ -23,17 +23,15 @@ from streampipes.functions.broker import (
     NatsConsumer,
     NatsPublisher,
 )
+from streampipes.functions.broker.internal_broker import (
+    SupportedBroker,
+    resolve_internal_broker,
+)
 from streampipes.model.resource.data_stream import DataStream
 
-
-class SupportedBroker(Enum):
-    """Enum for the supported brokers."""
-
-    NATS = "NatsTransportProtocol"
-    KAFKA = "KafkaTransportProtocol"
+__all__ = ["SupportedBroker", "UnsupportedBrokerError", "get_broker", "get_broker_description"]
 
 
-# TODO Exception should be removed once all brokers are implemented.
 class UnsupportedBrokerError(Exception):
     """Exception if a broker isn't implemented yet."""
 
@@ -41,59 +39,49 @@ class UnsupportedBrokerError(Exception):
         super().__init__(f'The python client doesn\'t support the broker: "{broker_name}" yet')
 
 
-def get_broker(
-    data_stream: DataStream, is_publisher: bool = False
-) -> Broker:  # TODO implementation for more transport_protocols
-    """Derive the broker for the given data stream.
+def get_broker(data_stream: DataStream | None = None, is_publisher: bool = False) -> Broker:
+    """Creates a consumer or publisher for the internal broker of the StreamPipes deployment.
+
+    The broker is the same for every data stream; see
+    [resolve_internal_broker][streampipes.functions.broker.internal_broker.resolve_internal_broker].
 
     Parameters
     ----------
-    data_stream: DataStream
-        Data stream instance from which the broker is inferred
+    data_stream: DataStream | None
+        Not used: data streams only name their topic. Kept for compatibility.
+    is_publisher: bool
+        Whether a publisher instead of a consumer is created.
 
     Returns
     -------
     broker: Broker
-        The corresponding broker instance derived from data stream.
-
-    Raises
-    ------
-    UnsupportedBrokerError
-        Is raised when the given data stream belongs to a broker that is currently not supported by StreamPipes Python.
+        The consumer or publisher of the internal broker.
     """
-    broker_name = data_stream.event_grounding.transport_protocols[0].class_name
-    if SupportedBroker.NATS.value in broker_name:
-        if is_publisher:
-            return NatsPublisher()
-        return NatsConsumer()
-    elif SupportedBroker.KAFKA.value in broker_name:
-        if is_publisher:
-            return KafkaPublisher()
-        return KafkaConsumer()
-    else:
-        raise UnsupportedBrokerError(broker_name)
+    broker = resolve_internal_broker().broker
+    if broker == SupportedBroker.NATS:
+        return NatsPublisher() if is_publisher else NatsConsumer()
+    if broker == SupportedBroker.KAFKA:
+        return KafkaPublisher() if is_publisher else KafkaConsumer()
+    raise UnsupportedBrokerError(broker.value)  # pragma: no cover
 
 
-def get_broker_description(data_stream: DataStream) -> SupportedBroker:
-    """Derive the decription of the broker for the given data stream.
+def get_broker_description(data_stream: DataStream | None = None) -> SupportedBroker:
+    """Returns the internal broker of the StreamPipes deployment.
 
     Parameters
     ----------
-    data_stream: DataStream
-        Data stream instance from which the broker is inferred
+    data_stream: DataStream | None
+        Not used: data streams only name their topic. Kept for compatibility.
 
     Returns
     -------
     broker: SupportedBroker
-        The corresponding broker description derived from data stream.
-
-    Raises
-    ------
-    UnsupportedBrokerError
-        Is raised when the given data stream belongs to a broker that is currently not supported by StreamPipes Python.
+        The internal broker.
     """
-    broker_name = data_stream.event_grounding.transport_protocols[0].class_name
-    for b in SupportedBroker:
-        if b.value in broker_name:
-            return b
-    raise UnsupportedBrokerError(broker_name)
+    if data_stream is not None:
+        warnings.warn(
+            "The broker no longer depends on the data stream; call get_broker_description() without arguments.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+    return resolve_internal_broker().broker

@@ -21,7 +21,6 @@ import { PipelineStatusComponent } from '../../../../pipeline-details/components
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { SpAbstractAdapterDetailsDirective } from '../abstract-adapter-details.directive';
 import { SpLogEntry } from '@streampipes/platform-services';
-import { SpConnectRoutes } from '../../../connect.breadcrumb';
 import { MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
@@ -69,11 +68,7 @@ export class SpAdapterDetailsLogsComponent
     }
 
     onAdapterLoaded(): void {
-        this.breadcrumbService.updateBreadcrumb([
-            SpConnectRoutes.BASE,
-            { label: this.adapter.name },
-            { label: 'Logs' },
-        ]);
+        this.updateDetailsBreadcrumb('logs');
         this.loadLogs();
     }
 }

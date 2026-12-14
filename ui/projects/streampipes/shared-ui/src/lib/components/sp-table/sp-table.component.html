@@ -187,7 +187,9 @@
             data-cy="sp-table-favorites-filter"
             (click)="toggleFavoritesOnly()"
         >
-            <mat-icon aria-hidden="true">star</mat-icon>
+            <mat-icon aria-hidden="true">{{
+                favoritesOnly ? 'star' : 'star_border'
+            }}</mat-icon>
             {{ 'Favorites' | translate }}
         </button>
     </ng-template>
@@ -243,18 +245,35 @@
 
         <mat-button-toggle-group
             class="view-mode-toggle"
+            [hideSingleSelectionIndicator]="true"
+            [attr.aria-label]="'View' | translate"
             [value]="viewMode"
             (change)="setViewMode($event.value)"
         >
-            <mat-button-toggle value="grouped">
-                {{ 'Grouped' | translate }}
+            <mat-button-toggle
+                value="grouped"
+                [aria-label]="'Grouped' | translate"
+                [matTooltip]="'Grouped' | translate"
+                data-cy="sp-table-view-grouped"
+            >
+                <mat-icon aria-hidden="true">view_agenda</mat-icon>
             </mat-button-toggle>
-            <mat-button-toggle value="list">
-                {{ 'List' | translate }}
+            <mat-button-toggle
+                value="list"
+                [aria-label]="'List' | translate"
+                [matTooltip]="'List' | translate"
+                data-cy="sp-table-view-list"
+            >
+                <mat-icon aria-hidden="true">view_list</mat-icon>
             </mat-button-toggle>
             @if (cardTemplate) {
-                <mat-button-toggle value="cards" data-cy="sp-table-view-cards">
-                    {{ 'Cards' | translate }}
+                <mat-button-toggle
+                    value="cards"
+                    [aria-label]="'Cards' | translate"
+                    [matTooltip]="'Cards' | translate"
+                    data-cy="sp-table-view-cards"
+                >
+                    <mat-icon aria-hidden="true">grid_view</mat-icon>
                 </mat-button-toggle>
             }
         </mat-button-toggle-group>

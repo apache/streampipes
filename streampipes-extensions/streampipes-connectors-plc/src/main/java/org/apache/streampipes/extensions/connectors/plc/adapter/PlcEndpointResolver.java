@@ -22,6 +22,7 @@ import org.apache.streampipes.extensions.api.extractor.IParameterExtractor;
 import org.apache.streampipes.extensions.connectors.plc.adapter.generic.model.Plc4xLabels;
 import org.apache.streampipes.extensions.connectors.plc.adapter.modbus.Plc4xModbusAdapter;
 import org.apache.streampipes.extensions.connectors.plc.adapter.s7.Plc4xS7Adapter;
+import org.apache.streampipes.extensions.connectors.plc.adapter.sunspec.SunSpecLabels;
 import org.apache.streampipes.model.topology.endpoint.EndpointUris;
 import org.apache.streampipes.model.topology.endpoint.ExternalEndpoint;
 
@@ -75,6 +76,17 @@ public final class PlcEndpointResolver {
             EndpointUris.ofHostAndPort(MODBUS_TCP, host, port, DEFAULT_PORTS.get(MODBUS_TCP)), "Modbus TCP")
         .withAttribute(ATTR_UNIT_ID, "Unit ID",
             text(extractor.singleValueParameter(Plc4xModbusAdapter.PLC_NODE_ID, Integer.class))));
+  }
+
+  public static List<ExternalEndpoint> resolveSunSpec(IParameterExtractor extractor) {
+    var host = extractor.singleValueParameter(SunSpecLabels.HOST, String.class);
+    var port = extractor.singleValueParameter(SunSpecLabels.PORT, Integer.class);
+    return List.of(ExternalEndpoint.inbound(
+            EndpointUris.ofHostAndPort(MODBUS_TCP, host, port, DEFAULT_PORTS.get(MODBUS_TCP)), "SunSpec (Modbus TCP)")
+        .withAttribute(ATTR_UNIT_ID, "Unit ID",
+            text(extractor.singleValueParameter(SunSpecLabels.UNIT_ID, Integer.class)))
+        .withAttribute(ATTR_POLLING_INTERVAL, "Polling interval (ms)",
+            text(extractor.singleValueParameter(SunSpecLabels.POLLING_INTERVAL, Integer.class))));
   }
 
   /**

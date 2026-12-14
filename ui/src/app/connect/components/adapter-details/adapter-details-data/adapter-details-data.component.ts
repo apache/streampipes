@@ -53,6 +53,7 @@ export class AdapterDetailsDataComponent
     }
 
     onAdapterLoaded(): void {
+        this.updateDetailsBreadcrumb('data');
         const streamId = this.adapter.correspondingDataStreamElementId;
 
         this.pipelineElementService

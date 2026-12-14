@@ -18,11 +18,14 @@
 
 package org.apache.streampipes.messaging;
 
+import org.apache.streampipes.messaging.internal.InternalBrokerSupport;
 import org.apache.streampipes.model.grounding.TransportProtocol;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
 
 public enum SpProtocolManager {
 
@@ -36,6 +39,34 @@ public enum SpProtocolManager {
 
   public void register(SpProtocolDefinitionFactory<? extends TransportProtocol> protocolDefinition) {
     availableProtocols.add(protocolDefinition);
+  }
+
+  /**
+   * Removes a registered protocol. Intended for tests.
+   */
+  public void unregister(SpProtocolDefinitionFactory<? extends TransportProtocol> protocolDefinition) {
+    availableProtocols.remove(protocolDefinition);
+  }
+
+  /**
+   * Protocol ids of the registered protocols that can serve as the internal event broker.
+   */
+  public Set<String> getInternalBrokerProtocolIds() {
+    var protocolIds = new TreeSet<String>();
+    availableProtocols.stream()
+        .filter(InternalBrokerSupport.class::isInstance)
+        .map(InternalBrokerSupport.class::cast)
+        .map(InternalBrokerSupport::getInternalBrokerProtocolId)
+        .forEach(protocolIds::add);
+    return protocolIds;
+  }
+
+  public Optional<InternalBrokerSupport> findInternalBrokerSupport(String protocolId) {
+    return availableProtocols.stream()
+        .filter(InternalBrokerSupport.class::isInstance)
+        .map(InternalBrokerSupport.class::cast)
+        .filter(support -> support.getInternalBrokerProtocolId().equals(protocolId))
+        .findFirst();
   }
 
   public <T extends TransportProtocol> Optional<SpProtocolDefinition<T>> findDefinition(T transportProtocol) {

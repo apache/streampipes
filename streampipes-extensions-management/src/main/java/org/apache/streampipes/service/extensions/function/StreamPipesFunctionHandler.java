@@ -71,7 +71,7 @@ public enum StreamPipesFunctionHandler {
     functions.forEach(function -> {
       function.getFunctionConfig().getOutputDataStreams().values().forEach(ds -> {
         if (!DeclarersSingleton.getInstance().getDataStreams().containsKey(ds.getAppId())) {
-          DeclarersSingleton.getInstance().add(new IStreamPipesDataStream() {
+          DeclarersSingleton.getInstance().addDeclarers(List.of(new IStreamPipesDataStream() {
             @Override
             public IDataStreamConfiguration declareConfig() {
               return DataStreamConfiguration.create(
@@ -89,7 +89,7 @@ public enum StreamPipesFunctionHandler {
             public boolean isExecutable() {
               return false;
             }
-          });
+          }));
           if (client.streams().get(ds.getElementId()).isEmpty()) {
             client.streams().create(ds);
           } else {

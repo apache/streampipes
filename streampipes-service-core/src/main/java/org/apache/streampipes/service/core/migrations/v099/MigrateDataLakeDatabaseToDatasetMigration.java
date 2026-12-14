@@ -18,24 +18,22 @@
 
 package org.apache.streampipes.service.core.migrations.v099;
 
-import org.apache.streampipes.couchdb.client.TypedCollection;
 import org.apache.streampipes.couchdb.client.exception.CouchDbException;
 import org.apache.streampipes.service.core.migrations.Migration;
+import org.apache.streampipes.service.core.migrations.RawDocumentPages;
 import org.apache.streampipes.storage.couchdb.CouchDbStores;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
-import java.util.List;
-import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
 
 public class MigrateDataLakeDatabaseToDatasetMigration implements Migration {
 
   private static final Logger LOG = LoggerFactory.getLogger(MigrateDataLakeDatabaseToDatasetMigration.class);
 
   static final String LEGACY_DATA_LAKE_DB_NAME = "data-lake";
-  static final int PAGE_SIZE = 100;
 
   private final CouchDbStores stores;
   private final LegacyDatabase legacyDatabase;
@@ -72,31 +70,17 @@ public class MigrateDataLakeDatabaseToDatasetMigration implements Migration {
     var source = legacyDatabase.database().raw();
     var target = targetDatabase.raw();
 
-    String startId = null;
-    long copiedDocuments = 0;
-    do {
-      List<Map<String, Object>> page = documentPage(source, startId);
-      int documentsToCopy = Math.min(page.size(), PAGE_SIZE);
-      for (int i = 0; i < documentsToCopy; i++) {
-        target.upsert(page.get(i));
-        copiedDocuments++;
-      }
-      // The extra row is the inclusive start of the next page, avoiding offset-based scans.
-      startId = page.size() > PAGE_SIZE ? (String) page.get(PAGE_SIZE).get("_id") : null;
-    } while (startId != null);
+    var copiedDocuments = new AtomicLong();
+    // Design documents are part of the copy.
+    RawDocumentPages.forEach(source, true, document -> {
+      target.upsert(document);
+      copiedDocuments.incrementAndGet();
+    });
 
     LOG.info("Copied {} documents from '{}' to '{}'",
-        copiedDocuments,
+        copiedDocuments.get(),
         LEGACY_DATA_LAKE_DB_NAME,
         CouchDbStores.DATA_LAKE_DB_NAME);
   }
 
-  private List<Map<String, Object>> documentPage(TypedCollection<Map<String, Object>> source, String startId) {
-    // Design documents are part of the copy; the page must also stay complete for the paging above.
-    var query = source.allDocs().includeDesignDocuments().limit(PAGE_SIZE + 1);
-    if (startId != null) {
-      query.startKey(startId);
-    }
-    return query.docs();
-  }
 }

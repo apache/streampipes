@@ -19,9 +19,6 @@
 package org.apache.streampipes.processors.transformation.jvm.processor.switchoperator.stringinput;
 
 import org.apache.streampipes.extensions.api.pe.config.IDataProcessorConfiguration;
-import org.apache.streampipes.extensions.api.pe.context.EventProcessorRuntimeContext;
-import org.apache.streampipes.extensions.api.pe.param.IDataProcessorParameters;
-import org.apache.streampipes.extensions.api.pe.routing.SpOutputCollector;
 import org.apache.streampipes.model.DataProcessorType;
 import org.apache.streampipes.model.extensions.ExtensionAssetType;
 import org.apache.streampipes.model.runtime.Event;
@@ -72,19 +69,6 @@ public class SwitchOperatorStringInputProcessor extends AbstractSwitchOperatorPr
   }
 
   @Override
-  public void onPipelineStarted(IDataProcessorParameters params, SpOutputCollector collector,
-                                EventProcessorRuntimeContext runtimeContext) {
-    // Extract the selected field
-    this.selectedSwitchField = params.extractor().mappingPropertyValue(SWITCH_FILTER_INPUT_FIELD_KEY);
-    // Extract the output type
-    this.selectedOutputType = params.extractor().selectedSingleValue(OUTPUT_TYPE_SELECTION_KEY, String.class);
-    // Extract all switch case entries
-    this.switchCaseEntries = this.getSwitchCases(params);
-    // Extract the default output value
-    this.defaultOutputValue = params.extractor().textParameter(DEFAULT_OUTPUT_VALUE_KEY);
-  }
-
-  @Override
   protected SwitchCaseEntry parseSwitchCaseEntry(StaticPropertyExtractor staticPropertyExtractor) {
     // Specific implementation for StringInputProcessor
     var switchCaseValue = staticPropertyExtractor.textParameter(SWITCH_CASE_VALUE_KEY);
@@ -95,26 +79,6 @@ public class SwitchOperatorStringInputProcessor extends AbstractSwitchOperatorPr
   @Override
   protected Object findMatchingResult(Event event) {
     String switchValue = event.getFieldBySelector(this.selectedSwitchField).getAsPrimitive().getAsString();
-    Object resultValue = getDefaultResult();
-
-    try {
-      for (SwitchCaseEntry switchCase : this.switchCaseEntries) {
-        if (switchValue.equals(switchCase.getCaseValue())) {
-          resultValue = switchCase.getOutputValue();
-          break;
-        }
-      }
-    } catch (Exception e) {
-      resultValue = getDefaultResult();
-    }
-    return resultValue;
-  }
-
-  @Override
-  public void onPipelineStopped() {
-    this.switchCaseEntries = null;
-    this.selectedOutputType = null;
-    this.selectedSwitchField = null;
-    this.defaultOutputValue = null;
+    return findFirstMatchingResult(switchValue, (value, entry) -> value.equals(entry.getCaseValue()));
   }
 }

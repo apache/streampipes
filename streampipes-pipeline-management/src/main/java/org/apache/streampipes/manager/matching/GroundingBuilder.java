@@ -18,31 +18,28 @@
 
 package org.apache.streampipes.manager.matching;
 
-import org.apache.streampipes.model.base.InvocableStreamPipesEntity;
+import org.apache.streampipes.manager.util.TopicGenerator;
+import org.apache.streampipes.model.SpDataStream;
 import org.apache.streampipes.model.base.NamedStreamPipesEntity;
 import org.apache.streampipes.model.grounding.EventGrounding;
-import org.apache.streampipes.model.grounding.TransportProtocol;
+import org.apache.streampipes.model.grounding.SimpleTopicDefinition;
 
-import java.util.Collections;
-import java.util.Set;
-
+/**
+ * Builds the grounding of the stream a pipeline element emits: a data stream keeps its own
+ * topic, any other element gets a new internal topic.
+ */
 public class GroundingBuilder {
 
-  private NamedStreamPipesEntity source;
-  private Set<InvocableStreamPipesEntity> targets;
+  private final NamedStreamPipesEntity source;
 
-  public GroundingBuilder(NamedStreamPipesEntity source, Set<InvocableStreamPipesEntity> targets) {
+  public GroundingBuilder(NamedStreamPipesEntity source) {
     this.source = source;
-    this.targets = targets;
   }
 
   public EventGrounding getEventGrounding() {
-    EventGrounding grounding = new EventGrounding();
-    grounding.setTransportProtocols(Collections.singletonList(getProtocol()));
-    return grounding;
-  }
-
-  private TransportProtocol getProtocol() {
-    return new ProtocolSelector(source, targets).getPreferredProtocol();
+    if (source instanceof SpDataStream stream) {
+      return new EventGrounding(stream.getEventGrounding());
+    }
+    return new EventGrounding(new SimpleTopicDefinition(TopicGenerator.generateRandomTopic()));
   }
 }

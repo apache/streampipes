@@ -278,6 +278,27 @@ class CsvDatasetImportServiceTest {
   }
 
   @Test
+  void shouldExposeTimestampReadFailureInImportJob() throws Exception {
+    var measure = makeExistingMeasure();
+    measure.setTimestampField("timestamp");
+    var schemaManagement = mock(IDatasetMetadataManagement.class);
+    when(schemaManagement.resolve(measure.getMeasureName())).thenReturn(Optional.of(measure));
+    var service = new CsvDatasetImportService(schemaManagement);
+    var request = makeImportRequest(CsvImportTargetMode.EXISTING, measure.getMeasureName());
+    request.setHeaders(List.of("temperature"));
+    request.setColumns(List.of(request.getColumns().get(1)));
+    request.setRows(List.of(List.of("21.3")));
+
+    var job = service.startImportJob(request, "sid");
+    var status = awaitTerminalStatus(service, job.getJobId(), "sid");
+
+    assertEquals(CsvImportJobState.FAILED, status.getState());
+    var message = status.getValidationMessages().getFirst();
+    assertEquals("timestampColumn", message.getField());
+    assertEquals("Could not read timestamp field 'timestamp' for dataset 'existing-measure'.", message.getMessage());
+  }
+
+  @Test
   void shouldExposeFailedImportJobValidationMessages() throws Exception {
     var schemaManagement = mock(IDatasetMetadataManagement.class);
     var dataWriter = mock(DatasetWriter.class);

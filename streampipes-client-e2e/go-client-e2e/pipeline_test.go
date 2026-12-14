@@ -49,7 +49,7 @@ func TestCreatePipeline(t *testing.T) {
 	pipeline = strings.Replace(pipeline, E2E_ADAPTER_ID, adapter.ElementID, -1)
 	pipeline = strings.Replace(pipeline, E2E_ADAPTER_NAME, adapter.Name, -1)
 	pipeline = strings.Replace(pipeline, E2E_STREAM_REV, adapter.Rev, -1)
-	pipeline = strings.Replace(pipeline, E2E_ADAPTER_OUT_TOPIC_NAME, adapter.EventGrounding.TransportProtocols[0].TopicDefinition.ActualTopicName, -1)
+	pipeline = strings.Replace(pipeline, E2E_ADAPTER_OUT_TOPIC_NAME, adapter.EventGrounding.TopicDefinition.ActualTopicName, -1)
 
 	message, statusErr := streamPipesClient.Pipeline().CreatePipeline([]byte(pipeline))
 	if statusErr != nil || !message.Success {

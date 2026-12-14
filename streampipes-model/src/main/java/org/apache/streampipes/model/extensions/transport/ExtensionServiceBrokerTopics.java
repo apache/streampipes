@@ -18,6 +18,9 @@
 
 package org.apache.streampipes.model.extensions.transport;
 
+import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceTag;
+import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceTagPrefix;
+
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -154,5 +157,12 @@ public final class ExtensionServiceBrokerTopics {
 
   private static String trimSlashes(String value) {
     return value.replaceAll("^/+", "").replaceAll("/+$", "");
+  }
+
+  /**
+   * Whether the tag announces that a service accepts extension requests over NATS.
+   */
+  public static boolean isNatsTransportTag(SpServiceTag tag) {
+    return tag.getPrefix() == SpServiceTagPrefix.CUSTOM && TRANSPORT_TAG_NATS.equals(tag.getValue());
   }
 }

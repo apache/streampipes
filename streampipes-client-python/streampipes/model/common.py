@@ -21,9 +21,10 @@ Classes of the StreamPipes data model that are commonly shared.
 
 import random
 import string
+from typing import Any
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr
+from pydantic import BaseModel, ConfigDict, Field, StrictStr, model_validator
 
 __all__ = [
     "BaseElement",
@@ -143,35 +144,46 @@ class TopicDefinition(BasicModel):
     actual_topic_name: StrictStr = Field(default_factory=lambda: f"org.apache.streampipes.connect.{uuid4()}")
 
 
-class TransportProtocol(BasicModel):
-    """
-    Data model of a `TransportProtocol` in compliance with the StreamPipes Backend.
-    """
-
-    class_name: StrictStr = Field(
-        alias="@class", default="org.apache.streampipes.model.grounding.NatsTransportProtocol"
-    )
-    element_id: StrictStr = Field(default_factory=lambda: f"sp:transportprotocol:{random_letters(6)}")
-    broker_hostname: StrictStr = Field(default="nats")
-    topic_definition: TopicDefinition = Field(default_factory=TopicDefinition)
-    port: StrictInt = Field(alias="kafkaPort", default=4222)
-
-
-class TransportFormat(BasicModel):
-    """
-    Data model of a `TransportFormat` in compliance with the StreamPipes Backend.
-    """
-
-    rdf_type: list[StrictStr] = Field(default=["http://sepa.event-processing.org/sepa#json"])
-
-
 class EventGrounding(BasicModel):
     """
     Data model of an `EventGrounding` in compliance to with StreamPipes Backend.
+
+    A grounding names the topic of a data stream on the internal broker of the StreamPipes deployment.
+    The broker connection itself is not part of it: every service connects to the broker from its own configuration.
     """
 
-    transport_protocols: list[TransportProtocol] = Field(default_factory=lambda: [TransportProtocol()])
-    transport_formats: list[TransportFormat] = Field(default_factory=lambda: [TransportFormat()])
+    topic_definition: TopicDefinition = Field(default_factory=TopicDefinition)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _read_legacy_transport_protocols(cls, data: Any) -> Any:
+        """Reads groundings of older StreamPipes versions, which listed transport protocols.
+
+        Each protocol carried the topic together with a broker connection. Only the topic of the first protocol
+        that has one is kept, as the backend only ever used the first protocol.
+
+        Parameters
+        ----------
+        data: Any
+            The raw input of the model.
+
+        Returns
+        -------
+        data: Any
+            The input without the legacy fields, with the topic definition of the first protocol.
+        """
+        if not isinstance(data, dict) or "transportProtocols" not in data:
+            return data
+        protocols = data["transportProtocols"] if isinstance(data["transportProtocols"], list) else []
+        converted = {key: value for key, value in data.items() if key not in ("transportProtocols", "transportFormats")}
+        if "topicDefinition" not in converted and "topic_definition" not in converted:
+            topic = next(
+                (p["topicDefinition"] for p in protocols if isinstance(p, dict) and p.get("topicDefinition")),
+                None,
+            )
+            if topic is not None:
+                converted["topicDefinition"] = topic
+        return converted
 
 
 class MeasurementCapability(BasicModel):

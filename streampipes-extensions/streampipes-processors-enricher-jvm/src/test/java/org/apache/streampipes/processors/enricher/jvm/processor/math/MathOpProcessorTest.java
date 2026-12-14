@@ -17,6 +17,11 @@
  */
 package org.apache.streampipes.processors.enricher.jvm.processor.math;
 
+import org.apache.streampipes.extensions.api.pe.IStreamPipesDataProcessor;
+import org.apache.streampipes.extensions.api.pe.param.IDataProcessorParameters;
+import org.apache.streampipes.model.staticproperty.OneOfStaticProperty;
+import org.apache.streampipes.model.staticproperty.Option;
+import org.apache.streampipes.processors.enricher.jvm.processor.math.staticmathop.StaticMathOpProcessor;
 import org.apache.streampipes.test.executors.ProcessingElementTestExecutor;
 import org.apache.streampipes.test.executors.TestConfiguration;
 
@@ -25,6 +30,12 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 public class MathOpProcessorTest{
   private MathOpProcessor processor;
@@ -162,6 +173,39 @@ public class MathOpProcessorTest{
             Map.of("timestamp", 1623871500059L, "temperature1", 3.5d, "temperature2", 5.0d, "calculationResult", 17.5d)
         )
     );
+  }
+
+  @Test
+  void bothProcessorsDeclareOperatorsInTheirExistingOrder() {
+    List<IStreamPipesDataProcessor> processors = List.of(processor, new StaticMathOpProcessor());
+    for (var configuredProcessor : processors) {
+      var operations = configuredProcessor.declareConfig().getDescription().getStaticProperties().stream()
+          .filter(property -> MathOpProcessor.OPERATION.equals(property.getInternalName()))
+          .map(OneOfStaticProperty.class::cast)
+          .findFirst()
+          .orElseThrow();
+      assertEquals(List.of("+", "-", "/", "*", "%"),
+          operations.getOptions().stream().map(Option::getName).toList());
+    }
+  }
+
+  @Test
+  void unknownOperationFailsAtStartup() {
+    var params = mock(IDataProcessorParameters.class, RETURNS_DEEP_STUBS);
+    when(params.extractor().selectedSingleValue(MathOpProcessor.OPERATION, String.class)).thenReturn("legacy");
+
+    var error = assertThrows(IllegalArgumentException.class, () -> processor.onPipelineStarted(params, null, null));
+    assertEquals("Unsupported operation: legacy", error.getMessage());
+  }
+
+  @Test
+  void neitherProcessorAcceptsMissingOperation() {
+    var params = mock(IDataProcessorParameters.class, RETURNS_DEEP_STUBS);
+    when(params.extractor().singleValueParameter("rightOperandValue", Double.class)).thenReturn(2.0);
+
+    assertThrows(NullPointerException.class, () -> processor.onPipelineStarted(params, null, null));
+    assertThrows(NullPointerException.class,
+        () -> new StaticMathOpProcessor().onPipelineStarted(params, null, null));
   }
 
   private void executeFixtureTest(

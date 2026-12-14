@@ -45,10 +45,21 @@
     data-cy="all-pipelines-table"
 >
     <ng-container matColumnDef="status">
-        <th mat-header-cell mat-sort-header *matHeaderCellDef>
-            {{ 'Status' | translate }}
+        <th
+            mat-header-cell
+            mat-sort-header
+            *matHeaderCellDef
+            class="sp-table-icon-column sp-table-icon-column--start"
+            [matTooltip]="'Status' | translate"
+            [attr.aria-label]="'Status' | translate"
+        >
+            <mat-icon aria-hidden="true">adjust</mat-icon>
         </th>
-        <td mat-cell *matCellDef="let pipeline">
+        <td
+            mat-cell
+            *matCellDef="let pipeline"
+            class="sp-table-icon-column sp-table-icon-column--start"
+        >
             <div>
                 <div class="pipeline-status-content">
                     @let status = getStatus(pipeline);
@@ -62,44 +73,40 @@
                                 : null
                         "
                     ></sp-status-label>
-                    <div class="notification-icon">
-                        @if (pipeline.pipelineNotifications.length > 0) {
-                            <button
-                                class="ml-10"
-                                mat-icon-button
-                                [disabled]="!hasPipelineWritePrivileges"
-                                (click)="
-                                    openPipelineNotificationsDialog(pipeline);
-                                    $event.stopPropagation()
-                                "
-                                matTooltip="{{
-                                    pipeline.pipelineNotifications.length
-                                }} notification{{
-                                    pipeline.pipelineNotifications.length > 1
-                                        ? 's'
-                                        : ''
-                                }}"
-                                data-cy="pipeline-warning-icon"
-                            >
-                                <mat-icon class="pipeline-notification"
-                                    >warning</mat-icon
-                                >
-                            </button>
-                        }
-                    </div>
+                    @if (pipeline.pipelineNotifications.length > 0) {
+                        @let notificationLabel =
+                            pipeline.pipelineNotifications.length +
+                            ' ' +
+                            ('Notifications' | translate);
+                        <button
+                            type="button"
+                            class="pipeline-notification-count"
+                            [disabled]="!hasPipelineWritePrivileges"
+                            [matTooltip]="notificationLabel"
+                            [attr.aria-label]="notificationLabel"
+                            data-cy="pipeline-warning-icon"
+                            (click)="
+                                openPipelineNotificationsDialog(pipeline);
+                                $event.stopPropagation()
+                            "
+                        >
+                            {{ pipeline.pipelineNotifications.length }}
+                        </button>
+                    }
                     <div
-                        class="ml-10 notification-icon"
+                        class="pipeline-invalid-marker"
                         data-cy="pipeline-sync-problem-icon"
                     >
                         @if (!pipeline.valid) {
+                            @let invalidLabel =
+                                'Invalid pipeline: Modify to fix problems'
+                                    | translate;
                             <mat-icon
-                                color="warn"
-                                [matTooltip]="
-                                    'Invalid pipeline: Modify to fix problems'
-                                        | translate
-                                "
-                                >sync_problem
-                            </mat-icon>
+                                role="img"
+                                [matTooltip]="invalidLabel"
+                                [attr.aria-label]="invalidLabel"
+                                >sync_problem</mat-icon
+                            >
                         }
                     </div>
                 </div>
@@ -107,8 +114,10 @@
         </td>
     </ng-container>
     <ng-container matColumnDef="start">
-        <th mat-header-cell *matHeaderCellDef>{{ 'Start' | translate }}</th>
-        <td mat-cell *matCellDef="let pipeline">
+        <th mat-header-cell *matHeaderCellDef class="sp-table-icon-column">
+            <span class="cdk-visually-hidden">{{ 'Start' | translate }}</span>
+        </th>
+        <td mat-cell *matCellDef="let pipeline" class="sp-table-icon-column">
             <div class="pipeline-start-content">
                 @if (!pipeline.running) {
                     <button
@@ -194,7 +203,7 @@
         <th mat-header-cell mat-sort-header *matHeaderCellDef>
             {{ 'Last modified' | translate }}
         </th>
-        <td mat-cell *matCellDef="let pipeline">
+        <td mat-cell *matCellDef="let pipeline" class="sp-table-nowrap-column">
             <span class="text-sm">{{
                 pipeline.createdAt | date: 'dd.MM.yyyy HH:mm'
             }}</span>

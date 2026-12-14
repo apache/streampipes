@@ -22,6 +22,7 @@ import org.apache.streampipes.commons.environment.Environments;
 import org.apache.streampipes.connect.management.management.WorkerRestClient;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestManager;
 import org.apache.streampipes.manager.execution.HttpExtensionServiceRequestManager;
+import org.apache.streampipes.messaging.nats.NatsInternalBrokerEndpoints;
 import org.apache.streampipes.model.extensions.transport.ExtensionServiceBrokerTopics;
 import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.storage.api.connect.IAdapterStorage;
@@ -68,9 +69,10 @@ public class ExtensionServiceRequestConfiguration {
   @Bean(destroyMethod = "close")
   public CoreNatsRequestReplyClient coreNatsRequestReplyClient() {
     var env = Environments.getEnvironment();
+    // The NATS control plane uses the internal broker, which is configured at startup.
     return new CoreNatsRequestReplyClient(
-        env.getNatsHost().getValueOrDefault(),
-        env.getNatsPort().getValueOrDefault(),
+        () -> NatsInternalBrokerEndpoints.ofCurrentBroker()
+            .orElseThrow(() -> new IllegalStateException("the internal broker is not NATS")),
         env.getNatsToken().getValueOrDefault(),
         Duration.ofSeconds(10)
     );
