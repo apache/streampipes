@@ -31,6 +31,7 @@ import org.apache.streampipes.manager.pipeline.PipelineEditChanges;
 import org.apache.streampipes.manager.pipeline.PipelineManager;
 import org.apache.streampipes.manager.pipeline.compact.CompactPipelineManagement;
 import org.apache.streampipes.manager.pipeline.update.ChartSchemaUpdateCoordinator;
+import org.apache.streampipes.manager.pipeline.update.DatasetSinkRetargeting;
 import org.apache.streampipes.manager.pipeline.update.MeasurementUpdateManagement;
 import org.apache.streampipes.manager.recommender.ElementRecommender;
 import org.apache.streampipes.manager.storage.PipelineStorageService;
@@ -124,7 +125,8 @@ public class PipelineResource extends AbstractAuthGuardedRestResource {
     this.requestManager = requestManager;
     this.measurementUpdateManagement = new MeasurementUpdateManagement(
         resourceManager.managePipelines().getDb(),
-        new ChartSchemaUpdateCoordinator(chartStorage)
+        resourceManager.manageDataLakeMeasures().getDb(),
+        new ChartSchemaUpdateCoordinator(chartStorage, resourceManager.manageDataLakeMeasures().getDb())
     );
     this.pipelineManager = new PipelineManager(resourceManager);
     this.dataProcessorResourceManager = resourceManager.manageDataProcessors();
@@ -324,6 +326,7 @@ public class PipelineResource extends AbstractAuthGuardedRestResource {
     Pipeline storedPipeline = resourceManager.managePipelines().getDb().getElementById(pipelineId);
     Pipeline pipelineBeforeUpdate = storedPipeline.clone();
     if (!storedPipeline.isRunning()) {
+      DatasetSinkRetargeting.unbindRetargetedSinks(storedPipeline, pipeline);
       storedPipeline.setStreams(pipeline.getStreams());
       storedPipeline.setSepas(pipeline.getSepas());
       storedPipeline.setActions(pipeline.getActions());

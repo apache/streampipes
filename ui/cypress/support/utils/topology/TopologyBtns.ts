@@ -44,4 +44,18 @@ export class TopologyBtns {
     public static endpoints() {
         return cy.dataCy('topology-endpoints', { timeout: 10000 });
     }
+
+    public static findings() {
+        return cy.dataCy('topology-findings', { timeout: 10000 });
+    }
+
+    public static findingsEmpty() {
+        return cy.dataCy('topology-findings-empty', { timeout: 10000 });
+    }
+
+    public static findingsOfRule(rule: string) {
+        return cy.get(`[data-cy=topology-finding][data-rule=${rule}]`, {
+            timeout: 10000,
+        });
+    }
 }

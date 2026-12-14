@@ -19,22 +19,26 @@
 package org.apache.streampipes.resource.management.topology.core;
 
 import org.apache.streampipes.model.SpDataStream;
+import org.apache.streampipes.model.dataset.DatasetMetadata;
+import org.apache.streampipes.model.dataset.DatasetSinkBinding;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.pipeline.PipelineHealthStatus;
 import org.apache.streampipes.model.topology.TopologyEdge;
 import org.apache.streampipes.model.topology.TopologyNode;
 import org.apache.streampipes.model.topology.TopologyNodeStatus;
 import org.apache.streampipes.model.topology.TopologyNodeType;
-import org.apache.streampipes.resource.management.DatasetSinks;
+import org.apache.streampipes.resource.management.DatasetSinkResolver;
 import org.apache.streampipes.resource.management.topology.TopologyContribution;
 import org.apache.streampipes.resource.management.topology.TopologyContributor;
 import org.apache.streampipes.resource.management.topology.TopologyStreamLink;
+import org.apache.streampipes.storage.api.explorer.IDatasetMetadataStorage;
 import org.apache.streampipes.storage.api.pipeline.IPipelineStorage;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 import static org.apache.streampipes.resource.management.topology.CoreTopologyTypes.DATASET;
 import static org.apache.streampipes.resource.management.topology.CoreTopologyTypes.PIPELINE;
@@ -43,14 +47,19 @@ import static org.apache.streampipes.resource.management.topology.CoreTopologyTy
 
 /**
  * Pipelines, the data streams they read and the datasets they write. Which resource produces a
- * stream, e.g. an adapter, is resolved by the topology service from the stream links.
+ * stream, e.g. an adapter, is resolved by the topology service from the stream links. A dataset
+ * sink is linked to the dataset it is bound to, otherwise to the dataset with the name it carries;
+ * a sink whose dataset does not exist yet adds no edge.
  */
 public class PipelineTopologyContributor implements TopologyContributor {
 
   private final IPipelineStorage pipelineStorage;
+  private final IDatasetMetadataStorage datasetStorage;
 
-  public PipelineTopologyContributor(IPipelineStorage pipelineStorage) {
+  public PipelineTopologyContributor(IPipelineStorage pipelineStorage,
+                                     IDatasetMetadataStorage datasetStorage) {
     this.pipelineStorage = pipelineStorage;
+    this.datasetStorage = datasetStorage;
   }
 
   @Override
@@ -75,9 +84,12 @@ public class PipelineTopologyContributor implements TopologyContributor {
             .distinct()
             .forEach(streamId -> streams.add(TopologyStreamLink.consumes(streamId, pipelineNodeId)));
       }
-      DatasetSinks.measureNames(pipeline).stream()
+      DatasetSinkBinding.datasetSinks(pipeline).stream()
+          .map(sink -> DatasetSinkResolver.resolveDataset(sink, datasetStorage))
+          .flatMap(Optional::stream)
+          .map(DatasetMetadata::getElementId)
           .distinct()
-          .forEach(measure -> edges.add(TopologyEdge.of(pipelineNodeId, nodeId(DATASET, measure), WRITES)));
+          .forEach(datasetId -> edges.add(TopologyEdge.of(pipelineNodeId, nodeId(DATASET, datasetId), WRITES)));
     }
     return new TopologyContribution(nodes, edges, streams);
   }

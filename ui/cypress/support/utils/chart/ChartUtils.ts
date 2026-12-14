@@ -605,6 +605,10 @@ export class ChartUtils {
         });
     }
 
+    public static expectSelectedDataSet(dataSet: string) {
+        ChartBtns.dataSetSelect().should('have.value', dataSet);
+    }
+
     public static assertSelectDataSet(dataSet: string) {
         cy.dataCy('data-explorer-select-data-set').clear().type(dataSet);
         cy.get('mat-option').should('contain.text', dataSet);

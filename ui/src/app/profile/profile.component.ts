@@ -30,7 +30,7 @@ import {
 import { MatTab, MatTabGroup } from '@angular/material/tabs';
 import { GeneralProfileSettingsComponent } from './components/general/general-profile-settings.component';
 import { TokenManagementSettingsComponent } from './components/token/token-management-settings.component';
-import { TranslatePipe } from '@ngx-translate/core';
+import { _, TranslatePipe } from '@ngx-translate/core';
 
 @Component({
     selector: 'sp-profile',
@@ -53,7 +53,9 @@ export class ProfileComponent implements OnInit {
     selectedIndex = 0;
 
     ngOnInit(): void {
-        this.breadcrumbService.updateBreadcrumb([{ label: 'Profile' }]);
+        this.breadcrumbService.updateBreadcrumb([
+            { label: _('Profile'), translate: true },
+        ]);
     }
 
     selectedIndexChange(index: number) {

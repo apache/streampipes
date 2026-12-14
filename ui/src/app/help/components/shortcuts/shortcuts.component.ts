@@ -16,7 +16,12 @@
  *
  */
 
-import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+import {
+    Component,
+    inject,
+    Input,
+    ChangeDetectionStrategy,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SpBasicHeaderTitleComponent } from '@streampipes/shared-ui';
 import { TranslateService } from '@ngx-translate/core';
@@ -38,6 +43,10 @@ interface ShortcutDefinition {
 export class ShortcutsTabComponent {
     private translateService = inject(TranslateService);
     private navMenuService = inject(NavMenuService);
+
+    /** Hidden on the Help page, where the tab label already names the content. */
+    @Input()
+    showTitle = true;
 
     title = '';
     shortcuts: ShortcutDefinition[] = [];

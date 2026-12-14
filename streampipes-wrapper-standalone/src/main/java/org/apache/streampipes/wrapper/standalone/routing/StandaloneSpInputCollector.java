@@ -26,7 +26,8 @@ import org.apache.streampipes.extensions.api.pe.routing.RawDataProcessor;
 import org.apache.streampipes.extensions.api.pe.routing.SpInputCollector;
 import org.apache.streampipes.messaging.EventConsumer;
 import org.apache.streampipes.messaging.InternalEventProcessor;
-import org.apache.streampipes.model.grounding.TransportProtocol;
+import org.apache.streampipes.model.grounding.TopicDefinition;
+import org.apache.streampipes.wrapper.standalone.manager.PManager;
 import org.apache.streampipes.wrapper.standalone.manager.ProtocolManager;
 
 import java.util.ArrayList;
@@ -34,8 +35,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public class StandaloneSpInputCollector<T extends TransportProtocol> extends
-    StandaloneSpCollector<T, RawDataProcessor>
+public class StandaloneSpInputCollector extends
+    StandaloneSpCollector<RawDataProcessor>
     implements
     InternalEventProcessor<byte[]>, SpInputCollector {
 
@@ -44,10 +45,20 @@ public class StandaloneSpInputCollector<T extends TransportProtocol> extends
   private boolean connectionStarted;
   private final boolean loadManagementEnabled;
 
-  public StandaloneSpInputCollector(T protocol,
+  public StandaloneSpInputCollector(TopicDefinition topic,
                                     Boolean singletonEngine) throws SpRuntimeException {
-    super(protocol);
-    this.consumer = protocolDefinition.getConsumer(protocol);
+    this(topic, singletonEngine, null);
+  }
+
+  /**
+   * @param subscriptionId identity of the subscription at the internal broker, {@code null} for
+   *                       an independent subscription
+   */
+  public StandaloneSpInputCollector(TopicDefinition topic,
+                                    Boolean singletonEngine,
+                                    String subscriptionId) throws SpRuntimeException {
+    super(topic);
+    this.consumer = PManager.makeConsumer(topic, subscriptionId);
     this.singletonEngine = singletonEngine;
     this.loadManagementEnabled = Environments.getEnvironment().getLoadManagerEnable().getValueOrDefault();
   }
@@ -123,7 +134,7 @@ public class StandaloneSpInputCollector<T extends TransportProtocol> extends
         consumer.disconnect();
         connectionStarted = false;
       }
-      ProtocolManager.removeInputCollector(transportProtocol, this);
+      ProtocolManager.removeInputCollector(topicDefinition, this);
     }
   }
 }

@@ -40,6 +40,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import {
     EndpointAttribute,
     PipelineElementAssetService,
+    TopologyFindings,
     TopologyGraph,
     TopologyDirection,
     TopologyNode,
@@ -81,6 +82,8 @@ interface Neighbour {
 export class TopologyDetailsComponent {
     readonly graph = input.required<TopologyGraph>();
     readonly nodeId = input<string | null>(null);
+    /** Findings of the whole topology; the panel shows those of the selected node. */
+    readonly findings = input<TopologyFindings | null>(null);
     readonly direction = model<TopologyDirection>('both');
     readonly depth = model(0);
 
@@ -128,6 +131,34 @@ export class TopologyDetailsComponent {
             }))
             .filter(neighbour => neighbour.node !== undefined),
     );
+
+    /**
+     * The selected node's findings. Related nodes come from the findings
+     * response, so that they show even if the graph is filtered by asset.
+     */
+    protected readonly nodeFindings = computed(() => {
+        const findings = this.findings();
+        if (!findings) {
+            return [];
+        }
+        const rules = new Map(findings.rules.map(rule => [rule.id, rule]));
+        const nodes = new Map(findings.nodes.map(node => [node.id, node]));
+        return findings.findings
+            .filter(finding => finding.nodeId === this.nodeId())
+            .map(finding => ({
+                finding,
+                ruleLabel: this.labels.ruleLabel(
+                    finding.rule,
+                    rules.get(finding.rule),
+                ),
+                text: this.labels.findingText(finding),
+                relatedLabel: this.labels.relatedLabel(finding),
+                related: (finding.relatedNodeIds ?? [])
+                    .map(id => nodes.get(id))
+                    .filter(node => node !== undefined)
+                    .map(node => ({ node, attributes: [] })),
+            }));
+    });
 
     protected readonly typeCounts = computed(() =>
         this.types().counts(this.graph().nodes, true),

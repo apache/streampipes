@@ -28,6 +28,7 @@ import org.apache.streampipes.model.DataProcessorType;
 import org.apache.streampipes.model.extensions.ExtensionAssetType;
 import org.apache.streampipes.model.runtime.Event;
 import org.apache.streampipes.model.schema.PropertyScope;
+import org.apache.streampipes.processors.filters.jvm.processor.util.NumericComparison;
 import org.apache.streampipes.sdk.builder.ProcessingElementBuilder;
 import org.apache.streampipes.sdk.builder.StreamRequirementsBuilder;
 import org.apache.streampipes.sdk.builder.processor.DataProcessorConfiguration;
@@ -50,7 +51,7 @@ public class NumericalTextFilterProcessor implements IStreamPipesDataProcessor {
   private static final String TEXT_KEYWORD = "text-keyword";
 
   private double numberThreshold;
-  private NumericalOperator numericalOperator;
+  private NumericComparison comparison;
   private String numberProperty;
   private String textKeyword;
   private StringOperator textOperator;
@@ -79,10 +80,7 @@ public class NumericalTextFilterProcessor implements IStreamPipesDataProcessor {
                                 )
                                 .build())
             .requiredSingleValueSelection(
-                Labels.withId(NUMBER_OPERATION), Options.from(
-                    "<", "<=", ">",
-                    ">=", "==", "!="
-                )
+                Labels.withId(NUMBER_OPERATION), Options.from(NumericComparison.symbols())
             )
             .requiredFloatParameter(Labels.withId(NUMBER_VALUE), NUMBER_MAPPING)
             .requiredSingleValueSelection(
@@ -121,47 +119,20 @@ public class NumericalTextFilterProcessor implements IStreamPipesDataProcessor {
         StringOperator.valueOf(parameters.extractor()
                                               .selectedSingleValue(TEXT_OPERATION, String.class));
 
-    String numOperation = switch (numberOperation) {
-      case "<=" -> "LE";
-      case "<" -> "LT";
-      case ">=" -> "GE";
-      case "==" -> "EQ";
-      case "!=" -> "IE";
-      default -> "GT";
-    };
-
-    this.numericalOperator = NumericalOperator.valueOf(numOperation);
-
+    this.comparison = NumericComparison.fromSymbol(numberOperation);
   }
 
   @Override
   public void onEvent(Event event, SpOutputCollector spOutputCollector) throws SpRuntimeException {
-    boolean satisfiesNumberFilter = false;
     boolean satisfiesTextFilter = false;
 
-    Double numbervalue = event.getFieldBySelector(this.numberProperty)
-                              .getAsPrimitive()
-                              .getAsDouble();
+    var numberValue = event.getFieldBySelector(this.numberProperty).getAsPrimitive().getAsDouble();
 
     String value = event.getFieldBySelector(this.textProperty)
                         .getAsPrimitive()
                         .getAsString();
 
-    Double threshold = this.numberThreshold;
-
-    if (this.numericalOperator == NumericalOperator.EQ) {
-      satisfiesNumberFilter = (Math.abs(numbervalue - threshold) < 0.000001);
-    } else if (this.numericalOperator == NumericalOperator.GE) {
-      satisfiesNumberFilter = (numbervalue >= threshold);
-    } else if (this.numericalOperator == NumericalOperator.GT) {
-      satisfiesNumberFilter = numbervalue > threshold;
-    } else if (this.numericalOperator == NumericalOperator.LE) {
-      satisfiesNumberFilter = (numbervalue <= threshold);
-    } else if (this.numericalOperator == NumericalOperator.LT) {
-      satisfiesNumberFilter = (numbervalue < threshold);
-    } else if (this.numericalOperator == NumericalOperator.IE) {
-      satisfiesNumberFilter = (Math.abs(numbervalue - threshold) > 0.000001);
-    }
+    var satisfiesNumberFilter = this.comparison != null && this.comparison.matches(numberValue, this.numberThreshold);
 
     if (this.textOperator == StringOperator.MATCHES) {
       satisfiesTextFilter = (value.equals(this.textKeyword));

@@ -19,10 +19,12 @@
 package org.apache.streampipes.rest.impl.admin;
 
 import org.apache.streampipes.model.topology.ImpactItem;
+import org.apache.streampipes.model.topology.TopologyFindings;
 import org.apache.streampipes.model.topology.TopologyGraph;
 import org.apache.streampipes.resource.management.topology.TopologyDirection;
 import org.apache.streampipes.resource.management.topology.TopologyQuery;
 import org.apache.streampipes.resource.management.topology.TopologyService;
+import org.apache.streampipes.resource.management.topology.finding.TopologyFindingService;
 import org.apache.streampipes.rest.core.base.impl.AbstractAuthGuardedRestResource;
 import org.apache.streampipes.rest.security.AuthConstants;
 
@@ -48,9 +50,11 @@ import java.util.stream.Collectors;
 public class TopologyResource extends AbstractAuthGuardedRestResource {
 
   private final TopologyService topologyService;
+  private final TopologyFindingService findingService;
 
-  public TopologyResource(TopologyService topologyService) {
+  public TopologyResource(TopologyService topologyService, TopologyFindingService findingService) {
     this.topologyService = topologyService;
+    this.findingService = findingService;
   }
 
   @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
@@ -98,6 +102,19 @@ public class TopologyResource extends AbstractAuthGuardedRestResource {
     } catch (NoSuchElementException e) {
       throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getMessage());
     }
+  }
+
+  @GetMapping(path = "findings", produces = MediaType.APPLICATION_JSON_VALUE)
+  @PreAuthorize(AuthConstants.IS_ADMIN_ROLE)
+  @Operation(summary = "Check the topology for problems, e.g. running pipelines whose adapter is stopped",
+      tags = {"Topology"})
+  public TopologyFindings getFindings(@Parameter(description = "Check the stored resources instead of the "
+                                          + "snapshot of up to 30 seconds")
+                                      @RequestParam(value = "fresh", defaultValue = "false") boolean fresh) {
+    if (fresh) {
+      topologyService.invalidate();
+    }
+    return findingService.findings();
   }
 
   private static TopologyDirection parseDirection(String direction) {

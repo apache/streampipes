@@ -18,6 +18,7 @@
 
 export class DatasetOverviewEntry {
     public name: string;
+    public description = '';
     public pipelines: string[] = [];
     public lastEvent: number | null = null;
     public lastEventLoading = false;

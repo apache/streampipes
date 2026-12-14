@@ -24,6 +24,7 @@ import { PlatformServicesCommons } from './commons.service';
 import {
     EndpointResolutionResult,
     ImpactItem,
+    TopologyFindings,
     TopologyGraph,
 } from '../model/gen/streampipes-model';
 
@@ -92,6 +93,24 @@ export class TopologyService {
                     (response as ImpactItem[]).map(item =>
                         ImpactItem.fromData(item),
                     ),
+                ),
+            );
+    }
+
+    /**
+     * The findings of all rules, most severe first. With fresh, the server
+     * checks the stored resources instead of its short-lived snapshot.
+     */
+    getFindings(fresh = false): Observable<TopologyFindings> {
+        let params = new HttpParams();
+        if (fresh) {
+            params = params.set('fresh', 'true');
+        }
+        return this.http
+            .get(`${this.baseUrl}/findings`, { params })
+            .pipe(
+                map(response =>
+                    TopologyFindings.fromData(response as TopologyFindings),
                 ),
             );
     }

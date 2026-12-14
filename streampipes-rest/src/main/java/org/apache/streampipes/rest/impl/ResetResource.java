@@ -21,7 +21,6 @@ package org.apache.streampipes.rest.impl;
 import org.apache.streampipes.connect.management.management.WorkerRestClient;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestManager;
 import org.apache.streampipes.manager.pipeline.PipelineManager;
-import org.apache.streampipes.manager.pipeline.update.ChartSchemaUpdateCoordinator;
 import org.apache.streampipes.model.client.user.PrincipalType;
 import org.apache.streampipes.model.message.Notifications;
 import org.apache.streampipes.model.message.SuccessMessage;
@@ -79,7 +78,6 @@ public class ResetResource extends AbstractAuthGuardedRestResource {
         pipelineManager,
         resourceManager,
         pipelineElementTemplateStorage,
-        new ChartSchemaUpdateCoordinator(resourceManager.manageCharts().getDb()),
         endpointResolutionStorage,
         topologyService
     );

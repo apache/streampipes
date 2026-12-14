@@ -34,11 +34,12 @@ import {
 } from '@streampipes/shared-ui';
 import { map, timer } from 'rxjs';
 import { TopologyEndpointsComponent } from './components/topology-endpoints/topology-endpoints.component';
+import { TopologyFindingsComponent } from './components/topology-findings/topology-findings.component';
 import { TopologyGraphViewComponent } from './components/topology-graph-view/topology-graph-view.component';
 
-export type TopologyView = 'graph' | 'endpoints';
+export type TopologyView = 'graph' | 'findings' | 'endpoints';
 
-const VIEWS: TopologyView[] = ['graph', 'endpoints'];
+const VIEWS: TopologyView[] = ['graph', 'findings', 'endpoints'];
 const REFRESH_RELOAD_DELAY_MS = 3000;
 
 /**
@@ -60,6 +61,7 @@ const REFRESH_RELOAD_DELAY_MS = 3000;
         SpPageNavTabsComponent,
         TopologyGraphViewComponent,
         TopologyEndpointsComponent,
+        TopologyFindingsComponent,
     ],
 })
 export class TopologyComponent {
@@ -79,6 +81,11 @@ export class TopologyComponent {
             itemId: 'graph',
             itemTitle: this.translate.instant('Graph'),
             itemLink: ['topology', 'graph'],
+        },
+        {
+            itemId: 'findings',
+            itemTitle: this.translate.instant('Findings'),
+            itemLink: ['topology', 'findings'],
         },
         {
             itemId: 'endpoints',

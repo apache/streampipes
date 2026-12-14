@@ -19,6 +19,7 @@
 
 package org.apache.streampipes.service.core.migrations;
 
+import org.apache.streampipes.dataexplorer.management.DataExplorerDispatcher;
 import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.service.core.migrations.v0980.AddDatasetMetadataViewMigration;
 import org.apache.streampipes.service.core.migrations.v0980.AddDefaultExportProviderMigration;
@@ -26,9 +27,12 @@ import org.apache.streampipes.service.core.migrations.v0980.FixImportedPermissio
 import org.apache.streampipes.service.core.migrations.v0980.ModifyAssetLinkTypesMigration;
 import org.apache.streampipes.service.core.migrations.v0980.ModifyAssetLinksMigration;
 import org.apache.streampipes.service.core.migrations.v099.AddAssetManagementViewMigration;
+import org.apache.streampipes.service.core.migrations.v099.AddDatasetStorageNameMigration;
 import org.apache.streampipes.service.core.migrations.v099.AddFunctionStateViewMigration;
 import org.apache.streampipes.service.core.migrations.v099.AddRefreshTokenViewsMigration;
 import org.apache.streampipes.service.core.migrations.v099.AddScriptTemplateViewMigration;
+import org.apache.streampipes.service.core.migrations.v099.AlignDatasetSinkNamesMigration;
+import org.apache.streampipes.service.core.migrations.v099.BindChartsToDatasetsMigration;
 import org.apache.streampipes.service.core.migrations.v099.ComputeCertificateThumbprintMigration;
 import org.apache.streampipes.service.core.migrations.v099.CreateAssetPermissionMigration;
 import org.apache.streampipes.service.core.migrations.v099.CreateDatasetPermissionMigration;
@@ -47,6 +51,7 @@ import org.apache.streampipes.service.core.migrations.v099.ReplaceDefaultService
 import org.apache.streampipes.service.core.migrations.v099.UniqueDashboardIdMigration;
 import org.apache.streampipes.service.core.migrations.v099.connect.MigrateAdaptersToUseScript;
 import org.apache.streampipes.service.core.migrations.v099.connect.MigratePlc4xS7AdaptersToGenericAdapter;
+import org.apache.streampipes.service.core.migrations.v100.ConvertEventGroundingsToTopicsMigration;
 import org.apache.streampipes.storage.api.connect.IAdapterStorage;
 import org.apache.streampipes.storage.api.explorer.IChartStorage;
 import org.apache.streampipes.storage.api.explorer.IDashboardStorage;
@@ -142,7 +147,14 @@ public class AvailableMigrations {
         new MigrateDatasetMetadataMigration(datasetStorage, permissionStorage),
         new MigrateDataLakePersistPipelineTemplateMigration(pipelineTemplateStorage),
         new ReplaceDefaultServiceSecretMigration(userStorage),
-        new RenameAssetLinkTypesMigration(genericStorage)
+        new RenameAssetLinkTypesMigration(genericStorage),
+        new AddDatasetStorageNameMigration(datasetStorage),
+        new AlignDatasetSinkNamesMigration(
+            pipelineStorage,
+            datasetStorage,
+            name -> new DataExplorerDispatcher().getDataExplorerManager().createStorageName(name)),
+        new BindChartsToDatasetsMigration(chartStorage, datasetStorage),
+        new ConvertEventGroundingsToTopicsMigration(stores)
     );
   }
 }

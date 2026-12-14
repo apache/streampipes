@@ -32,7 +32,7 @@ import static org.apache.streampipes.resource.management.topology.CoreTopologyTy
 import static org.apache.streampipes.resource.management.topology.CoreTopologyTypes.nodeId;
 
 /**
- * Datasets, keyed by measure name, because pipelines and charts reference datasets by measure name.
+ * Datasets, keyed by element ID: the dataset name can change, and pipelines and charts are bound to the ID.
  */
 public class DatasetTopologyContributor implements TopologyContributor {
 
@@ -50,9 +50,9 @@ public class DatasetTopologyContributor implements TopologyContributor {
   @Override
   public TopologyContribution contribute() {
     return TopologyContribution.nodes(datasetStorage.findAll().stream()
-        .filter(dataset -> dataset.getMeasureName() != null)
+        .filter(dataset -> dataset.getElementId() != null)
         .map(dataset -> new TopologyNode(
-            nodeId(DATASET, dataset.getMeasureName()),
+            nodeId(DATASET, dataset.getElementId()),
             DATASET.id(),
             dataset.getElementId(),
             dataset.getMeasureName(),

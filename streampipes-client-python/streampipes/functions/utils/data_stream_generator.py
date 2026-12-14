@@ -15,6 +15,7 @@
 # limitations under the License.
 #
 
+import warnings
 from enum import Enum
 
 from streampipes.functions.broker import SupportedBroker
@@ -22,7 +23,7 @@ from streampipes.model.common import (
     EventGrounding,
     EventProperty,
     EventSchema,
-    TransportProtocol,
+    TopicDefinition,
 )
 from streampipes.model.resource.data_stream import DataStream
 
@@ -53,7 +54,7 @@ def create_data_stream(
     name: str,
     attributes: dict[str, str],
     stream_id: str | None = None,
-    broker: SupportedBroker = SupportedBroker.NATS,
+    broker: SupportedBroker | None = None,
 ):
     """Creates a data stream
 
@@ -65,6 +66,9 @@ def create_data_stream(
         Name and types of the attributes.
     stream_id: Optional[str]
         The id of this data stream. If none is provided the name is used as id
+    broker: Optional[SupportedBroker]
+        Deprecated and ignored: data streams only name their topic, the broker is the internal broker of the
+        StreamPipes deployment.
 
     Returns
     -------
@@ -92,28 +96,21 @@ def create_data_stream(
         ]
     )
 
-    transport_protocols = [TransportProtocol()]
-    if broker == SupportedBroker.KAFKA:
-        transport_protocols = [
-            TransportProtocol(
-                class_name="org.apache.streampipes.model.grounding.KafkaTransportProtocol",  # type: ignore
-                broker_hostname="kafka",
-                port=9092,
-            )
-        ]
+    if broker is not None:
+        warnings.warn(
+            "The 'broker' argument is deprecated and ignored: data streams only name their topic.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
 
     if not stream_id:
         stream_id = name
     sanitized_stream_id = stream_id.replace(" ", "")
 
-    # Assign a default topic name incorporating the unique stream ID to each protocol.
-    # This ensures the topic name remains consistent across function restarts,
-    # avoiding reliance on client-side defaults.
-    for protocol in transport_protocols:
-        protocol.topic_definition.actual_topic_name = f"org.apache.streampipes.connect.{sanitized_stream_id}"
-
+    # A topic name derived from the stream id stays the same across function restarts.
+    topic = TopicDefinition(actual_topic_name=f"org.apache.streampipes.connect.{sanitized_stream_id}")
     data_stream = DataStream(
-        name=name, event_schema=event_schema, event_grounding=EventGrounding(transport_protocols=transport_protocols)
+        name=name, event_schema=event_schema, event_grounding=EventGrounding(topic_definition=topic)
     )
 
     data_stream.element_id = sanitized_stream_id

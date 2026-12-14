@@ -26,11 +26,9 @@ import org.apache.streampipes.model.dataset.DatasetMetadata;
 /**
  * Ensures proper sanitization of data lake measurements with respect to Apache IoTDB specifics.
  * <p>
- * This includes both sanitizing the measurement name according to IoTDB's path specifications,
- * because the measurement name is used as part of the path in IoTDB,
- * and sanitizing the runtime names of the event properties so that they do not match any reserved keywords.
- *
- * @see <a href="https://iotdb.apache.org/UserGuide/latest/Basic-Concept/Data-Model-and-Terminology.html#path">IotDB Path Spec</a>
+ * This sanitizes the runtime names of the event properties so that they do not match any reserved keywords.
+ * The measurement name is not changed; the storage name used as part of the path in IoTDB is derived from it
+ * by {@link MeasureNameSanitizerIotDb}.
  */
 public class DatasetMetadataSanitizerIotDb extends DatasetMetadataSanitizer {
   public DatasetMetadataSanitizerIotDb(IStreamPipesClient client, DatasetMetadata measure) {
@@ -39,8 +37,6 @@ public class DatasetMetadataSanitizerIotDb extends DatasetMetadataSanitizer {
 
   @Override
   protected void cleanDatasetMetadata() throws SpRuntimeException {
-      measure.setMeasureName(new MeasureNameSanitizerIotDb().sanitize(measure.getMeasureName()));
-
       measure.getEventSchema()
              .getEventProperties()
              .forEach(eventProperty -> eventProperty.setRuntimeName(

@@ -34,7 +34,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -44,6 +43,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
@@ -93,10 +93,17 @@ public class TopologyService {
     snapshot = null;
   }
 
+  /**
+   * The complete topology, e.g. for finding rules. It is the current snapshot, so it must not be changed.
+   */
+  public TopologyGraphIndex index() {
+    return current();
+  }
+
   public TopologyGraph graph(TopologyQuery query) {
     var full = current();
     var nodes = new LinkedHashMap<String, TopologyNode>();
-    full.nodes().values().stream()
+    full.nodesById().values().stream()
         .filter(node -> query.assetId() == null || node.assetIds().contains(query.assetId()))
         .forEach(node -> nodes.put(node.id(), node));
     if (query.assetId() != null) {
@@ -147,19 +154,21 @@ public class TopologyService {
       throw new IllegalArgumentException("Impact needs direction up or down");
     }
     var full = current();
-    if (!full.nodes().containsKey(nodeId)) {
+    if (!full.nodesById().containsKey(nodeId)) {
       throw new NoSuchElementException("Unknown topology node " + nodeId);
     }
-    var adjacency = adjacency(full.edges(), direction == TopologyDirection.DOWN);
+    Function<String, List<String>> neighbours = direction == TopologyDirection.DOWN
+        ? id -> full.outgoing(id).stream().map(TopologyEdge::target).toList()
+        : id -> full.incoming(id).stream().map(TopologyEdge::source).toList();
     var dist = new LinkedHashMap<String, Integer>();
     var parent = new HashMap<String, String>();
-    bfs(nodeId, adjacency, depth, dist, parent);
+    bfs(nodeId, neighbours, depth, dist, parent);
 
     return dist.entrySet().stream()
         .filter(entry -> !entry.getKey().equals(nodeId))
         .sorted(Comparator.<Map.Entry<String, Integer>>comparingInt(Map.Entry::getValue)
-            .thenComparingInt(entry -> layerOrder(full, full.nodes().get(entry.getKey()))))
-        .map(entry -> new ImpactItem(full.nodes().get(entry.getKey()), entry.getValue(),
+            .thenComparingInt(entry -> layerOrder(full, full.nodesById().get(entry.getKey()))))
+        .map(entry -> new ImpactItem(full.nodesById().get(entry.getKey()), entry.getValue(),
             path(entry.getKey(), nodeId, parent)))
         .toList();
   }
@@ -169,7 +178,7 @@ public class TopologyService {
    * callers wait for one build instead of building in parallel. A build that overlapped with
    * {@link #invalidate()} is returned to its caller but not kept, since it may miss the change.
    */
-  private FullGraph current() {
+  private TopologyGraphIndex current() {
     var current = snapshot;
     if (isFresh(current)) {
       return current.graph();
@@ -192,7 +201,7 @@ public class TopologyService {
     return current != null && current.builtAt().plus(maxAge).isAfter(clock.instant());
   }
 
-  private FullGraph build() {
+  private TopologyGraphIndex build() {
     var nodeTypes = new LinkedHashMap<String, TopologyNodeType>();
     var nodes = new LinkedHashMap<String, TopologyNode>();
     var edges = new LinkedHashSet<TopologyEdge>();
@@ -225,8 +234,8 @@ public class TopologyService {
           return valid;
         })
         .toList();
-    // Shared by all queries until the snapshot expires, so it must not change.
-    return new FullGraph(Collections.unmodifiableMap(nodeTypes), Collections.unmodifiableMap(nodes), validEdges);
+    // Shared by all queries until the snapshot expires; the index does not change.
+    return new TopologyGraphIndex(nodeTypes, nodes, validEdges);
   }
 
   /**
@@ -259,14 +268,14 @@ public class TopologyService {
         .toList();
   }
 
-  private void addAdjacentDerivedNodes(FullGraph full, Map<String, TopologyNode> nodes) {
+  private void addAdjacentDerivedNodes(TopologyGraphIndex full, Map<String, TopologyNode> nodes) {
     var kept = new HashSet<>(nodes.keySet());
     for (var edge : full.edges()) {
       if (kept.contains(edge.source())) {
-        addIfDerived(full.nodes().get(edge.target()), nodes);
+        addIfDerived(full.nodesById().get(edge.target()), nodes);
       }
       if (kept.contains(edge.target())) {
-        addIfDerived(full.nodes().get(edge.source()), nodes);
+        addIfDerived(full.nodesById().get(edge.source()), nodes);
       }
     }
   }
@@ -284,7 +293,7 @@ public class TopologyService {
 
     if (direction != TopologyDirection.UP) {
       var dist = new LinkedHashMap<String, Integer>();
-      bfs(focus, adjacency(edges, true), depth, dist, new HashMap<>());
+      bfs(focus, neighbours(edges, true), depth, dist, new HashMap<>());
       reached.addAll(dist.keySet());
       edges.stream()
           .filter(edge -> dist.containsKey(edge.source()) && dist.containsKey(edge.target())
@@ -293,7 +302,7 @@ public class TopologyService {
     }
     if (direction != TopologyDirection.DOWN) {
       var dist = new LinkedHashMap<String, Integer>();
-      bfs(focus, adjacency(edges, false), depth, dist, new HashMap<>());
+      bfs(focus, neighbours(edges, false), depth, dist, new HashMap<>());
       reached.addAll(dist.keySet());
       edges.stream()
           .filter(edge -> dist.containsKey(edge.source()) && dist.containsKey(edge.target())
@@ -304,18 +313,22 @@ public class TopologyService {
     return new Trace(new ArrayList<>(reached), traceEdges);
   }
 
-  private static Map<String, List<String>> adjacency(List<TopologyEdge> edges, boolean downstream) {
+  /**
+   * Neighbours over a filtered edge list, e.g. of an asset; queries over the complete graph use the
+   * edges of the index instead.
+   */
+  private static Function<String, List<String>> neighbours(List<TopologyEdge> edges, boolean downstream) {
     var adjacency = new HashMap<String, List<String>>();
     for (var edge : edges) {
       var from = downstream ? edge.source() : edge.target();
       var to = downstream ? edge.target() : edge.source();
       adjacency.computeIfAbsent(from, key -> new ArrayList<>()).add(to);
     }
-    return adjacency;
+    return id -> adjacency.getOrDefault(id, List.of());
   }
 
   private static void bfs(String start,
-                          Map<String, List<String>> adjacency,
+                          Function<String, List<String>> neighbours,
                           int depth,
                           Map<String, Integer> dist,
                           Map<String, String> parent) {
@@ -328,7 +341,7 @@ public class TopologyService {
       if (depth > 0 && currentDepth >= depth) {
         continue;
       }
-      for (var next : adjacency.getOrDefault(current, List.of())) {
+      for (var next : neighbours.apply(current)) {
         if (!dist.containsKey(next)) {
           dist.put(next, currentDepth + 1);
           parent.put(next, current);
@@ -348,17 +361,12 @@ public class TopologyService {
     return path;
   }
 
-  private static int layerOrder(FullGraph full, TopologyNode node) {
-    var type = node != null ? full.nodeTypes().get(node.type()) : null;
-    return type != null && type.layer() != null ? type.layer().ordinal() : TopologyLayer.values().length;
+  private static int layerOrder(TopologyGraphIndex full, TopologyNode node) {
+    var layer = full.layer(node);
+    return layer != null ? layer.ordinal() : TopologyLayer.values().length;
   }
 
-  private record Snapshot(FullGraph graph, Instant builtAt) {
-  }
-
-  private record FullGraph(Map<String, TopologyNodeType> nodeTypes,
-                           Map<String, TopologyNode> nodes,
-                           List<TopologyEdge> edges) {
+  private record Snapshot(TopologyGraphIndex graph, Instant builtAt) {
   }
 
   private record Trace(List<String> reached, List<TopologyEdge> edges) {

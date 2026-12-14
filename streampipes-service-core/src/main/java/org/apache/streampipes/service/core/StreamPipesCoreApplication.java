@@ -43,8 +43,11 @@ import org.apache.streampipes.manager.setup.InstallationConfiguration;
 import org.apache.streampipes.manager.setup.StreamPipesEnvChecker;
 import org.apache.streampipes.manager.setup.tasks.ApplyDefaultRolesAndPrivilegesTask;
 import org.apache.streampipes.messaging.SpProtocolManager;
+import org.apache.streampipes.messaging.internal.InternalBrokerSettingsResolver;
+import org.apache.streampipes.messaging.internal.InternalBrokers;
 import org.apache.streampipes.messaging.kafka.SpKafkaProtocolFactory;
 import org.apache.streampipes.messaging.mqtt.SpMqttProtocolFactory;
+import org.apache.streampipes.messaging.nats.NatsInternalBrokerEndpoints;
 import org.apache.streampipes.messaging.nats.SpNatsProtocolFactory;
 import org.apache.streampipes.messaging.pulsar.SpPulsarProtocolFactory;
 import org.apache.streampipes.model.configuration.SpCoreConfigurationStatus;
@@ -53,6 +56,7 @@ import org.apache.streampipes.resource.management.permission.SpPermissionEvaluat
 import org.apache.streampipes.service.base.BaseNetworkingConfig;
 import org.apache.streampipes.service.base.StreamPipesPrometheusConfig;
 import org.apache.streampipes.service.base.StreamPipesServiceBase;
+import org.apache.streampipes.service.core.extensions.CoreExtensionTransportMode;
 import org.apache.streampipes.service.core.extensions.ExtensionServiceRequestConfiguration;
 import org.apache.streampipes.service.core.migrations.AvailableMigrations;
 import org.apache.streampipes.service.core.migrations.Migration;
@@ -89,6 +93,7 @@ import java.io.IOException;
 import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -169,6 +174,7 @@ public class StreamPipesCoreApplication extends StreamPipesServiceBase {
                          List<Supplier<TransformationEngine>> transformationEngines) {
     startStreamPipesService(StreamPipesCoreApplication.class, () -> {
       registerProtocols(supportedProtocols);
+      configureInternalBroker();
       registerTransformationEngines(transformationEngines);
       return BaseNetworkingConfig.defaultResolution(8030);
     });
@@ -180,6 +186,24 @@ public class StreamPipesCoreApplication extends StreamPipesServiceBase {
 
   protected void registerProtocols(SupportedProtocols protocols) {
     protocols.getSupportedProtocols().forEach(SpProtocolManager.INSTANCE::register);
+  }
+
+  /**
+   * Core selects the internal broker protocol of the deployment and uses its local endpoint
+   * configuration. Extension services receive both as defaults when they register.
+   */
+  protected void configureInternalBroker() {
+    var env = Environments.getEnvironment();
+    var resolver = new InternalBrokerSettingsResolver(env);
+    var settings = resolver.resolveLocal(env.getPrioritizedProtocol().getValueOrDefault());
+    var transportMode = CoreExtensionTransportMode.from(env.getCoreExtensionTransportMode().getValueOrDefault());
+    if (transportMode == CoreExtensionTransportMode.NATS
+        && NatsInternalBrokerEndpoints.of(Optional.of(settings)).isEmpty()) {
+      throw new IllegalStateException("Extension transport mode NATS requires NATS as the internal broker, "
+          + "but SP_PRIORITIZED_PROTOCOL selects '" + settings.protocolId() + "'");
+    }
+    InternalBrokers.INSTANCE.configure(resolver.createBroker(settings));
+    LOG.info("Internal broker: protocol {}, endpoints {}", settings.protocolId(), settings.endpoints());
   }
 
   @PostConstruct

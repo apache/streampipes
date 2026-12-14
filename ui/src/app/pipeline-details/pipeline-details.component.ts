@@ -65,7 +65,7 @@ import { PipelineDetailsExpansionPanelComponent } from './components/pipeline-de
 import { MatButtonModule } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
-import { TranslatePipe } from '@ngx-translate/core';
+import { _, TranslatePipe } from '@ngx-translate/core';
 import { PipelineOperationsService } from '../pipelines/services/pipeline-operations.service';
 import { MeasurementUpdateDialogComponent } from '../pipelines/dialog/measurement-update/measurement-update-dialog.component';
 import { MeasurementUpdateAction } from '../pipelines/model/pipeline-model';
@@ -188,7 +188,7 @@ export class SpPipelineDetailsComponent implements OnInit, OnDestroy {
         this.breadcrumbService.updateBreadcrumb([
             SpPipelineRoutes.BASE,
             { label: this.pipeline.name },
-            { label: 'Overview' },
+            { label: _('Overview'), translate: true },
         ]);
         if (this.pipeline.healthStatus === 'HANDLE_MEASUREMENT_UPDATE') {
             this.openMeasurementUpdateDialogIfRequired();

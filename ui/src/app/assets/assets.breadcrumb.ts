@@ -16,15 +16,18 @@
  *
  */
 
+import { _ } from '@ngx-translate/core';
 import { SpBreadcrumbItem } from '@streampipes/shared-ui';
 
 export class SpAssetRoutes {
     static BASE: SpBreadcrumbItem = {
-        label: 'Asset Management',
+        label: _('Assets'),
         link: ['assets'],
+        translate: true,
     };
     static CREATE: SpBreadcrumbItem = {
-        label: 'New Asset',
+        label: _('New Asset'),
         link: ['assets', 'create'],
+        translate: true,
     };
 }

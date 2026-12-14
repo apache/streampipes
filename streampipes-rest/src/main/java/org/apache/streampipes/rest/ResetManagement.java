@@ -30,7 +30,7 @@ import org.apache.streampipes.manager.file.FileManager;
 import org.apache.streampipes.manager.pipeline.PipelineCacheManager;
 import org.apache.streampipes.manager.pipeline.PipelineCanvasMetadataCacheManager;
 import org.apache.streampipes.manager.pipeline.PipelineManager;
-import org.apache.streampipes.manager.pipeline.update.ChartSchemaUpdateCoordinator;
+import org.apache.streampipes.model.assets.SpAssetModel;
 import org.apache.streampipes.model.configuration.SystemNotificationConfig;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
 import org.apache.streampipes.model.dataset.DatasetMetadata;
@@ -59,7 +59,6 @@ public class ResetManagement {
   private final WorkerRestClient workerRestClient;
   private final IExtensionsServiceStorage extensionsServiceStorage;
   private final ExtensionServiceRequestManager requestManager;
-  private final ChartSchemaUpdateCoordinator chartSchemaUpdateCoordinator;
   private final PipelineManager pipelineManager;
   private final SpResourceManager resourceManager;
   private final IPipelineElementTemplateStorage pipelineElementTemplateStorage;
@@ -73,7 +72,6 @@ public class ResetManagement {
                          PipelineManager pipelineManager,
                          SpResourceManager resourceManager,
                          IPipelineElementTemplateStorage pipelineElementTemplateStorage,
-                         ChartSchemaUpdateCoordinator chartSchemaUpdateCoordinator,
                          IEndpointResolutionStorage endpointResolutionStorage,
                          TopologyService topologyService) {
     this.workerRestClient = workerRestClient;
@@ -83,7 +81,6 @@ public class ResetManagement {
     this.pipelineManager = pipelineManager;
     this.resourceManager = resourceManager;
     this.pipelineElementTemplateStorage = pipelineElementTemplateStorage;
-    this.chartSchemaUpdateCoordinator = chartSchemaUpdateCoordinator;
     this.endpointResolutionStorage = endpointResolutionStorage;
     this.topologyService = topologyService;
   }
@@ -183,20 +180,15 @@ public class ResetManagement {
   }
 
   private void removeAllDataInDataLake() {
-    var datasetMetadataManagement = new DataExplorerDispatcher()
-        .getSchemaManagement(
-            chartSchemaUpdateCoordinator,
-            resourceManager.managePermissions().getDb(),
-            resourceManager.manageDataLakeMeasures().getDb(),
-            resourceManager.getResourceDeletionManager());
+    var datasetMetadataManagement = new DataExplorerDispatcher().getSchemaManagement(resourceManager);
     var dataExplorerQueryManagement = new DataExplorerDispatcher()
         .getDatasetServices(datasetMetadataManagement).administration();
     List<DatasetMetadata> allMeasurements = datasetMetadataManagement.getAllMeasurements();
     allMeasurements.forEach(measurement -> {
-      boolean isSuccessDataLake = dataExplorerQueryManagement.deleteData(measurement.getMeasureName());
+      boolean isSuccessDataLake = dataExplorerQueryManagement.deleteData(measurement);
 
       if (isSuccessDataLake) {
-        datasetMetadataManagement.deleteMeasurementByName(measurement.getMeasureName());
+        datasetMetadataManagement.deleteMeasurement(measurement.getElementId());
       }
     });
   }
@@ -217,6 +209,7 @@ public class ResetManagement {
     try {
       for (Map<String, Object> asset : genericStorage.findAll("asset-management")) {
         genericStorage.delete((String) asset.get("_id"), (String) asset.get("_rev"));
+        resourceManager.manageFavoriteCleanup().resourceDeleted(SpAssetModel.class, (String) asset.get("_id"));
       }
     } catch (StorageException e) {
       throw new SpRuntimeException("Could not delete assets of user %s".formatted(username));
@@ -257,6 +250,9 @@ public class ResetManagement {
               doc.get("_rev")
                  .toString()
           );
+          if ("asset-management".equals(docType)) {
+            resourceManager.manageFavoriteCleanup().resourceDeleted(SpAssetModel.class, doc.get("_id").toString());
+          }
         }
       } catch (StorageException e) {
         throw new RuntimeException(e);

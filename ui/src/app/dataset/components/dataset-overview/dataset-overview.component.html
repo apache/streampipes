@@ -69,6 +69,7 @@
                 [nameSearchConfig]="{
                     enabled: true,
                     placeholder: 'Search datasets',
+                    searchKey: ['name', 'description'],
                 }"
                 [assetContextConfig]="assetContextConfig"
                 [showActionsMenu]="true"
@@ -81,29 +82,43 @@
                     <th mat-header-cell mat-sort-header *matHeaderCellDef>
                         {{ 'Name' | translate }}
                     </th>
-                    <td mat-cell *matCellDef="let configurationEntry">
-                        <div class="flex-row items-center gap-xs">
-                            <span>{{ configurationEntry.name }}</span>
-                            <button
-                                type="button"
-                                mat-icon-button
-                                class="dataset-name-copy-button flex-row justify-center items-center"
-                                [cdkCopyToClipboard]="configurationEntry.name"
-                                [matTooltip]="'Copy' | translate"
-                                [attr.aria-label]="
-                                    ('Copy' | translate) +
-                                    ' ' +
-                                    configurationEntry.name
-                                "
-                                data-cy="copy-dataset-name"
-                                (click)="$event.stopPropagation()"
-                            >
-                                <mat-icon
-                                    class="dataset-name-copy-icon"
-                                    aria-hidden="true"
-                                    >content_copy</mat-icon
+                    <td
+                        mat-cell
+                        class="dataset-name-cell"
+                        *matCellDef="let configurationEntry"
+                    >
+                        <div class="dataset-name-content">
+                            <div class="flex-row items-center gap-xs">
+                                <span>{{ configurationEntry.name }}</span>
+                                <button
+                                    type="button"
+                                    mat-icon-button
+                                    class="dataset-name-copy-button flex-row justify-center items-center"
+                                    [cdkCopyToClipboard]="
+                                        configurationEntry.name
+                                    "
+                                    [matTooltip]="'Copy' | translate"
+                                    [attr.aria-label]="
+                                        ('Copy' | translate) +
+                                        ' ' +
+                                        configurationEntry.name
+                                    "
+                                    data-cy="copy-dataset-name"
+                                    (click)="$event.stopPropagation()"
                                 >
-                            </button>
+                                    <mat-icon
+                                        class="dataset-name-copy-icon"
+                                        aria-hidden="true"
+                                        >content_copy</mat-icon
+                                    >
+                                </button>
+                            </div>
+                            <small
+                                class="truncate"
+                                [matTooltip]="configurationEntry.description"
+                                data-cy="dataset-description"
+                                >{{ configurationEntry.description }}</small
+                            >
                         </div>
                     </td>
                 </ng-container>
@@ -246,7 +261,7 @@
                         [accentColor]="pageHeaderAssetLinkType?.linkColor"
                         [canConfigureRetention]="isAdmin"
                         (showDetails)="openDatasetDetails(dataset.elementId)"
-                        (download)="openDownloadDialog(dataset.name)"
+                        (download)="openDownloadDialog(dataset)"
                         (configureRetention)="
                             openRetentionDialog(dataset.elementId)
                         "
@@ -288,7 +303,7 @@
                     <button
                         mat-menu-item
                         data-cy="datalake-download-btn"
-                        (click)="openDownloadDialog(element.name)"
+                        (click)="openDownloadDialog(element)"
                     >
                         <mat-icon>download</mat-icon>
                         <span>{{ 'Download' | translate }}</span>
@@ -297,7 +312,7 @@
                         <button
                             mat-menu-item
                             data-cy="datalake-truncate-btn"
-                            (click)="truncateDataset(element.name)"
+                            (click)="truncateDataset(element)"
                         >
                             <mat-icon>local_fire_department</mat-icon>
                             <span>{{ 'Truncate data' | translate }}</span>
@@ -305,7 +320,7 @@
                         <button
                             mat-menu-item
                             [attr.data-cy]="'open-manage-' + element.name"
-                            (click)="showPermissionsDialog(element)"
+                            (click)="showManageDialog(element)"
                         >
                             <mat-icon>share</mat-icon>
                             <span>{{ 'Manage' | translate }}</span>
@@ -314,7 +329,7 @@
                             mat-menu-item
                             data-cy="datalake-delete-btn"
                             [disabled]="!element.remove"
-                            (click)="deleteDataset(element.name)"
+                            (click)="deleteDataset(element)"
                         >
                             <mat-icon>delete</mat-icon>
                             <span>{{ 'Delete dataset' | translate }}</span>

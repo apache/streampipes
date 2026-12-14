@@ -37,6 +37,9 @@
     display: grid;
     flex: 1 1 auto;
     grid-template-columns: minmax(0, 1fr) 22rem;
+    // One row as tall as the workspace, so the details panel scrolls instead
+    // of growing with its content.
+    grid-template-rows: minmax(0, 1fr);
     min-height: 24rem;
     border: 1px solid var(--color-bg-3);
     border-radius: var(--radius-sm);
@@ -62,6 +65,8 @@
 @media (max-width: 960px) {
     .topology-page__workspace {
         grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: minmax(20rem, 1fr) auto;
+        // Graph above, details below; both share the height and the details
+        // scroll, as in the wide layout.
+        grid-template-rows: minmax(16rem, 3fr) minmax(0, 2fr);
     }
 }

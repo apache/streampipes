@@ -26,6 +26,7 @@ import {
 import {
     DatalakeRestService,
     FilterExpressionGroup,
+    getSourceConfigDatasetIdentifier,
     SelectedFilter,
     SourceConfig,
 } from '@streampipes/platform-services';
@@ -101,7 +102,10 @@ export class FilterSelectionPanelComponent implements OnInit {
             )
             .map(f => f.runtimeName);
         this.dataLakeRestService
-            .getTagValues(this.sourceConfig.measureName, fields)
+            .getTagValues(
+                getSourceConfigDatasetIdentifier(this.sourceConfig),
+                fields,
+            )
             .subscribe(response => {
                 Object.keys(response).forEach(key => {
                     this.tagValues.set(key, response[key]);

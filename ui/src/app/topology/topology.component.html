@@ -55,6 +55,11 @@
 
     <div class="topology-host__content">
         @switch (view()) {
+            @case ('findings') {
+                <sp-topology-findings
+                    [refresh]="refreshCount()"
+                ></sp-topology-findings>
+            }
             @case ('endpoints') {
                 <sp-topology-endpoints
                     [refresh]="refreshCount()"

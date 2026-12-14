@@ -18,8 +18,10 @@
 
 package org.apache.streampipes.resource.management.topology.core;
 
+import org.apache.streampipes.model.dataset.ChartDatasetReference;
 import org.apache.streampipes.model.dataset.DataExplorerWidgetHealthStatus;
 import org.apache.streampipes.model.dataset.DataExplorerWidgetModel;
+import org.apache.streampipes.model.dataset.DatasetMetadata;
 import org.apache.streampipes.model.topology.TopologyEdge;
 import org.apache.streampipes.model.topology.TopologyNode;
 import org.apache.streampipes.model.topology.TopologyNodeStatus;
@@ -27,10 +29,14 @@ import org.apache.streampipes.model.topology.TopologyNodeType;
 import org.apache.streampipes.resource.management.topology.TopologyContribution;
 import org.apache.streampipes.resource.management.topology.TopologyContributor;
 import org.apache.streampipes.storage.api.explorer.IChartStorage;
+import org.apache.streampipes.storage.api.explorer.IDatasetMetadataStorage;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.apache.streampipes.resource.management.topology.CoreTopologyTypes.CHART;
 import static org.apache.streampipes.resource.management.topology.CoreTopologyTypes.DATASET;
@@ -38,18 +44,21 @@ import static org.apache.streampipes.resource.management.topology.CoreTopologyTy
 import static org.apache.streampipes.resource.management.topology.CoreTopologyTypes.nodeId;
 
 /**
- * Charts and the datasets they query ({@code dataConfig.sourceConfigs[].measureName}).
+ * Charts and the datasets they query. A source config refers to its dataset by element ID; the
+ * dataset name is only used for source configs without an ID or with an ID of no existing dataset
+ * ({@link ChartDatasetReference}).
  */
 public class ChartTopologyContributor implements TopologyContributor {
 
-  private static final String SOURCE_CONFIGS = "sourceConfigs";
-  private static final String MEASURE_NAME = "measureName";
   private static final String WIDGET_TITLE = "widgetTitle";
 
   private final IChartStorage chartStorage;
+  private final IDatasetMetadataStorage datasetStorage;
 
-  public ChartTopologyContributor(IChartStorage chartStorage) {
+  public ChartTopologyContributor(IChartStorage chartStorage,
+                                  IDatasetMetadataStorage datasetStorage) {
     this.chartStorage = chartStorage;
+    this.datasetStorage = datasetStorage;
   }
 
   @Override
@@ -61,6 +70,7 @@ public class ChartTopologyContributor implements TopologyContributor {
   public TopologyContribution contribute() {
     var nodes = new ArrayList<TopologyNode>();
     var edges = new ArrayList<TopologyEdge>();
+    var datasets = datasetStorage.findAll();
     for (var chart : chartStorage.findAll()) {
       var chartNodeId = nodeId(CHART, chart.getElementId());
       nodes.add(new TopologyNode(chartNodeId, CHART.id(), chart.getElementId(), title(chart),
@@ -69,21 +79,22 @@ public class ChartTopologyContributor implements TopologyContributor {
               : TopologyNodeStatus.NONE,
           List.of(),
           chart.getWidgetType() != null ? Map.of("widgetType", chart.getWidgetType()) : Map.of()));
-      measureNames(chart).forEach(measure -> edges.add(
-          TopologyEdge.of(nodeId(DATASET, measure), chartNodeId, QUERIED_BY)));
+      datasetIds(chart, datasets).forEach(datasetId -> edges.add(
+          TopologyEdge.of(nodeId(DATASET, datasetId), chartNodeId, QUERIED_BY)));
     }
     return new TopologyContribution(nodes, edges);
   }
 
-  static List<String> measureNames(DataExplorerWidgetModel chart) {
-    if (chart.getDataConfig() == null || !(chart.getDataConfig().get(SOURCE_CONFIGS) instanceof List<?> sources)) {
-      return List.of();
-    }
-    return sources.stream()
-        .filter(Map.class::isInstance)
-        .map(source -> ((Map<?, ?>) source).get(MEASURE_NAME))
-        .filter(String.class::isInstance)
-        .map(String.class::cast)
+  static List<String> datasetIds(DataExplorerWidgetModel chart, List<DatasetMetadata> datasets) {
+    Set<String> existingIds = datasets.stream()
+        .map(DatasetMetadata::getElementId)
+        .filter(Objects::nonNull)
+        .collect(Collectors.toSet());
+    return ChartDatasetReference.sourceConfigs(chart).stream()
+        .flatMap(sourceConfig -> datasets.stream()
+            .filter(dataset -> dataset.getElementId() != null)
+            .filter(dataset -> ChartDatasetReference.references(sourceConfig, dataset, existingIds::contains))
+            .map(DatasetMetadata::getElementId))
         .distinct()
         .toList();
   }

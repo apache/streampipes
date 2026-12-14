@@ -114,6 +114,7 @@
                     class="topology-page__details"
                     [graph]="current"
                     [nodeId]="selectedId()"
+                    [findings]="findings()"
                     [(direction)]="direction"
                     [(depth)]="depth"
                     (nodeSelected)="selectNode($event)"

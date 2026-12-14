@@ -23,7 +23,7 @@ import org.apache.streampipes.model.connect.adapter.AdapterDescription;
 import org.apache.streampipes.model.graph.DataProcessorInvocation;
 import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.model.grounding.EventGrounding;
-import org.apache.streampipes.model.grounding.NatsTransportProtocol;
+import org.apache.streampipes.model.grounding.SimpleTopicDefinition;
 import org.apache.streampipes.model.output.KeepOutputStrategy;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.schema.EventPropertyPrimitive;
@@ -59,8 +59,6 @@ final class PipelineTemplateHelper {
   private static final String NATS_SINK_APP_ID = "org.apache.streampipes.sinks.brokers.jvm.nats";
   private static final String NATS_SINK_BELONGS_TO = "sp:" + NATS_SINK_APP_ID;
 
-  private static final String NATS_HOST = "nats";
-  private static final int NATS_PORT = 4222;
 
   private static final URI XSD_INTEGER = XSD.INTEGER;
   private static final String XSD_STRING = XSD.STRING.toString();
@@ -85,7 +83,7 @@ final class PipelineTemplateHelper {
     adapter.setSelectedEndpointUrl(null);
     adapter.setVersion(0);
 
-    adapter.setEventGrounding(new EventGrounding(new NatsTransportProtocol(NATS_HOST, NATS_PORT, topicIn)));
+    adapter.setEventGrounding(new EventGrounding(new SimpleTopicDefinition(topicIn)));
     adapter.setConfig(buildAdapterConfig());
     adapter.setDataStream(buildMachineSimulatorDataStream(topicIn));
     return adapter;
@@ -96,7 +94,7 @@ final class PipelineTemplateHelper {
    */
   static Pipeline buildPipeline(String testPrefix, AdapterDescription adapter, String topicIn, String topicOut) {
     SpDataStream stream = new Cloner().stream(adapter.getDataStream());
-    stream.getEventGrounding().setTransportProtocol(new NatsTransportProtocol(NATS_HOST, NATS_PORT, topicIn));
+    stream.setEventGrounding(new EventGrounding(new SimpleTopicDefinition(topicIn)));
     stream.setDom("s0");
     if (stream.getConnectedTo() == null) {
       stream.setConnectedTo(new ArrayList<>());
@@ -144,7 +142,7 @@ final class PipelineTemplateHelper {
 
   private static SpDataStream buildMachineSimulatorDataStream(String topicIn) {
     SpDataStream stream = new SpDataStream();
-    stream.setEventGrounding(new EventGrounding(new NatsTransportProtocol(NATS_HOST, NATS_PORT, topicIn)));
+    stream.setEventGrounding(new EventGrounding(new SimpleTopicDefinition(topicIn)));
     stream.setEventSchema(buildFlowSimulatorEventSchema());
     return stream;
   }
@@ -181,7 +179,7 @@ final class PipelineTemplateHelper {
     proc.setOutputStrategies(List.of(new KeepOutputStrategy()));
 
     SpDataStream outputStream = new Cloner().stream(inputStream);
-    outputStream.getEventGrounding().setTransportProtocol(new NatsTransportProtocol(NATS_HOST, NATS_PORT, outputTopic));
+    outputStream.setEventGrounding(new EventGrounding(new SimpleTopicDefinition(outputTopic)));
     proc.setOutputStream(outputStream);
     return proc;
   }

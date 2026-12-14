@@ -17,13 +17,12 @@
 
 """Serialize supplied schemas and settings into API payloads."""
 
-from urllib.parse import urlsplit
-
 from streampipes_performance.cases.scripts import Script
 
 
 def nats_stream(identifier, name, subject, broker_url, fields):
-    broker = urlsplit(broker_url)
+    """A data stream on `subject`. The grounding names only the topic: StreamPipes services
+    connect to the internal broker of the deployment, so `broker_url` is not part of it."""
     properties = []
     for key, datatype in fields:
         event_property = {
@@ -41,17 +40,10 @@ def nats_stream(identifier, name, subject, broker_url, fields):
         "appId": identifier,
         "name": name,
         "eventGrounding": {
-            "transportProtocols": [
-                {
-                    "@class": "org.apache.streampipes.model.grounding.NatsTransportProtocol",
-                    "brokerHostname": broker.hostname,
-                    "port": broker.port or 4222,
-                    "topicDefinition": {
-                        "@class": "org.apache.streampipes.model.grounding.SimpleTopicDefinition",
-                        "actualTopicName": subject,
-                    },
-                },
-            ],
+            "topicDefinition": {
+                "@class": "org.apache.streampipes.model.grounding.SimpleTopicDefinition",
+                "actualTopicName": subject,
+            },
         },
         "eventSchema": {"eventProperties": properties},
     }

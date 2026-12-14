@@ -56,11 +56,6 @@ public class AdapterDescription extends VersionedNamedStreamPipesEntity {
   private ExtensionDeploymentConfiguration deploymentConfiguration;
 
   /**
-   * This is used to identify all the service within the service group the adapter can be invoked in
-   */
-  private String correspondingServiceGroup;
-
-  /**
    * This is the identifier of the data stream that is associated with the adapter
    */
   private String correspondingDataStreamElementId;
@@ -96,7 +91,6 @@ public class AdapterDescription extends VersionedNamedStreamPipesEntity {
     this.createdAt = other.getCreatedAt();
     this.selectedEndpointUrl = other.getSelectedEndpointUrl();
     this.selectedServiceId = other.getSelectedServiceId();
-    this.correspondingServiceGroup = other.getCorrespondingServiceGroup();
     this.correspondingDataStreamElementId = other.getCorrespondingDataStreamElementId();
     if (other.getEventGrounding() != null) {
       this.eventGrounding = new EventGrounding(other.getEventGrounding());
@@ -180,24 +174,6 @@ public class AdapterDescription extends VersionedNamedStreamPipesEntity {
 
   public void setSelectedServiceId(String selectedServiceId) {
     this.selectedServiceId = selectedServiceId;
-  }
-
-  /**
-   * @deprecated check if the service group can be removed as a single pipeline element
-   * can correspond to different service groups
-   */
-  @Deprecated
-  public String getCorrespondingServiceGroup() {
-    return correspondingServiceGroup;
-  }
-
-  /**
-   * @deprecated check if the service group can be removed as a single pipeline element
-   * can correspond to different service groups
-   */
-  @Deprecated
-  public void setCorrespondingServiceGroup(String correspondingServiceGroup) {
-    this.correspondingServiceGroup = correspondingServiceGroup;
   }
 
   public String getCorrespondingDataStreamElementId() {

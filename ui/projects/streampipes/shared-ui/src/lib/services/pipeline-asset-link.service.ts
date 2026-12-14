@@ -21,7 +21,6 @@ import {
     AssetLink,
     AssetManagementService,
     ChartService,
-    DatalakeRestService,
     LinkageData,
     Pipeline,
     SpAsset,
@@ -32,7 +31,6 @@ import { SpAssetBrowserService } from '../components/asset-browser/asset-browser
 @Injectable({ providedIn: 'root' })
 export class PipelineAssetLinkService {
     private chartService = inject(ChartService);
-    private datalakeService = inject(DatalakeRestService);
     private assetService = inject(AssetManagementService);
     private assetBrowserService = inject(SpAssetBrowserService);
 
@@ -98,33 +96,22 @@ export class PipelineAssetLinkService {
         const streams = await firstValueFrom(
             this.chartService.getAllPersistedDataStreams(),
         );
-        const measurementNames = new Set(
-            streams
-                .filter(stream => pipelineIds.has(stream.pipelineId))
-                .map(stream => stream.measureName),
-        );
-        if (measurementNames.size === 0) {
-            return [];
-        }
-
-        const measurements = await firstValueFrom(
-            this.datalakeService.getAllMeasurementSeries(),
-        );
+        // each entry carries the element ID and current name of the dataset its sink writes to
         const linkedIds = new Set<string>();
-        return measurements
-            .filter(measurement => {
+        return streams
+            .filter(stream => {
                 const include =
-                    measurementNames.has(measurement.measureName) &&
-                    !linkedIds.has(measurement.elementId);
+                    pipelineIds.has(stream.pipelineId) &&
+                    !linkedIds.has(stream.elementId);
                 if (include) {
-                    linkedIds.add(measurement.elementId);
+                    linkedIds.add(stream.elementId);
                 }
                 return include;
             })
-            .map(measurement => ({
+            .map(stream => ({
                 type: 'dataset',
-                id: measurement.elementId,
-                name: measurement.measureName,
+                id: stream.elementId,
+                name: stream.measureName,
             }));
     }
 

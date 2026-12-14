@@ -19,19 +19,21 @@
 package org.apache.streampipes.manager.pipeline.update;
 
 import org.apache.streampipes.model.connect.adapter.ChartSchemaUpdateInfo;
+import org.apache.streampipes.model.dataset.ChartDatasetReference;
 import org.apache.streampipes.model.dataset.DataExplorerWidgetHealthStatus;
 import org.apache.streampipes.model.dataset.DataExplorerWidgetModel;
 import org.apache.streampipes.model.dataset.DatasetMetadata;
-import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.schema.EventProperty;
 import org.apache.streampipes.model.schema.EventSchema;
-import org.apache.streampipes.resource.management.DatasetSinks;
 import org.apache.streampipes.serializers.json.JacksonSerializer;
 import org.apache.streampipes.storage.api.explorer.IChartStorage;
+import org.apache.streampipes.storage.api.explorer.IDatasetMetadataStorage;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -42,8 +44,6 @@ import java.util.stream.Collectors;
 
 public class ChartSchemaUpdateCoordinator {
 
-  private static final String SOURCE_CONFIGS = "sourceConfigs";
-  private static final String MEASURE_NAME = "measureName";
   private static final String MEASURE = "measure";
   private static final String QUERY_CONFIG = "queryConfig";
   private static final String FIELDS = "fields";
@@ -54,63 +54,79 @@ public class ChartSchemaUpdateCoordinator {
   };
 
   private final IChartStorage widgetStorage;
+  private final IDatasetMetadataStorage datasetStorage;
   private final ObjectMapper objectMapper;
 
-  public ChartSchemaUpdateCoordinator(IChartStorage widgetStorage) {
+  public ChartSchemaUpdateCoordinator(IChartStorage widgetStorage,
+                                      IDatasetMetadataStorage datasetStorage) {
     this.widgetStorage = widgetStorage;
+    this.datasetStorage = datasetStorage;
     this.objectMapper = JacksonSerializer.getObjectMapper();
   }
 
-  public List<ChartSchemaUpdateInfo> checkChartMigrations(Pipeline pipeline, EventSchema updatedSchema) {
-    var measureNames = DatasetSinks.measureNames(pipeline);
-    return checkChartMigrations(measureNames, updatedSchema);
-  }
-
-  public List<ChartSchemaUpdateInfo> checkChartMigrations(Set<String> measureNames, EventSchema updatedSchema) {
+  /**
+   * Returns the charts that reference one of the datasets and select fields the updated schema no longer has.
+   */
+  public List<ChartSchemaUpdateInfo> checkChartMigrations(Collection<DatasetMetadata> datasets,
+                                                          EventSchema updatedSchema) {
     return widgetStorage
         .findAll()
         .stream()
-        .map(widget -> makeUpdateInfo(widget, measureNames, updatedSchema))
+        .map(widget -> makeUpdateInfo(widget, datasets, updatedSchema))
         .flatMap(Optional::stream)
         .toList();
   }
 
-  public void updateCharts(Pipeline pipeline,
-                           EventSchema updatedSchema) {
-    var measureNames = DatasetSinks.measureNames(pipeline);
-    updateCharts(measureNames, updatedSchema);
-  }
-
-  public void updateCharts(Set<String> measureNames, EventSchema updatedSchema) {
+  /**
+   * Brings the charts that reference the dataset in line with its schema: their source configs are rewritten as in
+   * {@link #updateDatasetReferences(DatasetMetadata)} and charts that select fields the schema no longer has are
+   * marked as requiring attention.
+   */
+  public void updateCharts(DatasetMetadata dataset) {
     widgetStorage
         .findAll()
-        .forEach(widget -> updateChart(widget, measureNames, updatedSchema));
+        .forEach(widget -> updateChart(widget, dataset, true));
+  }
+
+  /**
+   * Rewrites every source config that references the dataset: it is bound to the dataset ID, and its dataset name
+   * and embedded dataset copy are replaced by the current ones.
+   */
+  public void updateDatasetReferences(DatasetMetadata dataset) {
+    widgetStorage
+        .findAll()
+        .forEach(widget -> updateChart(widget, dataset, false));
   }
 
   private void updateChart(DataExplorerWidgetModel widget,
-                           Set<String> measureNames,
-                           EventSchema updatedSchema) {
-    var matchingSourceConfigs = getMatchingSourceConfigs(widget, measureNames);
+                           DatasetMetadata dataset,
+                           boolean checkSchema) {
+    var matchingSourceConfigs = getMatchingSourceConfigs(widget, List.of(dataset));
     if (matchingSourceConfigs.isEmpty()) {
       return;
     }
 
-    var updateInfo = makeUpdateInfo(widget, measureNames, updatedSchema);
-    var measureSchemaUpdated = updateSourceConfigMeasures(matchingSourceConfigs, updatedSchema);
+    var updateInfo = checkSchema
+        ? makeUpdateInfo(widget, List.of(dataset), dataset.getEventSchema())
+        : Optional.<ChartSchemaUpdateInfo>empty();
+    var sourceConfigChanged = matchingSourceConfigs
+        .stream()
+        .map(sourceConfig -> writeDataset(sourceConfig, dataset))
+        .reduce(false, Boolean::logicalOr);
     updateInfo.ifPresent(info -> {
       widget.setHealthStatus(DataExplorerWidgetHealthStatus.REQUIRES_ATTENTION);
       widget.setAffectedSchemaUpdateFields(info.getAffectedFields());
     });
 
-    if (measureSchemaUpdated || updateInfo.isPresent()) {
+    if (sourceConfigChanged || updateInfo.isPresent()) {
       widgetStorage.updateElement(widget);
     }
   }
 
   Optional<ChartSchemaUpdateInfo> makeUpdateInfo(DataExplorerWidgetModel widget,
-                                                 Set<String> measureNames,
+                                                 Collection<DatasetMetadata> datasets,
                                                  EventSchema updatedSchema) {
-    var matchingSourceConfigs = getMatchingSourceConfigs(widget, measureNames);
+    var matchingSourceConfigs = getMatchingSourceConfigs(widget, datasets);
 
     var affectedFields = matchingSourceConfigs
         .stream()
@@ -124,15 +140,31 @@ public class ChartSchemaUpdateCoordinator {
       info.setChartId(widget.getElementId());
       info.setChartTitle(getChartTitle(widget));
       info.setMeasureName(matchingSourceConfigs.stream()
-          .map(sourceConfig -> sourceConfig.get(MEASURE_NAME))
-          .filter(String.class::isInstance)
-          .map(String.class::cast)
+          .map(ChartDatasetReference::getDatasetName)
+          .flatMap(Optional::stream)
           .findFirst()
           .orElse(null));
       info.setCanAutoMigrate(false);
       info.setAffectedFields(affectedFields.stream().toList());
       return Optional.of(info);
     }
+  }
+
+  private List<Map<String, Object>> getMatchingSourceConfigs(DataExplorerWidgetModel widget,
+                                                             Collection<DatasetMetadata> datasets) {
+    return ChartDatasetReference.sourceConfigs(widget)
+        .stream()
+        .filter(sourceConfig -> datasets.stream().anyMatch(dataset -> ChartDatasetReference.references(
+            sourceConfig, dataset, datasetId -> datasetStorage.getElementById(datasetId) != null)))
+        .toList();
+  }
+
+  private boolean writeDataset(Map<String, Object> sourceConfig,
+                               DatasetMetadata dataset) {
+    var previousSourceConfig = new HashMap<>(sourceConfig);
+    ChartDatasetReference.setDataset(sourceConfig, dataset);
+    sourceConfig.put(MEASURE, objectMapper.convertValue(dataset, MAP_TYPE));
+    return !previousSourceConfig.equals(sourceConfig);
   }
 
   private Set<String> findMissingSelectedFields(Map<String, Object> sourceConfig,
@@ -142,54 +174,6 @@ public class ChartSchemaUpdateCoordinator {
         .stream()
         .filter(fieldName -> !updatedFieldNames.contains(fieldName))
         .collect(Collectors.toCollection(LinkedHashSet::new));
-  }
-
-  private List<Map<String, Object>> getMatchingSourceConfigs(DataExplorerWidgetModel widget,
-                                                             Set<String> measureNames) {
-    return getSourceConfigs(widget)
-        .stream()
-        .filter(sourceConfig -> sourceConfig.get(MEASURE_NAME) instanceof String measureName
-            && measureNames.contains(measureName))
-        .toList();
-  }
-
-  private boolean updateSourceConfigMeasures(List<Map<String, Object>> sourceConfigs,
-                                             EventSchema updatedSchema) {
-    return sourceConfigs
-        .stream()
-        .map(sourceConfig -> updateSourceConfigMeasure(sourceConfig, updatedSchema))
-        .reduce(false, Boolean::logicalOr);
-  }
-
-  private boolean updateSourceConfigMeasure(Map<String, Object> sourceConfig,
-                                            EventSchema updatedSchema) {
-    if (sourceConfig.get(MEASURE_NAME) instanceof String measureName) {
-      var measure = parseMeasure(sourceConfig.get(MEASURE), measureName);
-      measure.setEventSchema(updatedSchema);
-      sourceConfig.put(MEASURE, serializeMeasure(measure));
-      return true;
-    } else {
-      return false;
-    }
-  }
-
-  private DatasetMetadata parseMeasure(Object measure,
-                                       String measureName) {
-    var datasetMetadata = objectMapper.convertValue(measure, DatasetMetadata.class);
-    if (datasetMetadata == null) {
-      datasetMetadata = new DatasetMetadata();
-    }
-    if (datasetMetadata.getMeasureName() == null) {
-      datasetMetadata.setMeasureName(measureName);
-    }
-    if (datasetMetadata.getSchemaVersion() == null) {
-      datasetMetadata.setSchemaVersion("1.1");
-    }
-    return datasetMetadata;
-  }
-
-  private Map<String, Object> serializeMeasure(DatasetMetadata measure) {
-    return objectMapper.convertValue(measure, MAP_TYPE);
   }
 
   private Set<String> extractFieldNames(EventSchema schema) {
@@ -203,20 +187,6 @@ public class ChartSchemaUpdateCoordinator {
         .map(EventProperty::getRuntimeName)
         .filter(Objects::nonNull)
         .collect(Collectors.toSet());
-  }
-
-  @SuppressWarnings("unchecked")
-  private List<Map<String, Object>> getSourceConfigs(DataExplorerWidgetModel widget) {
-    var sourceConfigs = widget.getDataConfig().get(SOURCE_CONFIGS);
-    if (sourceConfigs instanceof List<?> configs) {
-      return configs
-          .stream()
-          .filter(Map.class::isInstance)
-          .map(config -> (Map<String, Object>) config)
-          .toList();
-    } else {
-      return List.of();
-    }
   }
 
   private Set<String> collectSelectedFields(Map<String, Object> sourceConfig) {

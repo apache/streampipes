@@ -21,11 +21,24 @@ import {
 } from '@streampipes/platform-services';
 
 /**
- * Provide either measureName without additional configuration,
+ * A dataset to download: the identifier (element ID or name) is sent to the
+ * server, the name is shown and used for the file name.
+ */
+export interface DataDownloadDataset {
+    identifier: string;
+    name: string;
+}
+
+/**
+ * Provide either datasets (preferred), measureName without additional configuration,
  * measureNames to download several measurements with shared export settings,
  * or dataConfig to allow selection of multiple sources
  */
 export interface DataDownloadDialogModel {
+    // option 0 provide one or several datasets; each is downloaded as a
+    // separate file using the same export configuration
+    datasets?: DataDownloadDataset[];
+
     // option 1 provide a measurement name
     measureName?: string;
 

@@ -23,7 +23,7 @@ import { MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
 import { SpSimpleLogsComponent } from '../../../../core-ui/monitoring/simple-logs/simple-logs.component';
-import { TranslatePipe } from '@ngx-translate/core';
+import { _, TranslatePipe } from '@ngx-translate/core';
 import { SpFunctionDetailsLayoutComponent } from '../function-details-layout/function-details-layout.component';
 import { finalize } from 'rxjs';
 
@@ -66,6 +66,6 @@ export class SpFunctionsLogsComponent
     }
 
     getBreadcrumbLabel(): string {
-        return 'Logs';
+        return _('Logs');
     }
 }

@@ -46,6 +46,14 @@ describe('TopologyGraphViewComponent', () => {
                             responses.push(response);
                             return response;
                         }),
+                        getFindings: () =>
+                            of({
+                                rules: [],
+                                failedRules: [],
+                                findings: [],
+                                nodeTypes: [],
+                                nodes: [],
+                            }),
                     },
                 },
                 {

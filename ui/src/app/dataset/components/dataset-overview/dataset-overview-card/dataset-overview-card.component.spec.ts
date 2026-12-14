@@ -107,16 +107,25 @@ describe('DatasetOverviewCardComponent', () => {
         fixture.detectChanges();
     });
 
-    it('shows identity and facts without reserving a description', () => {
+    it('shows identity and facts and reserves the description lines', () => {
         expect(card().querySelector('.card-title-link').textContent).toContain(
             'pump_flow',
         );
-        expect(card().querySelector('.card-header--compact')).not.toBeNull();
+        expect(card().querySelector('.card-header--compact')).toBeNull();
+        expect(card().querySelector('.card-description')).toBeNull();
         expect(card().querySelector('.card-icon mat-icon').textContent).toBe(
             'dataset',
         );
         expect(text('dataset-card-last-event')).toBe('5 minutes ago');
         expect(text('dataset-card-pipelines')).toBe('Persist pump flow +1');
+    });
+
+    it('shows the description', async () => {
+        await updateDataset({ description: 'Flow of pump 3' });
+
+        expect(
+            card().querySelector('.card-description').textContent.trim(),
+        ).toBe('Flow of pump 3');
     });
 
     it('shows a spinner while the last event loads', async () => {
