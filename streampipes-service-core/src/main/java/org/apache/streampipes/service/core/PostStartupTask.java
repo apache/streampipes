@@ -35,6 +35,7 @@ import org.apache.streampipes.manager.execution.PipelineExecutor;
 import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceTagPrefix;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.pipeline.PipelineOperationStatus;
+import org.apache.streampipes.resource.management.PipelineResourceManager;
 import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.storage.api.connect.IAdapterStorage;
 import org.apache.streampipes.storage.api.pipeline.IPipelineStorage;
@@ -179,7 +180,7 @@ public class PostStartupTask implements Runnable {
     List<Pipeline> pipelinesToRestart = allPipelines
         .stream()
         .filter(p -> !(p.isRunning()))
-        .filter(p -> p.getManagedBy() == null)
+        .filter(PipelineResourceManager::isIndependent)
         .filter(Pipeline::isRestartOnSystemReboot)
         .toList();
 

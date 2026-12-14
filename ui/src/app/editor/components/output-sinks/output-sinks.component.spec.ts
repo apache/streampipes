@@ -20,7 +20,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import {
     DataSinkInvocation,
-    Pipeline,
+    OutputSink,
     PipelineElementService,
 } from '@streampipes/platform-services';
 import { DialogService } from '@streampipes/shared-ui';
@@ -47,10 +47,10 @@ describe('Output sinks', () => {
             ],
         });
         const fixture = TestBed.createComponent(OutputSinksComponent);
-        const parentChanges: Pipeline[][] = [];
-        fixture.componentInstance.pipelinesChange.subscribe(children => {
+        const parentChanges: OutputSink[][] = [];
+        fixture.componentInstance.itemsChange.subscribe(children => {
             parentChanges.push(children);
-            fixture.componentRef.setInput('pipelines', children);
+            fixture.componentRef.setInput('items', children);
         });
         fixture.componentRef.setInput('prepareSink', () => of(sink));
         fixture.detectChanges();
@@ -66,7 +66,7 @@ describe('Output sinks', () => {
         closed.next({ payload: sink } as PipelineElementConfig);
         fixture.detectChanges();
         expect(fixture.nativeElement.textContent).toContain('Data Lake');
-        parentChanges[0][0]._id = 'owned-pipeline';
+        parentChanges[0][0].id = 'owned-pipeline';
         click('edit-output-sink');
         const edited = DataSinkInvocation.fromData(
             sink,
@@ -75,7 +75,7 @@ describe('Output sinks', () => {
         edited.name = 'Edited sink';
         closed.next({ payload: edited } as PipelineElementConfig);
         fixture.detectChanges();
-        expect(parentChanges[1][0]._id).toBe('owned-pipeline');
+        expect(parentChanges[1][0].id).toBe('owned-pipeline');
         expect(fixture.nativeElement.textContent).toContain('Edited sink');
         click('remove-output-sink');
         fixture.detectChanges();

@@ -23,6 +23,7 @@ import { CreateAdapterComponent } from './components/create-adapter/create-adapt
 import { EditAdapterComponent } from './components/edit-adapter/edit-adapter.component';
 import { AdapterDetailsDataComponent } from './components/adapter-details/adapter-details-data/adapter-details-data.component';
 import { SpAdapterDetailsMetricsComponent } from './components/adapter-details/adapter-details-metrics/adapter-details-metrics.component';
+import { SpAdapterDetailsOutputsComponent } from './components/adapter-details/adapter-details-outputs/adapter-details-outputs.component';
 import { SpAdapterDetailsLogsComponent } from './components/adapter-details/adapter-details-logs/adapter-details-logs.component';
 import { AdapterDetailsCodeComponent } from './components/adapter-details/adapter-details-code/adapter-details-code.component';
 import { TimestampPipe } from './filter/timestamp.pipe';
@@ -66,6 +67,10 @@ export const CONNECT_ROUTES: Routes = [
                     {
                         path: 'metrics',
                         component: SpAdapterDetailsMetricsComponent,
+                    },
+                    {
+                        path: 'outputs',
+                        component: SpAdapterDetailsOutputsComponent,
                     },
                     {
                         path: 'logs',

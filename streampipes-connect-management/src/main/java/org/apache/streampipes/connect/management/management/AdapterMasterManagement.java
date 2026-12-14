@@ -27,6 +27,7 @@ import org.apache.streampipes.loadbalance.LoadManager;
 import org.apache.streampipes.loadbalance.pipeline.ExtensionsLogProvider;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestManager;
 import org.apache.streampipes.manager.execution.endpoint.ExtensionsServiceEndpointGenerator;
+import org.apache.streampipes.manager.pipeline.ManagedOutputs;
 import org.apache.streampipes.manager.pipeline.PersistPipelineManagement;
 import org.apache.streampipes.manager.util.GroundingUtils;
 import org.apache.streampipes.manager.verification.TypedElementVerifier;
@@ -121,6 +122,28 @@ public class AdapterMasterManagement {
         streamCreated ? null : AdapterCreationReason.STREAM_CREATION_REJECTED);
   }
 
+  private ManagedOutputs.Producer producer(AdapterDescription adapter) {
+    var target = new ManagedOutputs.Target("output", adapter.outputStreamId(), adapter.getName(), false, false);
+    return new ManagedOutputs.Producer(adapter, adapter.getRev(), adapter.isRunning(), adapter.outputStreamId(),
+        List.of(target));
+  }
+
+  public ManagedOutputs describeOutputs(AdapterDescription adapter, boolean editable) {
+    return persistPipelineManagement.describe(producer(adapter), editable);
+  }
+
+  public void changeOutput(AdapterDescription adapter, ManagedOutputs.Change change) {
+    // The stored adapter is already encrypted. Only update its references.
+    persistPipelineManagement.change(producer(adapter), change, ids -> {
+      adapter.setPersistPipelineIds(ids);
+      adapterResourceManager.getDb().updateElement(adapter);
+    });
+  }
+
+  public boolean hasOutput(AdapterDescription adapter, String id) {
+    return persistPipelineManagement.hasOutput(adapter, id);
+  }
+
   public List<Pipeline> outputs(AdapterDescription adapter) {
     return persistPipelineManagement.resolve(adapter);
   }
@@ -146,9 +169,9 @@ public class AdapterMasterManagement {
     return persistPipelineManagement.configure(adapter.getElementId(), stream, sinks, previous);
   }
 
-  private List<Pipeline> transitionOutputs(List<Pipeline> pipelines, boolean start) throws AdapterException {
+  private void stopOutputs(List<Pipeline> pipelines) throws AdapterException {
     try {
-      return persistPipelineManagement.transition(pipelines, start);
+      persistPipelineManagement.transition(pipelines, false);
     } catch (RuntimeException failure) {
       throw new AdapterException(failure.getMessage(), failure);
     }
@@ -254,7 +277,7 @@ public class AdapterMasterManagement {
         }
       }
       try {
-        transitionOutputs(children, false);
+        stopOutputs(children);
       } catch (AdapterException failure) {
         if (ad.isRunning() && !forced) {
           try {
@@ -310,17 +333,14 @@ public class AdapterMasterManagement {
         ad.setSelectedServiceId(service.getSvcId());
         ad = adapterResourceManager.getDb().updateElement(ad);
 
-        // Invoke adapter instance
-        var startedOutputs = transitionOutputs(outputs(ad), true);
+        var stored = ad;
         try {
-          workerRestClient.invokeStreamAdapter(service, ad);
-        } catch (AdapterException | RuntimeException failure) {
-          try {
-            transitionOutputs(startedOutputs.reversed(), false);
-          } catch (AdapterException rollbackFailure) {
-            failure.addSuppressed(rollbackFailure);
-          }
-          throw failure;
+          persistPipelineManagement.startProducer(stored, () -> {
+            workerRestClient.invokeStreamAdapter(service, stored);
+            return null;
+          });
+        } catch (IllegalStateException failure) {
+          throw new AdapterException(failure.getMessage(), failure);
         }
         started = true;
 

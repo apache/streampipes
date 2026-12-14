@@ -1,0 +1,66 @@
+<!--
+~ Licensed to the Apache Software Foundation (ASF) under one or more
+~ contributor license agreements.  See the NOTICE file distributed with
+~ this work for additional information regarding copyright ownership.
+~ The ASF licenses this file to You under the Apache License, Version 2.0
+~ (the "License"); you may not use this file except in compliance with
+~ the License.  You may obtain a copy of the License at
+~
+~    http://www.apache.org/licenses/LICENSE-2.0
+~
+~ Unless required by applicable law or agreed to in writing, software
+~ distributed under the License is distributed on an "AS IS" BASIS,
+~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+~ See the License for the specific language governing permissions and
+~ limitations under the License.
+~
+-->
+
+<div class="flex-col gap-md">
+    <div class="flex-row justify-end items-center">
+        @if (busy) {
+            <sp-spinner [diameter]="20" />
+        }
+        <button
+            type="button"
+            mat-icon-button
+            data-cy="refresh-outputs"
+            [attr.aria-label]="'Refresh' | translate"
+            [disabled]="busy"
+            (click)="load()"
+        >
+            <mat-icon>refresh</mat-icon>
+        </button>
+    </div>
+    @if (error) {
+        <sp-alert-banner
+            type="error"
+            [title]="'Output sinks' | translate"
+            [description]="error"
+        />
+    }
+    @if (view) {
+        @for (output of view.outputs; track output.target.key) {
+            @let target = output.target;
+            <sp-output-sinks
+                [title]="
+                    target.name && target.name !== target.key
+                        ? target.name + ' · ' + target.key
+                        : target.key
+                "
+                [attr.data-output-key]="target.key"
+                [shared]="target.shared"
+                [items]="output.sinks"
+                [runtime]="{
+                    running: view.running,
+                    loadStatus: loadStatus,
+                }"
+            />
+        } @empty {
+            <sp-alert-banner
+                type="info"
+                [title]="'No output streams configured' | translate"
+            />
+        }
+    }
+</div>

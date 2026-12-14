@@ -31,6 +31,7 @@ import org.apache.streampipes.manager.event.AdapterDeletedEvent;
 import org.apache.streampipes.manager.event.AdapterSavedEvent;
 import org.apache.streampipes.manager.event.PipelineDeletedEvent;
 import org.apache.streampipes.manager.execution.status.PipelineStatusManager;
+import org.apache.streampipes.manager.pipeline.ManagedOutputs;
 import org.apache.streampipes.manager.pipeline.PersistPipelineManagement;
 import org.apache.streampipes.manager.pipeline.PipelineManager;
 import org.apache.streampipes.manager.pipeline.update.DataStreamDeletedEvent;
@@ -59,6 +60,7 @@ import org.apache.streampipes.resource.management.permission.SpPermissionEvaluat
 import org.apache.streampipes.rest.security.AuthConstants;
 import org.apache.streampipes.rest.shared.constants.SpMediaType;
 import org.apache.streampipes.storage.api.connect.IAdapterStorage;
+import org.apache.streampipes.storage.api.exceptions.StorageConflictException;
 import org.apache.streampipes.storage.api.pipeline.IPipelineStorage;
 import org.apache.streampipes.storage.api.system.IExtensionsServiceStorage;
 
@@ -259,16 +261,45 @@ public class AdapterResource extends AbstractAdapterResource<AdapterMasterManage
     return checkAdapterPermission(stored, "WRITE");
   }
 
+  @GetMapping("/{id}/outputs")
+  @PreAuthorize("this.hasReadAuthority()")
+  @Operation(summary = "List adapter output sinks", tags = {"Adapters"})
+  public ResponseEntity<ManagedOutputs> getOutputs(@PathVariable("id") String id) throws AdapterException {
+    var adapter = managementService.getAdapter(id);
+    if (!checkAdapterPermission(adapter, "READ")) {
+      return ResponseEntity.notFound().build();
+    }
+    boolean editable = hasWriteAuthority() && checkAdapterPermission(adapter, "WRITE")
+        && isAdminOrHasAnyAuthority(DefaultPrivilege.Constants.PRIVILEGE_WRITE_PIPELINE_VALUE);
+    return ok(managementService.describeOutputs(adapter, editable));
+  }
+
+  @PutMapping("/{id}/outputs")
+  @PreAuthorize("this.hasWriteAuthority() and " + AuthConstants.HAS_WRITE_PIPELINE_PRIVILEGE)
+  @Operation(summary = "Change one sink without restarting the adapter", tags = {"Adapters"})
+  public ResponseEntity<?> changeOutput(@PathVariable("id") String id, @RequestBody ManagedOutputs.Change change)
+      throws AdapterException {
+    var adapter = managementService.getAdapter(id);
+    if (!checkAdapterPermission(adapter, "WRITE")) {
+      return ResponseEntity.status(HttpStatus.SC_FORBIDDEN).build();
+    }
+    try {
+      managementService.changeOutput(adapter, change);
+      publishEvent(new AdapterSavedEvent(id));
+      return ResponseEntity.noContent().build();
+    } catch (StorageConflictException conflict) {
+      return ResponseEntity.status(HttpStatus.SC_CONFLICT).body(SpLogMessage.from(conflict));
+    } catch (IllegalArgumentException invalid) {
+      return ResponseEntity.badRequest().body(SpLogMessage.from(invalid));
+    }
+  }
+
   @GetMapping("/{id}/outputs/{outputId}/status")
   @PreAuthorize("this.hasReadAuthority()")
   public ResponseEntity<List<PipelineStatusMessage>> getOutputStatus(@PathVariable("id") String id,
                                                                       @PathVariable("outputId") String outputId) throws AdapterException {
     var adapter = managementService.getAdapter(id);
-    if (!checkAdapterPermission(adapter, "READ") || !adapter.getPersistPipelineIds().contains(outputId)) {
-      return ResponseEntity.notFound().build();
-    }
-    var child = resourceManager.managePipelines().getDb().getElementById(outputId);
-    if (child == null || !id.equals(child.getManagedBy())) {
+    if (!checkAdapterPermission(adapter, "READ") || !managementService.hasOutput(adapter, outputId)) {
       return ResponseEntity.notFound().build();
     }
     return ResponseEntity.ok(PipelineStatusManager.getPipelineStatus(outputId, 5));

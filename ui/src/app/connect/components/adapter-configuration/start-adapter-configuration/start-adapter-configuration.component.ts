@@ -28,6 +28,9 @@ import {
     AdapterDescription,
     AdapterService,
     DataSinkInvocation,
+    OutputSink,
+    outputSinks,
+    sinkPipelines,
     EventSchema,
     Permission,
     ReduceEventRateRule,
@@ -159,7 +162,17 @@ export class StartAdapterConfigurationComponent implements OnInit {
     isAssetAdmin = false;
     isPipelineAdmin = false;
 
+    outputSinks: OutputSink[] = [];
+
+    updateSinks(items: OutputSink[]): void {
+        this.outputSinks = items;
+        this.adapterDescription.persistPipelines = sinkPipelines(items);
+    }
+
     ngOnInit(): void {
+        this.outputSinks = outputSinks(
+            this.adapterDescription.persistPipelines,
+        );
         this.showAsset = this.isEditMode;
         this.currentUser = this.currentUserService.getCurrentUser();
         this.isAssetAdmin = this.currentUserService.hasRole(

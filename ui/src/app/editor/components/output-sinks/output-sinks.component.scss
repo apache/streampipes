@@ -21,12 +21,14 @@
     gap: 0.625rem;
 }
 .sink-row {
+    flex-wrap: wrap;
     padding: var(--space-sm) var(--space-md);
     border: 1px solid var(--color-bg-3);
     border-radius: var(--space-xs);
     background: var(--color-bg-0);
 }
 .sink-info {
+    flex: 1;
     min-width: 0;
 }
 .sink-actions {

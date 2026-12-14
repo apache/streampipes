@@ -52,6 +52,7 @@ import org.apache.streampipes.model.pipeline.compact.CompactPipeline;
 import org.apache.streampipes.model.resource.ResourceSummaryDto;
 import org.apache.streampipes.resource.management.DataProcessorResourceManager;
 import org.apache.streampipes.resource.management.DataSinkResourceManager;
+import org.apache.streampipes.resource.management.PipelineResourceManager;
 import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.rest.core.base.impl.AbstractAuthGuardedRestResource;
 import org.apache.streampipes.rest.shared.exception.SpMessageException;
@@ -226,7 +227,7 @@ public class PipelineResource extends AbstractAuthGuardedRestResource {
   @PreAuthorize("this.hasWriteAuthority()")
   public ResponseEntity<SuccessMessage> addPipeline(@RequestBody Pipeline pipeline) {
 
-    if (pipeline.getManagedBy() != null) {
+    if (!PipelineResourceManager.isIndependent(pipeline)) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only a parent can create an output pipeline");
     }
     String pipelineId = pipelineManager.addPipeline(getAuthenticatedUserSid(), pipeline);
@@ -367,7 +368,7 @@ public class PipelineResource extends AbstractAuthGuardedRestResource {
 
   private Pipeline requireIndependentPipeline(String pipelineId) {
     var pipeline = pipelineManager.getPipeline(pipelineId);
-    if (pipeline == null || pipeline.getManagedBy() != null) {
+    if (pipeline == null || !PipelineResourceManager.isIndependent(pipeline)) {
       throw new ResponseStatusException(NOT_FOUND, "Pipeline with " + pipelineId + " not found.");
     }
     return pipeline;

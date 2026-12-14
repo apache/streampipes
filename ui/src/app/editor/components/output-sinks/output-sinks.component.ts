@@ -31,7 +31,7 @@ import { MatIcon } from '@angular/material/icon';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
     DataSinkInvocation,
-    Pipeline,
+    OutputSink,
     PipelineElementService,
 } from '@streampipes/platform-services';
 import {
@@ -40,11 +40,13 @@ import {
     PanelType,
     SpAlertBannerComponent,
     SpBasicInnerPanelComponent,
+    SpLabelComponent,
 } from '@streampipes/shared-ui';
 import {
     OutputSinkDialogComponent,
     PrepareOutputSink,
 } from './output-sink-dialog.component';
+import { PipelineStatusComponent } from '../../../pipeline-details/components/pipeline-details-expansion-panel/status/pipeline-status.component';
 import { PipelineElementConfig } from '../../model/editor.model';
 
 @Component({
@@ -53,6 +55,8 @@ import { PipelineElementConfig } from '../../model/editor.model';
     templateUrl: './output-sinks.component.html',
     styleUrl: './output-sinks.component.scss',
     imports: [
+        SpLabelComponent,
+        PipelineStatusComponent,
         MatButton,
         MatIconButton,
         MatIcon,
@@ -64,9 +68,16 @@ import { PipelineElementConfig } from '../../model/editor.model';
 })
 export class OutputSinksComponent implements OnInit {
     @Input() sinkCatalog?: Observable<DataSinkInvocation[]>;
-    @Input() pipelines: Pipeline[] = [];
-    @Input({ required: true }) prepareSink: PrepareOutputSink;
-    @Output() pipelinesChange = new EventEmitter<Pipeline[]>();
+    @Input() items: OutputSink[] = [];
+    @Input() title?: string;
+    @Input() shared = false;
+    @Input() runtime?: {
+        running: boolean;
+        loadStatus: PipelineStatusComponent['loadStatus'];
+    };
+    expanded?: string;
+    @Input() prepareSink?: PrepareOutputSink;
+    @Output() itemsChange = new EventEmitter<OutputSink[]>();
 
     private readonly dialogs = inject(DialogService);
     private readonly translate = inject(TranslateService);
@@ -75,6 +86,7 @@ export class OutputSinksComponent implements OnInit {
     private readonly pipelineElements = inject(PipelineElementService);
 
     ngOnInit(): void {
+        if (!this.prepareSink) return;
         (this.sinkCatalog ?? this.pipelineElements.getDataSinks()).subscribe(
             sinks => {
                 this.sinks = [...sinks].sort((a, b) =>
@@ -84,7 +96,8 @@ export class OutputSinksComponent implements OnInit {
         );
     }
 
-    configure(child?: Pipeline): void {
+    configure(child?: OutputSink): void {
+        if (!this.prepareSink || this.shared) return;
         const dialog = this.dialogs.open(OutputSinkDialogComponent, {
             panelType: PanelType.SLIDE_IN_PANEL,
             title: child
@@ -94,22 +107,24 @@ export class OutputSinksComponent implements OnInit {
             data: {
                 sinks: this.sinks,
                 prepareSink: this.prepareSink,
-                existing: child?.actions[0],
+                existing: child?.configuration,
             },
         });
         dialog.afterClosed().subscribe((result?: PipelineElementConfig) => {
             if (!result) return;
-            const updated = Pipeline.fromData(child) ?? new Pipeline();
-            updated.actions = [result.payload as DataSinkInvocation];
-            this.pipelinesChange.emit(
+            const configuration = result.payload as DataSinkInvocation;
+            this.itemsChange.emit(
                 child
-                    ? this.pipelines.map(p => (p === child ? updated : p))
-                    : [...this.pipelines, updated],
+                    ? this.items.map(item =>
+                          item === child ? { ...child, configuration } : item,
+                      )
+                    : [...this.items, { configuration }],
             );
         });
     }
 
-    remove(child: Pipeline): void {
-        this.pipelinesChange.emit(this.pipelines.filter(p => p !== child));
+    remove(item: OutputSink): void {
+        if (!this.prepareSink) return;
+        this.itemsChange.emit(this.items.filter(sink => sink !== item));
     }
 }

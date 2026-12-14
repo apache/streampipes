@@ -19,17 +19,18 @@
 import {
     Component,
     Input,
-    OnInit,
+    OnChanges,
     inject,
     ChangeDetectionStrategy,
 } from '@angular/core';
 import {
     Pipeline,
+    OutputSink,
     PipelineService,
     PipelineStatusMessage,
 } from '@streampipes/platform-services';
-import { Observable } from 'rxjs';
-import { DatePipe } from '@angular/common';
+import { Observable, map } from 'rxjs';
+import { AsyncPipe, DatePipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
@@ -37,35 +38,29 @@ import { TranslatePipe } from '@ngx-translate/core';
     templateUrl: './pipeline-status.component.html',
     styleUrls: ['./pipeline-status.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [DatePipe, TranslatePipe],
+    imports: [AsyncPipe, DatePipe, TranslatePipe],
 })
-export class PipelineStatusComponent implements OnInit {
+export class PipelineStatusComponent implements OnChanges {
     private pipelineService = inject(PipelineService);
 
-    pipelineStatus: PipelineStatusMessage[];
+    pipelineStatus$: Observable<PipelineStatusMessage[]>;
 
     @Input()
-    pipeline: Pipeline;
+    pipeline: Pipeline | OutputSink;
 
     @Input()
     loadStatus?: (id: string) => Observable<PipelineStatusMessage[]>;
 
-    constructor() {
-        this.pipelineStatus = [];
-    }
-
-    ngOnInit() {
-        this.getPipelineStatus();
-    }
-
-    getPipelineStatus() {
-        (this.loadStatus
-            ? this.loadStatus(this.pipeline._id)
-            : this.pipelineService.getPipelineStatusById(this.pipeline._id)
-        ).subscribe(msg => {
-            this.pipelineStatus = msg.sort((a, b) => {
-                return a.timestamp - b.timestamp;
-            });
-        });
+    ngOnChanges(): void {
+        const id =
+            '_id' in this.pipeline ? this.pipeline._id : this.pipeline.id;
+        const status = this.loadStatus
+            ? this.loadStatus(id)
+            : this.pipelineService.getPipelineStatusById(id);
+        this.pipelineStatus$ = status.pipe(
+            map(messages =>
+                [...messages].sort((a, b) => a.timestamp - b.timestamp),
+            ),
+        );
     }
 }

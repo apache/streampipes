@@ -61,12 +61,16 @@ export class AdapterService {
         );
     }
 
+    outputsUrl(parentId: string): string {
+        return `${this.connectPath}/master/adapters/${encodeURIComponent(parentId)}/outputs`;
+    }
+
     getOutputStatus(
         parentId: string,
         outputId: string,
     ): Observable<PipelineStatusMessage[]> {
         return this.http.get<PipelineStatusMessage[]>(
-            `${this.connectPath}/master/adapters/${encodeURIComponent(parentId)}/outputs/${encodeURIComponent(outputId)}/status`,
+            `${this.outputsUrl(parentId)}/${encodeURIComponent(outputId)}/status`,
         );
     }
 

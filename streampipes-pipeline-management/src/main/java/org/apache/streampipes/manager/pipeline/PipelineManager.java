@@ -31,6 +31,7 @@ import org.apache.streampipes.model.client.user.Permission;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.pipeline.PipelineHealthStatus;
 import org.apache.streampipes.model.pipeline.PipelineOperationStatus;
+import org.apache.streampipes.resource.management.PipelineResourceManager;
 import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.storage.api.pipeline.IPipelineStorage;
 
@@ -53,13 +54,10 @@ public class PipelineManager {
     this.pipelineAudit = new PipelineAuditRecorder(resourceManager.getAuditService());
   }
 
-  /**
-   * Returns all pipelines
-   *
-   * @return all pipelines
-   */
+  /** Independently managed pipelines only. Producer-owned sinks follow their producer's lifecycle. */
   public List<Pipeline> getAllPipelines() {
-    return pipelineStorage.findAll().stream().filter(p -> p.getManagedBy() == null).collect(Collectors.toList());
+    return pipelineStorage.findAll().stream().filter(PipelineResourceManager::isIndependent)
+        .collect(Collectors.toList());
   }
 
   /**

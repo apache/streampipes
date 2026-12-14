@@ -232,8 +232,8 @@
 
         @if (isPipelineAdmin) {
             <sp-output-sinks
-                [pipelines]="adapterDescription.persistPipelines ?? []"
-                (pipelinesChange)="adapterDescription.persistPipelines = $event"
+                [items]="outputSinks"
+                (itemsChange)="updateSinks($event)"
                 [prepareSink]="prepareOutputSink"
             ></sp-output-sinks>
         }

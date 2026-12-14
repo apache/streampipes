@@ -16,66 +16,130 @@
 ~
 -->
 
-<sp-basic-inner-panel [panelTitle]="'Output sinks' | translate">
+<sp-basic-inner-panel [panelTitle]="title || ('Output sinks' | translate)">
     <div header class="flex-row flex-100 justify-end items-center">
-        <button
-            type="button"
-            mat-flat-button
-            class="mat-basic"
-            data-cy="add-output-sink"
-            [disabled]="!sinks.length"
-            (click)="configure()"
-        >
-            <mat-icon>add</mat-icon>{{ 'Add sink' | translate }}
-        </button>
+        @if (prepareSink && !shared) {
+            <button
+                type="button"
+                mat-flat-button
+                class="mat-basic"
+                data-cy="add-output-sink"
+                [disabled]="!sinks.length"
+                (click)="configure()"
+            >
+                <mat-icon>add</mat-icon>{{ 'Add sink' | translate }}
+            </button>
+        }
     </div>
     <div class="sink-list flex-col mt-10">
-        @if (!pipelines.length) {
+        @if (shared) {
+            <sp-alert-banner
+                type="info"
+                [title]="'Shared stream' | translate"
+                [description]="
+                    'Use an independent pipeline to store or forward events from this stream.'
+                        | translate
+                "
+            />
+        } @else if (!items.length) {
             <sp-alert-banner
                 type="info"
                 [title]="'No output sinks configured' | translate"
                 [description]="
-                    'Add a sink to store or forward output events.' | translate
+                    prepareSink
+                        ? ('Add a sink to store or forward output events.'
+                          | translate)
+                        : ''
                 "
-            ></sp-alert-banner>
+            />
         }
-        @for (child of pipelines; track child.actions[0].elementId) {
+        @for (item of items; track item.id ?? item.configuration.elementId) {
             <div
                 class="sink-row flex-row justify-between items-center"
                 data-cy="output-sink-row"
             >
                 <sp-form-label
                     class="sink-info"
-                    [label]="child.actions[0].name"
-                    [description]="'Configured' | translate"
-                ></sp-form-label>
-                <div class="sink-actions flex-row">
-                    <button
-                        type="button"
-                        mat-icon-button
-                        [attr.aria-label]="'Configure Output Sink' | translate"
-                        data-cy="edit-output-sink"
-                        (click)="configure(child)"
-                    >
-                        <mat-icon>settings</mat-icon>
-                    </button>
-                    <button
-                        type="button"
-                        mat-icon-button
-                        [attr.aria-label]="'Remove sink' | translate"
-                        data-cy="remove-output-sink"
-                        (click)="remove(child)"
-                    >
-                        <mat-icon>delete</mat-icon>
-                    </button>
+                    [label]="item.configuration.name"
+                    [description]="
+                        item.destination || ('Configured' | translate)
+                    "
+                />
+                @if (runtime) {
+                    @let failed =
+                        item.healthStatus === 'FAILURE' ||
+                        item.running !== runtime.running;
+                    <sp-label
+                        [labelText]="
+                            (item.running ? 'Running' : 'Stopped') | translate
+                        "
+                        [tone]="
+                            failed
+                                ? 'error'
+                                : item.running
+                                  ? 'success'
+                                  : 'neutral'
+                        "
+                        size="small"
+                    />
+                    @if (failed) {
+                        <span>{{ 'Error' | translate }}</span>
+                    }
+                }
+                <div class="sink-actions flex-row items-center">
+                    @if (runtime) {
+                        <button
+                            mat-icon-button
+                            type="button"
+                            data-cy="sink-logs"
+                            [attr.aria-label]="'Logs' | translate"
+                            [attr.aria-expanded]="expanded === item.id"
+                            (click)="
+                                expanded =
+                                    expanded === item.id ? undefined : item.id
+                            "
+                        >
+                            <mat-icon>receipt_long</mat-icon>
+                        </button>
+                    }
+                    @if (prepareSink && !shared) {
+                        <button
+                            type="button"
+                            mat-icon-button
+                            [attr.aria-label]="
+                                'Configure Output Sink' | translate
+                            "
+                            data-cy="edit-output-sink"
+                            (click)="configure(item)"
+                        >
+                            <mat-icon>settings</mat-icon>
+                        </button>
+                    }
+                    @if (prepareSink) {
+                        <button
+                            type="button"
+                            mat-icon-button
+                            [attr.aria-label]="'Remove sink' | translate"
+                            data-cy="remove-output-sink"
+                            (click)="remove(item)"
+                        >
+                            <mat-icon>delete</mat-icon>
+                        </button>
+                    }
                 </div>
             </div>
-            @for (message of child.pipelineNotifications; track message) {
+            @for (message of item.notifications; track $index) {
                 <sp-alert-banner
                     type="error"
-                    [title]="child.name"
+                    [title]="item.configuration.name"
                     [description]="message"
-                ></sp-alert-banner>
+                />
+            }
+            @if (runtime && expanded === item.id) {
+                <sp-pipeline-status
+                    [pipeline]="item"
+                    [loadStatus]="runtime.loadStatus"
+                />
             }
         }
     </div>

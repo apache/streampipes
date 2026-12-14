@@ -72,7 +72,8 @@ public class AdapterResourceManager extends AbstractResourceManager<IAdapterStor
             adapter.getDescription(),
             adapter.isRunning(),
             Pipeline.outputHealth(adapter.getPersistPipelineIds().stream()
-                .map(pipelineStorageId -> pipelineStorage.getElementById(pipelineStorageId)).toList(), adapter.isRunning()),
+                .map(id -> PipelineResourceManager.ownedOutput(adapter, pipelineStorage.getElementById(id)).orElse(null))
+                .toList(), adapter.isRunning()),
             adapter.getCreatedAt(),
             adapter.getAppId(),
             adapter.getIncludedAssets(),
