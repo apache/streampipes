@@ -198,13 +198,13 @@
     --color-bg-outer: var(--color-bg-1);
     --color-bg-page-container: var(--color-bg-0);
     --color-bg-main-panel-header: var(--color-bg-0);
-    --color-bg-main-panel-content: var(--color-bg-1);
+    --color-bg-main-panel-content: var(--color-canvas, var(--color-bg-1));
     --color-bg-navbar-icon: inherit;
     --color-bg-navbar-icon-selected: inherit;
     --color-bg-dialog: rgb(66, 66, 66);
     --color-shadow: #c4c4c4;
     --color-pe: #686868;
-    --color-default-text: rgba(255, 255, 255, 0.87);
+    --color-default-text: var(--color-on-surface, rgba(255, 255, 255, 0.87));
     --color-secondary-text: #aaa;
 
     --color-info-bg: #0b1f3f;
@@ -229,13 +229,13 @@
     --color-bg-outer: var(--color-bg-1);
     --color-bg-page-container: var(--color-bg-0);
     --color-bg-main-panel-header: var(--color-bg-0);
-    --color-bg-main-panel-content: var(--color-bg-0);
+    --color-bg-main-panel-content: var(--color-canvas, var(--color-bg-0));
     --color-bg-navbar-icon: inherit;
     --color-bg-navbar-icon-selected: inherit;
     --color-bg-dialog: #ffffff;
     --color-shadow: #555;
     --color-pe: #ffffff;
-    --color-default-text: #121212;
+    --color-default-text: var(--color-on-surface, #121212);
     --color-secondary-text: #555;
     --color-warn: #b71c1c;
 
