@@ -82,7 +82,7 @@
         <parquet.version>1.18.2</parquet.version>
         <protobuf.version>4.36.2</protobuf.version>
         <pulsar.version>5.0.1</pulsar.version>
-        <qdrant-java-client.version>1.14.0</qdrant-java-client.version>
+        <qdrant-java-client.version>1.20.0</qdrant-java-client.version>
         <plc4x.version>0.13.1</plc4x.version>
 
         <rocketmq.version>5.2.0</rocketmq.version>
