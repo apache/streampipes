@@ -25,7 +25,7 @@
             panelClass="form-field-small min-w-200"
             data-cy="design-panel-data-settings-filter-field"
         >
-            @for (field of possibleFields; track field) {
+            @for (field of possibleFields; track field.runtimeName) {
                 <mat-option [value]="field"
                     >{{ field.runtimeName }}
                 </mat-option>

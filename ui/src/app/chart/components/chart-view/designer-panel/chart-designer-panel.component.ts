@@ -32,7 +32,8 @@ import {
 } from '@streampipes/platform-services';
 import { Tuple2 } from '../../../../core-model/base/Tuple2';
 import { ChartDataSettingsComponent } from './data-settings/chart-data-settings.component';
-import { MatTab, MatTabGroup } from '@angular/material/tabs';
+import { MatIcon } from '@angular/material/icon';
+import { MatTab, MatTabGroup, MatTabLabel } from '@angular/material/tabs';
 import { ChartVisualisationSettingsComponent } from './visualisation-settings/chart-visualisation-settings.component';
 import { ChartAppearanceSettingsComponent } from './appearance-settings/chart-appearance-settings.component';
 import { MatButton } from '@angular/material/button';
@@ -55,6 +56,8 @@ import { CHART_FIELD_NAVIGATION } from '../../../../chart-shared/components/char
     imports: [
         MatTabGroup,
         MatTab,
+        MatTabLabel,
+        MatIcon,
         ChartDataSettingsComponent,
         ChartVisualisationSettingsComponent,
         ChartAppearanceSettingsComponent,

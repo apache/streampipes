@@ -19,16 +19,20 @@
 import {
     Component,
     Input,
-    OnInit,
+    OnChanges,
+    OnDestroy,
+    output,
     inject,
     ChangeDetectionStrategy,
 } from '@angular/core';
 import {
     DatalakeRestService,
+    DatasetMetadata,
     FilterExpressionGroup,
     SelectedFilter,
     SourceConfig,
 } from '@streampipes/platform-services';
+import { Subscription } from 'rxjs';
 import { ChartConfigurationService } from '../../../../../../chart-shared/services/chart-configuration.service';
 import { ChartFieldProviderService } from '../../../../../../chart-shared/services/chart-field-provider.service';
 import {
@@ -46,6 +50,15 @@ import {
 import { FilterExpressionPreviewService } from './filter-expression-preview.service';
 import { ChartSettingsSectionComponent } from '../../../../../../chart-shared/components/chart-config/settings-section.component';
 
+export function isCompleteFilter(filter: SelectedFilter): boolean {
+    return (
+        !!filter.field &&
+        !!filter.operator &&
+        filter.value != null &&
+        filter.value !== ''
+    );
+}
+
 @Component({
     selector: 'sp-filter-selection-panel',
     templateUrl: './filter-selection-panel.component.html',
@@ -58,7 +71,7 @@ import { ChartSettingsSectionComponent } from '../../../../../../chart-shared/co
         SpAlertBannerComponent,
     ],
 })
-export class FilterSelectionPanelComponent implements OnInit {
+export class FilterSelectionPanelComponent implements OnChanges, OnDestroy {
     private widgetConfigService = inject(ChartConfigurationService);
     private fieldProviderService = inject(ChartFieldProviderService);
     private dataLakeRestService = inject(DatalakeRestService);
@@ -69,44 +82,48 @@ export class FilterSelectionPanelComponent implements OnInit {
 
     @Input() sourceConfig: SourceConfig;
 
-    tagValues: Map<string, string[]> = new Map<string, string[]>();
+    // The parent reuses sourceConfig when changing the dataset.
+    @Input() measure: DatasetMetadata;
+    readonly filtersEdited = output<void>();
+    tagValues = new Map<string, string[]>();
+    private tagRequest?: Subscription;
 
-    ngOnInit(): void {
+    get activeFilterCount(): number {
+        return this.sourceConfig.queryConfig.selectedFilters.filter(
+            isCompleteFilter,
+        ).length;
+    }
+
+    ngOnChanges(): void {
+        this.tagRequest?.unsubscribe();
+        this.tagValues = new Map();
         this.sourceConfig.queryConfig.selectedFilters.forEach(filter => {
             filter.chainingOperator ??= 'AND';
         });
 
-        this.sourceConfig.queryConfig.fields.forEach(f => {
-            this.tagValues.set(f.runtimeName, []);
-        });
-        const fieldProvider = this.fieldProviderService.generateFieldLists([
-            this.sourceConfig,
-        ]);
-        this.sourceConfig.queryConfig.fields
-            .filter(f =>
-                fieldProvider.booleanFields.find(
-                    df =>
-                        df.measure === this.sourceConfig.measureName &&
-                        df.runtimeName === f.runtimeName,
-                ),
-            )
-            .forEach(f => this.tagValues.set(f.runtimeName, ['true', 'false']));
-        const fields = this.sourceConfig.queryConfig.fields
-            .filter(f =>
-                fieldProvider.dimensionFields.find(
-                    df =>
-                        df.measure === this.sourceConfig.measureName &&
-                        df.runtimeName === f.runtimeName,
-                ),
-            )
-            .map(f => f.runtimeName);
-        this.dataLakeRestService
-            .getTagValues(this.sourceConfig.measureName, fields)
+        const dimensions: string[] = [];
+        for (const property of this.measure.eventSchema.eventProperties) {
+            if (this.fieldProviderService.isDimensionProperty(property)) {
+                dimensions.push(property.runtimeName);
+            }
+            this.tagValues.set(
+                property.runtimeName,
+                this.fieldProviderService.isBoolean(property)
+                    ? ['true', 'false']
+                    : [],
+            );
+        }
+        this.tagRequest = this.dataLakeRestService
+            .getTagValues(this.measure.measureName, dimensions)
             .subscribe(response => {
-                Object.keys(response).forEach(key => {
-                    this.tagValues.set(key, response[key]);
-                });
+                for (const [key, values] of Object.entries(response)) {
+                    this.tagValues.set(key, values);
+                }
             });
+    }
+
+    ngOnDestroy(): void {
+        this.tagRequest?.unsubscribe();
     }
 
     addFilter() {
@@ -186,26 +203,12 @@ export class FilterSelectionPanelComponent implements OnInit {
     }
 
     updateWidget() {
-        if (this.sourceConfig.queryConfig.filterExpression) {
-            this.widgetConfigService.notify({
-                refreshData: true,
-                refreshView: true,
-            });
-            return;
-        }
-
-        let update = true;
-        this.sourceConfig.queryConfig.selectedFilters.forEach(filter => {
-            const hasValue =
-                filter.value !== undefined &&
-                filter.value !== null &&
-                filter.value !== '';
-            if (!filter.field || !hasValue || !filter.operator) {
-                update = false;
-            }
-        });
-
-        if (update) {
+        this.filtersEdited.emit();
+        const query = this.sourceConfig.queryConfig;
+        if (
+            query.filterExpression ||
+            query.selectedFilters.every(isCompleteFilter)
+        ) {
             this.widgetConfigService.notify({
                 refreshData: true,
                 refreshView: true,

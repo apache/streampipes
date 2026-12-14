@@ -373,8 +373,24 @@ export class ChartBtns {
         return cy.dataCy('chart-map-select-' + coordinate).find('mat-select');
     }
 
-    public static datasetInput() {
+    public static datasetPicker() {
         return cy.dataCy('data-explorer-select-data-set');
+    }
+
+    public static datasetInput() {
+        return cy.dataCy('chart-dataset-search');
+    }
+
+    public static datasetOption(name: string) {
+        return cy.dataCy('chart-dataset-' + name);
+    }
+
+    public static clearDatasetSearch() {
+        return cy.dataCy('chart-clear-search');
+    }
+
+    public static assetOptions() {
+        return cy.dataCy('chart-asset-option');
     }
 
     public static browseAssets() {

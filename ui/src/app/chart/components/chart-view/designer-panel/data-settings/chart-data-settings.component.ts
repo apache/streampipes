@@ -18,8 +18,8 @@
 
 import {
     Component,
+    DestroyRef,
     ElementRef,
-    computed,
     signal,
     EventEmitter,
     Input,
@@ -37,9 +37,7 @@ import {
     DatasetSummaryDto,
     DatalakeRestService,
     SourceConfig,
-    SpAsset,
-    EventPropertyUnion,
-    FilterExpressionGroup,
+    QueryConfig,
 } from '@streampipes/platform-services';
 import { Tuple2 } from '../../../../../core-model/base/Tuple2';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -54,29 +52,34 @@ import { MatButton } from '@angular/material/button';
 import {
     FormFieldComponent,
     SpAlertBannerComponent,
-    SpAssetBrowserService,
-    SearchSelectComponent,
 } from '@streampipes/shared-ui';
-import { Subscription } from 'rxjs';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { merge, Subscription } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatFormField } from '@angular/material/form-field';
-import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
+import {
+    MatButtonToggle,
+    MatButtonToggleGroup,
+} from '@angular/material/button-toggle';
+import { DatasetPickerComponent } from './dataset-picker.component';
 import { FormsModule } from '@angular/forms';
 import { MatCheckbox } from '@angular/material/checkbox';
+import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { MatInput } from '@angular/material/input';
 import { AggregateConfigurationComponent } from './aggregate-configuration/aggregate-configuration.component';
 import { FillConfigurationComponent } from './fill-configuration/fill-configuration.component';
-import { FilterSelectionPanelComponent } from './filter-selection-panel/filter-selection-panel.component';
+import {
+    FilterSelectionPanelComponent,
+    isCompleteFilter,
+} from './filter-selection-panel/filter-selection-panel.component';
 import { OrderSelectionPanelComponent } from './order-selection-panel/order-selection-panel.component';
 import { ResultLabelConfigurationComponent } from './result-label-configuration/result-label-configuration.component';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ChartSettingsSectionComponent } from '../../../../../chart-shared/components/chart-config/settings-section.component';
-
-interface DatasetAssetOption {
-    id: string;
-    label: string;
-    paths: Map<string, string[]>;
-}
+import {
+    DatasetChanges,
+    hasDatasetChanges,
+    reconcileDataset,
+} from './dataset-reconciliation';
 
 @Component({
     selector: 'sp-chart-data-settings',
@@ -86,17 +89,17 @@ interface DatasetAssetOption {
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
         ChartSettingsSectionComponent,
-
+        DatasetPickerComponent,
+        MatButtonToggleGroup,
+        MatButtonToggle,
         SpAlertBannerComponent,
         MatButton,
         MatFormField,
-        MatRadioGroup,
         FormsModule,
-        MatRadioButton,
         FormFieldComponent,
         MatCheckbox,
         MatInput,
-        SearchSelectComponent,
+        MatProgressSpinner,
         AggregateConfigurationComponent,
         FillConfigurationComponent,
         FieldSelectionPanelComponent,
@@ -135,73 +138,42 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
     @ViewChild('groupSelectionPanel')
     groupSelectionPanel: GroupSelectionPanelComponent;
 
+    private readonly defaultRawLimit = 100;
+    private readonly destroyRef = inject(DestroyRef);
+    readonly datasetListState = signal<'loading' | 'ready' | 'error'>(
+        'loading',
+    );
     readonly availableDatasets = signal<DatasetSummaryDto[]>([]);
-    private readonly assetData = toSignal(
-        inject(SpAssetBrowserService).assetData$,
-    );
-    readonly datasetAssets = computed(() => {
-        const datasetIds = new Set(
-            this.availableDatasets().map(dataset => dataset.elementId),
-        );
-        const options: DatasetAssetOption[] = [];
-        const visit = (
-            asset: SpAsset,
-            parentPath: string,
-        ): Map<string, string[]> => {
-            const label = parentPath
-                ? parentPath + ' / ' + asset.assetName
-                : asset.assetName;
-            const paths = new Map<string, string[]>();
-            for (const link of asset.assetLinks ?? []) {
-                if (
-                    link.linkType === 'dataset' &&
-                    datasetIds.has(link.resourceId)
-                ) {
-                    paths.set(link.resourceId, [label]);
-                }
-            }
-            for (const child of asset.assets ?? []) {
-                for (const [id, childPaths] of visit(child, label)) {
-                    paths.set(id, [...(paths.get(id) ?? []), ...childPaths]);
-                }
-            }
-            if (paths.size) options.push({ id: asset.assetId, label, paths });
-            return paths;
-        };
-        for (const asset of this.assetData()?.assets ?? []) {
-            visit(asset, '');
-        }
-        return options.sort((a, b) => a.label.localeCompare(b.label));
-    });
-    browsingAssets = false;
-    readonly selectedAssetId = signal<string | undefined>(undefined);
-    readonly selectedAsset = computed(() =>
-        this.datasetAssets().find(asset => asset.id === this.selectedAssetId()),
-    );
-    readonly assetSearch = signal('');
-    readonly filteredAssetDatasets = computed(() => {
-        const query = this.assetSearch().trim().toLocaleLowerCase();
-        return this.assetDatasets().filter(dataset =>
-            dataset.measureName.toLocaleLowerCase().includes(query),
-        );
-    });
-    readonly assetDatasets = computed(() => {
-        const asset = this.selectedAsset();
-        return this.availableDatasets().filter(dataset =>
-            asset?.paths.has(dataset.elementId),
-        );
-    });
-
     selectedDataset: DatasetSummaryDto | undefined;
 
-    reviewFields: string[] = [];
-    filtersRemoved = false;
+    changes?: DatasetChanges;
+    undoState?: {
+        measure: DatasetMetadata;
+        query: QueryConfig;
+        visualization: DataExplorerWidgetModel['visualizationConfig'];
+    };
+    readonly loadingDataset = signal(false);
+    readonly failedDataset = signal<string | undefined>(undefined);
     private measurementRequest?: Subscription;
     private pendingDatasetRefresh = false;
     private dataRefreshTimeout?: ReturnType<typeof setTimeout>;
 
     get sourceConfig(): SourceConfig | undefined {
         return this.dataConfig?.sourceConfigs?.[0];
+    }
+
+    constructor() {
+        // Undo is only safe until the user edits the new chart.
+        merge(
+            this.widgetConfigService.configurationChangedSubject,
+            this.widgetTypeService.chartTypeChangeSubject,
+        )
+            .pipe(takeUntilDestroyed())
+            .subscribe(change => {
+                if (!('datasetChange' in change)) {
+                    this.undoState = undefined;
+                }
+            });
     }
 
     ngOnInit(): void {
@@ -214,39 +186,41 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
         clearTimeout(this.dataRefreshTimeout);
     }
 
-    loadPipelinesAndDatasets() {
-        this.datalakeRestService.getMeasurementSummary().subscribe(response => {
-            this.availableDatasets.set(
-                response.resources.sort((a, b) =>
-                    a.measureName.localeCompare(b.measureName),
-                ),
-            );
-            this.syncSelectedDatasetSummary();
+    loadPipelinesAndDatasets(): void {
+        this.datasetListState.set('loading');
+        this.datalakeRestService
+            .getMeasurementSummary()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+                next: response => {
+                    this.initializeDatasets(response.resources);
+                    this.datasetListState.set('ready');
+                },
+                error: () => this.datasetListState.set('error'),
+            });
+    }
 
-            if (!this.sourceConfig) {
-                const defaultConfigs = this.findDefaultConfig();
-                this.initializeSourceConfig(defaultConfigs.measureName);
-                if (defaultConfigs.measureName !== undefined) {
-                    this.selectedDataset = this.findDatasetSummary(
-                        defaultConfigs.measureName,
-                    );
-                    this.loadMeasurement(
-                        defaultConfigs.measureName,
-                        true,
-                        true,
-                    );
-                }
-            } else if (
-                !this.sourceConfig.measure &&
-                this.sourceConfig.measureName
-            ) {
-                this.loadMeasurement(
-                    this.sourceConfig.measureName,
-                    false,
-                    false,
+    private initializeDatasets(datasets: DatasetSummaryDto[]): void {
+        this.availableDatasets.set(
+            datasets.sort((a, b) => a.measureName.localeCompare(b.measureName)),
+        );
+        this.syncSelectedDatasetSummary();
+
+        if (!this.sourceConfig) {
+            const defaultConfigs = this.findDefaultConfig();
+            this.initializeSourceConfig(defaultConfigs.measureName);
+            if (defaultConfigs.measureName !== undefined) {
+                this.selectedDataset = this.findDatasetSummary(
+                    defaultConfigs.measureName,
                 );
+                this.loadMeasurement(defaultConfigs.measureName, true, true);
             }
-        });
+        } else if (
+            !this.sourceConfig.measure &&
+            this.sourceConfig.measureName
+        ) {
+            this.loadMeasurement(this.sourceConfig.measureName, false, false);
+        }
     }
 
     findDefaultConfig(): {
@@ -275,36 +249,27 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
     focusFields(): void {
+        this.openSection('field');
+    }
+
+    openSection(panel: 'field' | 'filter' | 'group', focus = true): void {
         const section =
             this.host.nativeElement.querySelector<HTMLDetailsElement>(
-                'sp-field-selection-panel details',
+                `sp-${panel}-selection-panel details`,
             );
         if (section) {
             section.open = true;
-            section.querySelector('summary')?.focus();
-        } else {
+            if (focus) section.querySelector('summary')?.focus();
+        } else if (focus) {
             this.host.nativeElement
-                .querySelector<HTMLInputElement>('sp-search-select input')
+                .querySelector<HTMLButtonElement>('sp-dataset-picker button')
                 ?.focus();
         }
     }
 
-    selectAsset(
-        asset: DatasetAssetOption | DatasetAssetOption[] | undefined,
-    ): void {
-        this.assetSearch.set('');
-        this.selectedAssetId.set(Array.isArray(asset) ? undefined : asset?.id);
-    }
-
-    toggleAssetBrowser(): void {
-        this.assetSearch.set('');
-        this.selectedAssetId.set(undefined);
-        this.browsingAssets = !this.browsingAssets;
-    }
-
     updateMeasure(sourceConfig: SourceConfig, measureName: string) {
-        this.measurementRequest?.unsubscribe();
         if (sourceConfig.measure?.measureName === measureName) {
+            this.cancelMeasurement();
             this.syncSelectedDatasetSummary();
             return;
         }
@@ -312,34 +277,27 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
         this.loadMeasurement(measureName, true, true);
     }
 
-    onDatasetSelectionChange(
-        sourceConfig: SourceConfig,
-        selectedDataset: DatasetSummaryDto | DatasetSummaryDto[] | undefined,
-    ): void {
-        if (Array.isArray(selectedDataset)) {
-            return;
-        }
-
-        if (!selectedDataset) {
-            this.clearMeasure(sourceConfig);
-            return;
-        }
-
-        this.browsingAssets = false;
-        this.assetSearch.set('');
-        this.selectedAssetId.set(undefined);
-        this.updateMeasure(sourceConfig, selectedDataset.measureName);
-    }
-
-    private clearMeasure(sourceConfig: SourceConfig): void {
-        this.measurementRequest?.unsubscribe();
-        this.reviewFields = [];
-        this.filtersRemoved = false;
+    clearMeasure(sourceConfig: SourceConfig): void {
+        this.cancelMeasurement();
+        this.dismissChanges();
+        clearTimeout(this.dataRefreshTimeout);
+        this.pendingDatasetRefresh = false;
+        this.dataLakeMeasure = undefined;
+        this.dataLakeMeasureChange.emit(undefined);
         sourceConfig.measureName = '';
         sourceConfig.measure = undefined;
         sourceConfig.queryConfig.fields = [];
         sourceConfig.queryConfig.groupBy = [];
+        sourceConfig.queryConfig.selectedFilters = [];
+        delete sourceConfig.queryConfig.filterExpression;
+        sourceConfig.queryConfig.resultLabelOverrides = {};
         this.selectedDataset = undefined;
+    }
+
+    private cancelMeasurement(): void {
+        this.measurementRequest?.unsubscribe();
+        this.loadingDataset.set(false);
+        this.failedDataset.set(undefined);
     }
 
     private loadMeasurement(
@@ -347,16 +305,27 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
         resetQueryConfig: boolean,
         refreshData: boolean,
     ): void {
-        this.measurementRequest?.unsubscribe();
+        this.cancelMeasurement();
+        this.loadingDataset.set(true);
         this.measurementRequest = this.datalakeRestService
             .getMeasurementByName(measureName)
-            .subscribe(measure =>
-                this.applySelectedMeasurement(
-                    measure,
-                    resetQueryConfig,
-                    refreshData,
-                ),
-            );
+            .subscribe({
+                next: measure => {
+                    this.loadingDataset.set(false);
+                    this.applySelectedMeasurement(
+                        measure,
+                        resetQueryConfig,
+                        refreshData,
+                    );
+                },
+                error: () => {
+                    this.selectedDataset = this.findDatasetSummary(
+                        this.sourceConfig?.measureName,
+                    );
+                    this.loadingDataset.set(false);
+                    this.failedDataset.set(measureName);
+                },
+            });
     }
 
     private applySelectedMeasurement(
@@ -371,7 +340,24 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
 
         const previousMeasure = sourceConfig.measure;
         if (resetQueryConfig && previousMeasure) {
-            this.reconcileDataset(sourceConfig, previousMeasure, measure);
+            const { query, changes } = reconcileDataset(
+                previousMeasure,
+                measure,
+                sourceConfig.queryConfig,
+                this.fieldProviderService,
+                this.fieldSelectionPanel?.automaticFields ?? false,
+            );
+            this.changes = changes;
+            this.undoState = changes?.removedFilters.length
+                ? {
+                      measure: previousMeasure,
+                      query: sourceConfig.queryConfig,
+                      visualization: structuredClone(
+                          this.currentlyConfiguredWidget.visualizationConfig,
+                      ),
+                  }
+                : undefined;
+            sourceConfig.queryConfig = query;
         }
         this.dataLakeMeasure = measure;
         this.dataLakeMeasureChange.emit(measure);
@@ -387,6 +373,9 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
         sourceConfig.queryConfig.fields ??= [];
         if (this.fieldSelectionPanel) {
             this.fieldSelectionPanel.applyDefaultFields(!previousMeasure);
+            if (!this.fieldSelectionPanel.selectedNames.length) {
+                this.openSection('field', false);
+            }
         }
 
         if (this.groupSelectionPanel) {
@@ -398,84 +387,45 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
         }
     }
 
-    private reconcileDataset(
-        source: SourceConfig,
-        previous: DatasetMetadata,
-        next: DatasetMetadata,
-    ): void {
-        const properties = (measure: DatasetMetadata) =>
-            new Map(
-                measure.eventSchema.eventProperties.map(
-                    property => [property.runtimeName, property] as const,
-                ),
-            );
-        const before = properties(previous);
-        const after = properties(next);
-        const affected = new Set<string>();
-        const compatible = (name: string): boolean => {
-            const old = before.get(name);
-            const current = after.get(name);
-            if (!old || !current) return false;
-            const type = (p: EventPropertyUnion) =>
-                'runtimeType' in p ? p.runtimeType : p['@class'];
-            return (
-                (type(old) === type(current) ||
-                    (this.fieldProviderService.isNumber(old) &&
-                        this.fieldProviderService.isNumber(current))) &&
-                old.propertyScope === current.propertyScope
-            );
-        };
-        const query = source.queryConfig;
-        query.fields = (query.fields ?? []).filter(field => {
-            if (compatible(field.runtimeName)) {
-                if (
-                    field.selected &&
-                    before.get(field.runtimeName)?.semanticType !==
-                        after.get(field.runtimeName)?.semanticType
-                )
-                    affected.add(field.runtimeName);
-                return true;
-            }
-            if (field.selected) affected.add(field.runtimeName);
-            return false;
-        });
-        query.groupBy = (query.groupBy ?? []).filter(field => {
-            if (compatible(field.runtimeName)) return true;
-            if (field.selected) affected.add(field.runtimeName);
-            return false;
-        });
-        this.filtersRemoved = false;
-        query.selectedFilters = (query.selectedFilters ?? []).filter(filter => {
-            const name = filter.field?.runtimeName;
-            if (!name) return true;
-            if (compatible(name)) {
-                filter.field = { ...filter.field, measure: next.measureName };
-                return true;
-            }
-            this.filtersRemoved = true;
-            affected.add(name);
-            return false;
-        });
-        const checkExpression = (group: FilterExpressionGroup): boolean => {
-            let valid = true;
-            for (const child of group.children) {
-                if (child.type === 'group') {
-                    if (!checkExpression(child)) valid = false;
-                } else if (!compatible(child.field)) {
-                    affected.add(child.field);
-                    valid = false;
-                }
-            }
-            return valid;
-        };
-        if (
-            query.filterExpression &&
-            !checkExpression(query.filterExpression)
-        ) {
-            this.filtersRemoved = true;
-            delete query.filterExpression;
+    get activeSimpleFilters(): boolean {
+        return this.sourceConfig.queryConfig.selectedFilters.some(
+            isCompleteFilter,
+        );
+    }
+
+    dismissChanges(): void {
+        this.changes = undefined;
+        this.undoState = undefined;
+    }
+
+    onSectionEdited(panel: 'field' | 'filter' | 'group'): void {
+        const change = this.changes;
+        if (!change) return;
+
+        this.undoState = undefined;
+        if (panel === 'field') {
+            change.removedFields = [];
+            change.changedFields = [];
+        } else if (panel === 'group') {
+            change.removedGroups = [];
+        } else {
+            change.removedFilters = [];
+            change.advancedRemoved = false;
         }
-        this.reviewFields = [...affected];
+        if (!hasDatasetChanges(change)) this.dismissChanges();
+    }
+
+    undoDatasetSwitch(): void {
+        const previous = this.undoState;
+        if (!previous) return;
+        this.dismissChanges();
+        this.cancelMeasurement();
+        this.sourceConfig.queryConfig = previous.query;
+        this.currentlyConfiguredWidget.visualizationConfig =
+            previous.visualization;
+        this.applySelectedMeasurement(previous.measure, false, false);
+        this.fieldSelectionPanel.fieldSearch = '';
+        this.scheduleDataRefresh('restore');
     }
 
     private syncCurrentMeasure(): void {
@@ -508,7 +458,47 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
         );
     }
 
+    get hasGrouping(): boolean {
+        return (
+            this.sourceConfig.queryConfig.groupBy?.some(
+                field => field.selected,
+            ) ?? false
+        );
+    }
+
+    @ViewChild('limitInput') limitInput?: ElementRef<HTMLInputElement>;
+
+    editLimit(): void {
+        const input = this.limitInput?.nativeElement;
+        if (!input) return;
+        input.closest('details').open = true;
+        input.focus();
+        input.select();
+    }
+
+    updatePaging(key: 'limit' | 'page', input: HTMLInputElement): void {
+        const query = this.sourceConfig.queryConfig;
+        const value = input.valueAsNumber;
+        // An empty page or limit would disable paging on the next refresh.
+        if (!Number.isSafeInteger(value) || value < 1) {
+            input.value = String(query[key] ?? '');
+            return;
+        }
+        if (value === query[key] && query.limit && query.page) return;
+        query[key] = value;
+        this.ensureRawPaging(query);
+        this.triggerDataRefresh();
+    }
+
+    private ensureRawPaging(query: QueryConfig): void {
+        query.page ||= 1;
+        query.limit ||= this.defaultRawLimit;
+    }
+
     changeDataAggregation() {
+        if (this.sourceConfig.queryType === 'raw') {
+            this.ensureRawPaging(this.sourceConfig.queryConfig);
+        }
         this.fieldSelectionPanel.applyDefaultFields();
         this.triggerDataRefresh();
     }
@@ -523,7 +513,7 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
             queryConfig: {
                 selectedFilters: [],
                 resultLabelOverrides: {},
-                limit: 100,
+                limit: this.defaultRawLimit,
                 page: 1,
                 aggregationTimeUnit: 'd',
                 aggregationValue: 1,
@@ -593,10 +583,18 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
         });
     }
 
-    private scheduleDataRefresh(): void {
+    private scheduleDataRefresh(
+        datasetChange: 'switch' | 'restore' = 'switch',
+    ): void {
         this.pendingDatasetRefresh = false;
         clearTimeout(this.dataRefreshTimeout);
-        this.dataRefreshTimeout = setTimeout(() => this.triggerDataRefresh());
+        this.dataRefreshTimeout = setTimeout(() =>
+            this.widgetConfigService.notify({
+                refreshData: true,
+                refreshView: true,
+                datasetChange,
+            }),
+        );
     }
 
     navigateToConnect(): void {

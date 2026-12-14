@@ -20,6 +20,7 @@ import {
     Component,
     Input,
     OnInit,
+    output,
     inject,
     ChangeDetectionStrategy,
 } from '@angular/core';
@@ -53,6 +54,8 @@ export class GroupSelectionPanelComponent implements OnInit {
     private widgetConfigService = inject(ChartConfigurationService);
 
     @Input() sourceConfig: SourceConfig;
+
+    readonly groupsEdited = output<void>();
 
     get selectedNames(): string[] {
         return (
@@ -97,10 +100,7 @@ export class GroupSelectionPanelComponent implements OnInit {
         this.sourceConfig.queryConfig.groupBy.forEach(
             field => (field.selected = selected),
         );
-        this.widgetConfigService.notify({
-            refreshData: true,
-            refreshView: true,
-        });
+        this.triggerConfigurationUpdate();
     }
 
     addField(property: EventPropertyUnion) {
@@ -113,6 +113,7 @@ export class GroupSelectionPanelComponent implements OnInit {
     }
 
     triggerConfigurationUpdate() {
+        this.groupsEdited.emit();
         this.widgetConfigService.notify({
             refreshData: true,
             refreshView: true,

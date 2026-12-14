@@ -66,7 +66,10 @@ export class FieldSelectionComponent implements OnInit {
         }
     }
 
+    @Output() fieldEdited = new EventEmitter<void>();
+
     triggerConfigurationUpdate() {
+        this.fieldEdited.emit();
         this.widgetConfigService.notify({
             refreshData: true,
             refreshView: true,

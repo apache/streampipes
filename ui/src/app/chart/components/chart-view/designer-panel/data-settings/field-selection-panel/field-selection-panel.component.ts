@@ -76,6 +76,9 @@ export class FieldSelectionPanelComponent implements OnInit {
     @Output()
     initialFieldSelectionEvent: EventEmitter<void> = new EventEmitter();
 
+    @Output() fieldsEdited = new EventEmitter<void>();
+
+    automaticFields = false;
     fieldSearch = '';
 
     get filteredFields(): FieldConfig[] {
@@ -100,15 +103,14 @@ export class FieldSelectionPanelComponent implements OnInit {
 
     applyDefaultFields(selectDefaults = true) {
         this.fieldSearch = '';
-        if (this.sourceConfig.queryConfig.fields.length === 0) {
-            this.addAllFields();
-            if (selectDefaults) {
-                this.selectInitialFields();
-            }
-        } else {
-            const oldFields = this.sourceConfig.queryConfig.fields;
-            this.sourceConfig.queryConfig.fields = [];
-            this.addAllFields(oldFields);
+        const oldFields = this.sourceConfig.queryConfig.fields;
+        this.sourceConfig.queryConfig.fields = [];
+        this.addAllFields(oldFields);
+        if (
+            (selectDefaults && !oldFields.length) ||
+            (this.automaticFields && !this.selectedNames.length)
+        ) {
+            this.selectInitialFields();
         }
     }
 
@@ -131,6 +133,7 @@ export class FieldSelectionPanelComponent implements OnInit {
     }
 
     selectInitialFields() {
+        this.automaticFields = true;
         this.sourceConfig.queryConfig.fields.forEach((field, index) => {
             if (index < this.MAX_INITIAL_FIELDS) {
                 field.selected = true;
@@ -138,7 +141,13 @@ export class FieldSelectionPanelComponent implements OnInit {
         });
     }
 
+    onFieldEdited(): void {
+        this.automaticFields = false;
+        this.fieldsEdited.emit();
+    }
+
     selectFields(selected: boolean) {
+        this.onFieldEdited();
         this.filteredFields.forEach(field => (field.selected = selected));
         this.widgetConfigService.notify({
             refreshData: true,

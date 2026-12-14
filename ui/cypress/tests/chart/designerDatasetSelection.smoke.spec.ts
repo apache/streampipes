@@ -56,16 +56,20 @@ describe('Chart designer dataset selection', () => {
         ChartUtils.openSettingsSection('fields');
         ChartBtns.deselectFields().click();
         ChartBtns.field('randomnumber').check();
+        ChartUtils.assertSelectDataSet(target);
+        ChartBtns.clearDatasetSearch().click();
+        ChartBtns.datasetInput().should('have.value', '').type('{esc}');
+        ChartBtns.datasetPicker().should('have.value', source);
         ChartUtils.selectDataSet(source);
         ChartBtns.settingsSection('fields')
             .children('summary')
-            .should('contain.text', '1 selected');
+            .should('contain.text', '1 of 3 fields selected');
 
         ChartUtils.browseAsset('Line');
         ChartBtns.linkedDataset(target)
             .should('contain.text', 'Line / Press')
             .click();
-        ChartBtns.datasetInput().should('have.value', target);
+        ChartBtns.datasetPicker().should('have.value', target);
         ChartBtns.field('randomnumber').should('be.checked');
         ChartBtns.field('randomtext').should('not.be.checked');
 

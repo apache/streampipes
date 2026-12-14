@@ -16,23 +16,13 @@
  *
  */
 
-.query-modes {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-sm);
-}
-
-.query-modes mat-radio-button {
+.query-modes mat-button-toggle {
     flex: 1 1 auto;
-    border: 1px solid var(--color-border-subtle);
-    border-radius: var(--radius-xs);
 }
 
-.query-modes mat-radio-button:has(input:checked) {
-    border-color: var(--color-primary);
-    background: var(--color-bg-1);
+.raw-summary {
+    color: var(--color-secondary-text);
 }
-
 .query-help {
     color: var(--color-text-2);
 }
@@ -43,28 +33,7 @@
     gap: var(--space-sm);
 }
 
-.asset-results {
-    display: grid;
-    max-height: 14rem;
+.change-summary {
+    max-block-size: min(8rem, 24vh);
     overflow-y: auto;
-}
-.asset-result {
-    display: grid;
-    gap: var(--space-2xs);
-    padding: var(--space-sm);
-    border: 0;
-    border-bottom: 1px solid var(--color-border-subtle);
-    background: var(--color-bg-0);
-    color: inherit;
-    font: inherit;
-    text-align: start;
-    overflow-wrap: anywhere;
-    cursor: pointer;
-}
-.asset-result:hover,
-.asset-result:focus-visible {
-    background: var(--color-bg-1);
-}
-.asset-result small {
-    color: var(--color-text-2);
 }

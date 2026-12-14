@@ -194,7 +194,7 @@ export class TableWidgetConfigComponent extends BaseWidgetConfig<
     }
 
     protected requiredFieldsForChartPresent(): boolean {
-        return true;
+        return this.fieldProvider.allFields.length > 0;
     }
 
     private syncHighlightColorMap(): void {

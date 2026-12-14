@@ -139,6 +139,7 @@ export interface ChartTypeChangeMessage {
 }
 
 export interface RefreshMessage {
+    datasetChange?: 'switch' | 'restore';
     refreshData: boolean;
     refreshView: boolean;
 }

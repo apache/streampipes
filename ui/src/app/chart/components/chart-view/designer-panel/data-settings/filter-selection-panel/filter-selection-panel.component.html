@@ -16,15 +16,14 @@
   ~
   -->
 
+@let active = activeFilterCount;
 <sp-chart-settings-section
     [heading]="'Filters' | translate"
     [description]="
         hasAdvancedFilterExpression()
             ? ('Advanced filter active' | translate)
-            : sourceConfig.queryConfig.selectedFilters.length
-              ? ('Active filters' | translate) +
-                ' · ' +
-                sourceConfig.queryConfig.selectedFilters.length
+            : active
+              ? ('Active filters' | translate) + ' · ' + active
               : ('No filters' | translate)
     "
     data-cy="chart-section-filters"

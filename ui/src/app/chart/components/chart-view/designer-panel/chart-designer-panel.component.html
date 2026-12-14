@@ -21,17 +21,28 @@
         <div class="designer-panel-content flex-col flex-100">
             <div class="no-overflow flex-col flex-100">
                 <mat-tab-group
-                    [mat-stretch-tabs]="false"
+                    [mat-stretch-tabs]="true"
                     [selectedIndex]="selectedIndex"
                     (animationDone)="focusRequestedFields()"
                     (selectedIndexChange)="selectOptionsPanel($event)"
                     color="accent"
-                    class="sp-page-tabs mat-tab-fill-height flex-fill"
+                    class="mat-tab-fill-height flex-fill"
                 >
                     <mat-tab
                         data-cy="designer-panel-data-config"
-                        [label]="'Data' | translate"
+                        labelClass="chart-designer-tab"
                     >
+                        <ng-template mat-tab-label>
+                            <span
+                                class="designer-tab-label flex-row items-center gap-sm"
+                            >
+                                <mat-icon
+                                    fontIcon="table_chart"
+                                    aria-hidden="true"
+                                />
+                                {{ 'Data' | translate }}
+                            </span>
+                        </ng-template>
                         <div class="scroll-tab-content">
                             <sp-chart-data-settings
                                 #dataSettingsPanel
@@ -49,12 +60,23 @@
                     </mat-tab>
                     <mat-tab
                         data-cy="designer-panel-visualization-config"
-                        [label]="'Visualization' | translate"
+                        labelClass="chart-designer-tab"
                         [disabled]="
                             newWidgetMode &&
                             !dataConfig.sourceConfigs?.[0]?.measureName
                         "
                     >
+                        <ng-template mat-tab-label>
+                            <span
+                                class="designer-tab-label flex-row items-center gap-sm"
+                            >
+                                <mat-icon
+                                    fontIcon="bar_chart"
+                                    aria-hidden="true"
+                                />
+                                {{ 'Visualization' | translate }}
+                            </span>
+                        </ng-template>
                         <div class="scroll-tab-content">
                             @if (currentlyConfiguredWidget.widgetType) {
                                 <sp-chart-visualisation-settings

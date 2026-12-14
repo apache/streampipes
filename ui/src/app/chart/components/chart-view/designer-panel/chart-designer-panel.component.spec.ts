@@ -16,18 +16,17 @@
  *
  */
 
+import { OverlayContainer } from '@angular/cdk/overlay';
 import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { DatalakeRestService } from '@streampipes/platform-services';
 import { of } from 'rxjs';
-import {
-    SearchSelectComponent,
-    SpAssetBrowserService,
-} from '@streampipes/shared-ui';
+import { SpAssetBrowserService } from '@streampipes/shared-ui';
 import { By } from '@angular/platform-browser';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { describe, expect, it, vi } from 'vitest';
+import { ChartTypeService } from '../../../../chart-shared/services/chart-type.service';
 import { ChartRegistry } from '../../../../chart-shared/registry/chart-registry.service';
 import { ChartAppearanceSettingsComponent } from './appearance-settings/chart-appearance-settings.component';
 import { ChartVisualisationSettingsComponent } from './visualisation-settings/chart-visualisation-settings.component';
@@ -42,7 +41,8 @@ describe('Chart designer', () => {
         });
         const translator = TestBed.inject(TranslateService);
         translator.setTranslation('en', {
-            '{{count}} selected': '{{count}} selected',
+            '{{count}} of {{total}} fields selected':
+                '{{count}} of {{total}} fields selected',
         });
         translator.use('en');
         const fixture = TestBed.createComponent(FieldSelectionPanelComponent);
@@ -74,7 +74,7 @@ describe('Chart designer', () => {
             .click();
         fixture.detectChanges();
         expect(panel.querySelector('summary small').textContent).toContain(
-            '4 selected · sensor-0',
+            '4 of 8 fields selected',
         );
     });
 
@@ -204,27 +204,39 @@ describe('Chart designer', () => {
             'Data',
             'Visualization',
         ]);
-        const browse = Array.from(panel.querySelectorAll('button')).find(
-            button => button.textContent.includes('Browse by asset'),
+        const overlay = TestBed.inject(OverlayContainer).getContainerElement();
+        const picker = panel.querySelector<HTMLButtonElement>(
+            '[data-cy=data-explorer-select-data-set]',
         );
-        const directPicker = fixture.debugElement.query(
-            By.directive(SearchSelectComponent),
-        ).componentInstance;
-        directPicker.value.set({ ...dataset });
+        picker.click();
+        fixture.detectChanges();
+        overlay
+            .querySelector<HTMLButtonElement>(
+                '[data-cy=chart-dataset-Compressor]',
+            )
+            .click();
         fixture.detectChanges();
         expect(loadMeasure).not.toHaveBeenCalled();
-        browse.click();
+        picker.click();
         fixture.detectChanges();
-        const assetPicker = fixture.debugElement.query(
-            By.directive(SearchSelectComponent),
-        ).componentInstance;
-        expect(assetPicker.items().map(asset => asset.label)).toEqual([
+        overlay
+            .querySelector<HTMLButtonElement>('[data-cy=chart-browse-assets]')
+            .click();
+        fixture.detectChanges();
+        const options = Array.from(
+            overlay.querySelectorAll<HTMLButtonElement>(
+                '[data-cy=chart-asset-option]',
+            ),
+        );
+        expect(options.map(option => option.textContent.trim())).toEqual([
             'Line 1',
             'Line 1 / Press',
         ]);
-        assetPicker.value.set(assetPicker.items()[0]);
+        options[0].click();
         fixture.detectChanges();
-        const result = panel.querySelector<HTMLButtonElement>('.asset-result');
+        const result = overlay.querySelector<HTMLButtonElement>(
+            '[data-cy="chart-asset-dataset-Press temperature"]',
+        );
         expect(result.textContent).toContain('Press temperature');
         expect(result.textContent).toContain('Line 1 / Press');
         expect(widget.dataConfig.sourceConfigs[0].measureName).toBe(
@@ -235,7 +247,7 @@ describe('Chart designer', () => {
         expect(widget.dataConfig.sourceConfigs[0].measureName).toBe(
             'Press temperature',
         );
-        expect(browse.getAttribute('aria-expanded')).toBe('false');
+        expect(picker.getAttribute('aria-expanded')).toBe('false');
         const query = widget.dataConfig.sourceConfigs[0].queryConfig;
         expect(
             query.fields
@@ -281,8 +293,8 @@ describe('Chart designer', () => {
             false,
         );
         expect(legend.textContent).toContain('Legend off');
-        const repair = Array.from(panel.querySelectorAll('button')).find(
-            button => button.textContent.includes('Choose fields'),
+        const repair = panel.querySelector<HTMLButtonElement>(
+            '[data-cy=chart-choose-fields]',
         );
         expect(repair.parentElement.textContent).toContain(
             'Select at least one numeric field',
@@ -297,6 +309,71 @@ describe('Chart designer', () => {
                     ?.hasAttribute('open'),
             )
             .toBe(true);
+    });
+
+    it('previews registered chart types and only changes the chart on selection', async () => {
+        TestBed.configureTestingModule({
+            providers: [provideTranslateService(), provideHttpClient()],
+        });
+        const registry = TestBed.inject(ChartRegistry);
+        const notify = vi.spyOn(TestBed.inject(ChartTypeService), 'notify');
+        const overlay = TestBed.inject(OverlayContainer).getContainerElement();
+        const fixture = TestBed.createComponent(
+            ChartVisualisationSettingsComponent,
+        );
+        const widget = {
+            elementId: 'example',
+            widgetType: 'table',
+            dataConfig: { sourceConfigs: [] },
+            visualizationConfig: {},
+            baseAppearanceConfig: {},
+        };
+        fixture.componentRef.setInput('currentlyConfiguredWidget', widget);
+        fixture.detectChanges();
+        const panel: HTMLElement = fixture.nativeElement;
+        const trigger = panel.querySelector<HTMLButtonElement>(
+            '[data-cy=data-explorer-select-visualization-type]',
+        );
+        const open = async () => {
+            trigger.focus();
+            trigger.click();
+            fixture.detectChanges();
+            await fixture.whenStable();
+            expect(trigger.getAttribute('aria-expanded')).toBe('true');
+        };
+        await open();
+        expect(overlay.querySelectorAll('[aria-pressed]')).toHaveLength(
+            registry.getAvailableChartTemplates().length,
+        );
+        const current = overlay.querySelector<HTMLButtonElement>(
+            '[aria-pressed=true]',
+        );
+        expect(current.getAttribute('data-cy')).toBe('select-widget-table');
+        current.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'End', bubbles: true }),
+        );
+        fixture.detectChanges();
+        const last = registry.getAvailableChartTemplates().slice(-1)[0];
+        expect(
+            overlay.querySelector('.option-description').textContent.trim(),
+        ).toBe(last.description);
+        expect(widget.widgetType).toBe('table');
+        current.click();
+        fixture.detectChanges();
+        expect(trigger.getAttribute('aria-expanded')).toBe('false');
+        expect(notify).not.toHaveBeenCalled();
+        await open();
+        overlay
+            .querySelector<HTMLButtonElement>('[data-cy=select-widget-gauge]')
+            .click();
+        fixture.detectChanges();
+        expect(widget.widgetType).toBe('gauge');
+        expect(trigger.textContent).toContain('Gauge');
+        expect(notify).toHaveBeenCalledExactlyOnceWith({
+            widgetId: 'example',
+            newWidgetTypeId: 'gauge',
+        });
+        expect(overlay.querySelector('[role=dialog]')).toBeNull();
     });
 
     it('keeps shared colors and the registered editors available when changing chart types', async () => {

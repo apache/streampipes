@@ -20,39 +20,45 @@
     [heading]="'Fields' | translate"
     [description]="
         names.length
-            ? ('{{count}} selected' | translate: { count: names.length }) +
-              ' · ' +
-              names.join(', ')
+            ? ('{{count}} of {{total}} fields selected'
+              | translate
+                  : {
+                        count: names.length,
+                        total: sourceConfig.queryConfig.fields.length,
+                    })
             : ('No fields selected' | translate)
     "
+    [initiallyOpen]="true"
     data-cy="chart-section-fields"
 >
     @let matches = filteredFields;
-    <mat-form-field
-        appearance="outline"
-        subscriptSizing="dynamic"
-        class="w-100"
-    >
-        <mat-icon matPrefix>search</mat-icon>
-        <input
-            matInput
-            [(ngModel)]="fieldSearch"
-            [placeholder]="'Search fields' | translate"
-            [attr.aria-label]="'Search fields' | translate"
-            data-cy="data-explorer-field-search"
-        />
-        @if (fieldSearch) {
-            <button
-                mat-icon-button
-                matSuffix
-                type="button"
-                [attr.aria-label]="'Clear search' | translate"
-                (click)="fieldSearch = ''"
-            >
-                <mat-icon>close</mat-icon>
-            </button>
-        }
-    </mat-form-field>
+    @if (sourceConfig.queryConfig.fields.length > 5) {
+        <mat-form-field
+            appearance="outline"
+            subscriptSizing="dynamic"
+            class="w-100"
+        >
+            <mat-icon matPrefix>search</mat-icon>
+            <input
+                matInput
+                [(ngModel)]="fieldSearch"
+                [placeholder]="'Search fields' | translate"
+                [attr.aria-label]="'Search fields' | translate"
+                data-cy="data-explorer-field-search"
+            />
+            @if (fieldSearch) {
+                <button
+                    mat-icon-button
+                    matSuffix
+                    type="button"
+                    [attr.aria-label]="'Clear search' | translate"
+                    (click)="fieldSearch = ''"
+                >
+                    <mat-icon>close</mat-icon>
+                </button>
+            }
+        </mat-form-field>
+    }
     <sp-field-selection-actions
         [filtered]="!!fieldSearch.trim()"
         [disabled]="!matches.length"
@@ -66,8 +72,12 @@
         [attr.aria-label]="'Fields' | translate"
         data-cy="data-explorer-field-selection-panel"
     >
-        @for (field of matches; track field) {
-            <sp-field-selection [field]="field" [sourceConfig]="sourceConfig" />
+        @for (field of matches; track field.runtimeName) {
+            <sp-field-selection
+                (fieldEdited)="onFieldEdited()"
+                [field]="field"
+                [sourceConfig]="sourceConfig"
+            />
         } @empty {
             <p class="m-0" role="status">
                 {{ 'No matching fields' | translate }}

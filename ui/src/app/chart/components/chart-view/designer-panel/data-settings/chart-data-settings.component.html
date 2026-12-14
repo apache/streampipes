@@ -17,294 +17,411 @@
 -->
 
 <div class="form-field-small flex-col flex-100 p-lg">
-    @if (sourceConfig) {
-        <sp-form-field [level]="2" [label]="'Dataset' | translate">
-            @if (datasetAssets().length) {
-                <button
-                    data-cy="chart-browse-assets"
-                    form-field-actions
-                    mat-button
-                    type="button"
-                    class="small-button"
-                    [attr.aria-expanded]="browsingAssets"
-                    (click)="toggleAssetBrowser()"
-                >
-                    {{
-                        (browsingAssets
-                            ? 'Search all datasets'
-                            : 'Browse by asset'
-                        ) | translate
-                    }}
-                </button>
-            }
-            @if (availableDatasets().length === 0) {
-                <sp-alert-banner
-                    type="warning"
-                    icon="warning"
-                    [title]="'No datasets available' | translate"
-                    [description]="
-                        'Please connect an adapter or verify your pipeline is running'
-                            | translate
-                    "
-                >
-                </sp-alert-banner>
-                <div class="warning-container flex-col">
-                    <div
-                        class="mt-10 flex-row justify-end items-end gap-sm flex-1"
+    <div class="mb-lg">
+        @if (datasetListState() === 'loading') {
+            <div class="flex-row items-center gap-sm" role="status">
+                <mat-spinner [diameter]="16" aria-hidden="true" />
+                {{ 'Loading datasets…' | translate }}
+            </div>
+        } @else if (datasetListState() === 'error') {
+            <sp-alert-banner
+                type="error"
+                role="alert"
+                [title]="'Could not load datasets' | translate"
+            >
+                <div>
+                    <button
+                        mat-button
+                        type="button"
+                        class="small-button"
+                        (click)="loadPipelinesAndDatasets()"
                     >
-                        <button
-                            mat-flat-button
-                            class="mat-basic small-button"
-                            (click)="navigateToConnect()"
-                        >
-                            {{ 'Connect Adapter' | translate }}
-                        </button>
-                        <button
-                            mat-flat-button
-                            class="mat-basic small-button"
-                            (click)="navigateToPipelines()"
-                        >
-                            {{ 'Start Pipeline' | translate }}
-                        </button>
-                    </div>
+                        {{ 'Retry' | translate }}
+                    </button>
                 </div>
-            }
-            @if (browsingAssets && datasetAssets().length) {
-                <div class="flex-col gap-sm">
-                    <sp-search-select
-                        dataCy="chart-asset-search"
-                        [items]="datasetAssets()"
-                        [value]="selectedAsset()"
-                        [placeholder]="'Search assets' | translate"
-                        (valueChange)="selectAsset($event)"
-                    />
-                    @if (selectedAsset(); as asset) {
-                        @if (assetDatasets().length > 5) {
-                            <mat-form-field
-                                appearance="outline"
-                                subscriptSizing="dynamic"
-                            >
-                                <input
-                                    matInput
-                                    [placeholder]="
-                                        'Search datasets' | translate
-                                    "
-                                    [attr.aria-label]="
-                                        'Search datasets' | translate
-                                    "
-                                    [ngModel]="assetSearch()"
-                                    (ngModelChange)="assetSearch.set($event)"
-                                />
-                            </mat-form-field>
-                        }
-                        <div class="asset-results">
-                            @for (
-                                dataset of filteredAssetDatasets();
-                                track dataset.elementId
-                            ) {
-                                <button
-                                    type="button"
-                                    class="asset-result"
-                                    [attr.data-cy]="
-                                        'chart-asset-dataset-' +
-                                        dataset.measureName
-                                    "
-                                    (click)="
-                                        onDatasetSelectionChange(
-                                            sourceConfig,
-                                            dataset
-                                        )
-                                    "
-                                >
-                                    <strong>{{ dataset.measureName }}</strong>
-                                    @for (
-                                        path of asset.paths.get(
-                                            dataset.elementId
-                                        );
-                                        track path
-                                    ) {
-                                        @if (path !== asset.label) {
-                                            <small>{{ path }}</small>
-                                        }
-                                    }
-                                </button>
-                            } @empty {
-                                <small>{{
-                                    'No results found' | translate
-                                }}</small>
-                            }
-                        </div>
-                    }
-                </div>
-            } @else if (availableDatasets().length !== 0) {
-                <sp-search-select
-                    class="flex-100"
-                    [items]="availableDatasets()"
-                    [value]="selectedDataset"
-                    [placeholder]="'Search datasets' | translate"
-                    dataCy="data-explorer-select-data-set"
-                    (valueChange)="
-                        onDatasetSelectionChange(sourceConfig, $event)
-                    "
-                >
-                </sp-search-select>
-            }
-        </sp-form-field>
-        @if (reviewFields.length) {
+            </sp-alert-banner>
+        } @else if (availableDatasets().length === 0) {
             <sp-alert-banner
                 type="warning"
-                icon="info"
-                [title]="'Review filters and chart mappings' | translate"
+                icon="warning"
+                [title]="'No datasets available' | translate"
                 [description]="
-                    ((filtersRemoved
-                        ? 'Incompatible filters removed. Check these fields'
-                        : 'Fields to review for this dataset'
-                    ) | translate) +
-                    ' · ' +
-                    reviewFields.join(', ')
+                    'Please connect an adapter or verify your pipeline is running'
+                        | translate
                 "
-            />
-        }
-        @if (sourceConfig.measureName) {
-            <sp-chart-settings-section
-                [heading]="'Query' | translate"
-                [description]="
-                    sourceConfig.queryType === 'aggregated'
-                        ? ('Aggregated' | translate) +
-                          ' · ' +
-                          (sourceConfig.queryConfig.autoAggregate
-                              ? ('Auto-Aggregate' | translate)
-                              : sourceConfig.queryConfig.aggregationValue +
-                                ' ' +
-                                sourceConfig.queryConfig.aggregationTimeUnit)
-                        : sourceConfig.queryType === 'single'
-                          ? ('Single' | translate)
-                          : ('Raw' | translate)
-                "
-                [initiallyOpen]="true"
             >
-                <mat-radio-group
-                    class="query-modes"
-                    [attr.aria-label]="'Query' | translate"
-                    [(ngModel)]="sourceConfig.queryType"
-                    (change)="changeDataAggregation()"
-                >
-                    <mat-radio-button value="raw">{{
-                        'Raw' | translate
-                    }}</mat-radio-button>
-                    <mat-radio-button
-                        value="aggregated"
-                        data-cy="data-explorer-query-type-aggregated"
-                        >{{ 'Aggregated' | translate }}</mat-radio-button
+            </sp-alert-banner>
+            <div class="warning-container flex-col">
+                <div class="mt-10 flex-row justify-end items-end gap-sm flex-1">
+                    <button
+                        mat-flat-button
+                        class="mat-basic small-button"
+                        (click)="navigateToConnect()"
                     >
-                    <mat-radio-button value="single">{{
-                        'Single' | translate
-                    }}</mat-radio-button>
-                </mat-radio-group>
-                <small class="query-help">
-                    @switch (sourceConfig.queryType) {
-                        @case ('raw') {
-                            {{
-                                'Show raw data from your data source.'
-                                    | translate
-                            }}
-                        }
-                        @case ('aggregated') {
-                            {{
-                                'Aggregate raw data by time unit or value.'
-                                    | translate
-                            }}
-                        }
-                        @case ('single') {
-                            {{ 'Show single data entry.' | translate }}
-                        }
-                    }
-                </small>
-                @switch (sourceConfig.queryType) {
-                    @case ('raw') {
-                        <div class="query-pagination">
-                            <sp-form-field
-                                class="form-field-small"
-                                [level]="3"
-                                [label]="'Limit' | translate"
-                            >
-                                <mat-form-field
-                                    class="flex-100"
-                                    color="accent"
-                                    appearance="outline"
-                                >
-                                    <input
-                                        [attr.aria-label]="'Limit' | translate"
-                                        [(ngModel)]="
-                                            sourceConfig.queryConfig.limit
-                                        "
-                                        matInput
-                                        (change)="triggerDataRefresh()"
-                                    />
-                                </mat-form-field>
-                            </sp-form-field>
-                            <sp-form-field
-                                class="form-field-small"
-                                [level]="3"
-                                [label]="'Page' | translate"
-                            >
-                                <mat-form-field
-                                    class="flex-100"
-                                    color="accent"
-                                    appearance="outline"
-                                >
-                                    <input
-                                        [attr.aria-label]="'Page' | translate"
-                                        [(ngModel)]="
-                                            sourceConfig.queryConfig.page
-                                        "
-                                        matInput
-                                        (change)="triggerDataRefresh()"
-                                    />
-                                </mat-form-field>
-                            </sp-form-field>
-                        </div>
-                    }
-                    @case ('aggregated') {
-                        <div data-cy="data-explorer-auto-aggregate-checkbox">
-                            <mat-checkbox
-                                color="accent"
-                                [(ngModel)]="
-                                    sourceConfig.queryConfig.autoAggregate
-                                "
-                                (change)="triggerDataRefresh()"
-                            >
-                                {{ 'Auto-Aggregate' | translate }}
-                            </mat-checkbox>
-                        </div>
-                        @if (!sourceConfig.queryConfig.autoAggregate) {
-                            <sp-aggregate-configuration
-                                [queryConfig]="sourceConfig.queryConfig"
-                                [widgetId]="widgetId"
-                            >
-                            </sp-aggregate-configuration>
-                        }
-                        <sp-fill-configuration
-                            [queryConfig]="sourceConfig.queryConfig"
-                            [widgetId]="widgetId"
+                        {{ 'Connect Adapter' | translate }}
+                    </button>
+                    <button
+                        mat-flat-button
+                        class="mat-basic small-button"
+                        (click)="navigateToPipelines()"
+                    >
+                        {{ 'Start Pipeline' | translate }}
+                    </button>
+                </div>
+            </div>
+        } @else {
+            <sp-dataset-picker
+                [availableDatasets]="availableDatasets()"
+                [current]="
+                    selectedDataset?.measureName ?? sourceConfig?.measureName
+                "
+                (selected)="updateMeasure(sourceConfig, $event)"
+                (cleared)="clearMeasure(sourceConfig)"
+            />
+            @if (
+                sourceConfig?.measure &&
+                sourceConfig.queryType === 'raw' &&
+                !loadingDataset()
+            ) {
+                @let query = sourceConfig.queryConfig;
+                <div
+                    class="raw-summary flex-row flex-wrap items-center justify-between gap-xs mt-sm"
+                >
+                    <span
+                        class="text-sm"
+                        data-cy="chart-raw-limit"
+                        role="status"
+                        [textContent]="
+                            (query.limit && query.page
+                                ? hasGrouping
+                                    ? 'Up to {{limit}} raw results per group'
+                                    : 'Up to {{limit}} raw results'
+                                : 'No raw result limit set'
+                            ) | translate: { limit: query.limit }
+                        "
+                    ></span>
+                    <button
+                        mat-button
+                        class="small-button"
+                        type="button"
+                        (click)="editLimit()"
+                        data-cy="chart-edit-limit"
+                    >
+                        {{ 'Change limit' | translate }}
+                    </button>
+                </div>
+            }
+        }
+    </div>
+    @if (sourceConfig) {
+        @if (loadingDataset()) {
+            <div class="flex-row items-center gap-sm mb-md" role="status">
+                <mat-spinner [diameter]="16" />
+                {{ 'Loading dataset…' | translate }}
+            </div>
+        } @else {
+            @if (failedDataset(); as name) {
+                <sp-alert-banner
+                    type="error"
+                    role="alert"
+                    [title]="'Could not load dataset' | translate"
+                    [description]="name"
+                >
+                    <div>
+                        <button
+                            mat-button
+                            type="button"
+                            class="small-button"
+                            (click)="updateMeasure(sourceConfig, name)"
                         >
-                        </sp-fill-configuration>
-                    }
-                }
-            </sp-chart-settings-section>
+                            {{ 'Retry' | translate }}
+                        </button>
+                    </div>
+                </sp-alert-banner>
+            }
+            @if (changes; as change) {
+                @let filtersRemoved = change.removedFilters.length > 0;
+                <sp-alert-banner
+                    class="dataset-changes"
+                    data-cy="chart-dataset-changes"
+                    role="status"
+                    [type]="filtersRemoved ? 'warning' : 'info'"
+                    [icon]="filtersRemoved ? 'warning' : 'info'"
+                    [title]="
+                        (change.advancedRemoved
+                            ? 'Advanced filter removed'
+                            : filtersRemoved
+                              ? 'Incompatible filters removed'
+                              : 'Field selection updated'
+                        ) | translate
+                    "
+                >
+                    <div class="change-summary flex-col gap-xs mt-xs">
+                        @if (change.advancedRemoved) {
+                            <span>{{
+                                (activeSimpleFilters
+                                    ? 'The entire advanced filter was removed. Simple filters now apply.'
+                                    : 'The entire advanced filter was removed. No filters are active.'
+                                ) | translate
+                            }}</span>
+                        }
+                        @if (filtersRemoved) {
+                            <span
+                                >{{
+                                    'Incompatible filter fields' | translate
+                                }}
+                                · {{ change.removedFilters.join(', ') }}</span
+                            >
+                        }
+                        @if (change.removedFields.length) {
+                            <span
+                                >{{ 'Unavailable fields' | translate }} ·
+                                {{ change.removedFields.join(', ') }}</span
+                            >
+                        }
+                        @if (change.changedFields.length) {
+                            <span
+                                >{{ 'Semantic type changed' | translate }} ·
+                                {{ change.changedFields.join(', ') }}</span
+                            >
+                        }
+                        @if (change.removedGroups.length) {
+                            <span
+                                >{{ 'Grouping removed' | translate }} ·
+                                {{ change.removedGroups.join(', ') }}</span
+                            >
+                        }
+                    </div>
+                    <div class="flex-row flex-wrap gap-xs mt-xs">
+                        @if (filtersRemoved) {
+                            <button
+                                type="button"
+                                mat-button
+                                class="small-button"
+                                (click)="openSection('filter')"
+                            >
+                                {{ 'Review filters' | translate }}
+                            </button>
+                        } @else if (
+                            change.removedFields.length ||
+                            change.changedFields.length
+                        ) {
+                            <button
+                                type="button"
+                                mat-button
+                                class="small-button"
+                                (click)="focusFields()"
+                            >
+                                {{ 'Choose fields' | translate }}
+                            </button>
+                        } @else if (change.removedGroups.length) {
+                            <button
+                                type="button"
+                                mat-button
+                                class="small-button"
+                                (click)="openSection('group')"
+                            >
+                                {{ 'Group by' | translate }}
+                            </button>
+                        }
+                        @if (undoState) {
+                            <button
+                                type="button"
+                                mat-button
+                                class="small-button"
+                                (click)="undoDatasetSwitch()"
+                            >
+                                {{ 'Undo dataset switch' | translate }}
+                            </button>
+                        }
+                        <button
+                            type="button"
+                            mat-button
+                            class="small-button"
+                            (click)="dismissChanges()"
+                        >
+                            {{ 'Dismiss' | translate }}
+                        </button>
+                    </div>
+                </sp-alert-banner>
+            }
         }
         @if (sourceConfig.queryType && sourceConfig.measure) {
-            <div class="flex-col">
+            <div class="flex-col" [attr.inert]="loadingDataset() ? '' : null">
                 <sp-field-selection-panel
                     #fieldSelectionPanel
                     [sourceConfig]="sourceConfig"
                     (initialFieldSelectionEvent)="onInitialFieldSelection()"
+                    (fieldsEdited)="onSectionEdited('field')"
                 ></sp-field-selection-panel>
+                @let query = sourceConfig.queryConfig;
+                <sp-chart-settings-section
+                    data-cy="chart-section-query"
+                    [heading]="'Query' | translate"
+                    [description]="
+                        sourceConfig.queryType === 'aggregated'
+                            ? ('Aggregated' | translate) +
+                              (query.autoAggregate
+                                  ? ' · ' + ('Auto-Aggregate' | translate)
+                                  : query.aggregationValue &&
+                                      query.aggregationTimeUnit
+                                    ? ' · ' +
+                                      query.aggregationValue +
+                                      ' ' +
+                                      query.aggregationTimeUnit
+                                    : '')
+                            : sourceConfig.queryType === 'single'
+                              ? ('Single' | translate)
+                              : ('Raw' | translate) +
+                                (query.page && query.limit
+                                    ? ' · ' +
+                                      ('Limit' | translate) +
+                                      ' ' +
+                                      query.limit +
+                                      ' · ' +
+                                      ('Page' | translate) +
+                                      ' ' +
+                                      query.page
+                                    : '')
+                    "
+                >
+                    <mat-button-toggle-group
+                        class="query-modes"
+                        [hideSingleSelectionIndicator]="true"
+                        [attr.aria-label]="'Query' | translate"
+                        [(ngModel)]="sourceConfig.queryType"
+                        (change)="changeDataAggregation()"
+                    >
+                        <mat-button-toggle value="raw">{{
+                            'Raw' | translate
+                        }}</mat-button-toggle>
+                        <mat-button-toggle
+                            value="aggregated"
+                            data-cy="data-explorer-query-type-aggregated"
+                            >{{ 'Aggregated' | translate }}</mat-button-toggle
+                        >
+                        <mat-button-toggle value="single">{{
+                            'Single' | translate
+                        }}</mat-button-toggle>
+                    </mat-button-toggle-group>
+                    <small class="query-help">
+                        @switch (sourceConfig.queryType) {
+                            @case ('raw') {
+                                {{
+                                    'Increase the limit to see more results or use aggregation to cover the full time range.'
+                                        | translate
+                                }}
+                            }
+                            @case ('aggregated') {
+                                {{
+                                    'Aggregate raw data by time unit or value.'
+                                        | translate
+                                }}
+                            }
+                            @case ('single') {
+                                {{ 'Show single data entry.' | translate }}
+                            }
+                        }
+                    </small>
+                    @switch (sourceConfig.queryType) {
+                        @case ('raw') {
+                            <div class="query-pagination">
+                                <sp-form-field
+                                    class="form-field-small"
+                                    [level]="3"
+                                    [label]="'Limit' | translate"
+                                >
+                                    <mat-form-field
+                                        class="flex-100"
+                                        color="accent"
+                                        appearance="outline"
+                                    >
+                                        <input
+                                            [attr.aria-label]="
+                                                'Limit' | translate
+                                            "
+                                            matInput
+                                            type="number"
+                                            min="1"
+                                            step="1"
+                                            #limitInput
+                                            (keydown.enter)="limitInput.blur()"
+                                            [value]="query.limit ?? ''"
+                                            (change)="
+                                                updatePaging(
+                                                    'limit',
+                                                    limitInput
+                                                )
+                                            "
+                                        />
+                                    </mat-form-field>
+                                </sp-form-field>
+                                <sp-form-field
+                                    class="form-field-small"
+                                    [level]="3"
+                                    [label]="'Page' | translate"
+                                >
+                                    <mat-form-field
+                                        class="flex-100"
+                                        color="accent"
+                                        appearance="outline"
+                                    >
+                                        <input
+                                            [attr.aria-label]="
+                                                'Page' | translate
+                                            "
+                                            matInput
+                                            type="number"
+                                            min="1"
+                                            step="1"
+                                            #pageInput
+                                            (keydown.enter)="pageInput.blur()"
+                                            [value]="query.page ?? ''"
+                                            (change)="
+                                                updatePaging('page', pageInput)
+                                            "
+                                        />
+                                    </mat-form-field>
+                                </sp-form-field>
+                            </div>
+                        }
+                        @case ('aggregated') {
+                            <div
+                                data-cy="data-explorer-auto-aggregate-checkbox"
+                            >
+                                <mat-checkbox
+                                    color="accent"
+                                    [(ngModel)]="
+                                        sourceConfig.queryConfig.autoAggregate
+                                    "
+                                    (change)="triggerDataRefresh()"
+                                >
+                                    {{ 'Auto-Aggregate' | translate }}
+                                </mat-checkbox>
+                            </div>
+                            @if (!sourceConfig.queryConfig.autoAggregate) {
+                                <sp-aggregate-configuration
+                                    [queryConfig]="sourceConfig.queryConfig"
+                                    [widgetId]="widgetId"
+                                >
+                                </sp-aggregate-configuration>
+                            }
+                            <sp-fill-configuration
+                                [queryConfig]="sourceConfig.queryConfig"
+                                [widgetId]="widgetId"
+                            >
+                            </sp-fill-configuration>
+                        }
+                    }
+                </sp-chart-settings-section>
                 <sp-filter-selection-panel
+                    [measure]="sourceConfig.measure"
+                    (filtersEdited)="onSectionEdited('filter')"
                     [sourceConfig]="sourceConfig"
                 ></sp-filter-selection-panel>
                 <sp-group-selection-panel
                     #groupSelectionPanel
+                    (groupsEdited)="onSectionEdited('group')"
                     [sourceConfig]="sourceConfig"
                 ></sp-group-selection-panel>
                 <sp-result-label-configuration
@@ -320,7 +437,14 @@
     <sp-chart-settings-section
         [heading]="'Advanced data options' | translate"
         [description]="
-            'Missing values and browser overload warning' | translate
+            (dataConfig.ignoreMissingValues
+                ? dataConfig.ignoreTooMuchDataWarning
+                    ? 'Missing values ignored · Overload warning off'
+                    : 'Missing values ignored'
+                : dataConfig.ignoreTooMuchDataWarning
+                  ? 'Overload warning off'
+                  : 'Default settings'
+            ) | translate
         "
         data-cy="chart-section-advanced"
         ><div data-cy="data-explorer-ignore-too-much-data-warning-checkbox">

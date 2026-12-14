@@ -31,7 +31,7 @@
     <div class="field-scroll-panel flex-col">
         @for (
             groupByField of sourceConfig.queryConfig.groupBy;
-            track groupByField
+            track groupByField.runtimeName
         ) {
             <div class="flex-col">
                 <mat-checkbox

@@ -112,14 +112,16 @@
         color-mix(in srgb, var(--color-primary) 38%, transparent);
 }
 
-// In the designer drawer the tab labels line up with the selectors below.
-sp-chart-designer-panel .sp-page-tabs .mat-mdc-tab-label-container {
-    padding-inline: calc(var(--space-lg) - var(--space-sm));
-}
+.mat-mdc-tab.chart-designer-tab {
+    flex-basis: 0;
+    min-width: max-content;
+    padding-inline: var(--space-sm);
+    border-radius: 0;
+    height: 2.75rem;
 
-sp-chart-designer-panel .mat-mdc-tab-group.sp-page-tabs .mat-mdc-tab {
-    min-width: 0;
-    flex: 0 0 auto;
+    &[aria-selected='true'] {
+        background: var(--color-surface-selected);
+    }
 }
 
 @media (max-width: 40rem) {

@@ -596,27 +596,26 @@ export class ChartUtils {
     }
 
     public static selectDataSet(dataSet: string) {
-        ChartBtns.datasetInput().should('be.visible').clear().type(dataSet);
-        this.chooseSearchOption(dataSet);
-        ChartBtns.datasetInput().should('have.value', dataSet);
+        this.assertSelectDataSet(dataSet);
+        ChartBtns.datasetOption(dataSet).click();
+        ChartBtns.datasetPicker().should('have.value', dataSet);
     }
 
     public static assertSelectDataSet(dataSet: string) {
-        ChartBtns.datasetInput().clear().type(dataSet);
-        cy.get('mat-option').should('contain.text', dataSet);
+        ChartBtns.datasetPicker().click();
+        ChartBtns.datasetInput().should('be.visible').type(dataSet);
+        ChartBtns.datasetOption(dataSet).should('be.visible');
     }
 
     public static browseAsset(name: string) {
+        ChartBtns.datasetPicker().click();
         ChartBtns.browseAssets().click();
         ChartBtns.assetSearch().type(name);
-        this.chooseSearchOption(name);
-    }
-
-    private static chooseSearchOption(name: string) {
-        cy.contains(
-            'mat-option .mdc-list-item__primary-text',
-            new RegExp('^\\s*' + Cypress._.escapeRegExp(name) + '\\s*$'),
-        ).click();
+        ChartBtns.assetOptions()
+            .contains(
+                new RegExp('^\\s*' + Cypress._.escapeRegExp(name) + '\\s*$'),
+            )
+            .click();
     }
 
     /**
@@ -743,10 +742,8 @@ export class ChartUtils {
     }
 
     public static selectAggregatedQueryType() {
-        ChartBtns.aggregatedQueryTypeButton()
-            .find('input[type="radio"]')
-            .first()
-            .check({ force: true });
+        this.openSettingsSection('query');
+        ChartBtns.aggregatedQueryTypeButton().click();
     }
 
     public static enableAutoAggregate() {
