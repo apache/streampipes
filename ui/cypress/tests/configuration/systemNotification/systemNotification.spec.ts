@@ -34,6 +34,9 @@ describe('Show a system notification to all users', () => {
     });
 
     it('Hides the notification once it is switched off', () => {
+        ConfigurationBtns.systemNotification()
+            .should('be.visible')
+            .and('contain.text', message);
         ConfigurationUtils.disableSystemNotification();
         ConfigurationBtns.systemNotification().should('not.exist');
     });

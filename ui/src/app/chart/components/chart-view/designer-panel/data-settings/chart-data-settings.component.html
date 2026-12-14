@@ -75,7 +75,7 @@
                 [current]="
                     selectedDataset?.measureName ?? sourceConfig?.measureName
                 "
-                (selected)="updateMeasure(sourceConfig, $event)"
+                (selected)="loadMeasurement($event)"
                 (cleared)="clearMeasure(sourceConfig)"
             />
             @if (
@@ -120,19 +120,19 @@
                 {{ 'Loading dataset…' | translate }}
             </div>
         } @else {
-            @if (failedDataset(); as name) {
+            @if (failedDataset(); as failure) {
                 <sp-alert-banner
                     type="error"
                     role="alert"
                     [title]="'Could not load dataset' | translate"
-                    [description]="name"
+                    [description]="failure.name"
                 >
                     <div>
                         <button
                             mat-button
                             type="button"
                             class="small-button"
-                            (click)="updateMeasure(sourceConfig, name)"
+                            (click)="loadMeasurement(failure.dataset)"
                         >
                             {{ 'Retry' | translate }}
                         </button>

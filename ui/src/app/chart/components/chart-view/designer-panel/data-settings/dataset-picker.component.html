@@ -133,10 +133,7 @@
                                     ? 'chart-asset-dataset-'
                                     : 'chart-dataset-') + dataset.measureName
                             "
-                            (click)="
-                                open.set(false);
-                                selected.emit(dataset.measureName)
-                            "
+                            (click)="open.set(false); selected.emit(dataset)"
                         >
                             <span class="flex-col flex-1">
                                 {{ dataset.measureName }}

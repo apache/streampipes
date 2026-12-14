@@ -26,6 +26,7 @@ from .nats.nats_consumer import NatsConsumer
 from .nats.nats_publisher import NatsPublisher
 
 from .broker_handler import SupportedBroker, get_broker  # isort: skip
+from .internal_broker import configure_internal_broker, resolve_internal_broker  # isort: skip
 
 __all__ = [
     "Broker",
@@ -33,6 +34,8 @@ __all__ = [
     "Publisher",
     "SupportedBroker",
     "get_broker",
+    "configure_internal_broker",
+    "resolve_internal_broker",
     "KafkaConsumer",
     "KafkaPublisher",
     "NatsConsumer",

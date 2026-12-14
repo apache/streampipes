@@ -28,12 +28,8 @@ import org.apache.streampipes.model.DataProcessorType;
 import org.apache.streampipes.model.extensions.ExtensionAssetType;
 import org.apache.streampipes.model.runtime.Event;
 import org.apache.streampipes.model.schema.PropertyScope;
+import org.apache.streampipes.processors.enricher.jvm.processor.math.operation.ArithmeticOperation;
 import org.apache.streampipes.processors.enricher.jvm.processor.math.operation.Operation;
-import org.apache.streampipes.processors.enricher.jvm.processor.math.operation.OperationAddition;
-import org.apache.streampipes.processors.enricher.jvm.processor.math.operation.OperationDivide;
-import org.apache.streampipes.processors.enricher.jvm.processor.math.operation.OperationModulo;
-import org.apache.streampipes.processors.enricher.jvm.processor.math.operation.OperationMultiply;
-import org.apache.streampipes.processors.enricher.jvm.processor.math.operation.OperationSubtracting;
 import org.apache.streampipes.sdk.builder.ProcessingElementBuilder;
 import org.apache.streampipes.sdk.builder.StreamRequirementsBuilder;
 import org.apache.streampipes.sdk.builder.processor.DataProcessorConfiguration;
@@ -76,7 +72,7 @@ public class StaticMathOpProcessor implements IStreamPipesDataProcessor {
                 OutputStrategies.keep())
             .requiredSingleValueSelection(
                 Labels.withId(OPERATION),
-                Options.from("+", "-", "/", "*", "%")
+                Options.from(ArithmeticOperation.symbols())
             )
             .build()
     );
@@ -95,22 +91,8 @@ public class StaticMathOpProcessor implements IStreamPipesDataProcessor {
     String operation = params.extractor()
                              .selectedSingleValue(OPERATION, String.class);
 
-    switch (operation) {
-      case "+":
-        arithmeticOperation = new OperationAddition();
-        break;
-      case "-":
-        arithmeticOperation = new OperationSubtracting();
-        break;
-      case "*":
-        arithmeticOperation = new OperationMultiply();
-        break;
-      case "/":
-        arithmeticOperation = new OperationDivide();
-        break;
-      case "%":
-        arithmeticOperation = new OperationModulo();
-    }
+    ArithmeticOperation.create(operation)
+        .ifPresent(arithmeticOperation -> this.arithmeticOperation = arithmeticOperation);
   }
 
   @Override

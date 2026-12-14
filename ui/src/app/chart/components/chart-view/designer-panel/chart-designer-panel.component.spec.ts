@@ -144,7 +144,7 @@ describe('Chart designer', () => {
                         getTagValues: () => of({}),
                         getMeasurementSummary: () =>
                             of({ resources: [dataset, linkedDataset] }),
-                        getMeasurementByName: loadMeasure,
+                        getMeasurement: loadMeasure,
                     },
                 },
             ],

@@ -20,6 +20,7 @@ package org.apache.streampipes.rest.impl.dataset.importer;
 
 import org.apache.streampipes.dataexplorer.api.IDatasetMetadataManagement;
 import org.apache.streampipes.model.dataset.DatasetMetadata;
+import org.apache.streampipes.model.dataset.importer.CsvImportColumn;
 import org.apache.streampipes.model.dataset.importer.CsvImportConfiguration;
 import org.apache.streampipes.model.dataset.importer.CsvImportPreviewRequest;
 import org.apache.streampipes.model.dataset.importer.CsvImportRequest;
@@ -37,9 +38,13 @@ import org.apache.streampipes.vocabulary.SO;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 class CsvImportValidationService {
+
+  private static final String TARGET_NAME_FIELD = "target.measurementName";
+  private static final String TARGET_DOES_NOT_EXIST = "The selected measurement does not exist.";
 
   private final IDatasetMetadataManagement schemaManagement;
 
@@ -104,6 +109,7 @@ class CsvImportValidationService {
     if (request.getColumns() == null || request.getColumns().isEmpty()) {
       messages.add(message("columns", "Column configuration must be provided."));
     }
+    validateIgnoredColumns(request.getColumns(), request.getTimestampColumn(), messages);
     if (!hasUploadId(request)
         && (request.getRows() == null || request.getRows().isEmpty())
         && (request.getHeaders() == null || request.getHeaders().isEmpty())) {
@@ -127,30 +133,48 @@ class CsvImportValidationService {
     if (request.getColumns() == null || request.getColumns().isEmpty()) {
       messages.add(message("columns", "Column configuration must be provided."));
     }
+    validateIgnoredColumns(request.getColumns(), request.getTimestampColumn(), messages);
     return messages;
   }
 
   List<CsvImportValidationMessage> validatePreviewTarget(CsvImportTarget target) {
     var messages = new ArrayList<CsvImportValidationMessage>();
-    if (target == null || target.getMode() == null) {
-      return messages;
+    if (target != null && target.getMode() != null) {
+      validateTarget(target, messages);
     }
-
-    var measurementName = target.getMeasurementName();
-    if (measurementName == null || measurementName.isBlank()) {
-      messages.add(message("target.measurementName", "A measurement name must be provided."));
-      return messages;
-    }
-
-    if (target.getMode() == CsvImportTargetMode.NEW) {
-      if (schemaManagement.getExistingMeasureByName(measurementName.trim()).isPresent()) {
-        messages.add(message("target.measurementName", "A measurement with this name already exists."));
-      }
-    } else if (schemaManagement.getExistingMeasureByName(measurementName.trim()).isEmpty()) {
-      messages.add(message("target.measurementName", "The selected measurement does not exist."));
-    }
-
     return messages;
+  }
+
+  /**
+   * The target of mode EXISTING is the dataset with the given dataset ID. Without a dataset ID the measurement name
+   * identifies it, as the element ID or the current name of the dataset.
+   */
+  Optional<DatasetMetadata> findExistingTarget(CsvImportTarget target) {
+    if (target.getDatasetId() != null && !target.getDatasetId().isBlank()) {
+      return schemaManagement.resolve(target.getDatasetId());
+    }
+    return Optional.ofNullable(target.getMeasurementName())
+        .flatMap(name -> schemaManagement.resolve(name.trim()));
+  }
+
+  /**
+   * Adds a message if a new dataset cannot get the name of the target or if the existing target dataset is missing.
+   */
+  private Optional<DatasetMetadata> validateTarget(CsvImportTarget target,
+                                                   List<CsvImportValidationMessage> messages) {
+    if (target.getMode() == CsvImportTargetMode.NEW) {
+      try {
+        schemaManagement.validateNewName(target.getMeasurementName());
+      } catch (IllegalArgumentException e) {
+        messages.add(message(TARGET_NAME_FIELD, e.getMessage()));
+      }
+      return Optional.empty();
+    }
+    var existingTarget = findExistingTarget(target);
+    if (existingTarget.isEmpty()) {
+      messages.add(message(TARGET_NAME_FIELD, TARGET_DOES_NOT_EXIST));
+    }
+    return existingTarget;
   }
 
   List<CsvImportSchemaIssue> validateSchemaTarget(
@@ -163,12 +187,11 @@ class CsvImportValidationService {
       return issues;
     }
 
-    var measurementName = target.getMeasurementName();
-    if (measurementName == null || measurementName.isBlank() || target.getMode() == CsvImportTargetMode.NEW) {
+    if (target.getMode() == CsvImportTargetMode.NEW) {
       return issues;
     }
 
-    var existingOpt = schemaManagement.getExistingMeasureByName(measurementName.trim());
+    var existingOpt = findExistingTarget(target);
     if (existingOpt.isPresent() && importSchema != null) {
       var effectiveTimestampColumn = timestampColumn;
       if (effectiveTimestampColumn == null) {
@@ -195,32 +218,19 @@ class CsvImportValidationService {
       return messages;
     }
 
-    var measurementName = target.getMeasurementName();
-    if (measurementName == null || measurementName.isBlank()) {
-      messages.add(message("target.measurementName", "A measurement name must be provided."));
-      return messages;
-    }
-
-    if (target.getMode() == CsvImportTargetMode.NEW) {
-      if (schemaManagement.getExistingMeasureByName(measurementName.trim()).isPresent()) {
-        messages.add(message("target.measurementName", "A measurement with this name already exists."));
-      }
-      return messages;
-    }
-
-    var existingOpt = schemaManagement.getExistingMeasureByName(measurementName.trim());
-    if (existingOpt.isEmpty()) {
-      messages.add(message("target.measurementName", "The selected measurement does not exist."));
-    } else if (importSchema != null && !compareSchemas(existingOpt.get(), importSchema, timestampColumn).isEmpty()) {
-      messages.add(message("columns", "Imported columns must exactly match the existing measurement schema."));
+    var existingTarget = validateTarget(target, messages);
+    if (existingTarget.isPresent()
+        && importSchema != null
+        && !compareSchemas(existingTarget.get(), importSchema, timestampColumn).isEmpty()) {
+      messages.add(message("columns", "Imported columns must match the existing measurement schema."));
     }
     return messages;
   }
 
-  DatasetMetadata requireExistingMeasurement(String measurementName) {
-    return schemaManagement.getExistingMeasureByName(measurementName)
+  DatasetMetadata requireExistingTarget(CsvImportTarget target) {
+    return findExistingTarget(target)
         .orElseThrow(() -> new CsvImportValidationException(List.of(
-            message("target.measurementName", "The selected measurement does not exist.")
+            message(TARGET_NAME_FIELD, TARGET_DOES_NOT_EXIST)
         )));
   }
 
@@ -286,6 +296,26 @@ class CsvImportValidationService {
     }
 
     return issues;
+  }
+
+  private void validateIgnoredColumns(
+      List<CsvImportColumn> columns,
+      String timestampColumn,
+      List<CsvImportValidationMessage> messages
+  ) {
+    if (columns == null || columns.isEmpty()) {
+      return;
+    }
+    if (columns.stream().allMatch(CsvImportColumn::isIgnored)) {
+      messages.add(message("columns", "At least one column must be imported."));
+      return;
+    }
+    if (timestampColumn != null && columns.stream()
+        .anyMatch(column -> column.isIgnored()
+            && column.getRuntimeName() != null
+            && Objects.equals(column.getRuntimeName().trim(), timestampColumn))) {
+      messages.add(message("timestampColumn", "The timestamp column cannot be ignored."));
+    }
   }
 
   private void validateRowsMatchHeaders(

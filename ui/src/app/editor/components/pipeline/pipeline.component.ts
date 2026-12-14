@@ -338,15 +338,6 @@ export class PipelineComponent implements OnInit, OnDestroy {
                 false,
             );
         }, 10);
-
-        const streamDescription = pipelineElementConfig.payload as SpDataStream;
-        if (
-            streamDescription.eventGrounding.transportProtocols[0]
-                .topicDefinition['@class'] ===
-            'org.apache.streampipes.model.grounding.WildcardTopicDefinition'
-        ) {
-            // this.EditorDialogManager.showCustomizeStreamDialog(streamDescription);
-        }
     }
 
     handleDeleteOption(pipelineElement: PipelineElementConfig) {

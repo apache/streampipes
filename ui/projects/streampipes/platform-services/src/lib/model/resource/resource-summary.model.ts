@@ -54,6 +54,7 @@ export interface AssetSummaryDto {
 export interface DatasetSummaryDto {
     elementId: string;
     measureName: string;
+    description?: string | null;
     retentionConfigured: boolean;
     lastExport: string | null;
     lastRetentionStatus: boolean | null;

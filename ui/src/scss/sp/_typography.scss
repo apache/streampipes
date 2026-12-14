@@ -118,29 +118,32 @@ h1 {
     margin: 0 0 0.5em 0;
 }
 
+/* Plain headings follow the role scale in DESIGN.md ("Typography"): h2 is the
+   page-title size, h3 a section, h4 a subsection, h5 a field label. h1 stays
+   large for screens outside working views, such as login and setup. */
 h2 {
-    font-size: var(--font-size-2xl);
-    line-height: var(--line-height-tight);
-    font-weight: var(--font-weight-semibold);
-    margin: 0 0 0.5em 0;
-}
-
-h3 {
     font-size: var(--font-size-xl);
     line-height: var(--line-height-tight);
     font-weight: var(--font-weight-semibold);
     margin: 0 0 0.5em 0;
 }
 
-h4 {
+h3 {
     font-size: var(--font-size-lg);
+    line-height: var(--line-height-tight);
+    font-weight: var(--font-weight-semibold);
+    margin: 0 0 0.5em 0;
+}
+
+h4 {
+    font-size: var(--font-size-md);
     line-height: var(--line-height-normal);
     font-weight: var(--font-weight-medium);
     margin: 0 0 0.5em 0;
 }
 
 h5 {
-    font-size: var(--font-size-md);
+    font-size: var(--font-size-sm);
     line-height: var(--line-height-normal);
     font-weight: var(--font-weight-medium);
 }

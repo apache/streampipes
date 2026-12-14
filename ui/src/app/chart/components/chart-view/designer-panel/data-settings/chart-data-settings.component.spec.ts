@@ -20,7 +20,7 @@ import { OverlayContainer } from '@angular/cdk/overlay';
 import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, provideRouter } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { DatalakeRestService } from '@streampipes/platform-services';
 import { SpAssetBrowserService } from '@streampipes/shared-ui';
@@ -33,7 +33,7 @@ import { FilterSelectionPanelComponent } from './filter-selection-panel/filter-s
 function dataset(measureName: string, names: string[]) {
     return {
         measureName,
-        elementId: measureName,
+        elementId: 'id-' + measureName,
         eventSchema: {
             eventProperties: names.map(runtimeName => ({
                 runtimeName,
@@ -51,6 +51,9 @@ function setup({
     shared = false,
     newChart = false,
     pendingList = false,
+    queryParams = {},
+    withoutMeasure = false,
+    legacy = false,
 } = {}) {
     const first = dataset('A', ['assetId', 'causeCategoryLevel1']);
     const second = dataset('B', shared ? ['assetId', 'machine'] : ['machine']);
@@ -59,7 +62,10 @@ function setup({
         of({ resources: [first, second] }),
     );
     if (pendingList) getMeasurementSummary.mockReturnValueOnce(summary);
-    const load = vi.fn((_name: string) => of(second));
+    const load = vi.fn((id: string) =>
+        of(id === first.elementId ? first : second),
+    );
+    const restore = vi.fn((_identifier: string) => of(first));
     const tags = vi.fn((name: string, _fields: string[]) =>
         of({ assetId: [name] }),
     );
@@ -67,6 +73,10 @@ function setup({
         providers: [
             provideTranslateService(),
             provideRouter([]),
+            {
+                provide: ActivatedRoute,
+                useValue: { snapshot: { queryParams } },
+            },
             provideHttpClient(),
             {
                 provide: SpAssetBrowserService,
@@ -77,7 +87,8 @@ function setup({
                 useValue: {
                     getTagValues: tags,
                     getMeasurementSummary,
-                    getMeasurementByName: load,
+                    getMeasurement: load,
+                    getMeasurementByName: restore,
                 },
             },
         ],
@@ -108,7 +119,8 @@ function setup({
     };
     const source = {
         measureName: first.measureName,
-        measure: first,
+        datasetId: legacy ? undefined : first.elementId,
+        measure: withoutMeasure ? undefined : first,
         queryType: 'raw',
         queryConfig: {
             limit: 100,
@@ -182,12 +194,66 @@ function setup({
         source,
         widget,
         load,
+        restore,
         tags,
         expression,
     };
 }
 
 describe('Chart dataset list', () => {
+    it.each([{ datasetId: 'id-B', measureName: 'A' }, { measureName: 'B' }])(
+        'loads a linked dataset by ID for %o',
+        queryParams => {
+            const { fixture, load, second } = setup({
+                newChart: true,
+                queryParams,
+            });
+            expect(load).toHaveBeenCalledWith(second.elementId);
+            expect(fixture.componentInstance.sourceConfig).toMatchObject({
+                datasetId: second.elementId,
+                measureName: second.measureName,
+                queryConfig: {
+                    groupBy: [{ runtimeName: 'machine', selected: false }],
+                    limit: 100,
+                },
+            });
+        },
+    );
+
+    it.each([false, true])(
+        'restores a saved query with legacy name only = %s',
+        legacy => {
+            const { restore, source, first, expression } = setup({
+                legacy,
+                withoutMeasure: true,
+                filters: true,
+            });
+            expect(restore).toHaveBeenCalledWith(
+                legacy ? first.measureName : first.elementId,
+            );
+            expect(source.datasetId).toBe(first.elementId);
+            expect(source.queryConfig.filterExpression).toEqual(expression);
+        },
+    );
+
+    it('matches a renamed dataset by its ID even if the old name is reused', () => {
+        const { fixture, summary, first, second, panel } = setup({
+            pendingList: true,
+        });
+        summary.next({
+            resources: [
+                { ...first, measureName: 'Renamed' },
+                { ...second, measureName: first.measureName },
+            ],
+        });
+        fixture.detectChanges();
+        expect(
+            panel.querySelector<HTMLButtonElement>(
+                '[data-cy=data-explorer-select-data-set]',
+            ).value,
+        ).toBe('Renamed');
+    });
+
     it('shows a spinner until the list arrives for an existing chart', () => {
         const { panel, fixture, first, summary } = setup({ pendingList: true });
         expect(panel.querySelector('[role=status] mat-spinner')).toBeTruthy();
@@ -354,8 +420,10 @@ describe('Chart dataset changes', () => {
         };
         clear();
         expect(source.measureName).toBe('A');
+        expect(source.datasetId).toBe('id-A');
         clear();
         expect(source.measureName).toBe('');
+        expect(source.datasetId).toBeUndefined();
 
         select(second);
         expect(source.queryConfig.selectedFilters).toEqual([]);
@@ -377,6 +445,7 @@ describe('Chart dataset changes', () => {
         const configuration = TestBed.inject(ChartConfigurationService);
         const refresh = vi.spyOn(configuration, 'notify');
         select(second);
+        expect(source.datasetId).toBe(second.elementId);
         await expect
             .poll(() => refresh.mock.lastCall?.[0].datasetChange)
             .toBe('switch');
@@ -394,6 +463,7 @@ describe('Chart dataset changes', () => {
             .poll(() => refresh.mock.lastCall?.[0].datasetChange)
             .toBe('restore');
         expect(source.measureName).toBe('A');
+        expect(source.datasetId).toBe('id-A');
         expect(source.queryConfig.filterExpression).toEqual(expression);
         expect(widget.visualizationConfig.selectedColumns).toEqual([
             { runtimeName: 'assetId' },
@@ -422,21 +492,23 @@ describe('Chart dataset changes', () => {
     });
 
     it('reloads tag suggestions and discards late results from the previous dataset', () => {
-        const { select, second, first, tags, load, fixture } = setup({
+        const { select, second, first, tags, fixture } = setup({
             shared: true,
         });
         const late = new Subject<{ assetId: string[] }>();
         tags.mockReturnValueOnce(late);
         select(second);
-        expect(tags).toHaveBeenLastCalledWith('B', ['assetId', 'machine']);
-        load.mockReturnValueOnce(of(first));
+        expect(tags).toHaveBeenLastCalledWith(second.elementId, [
+            'assetId',
+            'machine',
+        ]);
         select(first);
         late.next({ assetId: ['old'] });
         const filterPanel: FilterSelectionPanelComponent =
             fixture.debugElement.query(
                 By.directive(FilterSelectionPanelComponent),
             ).componentInstance;
-        expect(filterPanel.tagValues.get('assetId')).toEqual(['A']);
+        expect(filterPanel.tagValues.get('assetId')).toEqual([first.elementId]);
     });
 
     it('restores the current picker on load failure and allows retry', () => {
@@ -447,12 +519,15 @@ describe('Chart dataset changes', () => {
         select(second);
         expect(panel.textContent).toContain('Loading dataset');
         expect(source.measureName).toBe('A');
+        expect(source.datasetId).toBe('id-A');
         pending.error(new Error('unavailable'));
         fixture.detectChanges();
         expect(picker.value).toBe('A');
         expect(panel.textContent).toContain('Could not load dataset');
         click('Retry');
         expect(source.measureName).toBe('B');
+        expect(source.datasetId).toBe(second.elementId);
+        expect(load).toHaveBeenLastCalledWith(second.elementId);
         expect(panel.textContent).not.toContain('Could not load dataset');
     });
 });

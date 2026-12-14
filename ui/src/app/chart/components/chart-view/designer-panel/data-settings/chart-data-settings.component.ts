@@ -36,6 +36,7 @@ import {
     DatasetMetadata,
     DatasetSummaryDto,
     DatalakeRestService,
+    getSourceConfigDatasetIdentifier,
     SourceConfig,
     QueryConfig,
 } from '@streampipes/platform-services';
@@ -153,7 +154,9 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
         visualization: DataExplorerWidgetModel['visualizationConfig'];
     };
     readonly loadingDataset = signal(false);
-    readonly failedDataset = signal<string | undefined>(undefined);
+    readonly failedDataset = signal<
+        { name: string; dataset?: DatasetSummaryDto } | undefined
+    >(undefined);
     private measurementRequest?: Subscription;
     private pendingDatasetRefresh = false;
     private dataRefreshTimeout?: ReturnType<typeof setTimeout>;
@@ -204,46 +207,31 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
         this.availableDatasets.set(
             datasets.sort((a, b) => a.measureName.localeCompare(b.measureName)),
         );
-        this.syncSelectedDatasetSummary();
-
         if (!this.sourceConfig) {
-            const defaultConfigs = this.findDefaultConfig();
-            this.initializeSourceConfig(defaultConfigs.measureName);
-            if (defaultConfigs.measureName !== undefined) {
-                this.selectedDataset = this.findDatasetSummary(
-                    defaultConfigs.measureName,
-                );
-                this.loadMeasurement(defaultConfigs.measureName, true, true);
+            const dataset = this.findDefaultDataset();
+            this.initializeSourceConfig(dataset);
+            if (dataset) this.loadMeasurement(dataset);
+        } else {
+            this.syncSelectedDatasetSummary();
+            if (
+                !this.sourceConfig.measure &&
+                getSourceConfigDatasetIdentifier(this.sourceConfig)
+            ) {
+                this.loadMeasurement();
             }
-        } else if (
-            !this.sourceConfig.measure &&
-            this.sourceConfig.measureName
-        ) {
-            this.loadMeasurement(this.sourceConfig.measureName, false, false);
         }
     }
 
-    findDefaultConfig(): {
-        measureName: string | undefined;
-    } {
-        const measureNameFromQueryParams =
-            this.route.snapshot.queryParams.measureName;
-        const matchingDataset = this.availableDatasets().find(
-            dataset => dataset.measureName === measureNameFromQueryParams,
-        );
-        if (matchingDataset) {
-            return {
-                measureName: matchingDataset.measureName,
-            };
-        }
+    findDefaultDataset(): DatasetSummaryDto | undefined {
+        const queryParams = this.route.snapshot.queryParams;
+        // datasetId is set by links to the chart editor; measureName is kept for older links
+        const requestedDataset =
+            queryParams.datasetId ?? queryParams.measureName;
+        const matchingDataset = requestedDataset
+            ? this.findDatasetSummary(requestedDataset)
+            : undefined;
 
-        if (this.availableDatasets().length > 0) {
-            return {
-                measureName: this.availableDatasets()[0].measureName,
-            };
-        } else {
-            return { measureName: undefined };
-        }
+        return matchingDataset ?? this.availableDatasets()[0];
     }
 
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -267,16 +255,6 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
         }
     }
 
-    updateMeasure(sourceConfig: SourceConfig, measureName: string) {
-        if (sourceConfig.measure?.measureName === measureName) {
-            this.cancelMeasurement();
-            this.syncSelectedDatasetSummary();
-            return;
-        }
-        this.selectedDataset = this.findDatasetSummary(measureName);
-        this.loadMeasurement(measureName, true, true);
-    }
-
     clearMeasure(sourceConfig: SourceConfig): void {
         this.cancelMeasurement();
         this.dismissChanges();
@@ -284,6 +262,7 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
         this.pendingDatasetRefresh = false;
         this.dataLakeMeasure = undefined;
         this.dataLakeMeasureChange.emit(undefined);
+        sourceConfig.datasetId = undefined;
         sourceConfig.measureName = '';
         sourceConfig.measure = undefined;
         sourceConfig.queryConfig.fields = [];
@@ -300,38 +279,46 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
         this.failedDataset.set(undefined);
     }
 
-    private loadMeasurement(
-        measureName: string,
-        resetQueryConfig: boolean,
-        refreshData: boolean,
-    ): void {
+    loadMeasurement(dataset?: DatasetSummaryDto): void {
         this.cancelMeasurement();
+        const source = this.sourceConfig;
+        if (!source) return;
+        if (dataset) {
+            this.selectedDataset = dataset;
+            if (source.measure?.elementId === dataset.elementId) {
+                source.datasetId = dataset.elementId;
+                source.measureName = dataset.measureName;
+                return;
+            }
+        }
+
+        // Saved charts can still reference a dataset by name. The byName endpoint resolves both.
+        const request = dataset
+            ? this.datalakeRestService.getMeasurement(dataset.elementId)
+            : this.datalakeRestService.getMeasurementByName(
+                  getSourceConfigDatasetIdentifier(source),
+              );
         this.loadingDataset.set(true);
-        this.measurementRequest = this.datalakeRestService
-            .getMeasurementByName(measureName)
-            .subscribe({
-                next: measure => {
-                    this.loadingDataset.set(false);
-                    this.applySelectedMeasurement(
-                        measure,
-                        resetQueryConfig,
-                        refreshData,
-                    );
-                },
-                error: () => {
-                    this.selectedDataset = this.findDatasetSummary(
-                        this.sourceConfig?.measureName,
-                    );
-                    this.loadingDataset.set(false);
-                    this.failedDataset.set(measureName);
-                },
-            });
+        this.measurementRequest = request.subscribe({
+            next: measure => {
+                this.loadingDataset.set(false);
+                // Keep the active query and dataset ID together until the request succeeds.
+                this.applySelectedMeasurement(measure, !!dataset);
+            },
+            error: () => {
+                this.syncSelectedDatasetSummary();
+                this.loadingDataset.set(false);
+                this.failedDataset.set({
+                    name: dataset?.measureName ?? source.measureName,
+                    dataset,
+                });
+            },
+        });
     }
 
     private applySelectedMeasurement(
         measure: DatasetMetadata,
-        resetQueryConfig: boolean,
-        refreshData: boolean,
+        isSelection: boolean,
     ): void {
         const sourceConfig = this.sourceConfig;
         if (!sourceConfig) {
@@ -339,7 +326,7 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
         }
 
         const previousMeasure = sourceConfig.measure;
-        if (resetQueryConfig && previousMeasure) {
+        if (isSelection && previousMeasure) {
             const { query, changes } = reconcileDataset(
                 previousMeasure,
                 measure,
@@ -361,16 +348,19 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
         }
         this.dataLakeMeasure = measure;
         this.dataLakeMeasureChange.emit(measure);
+        sourceConfig.datasetId = measure.elementId;
         sourceConfig.measureName = measure.measureName;
         sourceConfig.measure = measure;
-        this.selectedDataset = this.findDatasetSummary(measure.measureName);
+        this.selectedDataset = this.findDatasetSummary(measure.elementId);
 
-        if (!resetQueryConfig) {
+        sourceConfig.queryConfig.fields ??= [];
+        sourceConfig.queryConfig.groupBy ??= [];
+
+        if (!isSelection) {
             return;
         }
 
-        this.pendingDatasetRefresh = refreshData;
-        sourceConfig.queryConfig.fields ??= [];
+        this.pendingDatasetRefresh = true;
         if (this.fieldSelectionPanel) {
             this.fieldSelectionPanel.applyDefaultFields(!previousMeasure);
             if (!this.fieldSelectionPanel.selectedNames.length) {
@@ -382,7 +372,7 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
             this.groupSelectionPanel.applyDefaultFields();
         }
 
-        if (refreshData && this.fieldSelectionPanel) {
+        if (this.fieldSelectionPanel) {
             this.scheduleDataRefresh();
         }
     }
@@ -423,7 +413,7 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
         this.sourceConfig.queryConfig = previous.query;
         this.currentlyConfiguredWidget.visualizationConfig =
             previous.visualization;
-        this.applySelectedMeasurement(previous.measure, false, false);
+        this.applySelectedMeasurement(previous.measure, false);
         this.fieldSelectionPanel.fieldSearch = '';
         this.scheduleDataRefresh('restore');
     }
@@ -432,29 +422,29 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
         if (this.sourceConfig?.measure) {
             this.dataLakeMeasure = this.sourceConfig.measure;
             this.dataLakeMeasureChange.emit(this.sourceConfig.measure);
-            this.selectedDataset = this.findDatasetSummary(
-                this.sourceConfig.measure.measureName,
-            );
-        } else if (this.sourceConfig?.measureName) {
-            this.selectedDataset = this.findDatasetSummary(
-                this.sourceConfig.measureName,
-            );
         }
+        this.syncSelectedDatasetSummary();
     }
 
     private syncSelectedDatasetSummary(): void {
-        if (this.sourceConfig?.measureName) {
-            this.selectedDataset = this.findDatasetSummary(
-                this.sourceConfig.measureName,
-            );
-        }
+        this.selectedDataset = this.sourceConfig
+            ? this.findDatasetSummary(
+                  getSourceConfigDatasetIdentifier(this.sourceConfig),
+              )
+            : undefined;
     }
 
+    /** Dataset names cannot equal a dataset ID, so matching both is unambiguous. */
     private findDatasetSummary(
-        measureName: string,
+        datasetIdOrName: string,
     ): DatasetSummaryDto | undefined {
-        return this.availableDatasets().find(
-            dataset => dataset.measureName === measureName,
+        return (
+            this.availableDatasets().find(
+                dataset => dataset.elementId === datasetIdOrName,
+            ) ??
+            this.availableDatasets().find(
+                dataset => dataset.measureName === datasetIdOrName,
+            )
         );
     }
 
@@ -503,14 +493,17 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
         this.triggerDataRefresh();
     }
 
-    initializeSourceConfig(measureName = '') {
-        this.dataConfig.sourceConfigs = [this.makeSourceConfig(measureName)];
+    initializeSourceConfig(dataset?: DatasetSummaryDto) {
+        this.dataConfig.sourceConfigs = [this.makeSourceConfig(dataset)];
     }
 
-    makeSourceConfig(measureName = ''): SourceConfig {
+    makeSourceConfig(dataset?: DatasetSummaryDto): SourceConfig {
         return {
-            measureName,
+            datasetId: dataset?.elementId,
+            measureName: dataset?.measureName ?? '',
             queryConfig: {
+                fields: [],
+                groupBy: [],
                 selectedFilters: [],
                 resultLabelOverrides: {},
                 limit: this.defaultRawLimit,

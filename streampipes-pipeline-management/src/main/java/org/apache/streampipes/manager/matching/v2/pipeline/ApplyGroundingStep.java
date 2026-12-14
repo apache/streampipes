@@ -42,7 +42,7 @@ public class ApplyGroundingStep extends AbstractPipelineValidationStep {
 
     EventGrounding selectedGrounding;
     if (!sourceGroundingVisitorMap.containsKey(source.getDom())) {
-      selectedGrounding = new GroundingBuilder(source, allTargets).getEventGrounding();
+      selectedGrounding = new GroundingBuilder(source).getEventGrounding();
       sourceGroundingVisitorMap.put(source.getDom(), selectedGrounding);
     } else {
       selectedGrounding = new EventGrounding(sourceGroundingVisitorMap.get(source.getDom()));

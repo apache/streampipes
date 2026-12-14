@@ -30,6 +30,7 @@ import org.apache.streampipes.extensions.api.pe.param.IPipelineElementParameters
 import org.apache.streampipes.extensions.api.pe.routing.PipelineElementCollector;
 import org.apache.streampipes.extensions.api.pe.routing.RawDataProcessor;
 import org.apache.streampipes.extensions.api.pe.routing.SpInputCollector;
+import org.apache.streampipes.messaging.internal.SubscriptionIds;
 import org.apache.streampipes.model.SpDataStream;
 import org.apache.streampipes.model.base.InvocableStreamPipesEntity;
 import org.apache.streampipes.model.runtime.Event;
@@ -59,6 +60,7 @@ public abstract class StandalonePipelineElementRuntime<
   protected List<SpInputCollector> inputCollectors;
 
   protected String instanceId;
+  protected String pipelineId;
   protected PepT runtimeParameters;
   protected RcT runtimeContext;
 
@@ -83,6 +85,7 @@ public abstract class StandalonePipelineElementRuntime<
     this.runtimeParameters = runtimeParameters;
     this.runtimeContext = runtimeContext;
     this.instanceId = pipelineElementInvocation.getElementId();
+    this.pipelineId = pipelineElementInvocation.getCorrespondingPipeline();
     try {
       this.inputCollectors = getInputCollectors(pipelineElementInvocation.getInputStreams());
       this.beforeStart();
@@ -146,10 +149,11 @@ public abstract class StandalonePipelineElementRuntime<
 
   protected List<SpInputCollector> getInputCollectors(List<SpDataStream> inputStreams) throws SpRuntimeException {
     List<SpInputCollector> inputCollectors = new ArrayList<>();
-    for (SpDataStream is : inputStreams) {
-      inputCollectors.add(ProtocolManager.findInputCollector(is.getEventGrounding()
-              .getTransportProtocol(),
-          false));
+    for (int i = 0; i < inputStreams.size(); i++) {
+      inputCollectors.add(ProtocolManager.findInputCollector(
+          inputStreams.get(i).getEventGrounding().getTopicDefinition(),
+          false,
+          SubscriptionIds.forPipelineElementInput(pipelineId, instanceId, i)));
     }
     return inputCollectors;
   }

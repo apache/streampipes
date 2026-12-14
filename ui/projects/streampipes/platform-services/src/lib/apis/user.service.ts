@@ -48,10 +48,14 @@ export class UserService {
         );
     }
 
-    public updateUser(user: UserAccount): Observable<any> {
+    public updateUser(
+        user: UserAccount,
+        newPassword?: string,
+    ): Observable<any> {
         return this.http.put(
             `${this.usersPath}/user/${user.principalId}`,
-            user,
+            newPassword ? { ...user, password: newPassword } : user,
+            newPassword ? { params: { setPassword: true } } : {},
         );
     }
 

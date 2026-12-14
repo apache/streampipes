@@ -17,7 +17,7 @@
 -->
 
 <div class="sp-dialog-container">
-    <div class="sp-dialog-content p-15 flex-row">
+    <div class="sp-dialog-content p-15">
         @if (currentImportStep === 0) {
             <sp-split-section
                 [level]="3"
@@ -172,15 +172,6 @@
                     >
                         @if (importConfiguration) {
                             <div class="flex-col">
-                                <mat-checkbox
-                                    [(ngModel)]="
-                                        importConfiguration.overrideBrokerSettings
-                                    "
-                                    >{{
-                                        'Use broker settings from this instance'
-                                            | translate
-                                    }}
-                                </mat-checkbox>
                                 <mat-checkbox
                                     [(ngModel)]="
                                         importConfiguration.overwriteExistingDocuments

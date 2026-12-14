@@ -63,7 +63,7 @@ interface DatasetAssetOption {
 export class DatasetPickerComponent {
     readonly availableDatasets = input.required<DatasetSummaryDto[]>();
     readonly current = input<string>();
-    readonly selected = output<string>();
+    readonly selected = output<DatasetSummaryDto>();
     readonly cleared = output<void>();
     readonly open = signal(false);
     readonly search = signal('');

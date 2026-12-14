@@ -23,6 +23,8 @@ import {
     ChangeDetectionStrategy,
 } from '@angular/core';
 import { UiUpdateService } from '@streampipes/shared-ui';
+import { DOCUMENT } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterOutlet } from '@angular/router';
 import { slideInAnimation } from './animation';
 import { Title } from '@angular/platform-browser';
@@ -42,6 +44,7 @@ export class AppComponent implements OnInit {
     private titleService = inject(Title);
     private appConstants = inject(AppConstants);
     private translate = inject(TranslateService);
+    private document = inject(DOCUMENT);
 
     constructor() {
         const translate = this.translate;
@@ -50,6 +53,11 @@ export class AppComponent implements OnInit {
         const defaultLanguage = 'en';
         this.translate.addLangs(supportedLanguages);
         this.translate.setFallbackLang(defaultLanguage);
+        this.translate.onLangChange
+            .pipe(takeUntilDestroyed())
+            .subscribe(
+                ({ lang }) => (this.document.documentElement.lang = lang),
+            );
         const browserLang = translate.getBrowserLang();
 
         this.translate.use(

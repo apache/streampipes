@@ -69,6 +69,12 @@ public class DatasetMetadataApi extends AbstractTypedClientApi<DatasetMetadata>
 
   @Override
   @ExposedToScripts
+  public DatasetMetadata createOrUpdate(DatasetMetadata element) {
+    return post(getBaseResourcePath(), element, DatasetMetadata.class);
+  }
+
+  @Override
+  @ExposedToScripts
   public void delete(String elementId) {
     throw new IllegalArgumentException("Not yet implemented");
   }

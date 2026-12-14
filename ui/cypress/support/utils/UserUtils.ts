@@ -55,8 +55,7 @@ export class UserUtils {
         UserBtns.newUserBtn().click();
         cy.dataCy('new-user-email').type(user.email);
         cy.dataCy('new-user-full-name').type(user.name);
-        cy.dataCy('new-user-password').type(user.password);
-        cy.dataCy('new-user-password-repeat').type(user.password);
+        this.fillPassword(user.password);
 
         // Set role
         for (let i = 0; i < user.role.length; i++) {
@@ -68,6 +67,19 @@ export class UserUtils {
 
         // Store
         UserBtns.saveEditUserBtn().click();
+    }
+
+    private static fillPassword(password: string) {
+        UserBtns.passwordInput().type(password, { log: false });
+        UserBtns.repeatPasswordInput().type(password, { log: false });
+    }
+
+    public static editPassword(user: User, newPassword: string) {
+        UserBtns.editUserBtn(user.name);
+        this.fillPassword(newPassword);
+        cy.intercept('PUT', '**/api/v2/users/user/*').as('updateUser');
+        UserBtns.saveEditUserBtn().click();
+        cy.wait('@updateUser').its('response.statusCode').should('eq', 200);
     }
 
     public static toggleUserRole(user: User, role: UserRole) {
@@ -104,12 +116,16 @@ export class UserUtils {
         return user;
     }
 
+    public static submitLogin(email: string, password: string) {
+        cy.dataCy('login-email').clear().type(email);
+        cy.dataCy('login-password').clear().type(password, { log: false });
+        cy.dataCy('login-button').click();
+    }
+
     public static switchUser(user: User) {
         cy.logout();
         UserUtils.goToLogin();
-        cy.dataCy('login-email').type(user.email);
-        cy.dataCy('login-password').type(user.password);
-        cy.dataCy('login-button').click();
+        this.submitLogin(user.email, user.password);
         cy.wait(1000);
     }
 

@@ -56,14 +56,14 @@ fontWeight: 700
 lineHeight: 1.2
 headline:
 fontFamily: "Roboto, Arial, sans-serif"
-fontSize: "clamp(1.35rem, 1.28rem + 0.38vw, 1.7rem)"
-fontWeight: 600
-lineHeight: 1.2
+fontSize: "clamp(1.22rem, 1.14rem + 0.3vw, 1.4rem)"
+fontWeight: 700
+lineHeight: 1.25
 title:
 fontFamily: "Roboto, Arial, sans-serif"
-fontSize: "clamp(1.22rem, 1.14rem + 0.3vw, 1.4rem)"
-fontWeight: 600
-lineHeight: 1.2
+fontSize: "clamp(1.08rem, 1.02rem + 0.22vw, 1.2rem)"
+fontWeight: 700
+lineHeight: 1.25
 body:
 fontFamily: "Roboto-Regular, Arial, sans-serif"
 fontSize: "clamp(0.96rem, 0.92rem + 0.16vw, 1.05rem)"
@@ -117,6 +117,14 @@ textColor: "{colors.ink}"
 typography: "{typography.label}"
 rounded: "{rounded.pill}"
 padding: "0.2rem 0.55rem"
+heading-mark:
+backgroundColor: "{colors.deep-signal-indigo}"
+width: "4px"
+height: "heading block (title and description)"
+compactWidth: "3px"
+compactGap: "{spacing.sm}"
+rounded: "{rounded.pill}"
+gap: "{spacing.md}"
 ---
 
 # Design System: Apache StreamPipes
@@ -225,14 +233,32 @@ decorative font pairing—create emphasis.
 
 ### Hierarchy
 
-- **Display** (700, `--font-size-3xl`, 1.2): Page-level headings and the largest
-  in-product titles; avoid marketing-scale typography in working screens.
-- **Headline** (600, `--font-size-2xl`, 1.2): Primary page headers and major panels.
-- **Title** (600, `--font-size-xl`, 1.2): Section titles and prominent card headers.
-- **Body** (400, `--font-size-md`, 1.4; 1.6 for prose): Instructions, descriptions,
-  and primary content. Keep explanatory prose within roughly 65–75 characters.
-- **Label** (500, `--font-size-sm`, `-0.01em`): Buttons, form labels, table controls,
-  and compact UI. Uppercase is reserved for real categorical labels, not every heading.
+Working views use a compact scale. Each role is one step below the role that
+contains it, so a title is never smaller than, or equal to, what sits inside it.
+
+- **Display** (700, `--font-size-3xl`, 1.2): Only outside working views, such as
+  the login screen; avoid marketing-scale typography in working screens.
+- **Page title** (700, `--font-size-xl`, 1.25): `sp-page-header`, in every variant.
+  Nothing else on a working page is larger.
+- **Section title** (700, `--font-size-lg`, 1.25): level 1–2 `sp-split-section`
+  and `sp-basic-inner-panel`, with the heading mark. Description `--font-size-sm`.
+- **Subsection title** (700, `--font-size-md`, 1.25): level 3 sections and
+  panels, dialog sections, panels nested in a section.
+- **Card title** (600, `--font-size-lg`, 1.3): `sp-overview-card`.
+- **Field label** (600, `--font-size-sm`; `--font-size-md` at level 1; 500 at
+  level 3): `sp-form-field` and `sp-form-label`. Description `--font-size-sm`,
+  regular weight, muted.
+- **Body** (400, `--font-size-sm`–`--font-size-md`, 1.4; 1.6 for prose): Controls,
+  tables, instructions and descriptions. Keep explanatory prose within roughly
+  65–75 characters.
+- **Label** (500, `--font-size-sm`, `-0.01em`): Buttons, table controls, and
+  compact UI. Uppercase is reserved for real categorical labels, not every heading.
+
+Plain HTML headings follow the same scale: `h2` is the page-title size, `h3` a
+section, `h4` a subsection and `h5` a field label. `h1` stays at display size for
+screens outside working views, such as login and setup. Prefer the shared
+components over plain headings in working views. Light weights (300) are not
+used: they lose contrast at these sizes.
 
 ### Named Rules
 
@@ -259,6 +285,20 @@ and the content interval reduces to `--space-md` without changing DOM order.
 **The One Page Identity Rule.** A working view has one page header. Page-wide
 status, identifiers, and actions belong in its action area; route names belong
 in the tab row; section titles belong in `sp-split-section`.
+
+**The Heading Mark Rule.** Every titled section opens with the heading mark: a
+solid bar in the primary role, `4px` wide, fully rounded, running along the
+whole heading block (title and description) with `--space-md` before the text;
+level-3 headings use the compact mark (`3px`, `--space-sm`).
+The title it opens is set in 700 (see "Typography") to balance the bar. It is the product's one signature element, so it keeps one geometry
+everywhere; only its height follows the heading. It is drawn by `sp-basic-header-title-component`, which
+`sp-split-section` and `sp-basic-inner-panel` use, and it is themed only
+through the `--heading-mark-*` variables. The roles stay distinct: the icon
+tile in `sp-page-header` and `sp-overview-card` identifies a page or an
+object; the heading mark opens a section within it. Do not put the mark on
+cards, list rows, form labels, alerts or navigation, do not stretch it along a
+container edge, and do not build look-alike primary stripes: a mark that
+appears everywhere stops meaning "a section starts here".
 
 ### Flex Utilities
 
@@ -451,7 +491,8 @@ and optional description or action.
 - **Don't** pair a decorative one-pixel card border with a broad soft shadow;
   ordinary content belongs on the flat working plane.
 - **Don't** use colored side stripes, gradient text, decorative glass cards,
-  oversized rounding, or ornamental motion.
+  oversized rounding, or ornamental motion. The heading mark is not a side
+  stripe: it runs along a heading, never along a container edge.
 - **Don't** bypass shared components with one-off local versions of buttons,
   fields, tables, navigation, alerts, or loading indicators.
 - **Don't** use `sp-basic-nav-tabs` for new or migrated page-level views, or add

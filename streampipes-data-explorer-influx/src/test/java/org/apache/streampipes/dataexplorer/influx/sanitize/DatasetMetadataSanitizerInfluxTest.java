@@ -32,6 +32,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -45,6 +46,11 @@ public class DatasetMetadataSanitizerInfluxTest {
 
     var apiMock = mock(IDatasetMetadataApi.class);
     when(clientMock.datasetMetadataApi()).thenReturn(apiMock);
+
+    var storedMeasure = new DatasetMetadata();
+    storedMeasure.setElementId("stored-id");
+    storedMeasure.setStorageName("test_Measurement");
+    when(apiMock.createOrUpdate(any())).thenReturn(storedMeasure);
 
   }
 
@@ -70,7 +76,9 @@ public class DatasetMetadataSanitizerInfluxTest {
 
     var result = new DatasetMetadataSanitizerInflux(clientMock, measure).sanitizeAndRegister();
 
-    assertEquals("test_Measurement", result.getMeasureName());
+    assertEquals("test?Measurement", result.getMeasureName());
+    assertEquals("test_Measurement", result.getStorageName());
+    assertEquals("stored-id", result.getElementId());
     assertEquals(2, result.getEventSchema().getEventProperties().size());
     assertEquals("value", result.getEventSchema().getEventProperties().get(0).getRuntimeName());
     assertEquals("all_", result.getEventSchema().getEventProperties().get(1).getRuntimeName());

@@ -16,61 +16,56 @@
 ~
 -->
 
-<div
-    class="panel-outer flex-col flex-100"
-    [class.panel-collapsed]="collapsible && collapsed"
-    [ngStyle]="{ margin: outerMargin }"
+<section
+    class="inner-panel"
+    [class.inner-panel-divided]="divided()"
+    [class.inner-panel-collapsed]="isCollapsed()"
+    [class.inner-panel-headless]="hideToolbar()"
+    [style.margin]="outerMargin()"
 >
-    @if (!hideToolbar) {
-        <header
-            class="general-panel-header flex-row items-center"
-            [class.bg-highlight]="headerBackground"
-            [class.bg-no-highlight]="!headerBackground"
-            [style.height]="headerHeight"
-        >
-            <div class="panel-header-content flex-row items-center flex-100">
-                @if (showTitle) {
-                    <sp-basic-header-title-component
-                        [title]="panelTitle"
-                        [level]="3"
-                        [margin]="'0'"
-                        class="content-box-title"
-                    ></sp-basic-header-title-component>
-                }
+    @if (!hideToolbar()) {
+        <header class="inner-panel-header" [style.min-height]="headerHeight()">
+            @if (showTitle() && panelTitle()) {
+                <sp-basic-header-title-component
+                    class="inner-panel-identity"
+                    [title]="panelTitle()"
+                    [description]="description()"
+                    [level]="level()"
+                    margin="0"
+                ></sp-basic-header-title-component>
+            }
+            <div class="inner-panel-header-actions">
                 <ng-content select="[header]"></ng-content>
-                <div class="flex-1"></div>
-                @if (collapsible) {
-                    <button
-                        type="button"
-                        class="collapse-btn"
-                        [attr.aria-controls]="contentId"
-                        [attr.aria-expanded]="!collapsed"
-                        [attr.aria-label]="collapseButtonAriaLabel | translate"
-                        (click)="toggleCollapse(); $event.stopPropagation()"
-                    >
-                        <mat-icon
-                            class="chevron-icon"
-                            [class.collapsed]="collapsed"
-                        >
-                            expand_less
-                        </mat-icon>
-                    </button>
-                }
             </div>
+            @if (collapsible()) {
+                <button
+                    type="button"
+                    class="collapse-btn"
+                    [attr.aria-controls]="contentId"
+                    [attr.aria-expanded]="!isCollapsed()"
+                    [attr.aria-label]="collapseButtonAriaLabel() | translate"
+                    (click)="toggleCollapse(); $event.stopPropagation()"
+                >
+                    <mat-icon class="chevron-icon">expand_less</mat-icon>
+                </button>
+            }
         </header>
     }
 
     <div
         [id]="contentId"
-        class="general-panel-wrapper"
-        [attr.aria-hidden]="collapsible && collapsed"
-        [attr.inert]="collapsible && collapsed ? '' : null"
-        [@collapseExpand]="
-            collapsible ? (collapsed ? 'collapsed' : 'expanded') : 'expanded'
-        "
+        class="inner-panel-body-wrapper"
+        [class.inner-panel-body-wrapper--collapsible]="collapsible()"
+        [attr.aria-hidden]="isCollapsed() || null"
+        [attr.inert]="isCollapsed() ? '' : null"
     >
-        <div class="general-panel" [ngStyle]="{ padding: innerPadding }">
+        <div
+            class="inner-panel-body"
+            [class.inner-panel-body--compact]="padding() === 'compact'"
+            [class.inner-panel-body--none]="padding() === 'none'"
+            [style.padding]="innerPadding()"
+        >
             <ng-content></ng-content>
         </div>
     </div>
-</div>
+</section>

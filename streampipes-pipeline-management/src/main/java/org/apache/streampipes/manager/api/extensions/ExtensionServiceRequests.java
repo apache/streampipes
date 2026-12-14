@@ -94,6 +94,16 @@ public final class ExtensionServiceRequests {
     );
   }
 
+  /**
+   * Endpoint resolution runs in background jobs without a user request context,
+   * so it authenticates as the service admin.
+   */
+  public static ExtensionServiceRequest endpointResolution(ExtensionServiceRequestTarget target,
+                                                           String payload,
+                                                           SpResourceManager resourceManager) {
+    return post(target, payload, serviceAdminToken(resourceManager));
+  }
+
   public static ExtensionServiceRequest sampleData(ExtensionServiceRequestTarget target,
                                                    String payload,
                                                    SpResourceManager resourceManager) {

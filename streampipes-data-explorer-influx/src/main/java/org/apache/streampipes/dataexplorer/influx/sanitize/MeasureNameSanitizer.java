@@ -18,21 +18,11 @@
 
 package org.apache.streampipes.dataexplorer.influx.sanitize;
 
-import java.util.List;
+import org.apache.streampipes.dataexplorer.api.MeasureNameRules;
 
 public class MeasureNameSanitizer {
 
-  private final List<String> forbiddenChars = List.of(
-      "/",
-      "?",
-      "=",
-      "\""
-  );
-
-  private final String replacement = "_";
-
   public String sanitize(String measureName) {
-    return forbiddenChars.stream()
-        .reduce(measureName, (str, forbiddenChar) -> str.replace(forbiddenChar, replacement));
+    return MeasureNameRules.influxDb(measureName);
   }
 }

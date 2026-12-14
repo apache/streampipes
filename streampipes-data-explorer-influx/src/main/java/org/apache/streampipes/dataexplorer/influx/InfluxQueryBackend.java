@@ -87,7 +87,7 @@ public final class InfluxQueryBackend implements DatasetQueryBackend {
     var fields = new LinkedHashMap<String, String>();
     for (var dataset : datasets) {
       DatasetQueryFields.firstCountableProperty(dataset)
-          .ifPresent(field -> fields.put(dataset.getMeasureName(), field));
+          .ifPresent(field -> fields.put(dataset.getStorageName(), field));
     }
     if (fields.isEmpty()) {
       return Map.of();
@@ -103,8 +103,8 @@ public final class InfluxQueryBackend implements DatasetQueryBackend {
     var byName = nativeQueries.parse(result);
     var byId = new LinkedHashMap<String, Long>();
     datasets.forEach(dataset -> {
-      if (byName.containsKey(dataset.getMeasureName())) {
-        byId.put(dataset.getElementId(), byName.get(dataset.getMeasureName()));
+      if (byName.containsKey(dataset.getStorageName())) {
+        byId.put(dataset.getElementId(), byName.get(dataset.getStorageName()));
       }
     });
     return byId;
@@ -126,7 +126,7 @@ public final class InfluxQueryBackend implements DatasetQueryBackend {
 
   @Override
   public DatasetQueryCursor open(DatasetMetadata dataset, QuerySpec query, QueryExecutionOptions options) {
-    var statement = compiler.compile(query, dataset.getMeasureName());
+    var statement = compiler.compile(query, dataset.getStorageName());
     if (transport != null) {
       return transport.open(statement, options.timestampFormat());
     }

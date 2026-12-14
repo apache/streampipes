@@ -18,7 +18,6 @@
 
 package org.apache.streampipes.rest.impl.dataset.importer;
 
-import org.apache.streampipes.manager.pipeline.update.ChartSchemaUpdateCoordinator;
 import org.apache.streampipes.model.dataset.importer.CsvImportJobStatus;
 import org.apache.streampipes.model.dataset.importer.CsvImportPreviewRequest;
 import org.apache.streampipes.model.dataset.importer.CsvImportPreviewResult;
@@ -26,10 +25,9 @@ import org.apache.streampipes.model.dataset.importer.CsvImportRequest;
 import org.apache.streampipes.model.dataset.importer.CsvImportResult;
 import org.apache.streampipes.model.dataset.importer.CsvImportSchemaValidationRequest;
 import org.apache.streampipes.model.dataset.importer.CsvImportSchemaValidationResult;
-import org.apache.streampipes.model.dataset.importer.CsvImportTargetMode;
+import org.apache.streampipes.model.dataset.importer.CsvImportTarget;
 import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.rest.impl.dataset.AbstractDatasetResource;
-import org.apache.streampipes.storage.api.explorer.IChartStorage;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -52,13 +50,9 @@ public class DatasetImportResource extends AbstractDatasetResource {
 
   private final CsvDatasetImportService importService;
 
-  public DatasetImportResource(IChartStorage chartStorage,
-                                SpResourceManager resourceManager) {
-    super(new ChartSchemaUpdateCoordinator(chartStorage), resourceManager);
-    this.importService = new CsvDatasetImportService(
-        getDatasetMetadataManagement(),
-        resourceManager.manageDataLakeMeasures().getDb()
-    );
+  public DatasetImportResource(SpResourceManager resourceManager) {
+    super(resourceManager);
+    this.importService = new CsvDatasetImportService(getDatasetMetadataManagement());
   }
 
   /**
@@ -160,10 +154,9 @@ public class DatasetImportResource extends AbstractDatasetResource {
         .orElseGet(() -> ResponseEntity.notFound().build());
   }
 
-  private boolean hasWritePermission(org.apache.streampipes.model.dataset.importer.CsvImportTarget target) {
-    return target == null
-        || target.getMode() != CsvImportTargetMode.EXISTING
-        || getDatasetMetadataManagement().getExistingMeasureByName(target.getMeasurementName()).isEmpty()
-        || this.checkPermissionByName(target.getMeasurementName(), "WRITE");
+  private boolean hasWritePermission(CsvImportTarget target) {
+    return importService.findExistingTarget(target)
+        .map(dataset -> hasPermission(dataset, "WRITE"))
+        .orElse(true);
   }
 }

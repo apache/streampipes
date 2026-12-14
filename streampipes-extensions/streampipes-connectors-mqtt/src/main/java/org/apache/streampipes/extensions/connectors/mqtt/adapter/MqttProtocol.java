@@ -25,20 +25,24 @@ import org.apache.streampipes.extensions.api.connect.context.IAdapterGuessSchema
 import org.apache.streampipes.extensions.api.connect.context.IAdapterRuntimeContext;
 import org.apache.streampipes.extensions.api.extractor.IAdapterParameterExtractor;
 import org.apache.streampipes.extensions.api.extractor.IStaticPropertyExtractor;
+import org.apache.streampipes.extensions.api.runtime.SupportsEndpointResolution;
 import org.apache.streampipes.extensions.connectors.mqtt.shared.MqttConfig;
 import org.apache.streampipes.extensions.connectors.mqtt.shared.MqttConnectUtils;
 import org.apache.streampipes.extensions.connectors.mqtt.shared.MqttConsumer;
+import org.apache.streampipes.extensions.connectors.mqtt.shared.MqttEndpointResolver;
 import org.apache.streampipes.extensions.connectors.mqtt.shared.MqttSingleMessageReceiver;
 import org.apache.streampipes.extensions.management.connect.adapter.BrokerEventProcessor;
 import org.apache.streampipes.extensions.management.connect.adapter.parser.Parsers;
 import org.apache.streampipes.model.connect.guess.SampleData;
 import org.apache.streampipes.model.extensions.ExtensionAssetType;
+import org.apache.streampipes.model.topology.endpoint.ExternalEndpoint;
 import org.apache.streampipes.sdk.builder.adapter.AdapterConfigurationBuilder;
 import org.apache.streampipes.sdk.helpers.Locales;
 
 import java.io.ByteArrayInputStream;
+import java.util.List;
 
-public class MqttProtocol implements StreamPipesAdapter {
+public class MqttProtocol implements StreamPipesAdapter, SupportsEndpointResolution {
 
   public static final String ID = "org.apache.streampipes.connect.iiot.protocol.stream.mqtt";
 
@@ -115,4 +119,8 @@ public class MqttProtocol implements StreamPipesAdapter {
     this.mqttConfig = MqttConnectUtils.getMqttConfig(extractor);
   }
 
+  @Override
+  public List<ExternalEndpoint> resolveEndpoints(IStaticPropertyExtractor extractor) {
+    return MqttEndpointResolver.resolveAdapter(extractor);
+  }
 }

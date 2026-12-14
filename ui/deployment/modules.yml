@@ -87,6 +87,17 @@ spPipelines:
         createRoles: '[UserPrivilege.PRIVILEGE_WRITE_PIPELINE]'
     category: 'analytics'
     shortcutKey: 'p'
+spTopology:
+    routesPath: './topology/topology.routes'
+    routesName: TOPOLOGY_ROUTES
+    link: 'topology'
+    title: 'Topology'
+    icon: 'hub'
+    pageNames: 'PageName.TOPOLOGY'
+    privileges: "['ROLE_ADMIN']"
+    showStatusBox: false
+    category: 'management'
+    shortcutKey: 'y'
 spConfiguration:
     routesPath: './configuration/configuration.routes'
     routesName: CONFIGURATION_ROUTES

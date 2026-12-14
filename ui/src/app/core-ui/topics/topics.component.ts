@@ -26,6 +26,7 @@ import {
 import {
     DataProcessorInvocation,
     DataSinkInvocation,
+    EventGrounding,
     SpDataStream,
 } from '@streampipes/platform-services';
 import { DialogRef } from '@streampipes/shared-ui';
@@ -94,6 +95,9 @@ export class TopicsComponent implements OnInit {
     pipelineElement: PipelineElementUnion;
     isDataStream: boolean;
 
+    // Stable rows per grounding, so that the tables do not re-render on every check.
+    private groundingRows = new WeakMap<EventGrounding, EventGrounding[]>();
+
     ngOnInit() {
         if (
             this.pipelineElement instanceof SpDataStream ||
@@ -130,4 +134,17 @@ export class TopicsComponent implements OnInit {
     }
 
     protected readonly SpDataStream = SpDataStream;
+
+    groundingsOf(
+        stream: { eventGrounding?: EventGrounding } | undefined,
+    ): EventGrounding[] {
+        const grounding = stream?.eventGrounding;
+        if (!grounding) {
+            return [];
+        }
+        if (!this.groundingRows.has(grounding)) {
+            this.groundingRows.set(grounding, [grounding]);
+        }
+        return this.groundingRows.get(grounding);
+    }
 }

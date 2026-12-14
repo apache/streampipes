@@ -37,7 +37,8 @@ class IotDbAdministrationBackendTest {
     var pool = mock(SessionPool.class);
     var administration = new IotDbAdministrationBackend(pool);
     var dataset = new DatasetMetadata();
-    dataset.setMeasureName("machine");
+    dataset.setMeasureName("Machine data");
+    dataset.setStorageName("machine");
     var path = IotDbQueryCompiler.datasetPath("machine");
     assertTrue(administration.deleteRange(dataset, 100L, 300L));
     assertTrue(administration.deleteRange(dataset, null, 300L));
@@ -54,7 +55,8 @@ class IotDbAdministrationBackendTest {
   void failedMutationsAreReported() throws Exception {
     var pool = mock(SessionPool.class);
     var dataset = new DatasetMetadata();
-    dataset.setMeasureName("machine");
+    dataset.setMeasureName("Machine data");
+    dataset.setStorageName("machine");
     doThrow(new StatementExecutionException("failed")).when(pool)
         .executeNonQueryStatement("DELETE TIMESERIES " + IotDbQueryCompiler.datasetPath("machine") + ".*");
     assertFalse(new IotDbAdministrationBackend(pool).delete(dataset));

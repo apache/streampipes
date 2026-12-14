@@ -35,7 +35,6 @@ import org.apache.streampipes.sdk.helpers.EpRequirements;
 import org.apache.streampipes.sdk.helpers.Labels;
 import org.apache.streampipes.sdk.helpers.Locales;
 
-import com.google.common.annotations.VisibleForTesting;
 import org.apache.rocketmq.client.apis.ClientConfiguration;
 import org.apache.rocketmq.client.apis.ClientConfigurationBuilder;
 import org.apache.rocketmq.client.apis.ClientException;
@@ -61,7 +60,6 @@ public class RocketMQPublisherSink implements IStreamPipesDataSink {
     this.provider = ClientServiceProvider.loadService();
   }
 
-  @VisibleForTesting
   public RocketMQPublisherSink(ClientServiceProvider provider) {
     this.provider = provider;
   }

@@ -26,6 +26,15 @@ public enum CapStyle {
     this.number = number;
   }
 
+  public static CapStyle fromSelection(String selection) {
+    if (selection.equals(Square.name())) {
+      return Square;
+    } else if (selection.equals(Flat.name())) {
+      return Flat;
+    }
+    return Round;
+  }
+
   public int getNumber() {
     return number;
   }

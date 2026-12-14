@@ -110,7 +110,7 @@ public class TestTrendProcessor {
 
     graph.setOutputStream(EventStreamGenerator.makeStreamWithProperties(Collections.singletonList("randomValue")));
 
-    graph.getOutputStream().getEventGrounding().getTransportProtocol().getTopicDefinition()
+    graph.getOutputStream().getEventGrounding().getTopicDefinition()
         .setActualTopicName("output-topic");
 
     var visitor = new TrendConfigurationVisitor("s0::randomValue",

@@ -27,10 +27,13 @@ import org.apache.streampipes.extensions.api.connect.context.IAdapterGuessSchema
 import org.apache.streampipes.extensions.api.connect.context.IAdapterRuntimeContext;
 import org.apache.streampipes.extensions.api.extractor.IAdapterParameterExtractor;
 import org.apache.streampipes.extensions.api.extractor.IStaticPropertyExtractor;
+import org.apache.streampipes.extensions.api.runtime.SupportsEndpointResolution;
 import org.apache.streampipes.extensions.connectors.influx.shared.InfluxConfigs;
+import org.apache.streampipes.extensions.connectors.influx.shared.InfluxEndpointResolver;
 import org.apache.streampipes.extensions.connectors.influx.shared.InfluxKeys;
 import org.apache.streampipes.model.connect.guess.SampleData;
 import org.apache.streampipes.model.extensions.ExtensionAssetType;
+import org.apache.streampipes.model.topology.endpoint.ExternalEndpoint;
 import org.apache.streampipes.sdk.builder.adapter.AdapterConfigurationBuilder;
 import org.apache.streampipes.sdk.builder.adapter.SampleDataBuilder;
 import org.apache.streampipes.sdk.helpers.Labels;
@@ -45,7 +48,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-public class InfluxDbStreamAdapter implements StreamPipesAdapter {
+public class InfluxDbStreamAdapter implements StreamPipesAdapter, SupportsEndpointResolution {
 
   private static final Logger LOG = LoggerFactory.getLogger(InfluxDbStreamAdapter.class);
   public static final String ID = "org.apache.streampipes.connect.iiot.adapters.influxdb.stream";
@@ -256,5 +259,10 @@ public class InfluxDbStreamAdapter implements StreamPipesAdapter {
         replace.equals(InfluxDbClient.DO_REPLACE)
     );
 
+  }
+
+  @Override
+  public List<ExternalEndpoint> resolveEndpoints(IStaticPropertyExtractor extractor) {
+    return InfluxEndpointResolver.resolveAdapter(extractor);
   }
 }

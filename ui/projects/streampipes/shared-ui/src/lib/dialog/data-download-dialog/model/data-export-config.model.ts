@@ -40,5 +40,8 @@ export interface DataExportConfig {
     dataRangeConfiguration: 'all' | 'customInterval' | 'visible';
     missingValueBehaviour: 'ignore' | 'empty';
     dateRange?: DateRange;
+    /** Identifier of the dataset sent to the server: its element ID or its name. */
     measurement?: string;
+    /** Name of the dataset, used for the file name; falls back to measurement. */
+    measurementName?: string;
 }

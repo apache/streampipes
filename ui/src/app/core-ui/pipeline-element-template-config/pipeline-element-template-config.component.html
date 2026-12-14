@@ -67,7 +67,8 @@
                         | translate
                 }}</mat-hint>
                 @for (
-                    config of staticProperties | pipelineElementTemplatePipe;
+                    config of templateStaticProperties
+                        | pipelineElementTemplatePipe;
                     track config
                 ) {
                     <div

@@ -29,6 +29,7 @@ import {
     DatalakeRestService,
     DatasetMetadata,
     FilterExpressionGroup,
+    getSourceConfigDatasetIdentifier,
     SelectedFilter,
     SourceConfig,
 } from '@streampipes/platform-services';
@@ -114,7 +115,10 @@ export class FilterSelectionPanelComponent implements OnChanges, OnDestroy {
             );
         }
         this.tagRequest = this.dataLakeRestService
-            .getTagValues(this.measure.measureName, dimensions)
+            .getTagValues(
+                getSourceConfigDatasetIdentifier(this.sourceConfig),
+                dimensions,
+            )
             .subscribe(response => {
                 for (const [key, values] of Object.entries(response)) {
                     this.tagValues.set(key, values);

@@ -28,6 +28,7 @@ import {
     SpBreadcrumbService,
 } from '@streampipes/shared-ui';
 import { SpAdapterDetailsTabs } from './adapter-details-tabs';
+import { SpConnectRoutes } from '../../connect.breadcrumb';
 import { Directive, inject } from '@angular/core';
 import { catchError, of } from 'rxjs';
 
@@ -81,6 +82,17 @@ export abstract class SpAbstractAdapterDetailsDirective {
             next: () => this.onAdapterLoaded(),
             error: () => (this.refreshing = false),
         });
+    }
+
+    protected updateDetailsBreadcrumb(tabId: string): void {
+        this.breadcrumbService.updateBreadcrumb([
+            SpConnectRoutes.BASE,
+            { label: this.adapter.name },
+            {
+                label: this.tabs.find(tab => tab.itemId === tabId)?.itemTitle,
+                translate: true,
+            },
+        ]);
     }
 
     abstract onAdapterLoaded(): void;

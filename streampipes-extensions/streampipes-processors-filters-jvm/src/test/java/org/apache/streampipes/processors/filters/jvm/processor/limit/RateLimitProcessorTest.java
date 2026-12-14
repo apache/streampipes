@@ -17,18 +17,23 @@
  */
 package org.apache.streampipes.processors.filters.jvm.processor.limit;
 
+import org.apache.streampipes.extensions.api.pe.routing.SpOutputCollector;
+import org.apache.streampipes.model.runtime.Event;
 import org.apache.streampipes.test.executors.ProcessingElementTestExecutor;
 import org.apache.streampipes.test.executors.TestConfiguration;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 class RateLimitProcessorTest {
 
   @Test
-  void rateLimit1() {
+  void forwardsLastEventOfEachLengthWindow() {
     TestConfiguration configuration = TestConfiguration.builder()
         .config("grouping-enabled", "False")
         .configWithDefaultPrefix("grouping-field", "randomnumber")
@@ -61,6 +66,7 @@ class RateLimitProcessorTest {
 
     testExecutor.run(inputEvents, expectedEvents);
   }
+
   @Test
   void forwardsFirstEventOfEachLengthWindow() {
     TestConfiguration configuration = TestConfiguration.builder()
@@ -83,6 +89,216 @@ class RateLimitProcessorTest {
     List<Map<String, Object>> expectedEvents = List.of(
         Map.of("timestamp", 1L, "randomnumber", 10.0d),
         Map.of("timestamp", 4L, "randomnumber", 13.0d)
+    );
+
+    new ProcessingElementTestExecutor(new RateLimitProcessor(), configuration)
+        .run(inputEvents, expectedEvents);
+  }
+
+  @Test
+  void forwardsAllEventsOfEachCompleteLengthWindow() {
+    TestConfiguration configuration = TestConfiguration.builder()
+        .config("grouping-enabled", "False")
+        .configWithDefaultPrefix("grouping-field", "randomnumber")
+        .config("window-type", "length-window")
+        .config("length-window-size", 5)
+        .config("event-selection", "All")
+        .build();
+
+    List<Map<String, Object>> inputEvents = List.of(
+        Map.of("timestamp", 1L, "randomnumber", 10.0d),
+        Map.of("timestamp", 2L, "randomnumber", 11.0d),
+        Map.of("timestamp", 3L, "randomnumber", 12.0d),
+        Map.of("timestamp", 4L, "randomnumber", 13.0d),
+        Map.of("timestamp", 5L, "randomnumber", 14.0d),
+        Map.of("timestamp", 6L, "randomnumber", 15.0d)
+    );
+
+    ProcessingElementTestExecutor testExecutor =
+        new ProcessingElementTestExecutor(new RateLimitProcessor(), configuration);
+
+    testExecutor.run(inputEvents, inputEvents.subList(0, 5));
+  }
+
+  @Test
+  void forwardsFirstEventOfEachLengthWindowPerGroupWithInterleavedGroups() {
+    TestConfiguration configuration = TestConfiguration.builder()
+        .config("grouping-enabled", "True")
+        .configWithDefaultPrefix("grouping-field", "device")
+        .config("window-type", "length-window")
+        .config("length-window-size", 3)
+        .config("event-selection", "First")
+        .build();
+
+    List<Map<String, Object>> inputEvents = List.of(
+        Map.of("timestamp", 1L, "device", "A"),
+        Map.of("timestamp", 2L, "device", "B"),
+        Map.of("timestamp", 3L, "device", "A"),
+        Map.of("timestamp", 4L, "device", "B"),
+        Map.of("timestamp", 5L, "device", "A"),
+        Map.of("timestamp", 6L, "device", "B"),
+        Map.of("timestamp", 7L, "device", "A"),
+        Map.of("timestamp", 8L, "device", "B"),
+        Map.of("timestamp", 9L, "device", "A"),
+        Map.of("timestamp", 10L, "device", "B")
+    );
+
+    List<Map<String, Object>> expectedEvents = List.of(
+        Map.of("timestamp", 1L, "device", "A"),
+        Map.of("timestamp", 2L, "device", "B"),
+        Map.of("timestamp", 7L, "device", "A"),
+        Map.of("timestamp", 8L, "device", "B")
+    );
+
+    new ProcessingElementTestExecutor(new RateLimitProcessor(), configuration)
+        .run(inputEvents, expectedEvents);
+  }
+
+  @Test
+  void forwardsLastEventOfEachLengthWindowPerGroupWithInterleavedGroups() {
+    TestConfiguration configuration = TestConfiguration.builder()
+        .config("grouping-enabled", "True")
+        .configWithDefaultPrefix("grouping-field", "device")
+        .config("window-type", "length-window")
+        .config("length-window-size", 3)
+        .config("event-selection", "Last")
+        .build();
+
+    List<Map<String, Object>> inputEvents = List.of(
+        Map.of("timestamp", 1L, "device", "A"),
+        Map.of("timestamp", 2L, "device", "B"),
+        Map.of("timestamp", 3L, "device", "A"),
+        Map.of("timestamp", 4L, "device", "B"),
+        Map.of("timestamp", 5L, "device", "A"),
+        Map.of("timestamp", 6L, "device", "B"),
+        Map.of("timestamp", 7L, "device", "A"),
+        Map.of("timestamp", 8L, "device", "B")
+    );
+
+    List<Map<String, Object>> expectedEvents = List.of(
+        Map.of("timestamp", 5L, "device", "A"),
+        Map.of("timestamp", 6L, "device", "B")
+    );
+
+    new ProcessingElementTestExecutor(new RateLimitProcessor(), configuration)
+        .run(inputEvents, expectedEvents);
+  }
+
+  // Regression tests for windows larger than the Integer cache (127):
+  // guards against reference comparison on boxed counters.
+  @Test
+  void forwardsFirstEventOfLargeLengthWindow() {
+    int windowSize = 200;
+    TestConfiguration configuration = TestConfiguration.builder()
+        .config("grouping-enabled", "False")
+        .configWithDefaultPrefix("grouping-field", "randomnumber")
+        .config("window-type", "length-window")
+        .config("length-window-size", windowSize)
+        .config("event-selection", "First")
+        .build();
+
+    List<Map<String, Object>> inputEvents = new ArrayList<>();
+    for (int i = 1; i <= windowSize + 1; i++) {
+      inputEvents.add(Map.of("timestamp", (long) i, "randomnumber", (double) i));
+    }
+
+    List<Map<String, Object>> expectedEvents = List.of(
+        Map.of("timestamp", 1L, "randomnumber", 1.0d),
+        Map.of("timestamp", 201L, "randomnumber", 201.0d)
+    );
+
+    new ProcessingElementTestExecutor(new RateLimitProcessor(), configuration)
+        .run(inputEvents, expectedEvents);
+  }
+
+  @Test
+  void forwardsLastEventOfLargeLengthWindow() {
+    int windowSize = 200;
+    TestConfiguration configuration = TestConfiguration.builder()
+        .config("grouping-enabled", "False")
+        .configWithDefaultPrefix("grouping-field", "randomnumber")
+        .config("window-type", "length-window")
+        .config("length-window-size", windowSize)
+        .config("event-selection", "Last")
+        .build();
+
+    List<Map<String, Object>> inputEvents = new ArrayList<>();
+    for (int i = 1; i <= windowSize; i++) {
+      inputEvents.add(Map.of("timestamp", (long) i, "randomnumber", (double) i));
+    }
+
+    List<Map<String, Object>> expectedEvents = List.of(
+        Map.of("timestamp", 200L, "randomnumber", 200.0d)
+    );
+
+    new ProcessingElementTestExecutor(new RateLimitProcessor(), configuration)
+        .run(inputEvents, expectedEvents);
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = {false, true})
+  void skipsNullEventsBeforeCountingOrGrouping(boolean groupingEnabled) {
+    var configuration = TestConfiguration.builder()
+        .config("grouping-enabled", groupingEnabled ? "True" : "False")
+        .configWithDefaultPrefix("grouping-field", "device")
+        .config("window-type", "length-window")
+        .config("length-window-size", 2)
+        .config("event-selection", "Last")
+        .build();
+    var processor = new RateLimitProcessor() {
+      @Override
+      public void onEvent(Event event, SpOutputCollector collector) {
+        super.onEvent(null, collector);
+        super.onEvent(event, collector);
+      }
+    };
+    List<Map<String, Object>> events = List.of(
+        Map.of("timestamp", 1L, "device", "A"),
+        Map.of("timestamp", 2L, "device", "A")
+    );
+    new ProcessingElementTestExecutor(processor, configuration).run(events, List.of(events.get(1)));
+  }
+
+  @Test
+  void forwardsFirstEventOfLengthWindowOfSizeOne() {
+    assertEventOfLengthWindowOfSizeOne("First");
+  }
+
+  @Test
+  void forwardsLastEventOfLengthWindowOfSizeOne() {
+    assertEventOfLengthWindowOfSizeOne("Last");
+  }
+
+  @Test
+  void forwardsAllEventsOfLengthWindowOfSizeOne() {
+    assertEventOfLengthWindowOfSizeOne("All");
+  }
+
+  private void assertEventOfLengthWindowOfSizeOne(String eventSelection) {
+    TestConfiguration configuration = TestConfiguration.builder()
+        .config("grouping-enabled", "False")
+        .configWithDefaultPrefix("grouping-field", "randomnumber")
+        .config("window-type", "length-window")
+        .config("length-window-size", 1)
+        .config("event-selection", eventSelection)
+        .build();
+
+    List<Map<String, Object>> inputEvents = List.of(
+        Map.of("timestamp", 1L, "randomnumber", 10.0d),
+        Map.of("timestamp", 2L, "randomnumber", 11.0d),
+        Map.of("timestamp", 3L, "randomnumber", 12.0d),
+        Map.of("timestamp", 4L, "randomnumber", 13.0d),
+        Map.of("timestamp", 5L, "randomnumber", 14.0d),
+        Map.of("timestamp", 6L, "randomnumber", 15.0d)
+    );
+
+    List<Map<String, Object>> expectedEvents = List.of(
+        Map.of("timestamp", 1L, "randomnumber", 10.0d),
+        Map.of("timestamp", 2L, "randomnumber", 11.0d),
+        Map.of("timestamp", 3L, "randomnumber", 12.0d),
+        Map.of("timestamp", 4L, "randomnumber", 13.0d),
+        Map.of("timestamp", 5L, "randomnumber", 14.0d),
+        Map.of("timestamp", 6L, "randomnumber", 15.0d)
     );
 
     new ProcessingElementTestExecutor(new RateLimitProcessor(), configuration)
