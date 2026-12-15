@@ -56,6 +56,7 @@
         <commons-io.version>2.22.0</commons-io.version>
         <commons-jexl.version>3.7.1</commons-jexl.version>
         <commons-text.version>1.15.0</commons-text.version>
+        <disruptor.version>3.4.2</disruptor.version>
         <ditto-client.version>3.9.0</ditto-client.version>
         <error-prone.version>2.10.0</error-prone.version>
         <google-maps-services.version>2.2.0</google-maps-services.version>
@@ -66,7 +67,7 @@
         <hadoop-mapreduce-client-core.version>3.4.3</hadoop-mapreduce-client-core.version>
         <jjwt.version>0.11.2</jjwt.version>
         <!-- converges kafka-clients (Spring Boot BOM, 1.11.2) with iotdb-session and tsfile (1.10.1); revisit when IoTDB or TsFile is bumped -->
-        <lz4-java.version>1.11.4</lz4-java.version>
+        <lz4-java.version>1.15.0</lz4-java.version>
         <eclipse.milo.version>1.1.1</eclipse.milo.version>
         <httpclient.version>4.5.13</httpclient.version>
         <httpcore.version>4.4.9</httpcore.version>
@@ -132,7 +133,7 @@
         <apache-rat-plugin.version>0.16.1</apache-rat-plugin.version>
         <checksum-maven-plugin.version>1.11</checksum-maven-plugin.version>
         <cyclonedx-maven-plugin.version>2.9.3</cyclonedx-maven-plugin.version>
-        <checkstyle.version>14.3.0</checkstyle.version>
+        <checkstyle.version>14.5.0</checkstyle.version>
         <extra-enforcer-rules.version>1.13.0</extra-enforcer-rules.version>
         <formatter-maven-plugin.version>2.29.0</formatter-maven-plugin.version>
         <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
@@ -423,6 +424,19 @@
                 <groupId>io.siddhi</groupId>
                 <artifactId>siddhi-core</artifactId>
                 <version>${siddhi.version}</version>
+                <exclusions>
+                    <!-- Only hosted on maven.wso2.org, which is not reliably reachable.
+                         com.lmax:disruptor from Maven Central provides the same classes;
+                         the OSGi services are not needed outside an OSGi container. -->
+                    <exclusion>
+                        <groupId>org.wso2.orbit.com.lmax</groupId>
+                        <artifactId>disruptor</artifactId>
+                    </exclusion>
+                    <exclusion>
+                        <groupId>org.eclipse.osgi</groupId>
+                        <artifactId>org.eclipse.osgi.services</artifactId>
+                    </exclusion>
+                </exclusions>
             </dependency>
             <dependency>
                 <groupId>io.siddhi</groupId>
