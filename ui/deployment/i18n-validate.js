@@ -57,12 +57,20 @@ function getPlaceholders(value) {
 }
 
 function validateLanguage(directory, sourceTranslations, language) {
-    const translations = readTranslations(directory, language);
+    const isSource = language === SOURCE_LANGUAGE;
+    const translations = isSource
+        ? sourceTranslations
+        : readTranslations(directory, language);
     const sourceKeys = Object.keys(sourceTranslations);
     const translationKeys = Object.keys(translations);
     const sourceKeySet = new Set(sourceKeys);
 
     for (const key of sourceKeys) {
+        // ngx-translate falls back to the literal key without interpolating it.
+        // Only plain English strings can rely on that fallback.
+        const sourcePlaceholders = getPlaceholders(key);
+        if (isSource && !sourcePlaceholders.size) continue;
+
         // Every target catalog must contain all source keys.
         if (!(key in translations)) {
             reportError(`${directory}/${language}.json: Missing key "${key}".`);
@@ -79,7 +87,6 @@ function validateLanguage(directory, sourceTranslations, language) {
         }
 
         // Interpolation placeholders must survive translation unchanged.
-        const sourcePlaceholders = getPlaceholders(key);
         const translationPlaceholders = getPlaceholders(value);
         for (const placeholder of sourcePlaceholders) {
             if (!translationPlaceholders.has(placeholder)) {
@@ -100,7 +107,7 @@ function validateLanguage(directory, sourceTranslations, language) {
 
 for (const directory of I18N_DIRECTORIES) {
     const sourceTranslations = readTranslations(directory, SOURCE_LANGUAGE);
-    for (const language of TARGET_LANGUAGES) {
+    for (const language of [SOURCE_LANGUAGE, ...TARGET_LANGUAGES]) {
         validateLanguage(directory, sourceTranslations, language);
     }
 }

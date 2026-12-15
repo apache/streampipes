@@ -24,6 +24,13 @@ import { setupDataSettings as setup } from './chart-data-settings.fixture';
 import { FieldSelectionPanelComponent } from './field-selection-panel/field-selection-panel.component';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { ChartFieldProviderService } from '../../../../../chart-shared/services/chart-field-provider.service';
+import english from '../../../../../../../deployment/i18n/en.json';
+
+function useEnglishTranslations(): void {
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('en', english);
+    translate.use('en');
+}
 
 describe('Chart dataset list', () => {
     it.each([{ datasetId: 'id-B', measureName: 'A' }, { measureName: 'B' }])(
@@ -183,12 +190,7 @@ describe('Chart field selection', () => {
         TestBed.configureTestingModule({
             providers: [provideTranslateService()],
         });
-        const translator = TestBed.inject(TranslateService);
-        translator.setTranslation('en', {
-            '{{count}} of {{total}} fields selected':
-                '{{count}} of {{total}} fields selected',
-        });
-        translator.use('en');
+        useEnglishTranslations();
         const fixture = TestBed.createComponent(FieldSelectionPanelComponent);
         const eventProperties = Array.from({ length: 8 }, (_, i) => ({
             runtimeName: 'sensor-' + i,
@@ -236,6 +238,20 @@ describe('Chart field selection', () => {
 });
 
 describe('Chart query controls', () => {
+    it('shows the raw limit per group when a dimension is selected', () => {
+        const { fixture, panel } = setup();
+        useEnglishTranslations();
+        panel
+            .querySelector<HTMLInputElement>(
+                '[data-cy=data-explorer-group-by-assetId] input',
+            )
+            .click();
+        fixture.detectChanges();
+        expect(
+            panel.querySelector('[data-cy=chart-raw-limit]').textContent,
+        ).toBe('Up to 100 raw results per group');
+    });
+
     it('rebuilds result fields on selection and mode changes, not unrelated change detection or typing a label', () => {
         const { fixture, panel, click, source } = setup();
         const provider = TestBed.inject(ChartFieldProviderService);
@@ -272,10 +288,7 @@ describe('Chart query controls', () => {
 
     it('starts on raw data with a visible limit, fields expanded and query collapsed', () => {
         const { fixture, panel, picker } = setup();
-        const translate = TestBed.inject(TranslateService);
-        const key = 'Up to {{limit}} raw results';
-        translate.setTranslation('en', { [key]: key });
-        translate.use('en');
+        useEnglishTranslations();
         fixture.detectChanges();
         expect(fixture.componentInstance.makeSourceConfig()).toMatchObject({
             queryType: 'raw',
