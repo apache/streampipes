@@ -215,6 +215,7 @@ export class ChartViewComponent
         }
 
         this.queryParams$ = this.route.queryParams.subscribe(queryParams => {
+            this.editMode = this.shouldEnableEditMode();
             this.applyTimeSettingsFromQueryParams(queryParams);
         });
     }
