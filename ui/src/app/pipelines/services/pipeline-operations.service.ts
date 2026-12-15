@@ -46,11 +46,15 @@ export class PipelineOperationsService {
     private pipelineService = inject(PipelineService);
     private pipelineStartService = inject(PipelineStartService);
 
+    private pipelineId(pipeline: Pipeline | PipelineSummaryDto): string {
+        return '_id' in pipeline ? pipeline._id : pipeline.elementId;
+    }
+
     starting: any;
     stopping: any;
 
     startPipeline(
-        pipelineId: string,
+        pipeline: Pipeline | PipelineSummaryDto,
         refreshPipelinesEmitter: EventEmitter<boolean>,
         toggleRunningOperation?,
     ) {
@@ -58,7 +62,7 @@ export class PipelineOperationsService {
             toggleRunningOperation('starting');
         }
         const dialogRef = this.showPipelineOperationsDialog(
-            pipelineId,
+            this.pipelineId(pipeline),
             PipelineAction.Start,
         );
         this.afterPipelineOperationsDialogClosed(
@@ -70,7 +74,7 @@ export class PipelineOperationsService {
     }
 
     stopPipeline(
-        pipelineId: string,
+        pipeline: Pipeline | PipelineSummaryDto,
         refreshPipelinesEmitter: EventEmitter<boolean>,
         toggleRunningOperation?,
     ) {
@@ -78,7 +82,7 @@ export class PipelineOperationsService {
             toggleRunningOperation('stopping');
         }
         const dialogRef = this.showPipelineOperationsDialog(
-            pipelineId,
+            this.pipelineId(pipeline),
             PipelineAction.Stop,
         );
         this.afterPipelineOperationsDialogClosed(
@@ -104,21 +108,20 @@ export class PipelineOperationsService {
     }
 
     showDeleteDialog(
-        elementId: string,
-        name: string,
-        running: boolean,
+        pipeline: Pipeline | PipelineSummaryDto,
         refreshPipelinesEmitter: EventEmitter<boolean>,
         switchToPipelineView?: any,
     ) {
+        if (pipeline.managedBy) return;
         const dialogRef: DialogRef<DeletePipelineDialogComponent> =
             this.dialogService.open(DeletePipelineDialogComponent, {
                 panelType: PanelType.STANDARD_PANEL,
                 title: 'Delete Pipeline',
                 width: '70vw',
                 data: {
-                    elementId,
-                    name,
-                    running,
+                    elementId: this.pipelineId(pipeline),
+                    name: pipeline.name,
+                    running: pipeline.running,
                 },
             });
 
@@ -298,8 +301,9 @@ export class PipelineOperationsService {
         this.router.navigate(['pipelines', 'details', id]);
     }
 
-    modifyPipeline(pipelineId: string) {
-        this.showPipelineInEditor(pipelineId);
+    modifyPipeline(pipeline: Pipeline | PipelineSummaryDto) {
+        if (pipeline.managedBy) return;
+        this.showPipelineInEditor(this.pipelineId(pipeline));
     }
 
     clonePipeline(pipelineId: string) {

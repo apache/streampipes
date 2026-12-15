@@ -75,7 +75,7 @@ export class PipelineActionsComponent implements OnInit {
 
     startPipeline() {
         this.pipelineOperationsService.startPipeline(
-            this.pipeline._id,
+            this.pipeline,
             this.reloadPipelineEmitter,
             this.toggleRunningOperation,
         );
@@ -83,7 +83,7 @@ export class PipelineActionsComponent implements OnInit {
 
     stopPipeline() {
         this.pipelineOperationsService.stopPipeline(
-            this.pipeline._id,
+            this.pipeline,
             this.reloadPipelineEmitter,
             this.toggleRunningOperation,
         );

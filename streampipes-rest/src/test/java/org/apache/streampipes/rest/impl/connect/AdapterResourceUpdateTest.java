@@ -94,7 +94,13 @@ class AdapterResourceUpdateTest {
 
       assertEquals(200, resource.updateAdapter(submitted).getStatusCode().value());
       assertEquals(200, resource.performPipelineMigrationPreflight(submitted).getStatusCode().value());
-      verify(updates).updateAdapter(submitted, "user");
+      verify(updates).updateAdapter(submitted, "user", null);
+      var clear = new AdapterUpdateManagement.OutputUpdate("revision", List.of());
+      var request = new AdapterResource.UpdateAdapterRequest(submitted, clear);
+      assertEquals(200, resource.updateWithOutputs(request).getStatusCode().value());
+      verify(updates).updateAdapter(submitted, "user", clear);
+      var missing = new AdapterResource.UpdateAdapterRequest(submitted, null);
+      assertEquals(400, resource.updateWithOutputs(missing).getStatusCode().value());
       verify(updates).checkPipelineMigrations(submitted);
     });
   }
@@ -109,6 +115,9 @@ class AdapterResourceUpdateTest {
       assertEquals(403, preflight.getStatusCode().value());
       assertNull(update.getBody());
       assertNull(preflight.getBody());
+      var clear = new AdapterUpdateManagement.OutputUpdate("revision", List.of());
+      var request = new AdapterResource.UpdateAdapterRequest(submitted, clear);
+      assertEquals(403, resource.updateWithOutputs(request).getStatusCode().value());
       verifyNoInteractions(updates);
     });
   }

@@ -25,7 +25,6 @@ import {
 } from '@angular/core';
 import {
     Pipeline,
-    OutputSink,
     PipelineService,
     PipelineStatusMessage,
 } from '@streampipes/platform-services';
@@ -46,21 +45,15 @@ export class PipelineStatusComponent implements OnChanges {
     pipelineStatus$: Observable<PipelineStatusMessage[]>;
 
     @Input()
-    pipeline: Pipeline | OutputSink;
-
-    @Input()
-    loadStatus?: (id: string) => Observable<PipelineStatusMessage[]>;
+    pipeline: Pipeline;
 
     ngOnChanges(): void {
-        const id =
-            '_id' in this.pipeline ? this.pipeline._id : this.pipeline.id;
-        const status = this.loadStatus
-            ? this.loadStatus(id)
-            : this.pipelineService.getPipelineStatusById(id);
-        this.pipelineStatus$ = status.pipe(
-            map(messages =>
-                [...messages].sort((a, b) => a.timestamp - b.timestamp),
-            ),
-        );
+        this.pipelineStatus$ = this.pipelineService
+            .getPipelineStatusById(this.pipeline._id)
+            .pipe(
+                map(messages =>
+                    [...messages].sort((a, b) => a.timestamp - b.timestamp),
+                ),
+            );
     }
 }

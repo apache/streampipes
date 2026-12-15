@@ -16,6 +16,7 @@
  *
  */
 
+import { AdapterOutputUpdate } from './managed-outputs.service';
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { map } from 'rxjs/operators';
@@ -29,7 +30,6 @@ import {
     EventSchema,
     Message,
     PipelineUpdateInfo,
-    PipelineStatusMessage,
 } from '../model/gen/streampipes-model';
 import {
     AdapterSummaryDto,
@@ -63,15 +63,6 @@ export class AdapterService {
 
     outputsUrl(parentId: string): string {
         return `${this.connectPath}/master/adapters/${encodeURIComponent(parentId)}/outputs`;
-    }
-
-    getOutputStatus(
-        parentId: string,
-        outputId: string,
-    ): Observable<PipelineStatusMessage[]> {
-        return this.http.get<PipelineStatusMessage[]>(
-            `${this.outputsUrl(parentId)}/${encodeURIComponent(outputId)}/status`,
-        );
     }
 
     getAdapter(id: string): Observable<AdapterDescription> {
@@ -176,10 +167,17 @@ export class AdapterService {
             .pipe(map(response => Message.fromData(response)));
     }
 
-    updateAdapter(adapter: AdapterDescription): Observable<Message> {
+    updateAdapter(
+        adapter: AdapterDescription,
+        outputs?: AdapterOutputUpdate,
+    ): Observable<Message> {
+        const url = `${this.connectPath}/master/adapters`;
         return this.http
-            .put(`${this.connectPath}/master/adapters`, adapter)
-            .pipe(map(response => Message.fromData(response as any)));
+            .put<Message>(
+                outputs ? `${url}/with-outputs` : url,
+                outputs ? { adapter, outputs } : adapter,
+            )
+            .pipe(map(response => Message.fromData(response)));
     }
 
     performPipelineMigrationPreflight(

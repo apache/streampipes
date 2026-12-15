@@ -50,6 +50,7 @@
                 mat-flat-button
                 class="btn-secondary"
                 (click)="openCodeDialogEmitter.emit()"
+                [disabled]="managed"
                 data-cy="pipeline-details-view-code"
             >
                 <mat-icon>code</mat-icon>

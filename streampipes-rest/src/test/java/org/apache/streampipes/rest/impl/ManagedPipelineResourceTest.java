@@ -18,7 +18,9 @@
 
 package org.apache.streampipes.rest.impl;
 
+import org.apache.streampipes.manager.pipeline.PipelineManager;
 import org.apache.streampipes.model.pipeline.Pipeline;
+import org.apache.streampipes.model.pipeline.PipelineOperationStatus;
 import org.apache.streampipes.model.pipeline.PipelineOwner;
 import org.apache.streampipes.resource.management.SpResourceManager;
 
@@ -31,28 +33,57 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.when;
 
 class ManagedPipelineResourceTest {
 
   @Test
-  void managedRecordsRemainAvailableInternallyAndRejectIndependentCommands() {
+  void managedPipelinesAreVisibleButRejectConfigurationChanges() {
     var resources = mock(SpResourceManager.class, RETURNS_DEEP_STUBS);
     var storage = resources.managePipelines().getDb();
     var managed = new Pipeline();
     managed.setPipelineId("output");
     managed.setManagedBy(new PipelineOwner("adapter", "adapter-1"));
     var standalone = new Pipeline();
+    when(storage.getElementById("missing")).thenReturn(null);
     when(storage.getElementById("output")).thenReturn(managed);
     when(storage.findAll()).thenReturn(List.of(standalone, managed));
     var resource = new PipelineResource(null, resources, null, null, null);
 
-    assertEquals(List.of(standalone), resource.get());
+    assertEquals(List.of(standalone, managed), resource.get());
+    assertEquals(managed, resource.getElement("output").getBody());
+    assertEquals(List.of(), resource.getPipelineStatus("output"));
+    assertThrows(ResponseStatusException.class, () -> resource.getElement("missing"));
     assertThrows(ResponseStatusException.class, () -> resource.addPipeline(managed));
-    assertThrows(ResponseStatusException.class, () -> resource.getElement("output"));
-    assertThrows(ResponseStatusException.class, () -> resource.start("output"));
-    assertThrows(ResponseStatusException.class, () -> resource.stop("output", true));
+    assertThrows(ResponseStatusException.class, () -> resource.start("missing"));
+    assertThrows(ResponseStatusException.class, () -> resource.stop("missing", true));
     assertThrows(ResponseStatusException.class, () -> resource.updatePipeline("output", standalone));
     assertThrows(ResponseStatusException.class, () -> resource.delete("output"));
+  }
+
+  @Test
+  void managedPipelinesAllowStartAndStop() {
+    var resources = mock(SpResourceManager.class, RETURNS_DEEP_STUBS);
+    var managed = new Pipeline();
+    managed.setPipelineId("output");
+    managed.setManagedBy(new PipelineOwner("adapter", "adapter-1"));
+    try (var managers = mockConstruction(PipelineManager.class)) {
+      var resource = new PipelineResource(null, resources, null, null, null) {
+        @Override
+        protected String getAuthenticatedUserSid() {
+          return "user";
+        }
+      };
+      var manager = managers.constructed().getLast();
+      var started = mock(PipelineOperationStatus.class);
+      var stopped = mock(PipelineOperationStatus.class);
+      when(manager.getPipeline("output")).thenReturn(managed);
+      when(manager.startPipeline("output", null, "user")).thenReturn(started);
+      when(manager.stopPipeline("output", true, null, "user")).thenReturn(stopped);
+
+      assertEquals(started, resource.start("output").getBody());
+      assertEquals(stopped, resource.stop("output", true).getBody());
+    }
   }
 }

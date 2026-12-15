@@ -30,7 +30,6 @@ import {
 import { DialogService } from '@streampipes/shared-ui';
 import { NEVER, of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ShepherdService } from '../../../services/tour/shepherd.service';
 import { AdapterTemplateService } from '../../services/adapter-template.service';
 import { EventSchemaDiffService } from '../../services/event-schema-diff.service';
 import { RestService } from '../../services/rest.service';
@@ -61,7 +60,6 @@ describe('Adapter template configuration', () => {
         TestBed.configureTestingModule({
             providers: [
                 { provide: Router, useValue: {} },
-                { provide: ShepherdService, useValue: { trigger: vi.fn() } },
                 { provide: TranslateService, useValue: {} },
                 { provide: DialogService, useValue: {} },
                 { provide: MatDialog, useValue: {} },

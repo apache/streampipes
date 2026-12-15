@@ -59,6 +59,10 @@ export class PipelineNotificationsComponent implements OnInit {
     }
 
     acknowledgeAndClose() {
+        if (this.pipeline.managedBy) {
+            this.dialogRef.close();
+            return;
+        }
         this.pipeline.pipelineNotifications = [];
         if (this.pipeline.healthStatus === 'REQUIRES_ATTENTION') {
             this.pipeline.healthStatus = 'OK';

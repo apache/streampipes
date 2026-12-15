@@ -230,7 +230,14 @@
             }
         </sp-adapter-options-panel>
 
-        @if (isPipelineAdmin && !isEditMode) {
+        @if (outputsUnavailable) {
+            <p role="alert">
+                {{
+                    'Output sinks are unavailable for editing. Saving will preserve the existing sinks.'
+                        | translate
+                }}
+            </p>
+        } @else if (canWritePipelines && (!isEditMode || outputRevision)) {
             <sp-output-sinks
                 [items]="outputSinks"
                 (itemsChange)="updateSinks($event)"

@@ -33,6 +33,7 @@ import org.apache.streampipes.model.grounding.EventGrounding;
 import org.apache.streampipes.resource.management.AdapterResourceManager;
 import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.storage.api.connect.IAdapterStorage;
+import org.apache.streampipes.storage.api.exceptions.StorageConflictException;
 import org.apache.streampipes.storage.api.system.IExtensionsServiceStorage;
 
 import org.junit.jupiter.api.Assertions;
@@ -55,6 +56,23 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 public class AdapterMasterManagementTest {
+
+  @Test
+  void rejectsStaleOutputEditsBeforeConfiguringSinks() {
+    var resources = mock(SpResourceManager.class, org.mockito.Mockito.RETURNS_DEEP_STUBS);
+    var manager = new AdapterMasterManagement(resources, null, null, null, null,
+        new AdapterAuditRecorder(AuditService.disabled()));
+    var adapter = new AdapterDescription();
+    adapter.setElementId("adapter");
+    adapter.setCorrespondingDataStreamElementId("stream");
+    adapter.setRev("1");
+    when(resources.managePipelines().getDb().findByOwner(adapter.pipelineOwner())).thenReturn(List.of());
+    var revision = manager.describeOutputs(adapter, true).revision();
+    var clear = new AdapterUpdateManagement.OutputUpdate(revision, List.of());
+    Assertions.assertTrue(manager.configureOutputs(adapter, null, List.of(), clear).isEmpty());
+    adapter.setRev("2");
+    assertThrows(StorageConflictException.class, () -> manager.configureOutputs(adapter, null, List.of(), clear));
+  }
 
   @Test
   public void getAdapter_FailNull() {

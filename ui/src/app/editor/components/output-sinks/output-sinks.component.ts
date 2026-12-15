@@ -40,13 +40,11 @@ import {
     PanelType,
     SpAlertBannerComponent,
     SpBasicInnerPanelComponent,
-    SpLabelComponent,
 } from '@streampipes/shared-ui';
 import {
     OutputSinkDialogComponent,
     PrepareOutputSink,
 } from './output-sink-dialog.component';
-import { PipelineStatusComponent } from '../../../pipeline-details/components/pipeline-details-expansion-panel/status/pipeline-status.component';
 import { PipelineElementConfig } from '../../model/editor.model';
 
 @Component({
@@ -55,8 +53,6 @@ import { PipelineElementConfig } from '../../model/editor.model';
     templateUrl: './output-sinks.component.html',
     styleUrl: './output-sinks.component.scss',
     imports: [
-        SpLabelComponent,
-        PipelineStatusComponent,
         MatButton,
         MatIconButton,
         MatIcon,
@@ -71,11 +67,6 @@ export class OutputSinksComponent implements OnInit {
     @Input() items: OutputSink[] = [];
     @Input() title?: string;
     @Input() shared = false;
-    @Input() runtime?: {
-        running: boolean;
-        loadStatus: PipelineStatusComponent['loadStatus'];
-    };
-    expanded?: string;
     @Input() prepareSink?: PrepareOutputSink;
     @Output() itemsChange = new EventEmitter<OutputSink[]>();
 

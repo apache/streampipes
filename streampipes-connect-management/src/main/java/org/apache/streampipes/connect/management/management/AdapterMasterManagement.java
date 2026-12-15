@@ -38,6 +38,7 @@ import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.util.ElementIdGenerator;
 import org.apache.streampipes.resource.management.AdapterResourceManager;
 import org.apache.streampipes.resource.management.SpResourceManager;
+import org.apache.streampipes.storage.api.exceptions.StorageConflictException;
 import org.apache.streampipes.storage.api.system.IExtensionsServiceStorage;
 import org.apache.streampipes.svcdiscovery.api.model.SpServiceUrlProvider;
 
@@ -155,8 +156,14 @@ public class AdapterMasterManagement {
     managedOutputs.save(adapter, previous, configured, owner, () -> adapterResourceManager.encryptAndUpdate(adapter));
   }
 
-  List<Pipeline> configureOutputs(AdapterDescription adapter, SpDataStream stream, List<Pipeline> previous) {
-    var sinks = previous.stream().map(child -> child.getActions().getFirst()).toList();
+  List<Pipeline> configureOutputs(AdapterDescription adapter, SpDataStream stream, List<Pipeline> previous,
+                                  AdapterUpdateManagement.OutputUpdate update) {
+    if (update != null && !managedOutputs.revision(producer(adapter), previous).equals(update.revision())) {
+      throw new StorageConflictException("The adapter outputs have changed since they were opened");
+    }
+    var sinks = update == null
+        ? previous.stream().map(child -> child.getActions().getFirst()).toList()
+        : update.sinks();
     return managedOutputs.configure(adapter.pipelineOwner(), stream, sinks, previous);
   }
 

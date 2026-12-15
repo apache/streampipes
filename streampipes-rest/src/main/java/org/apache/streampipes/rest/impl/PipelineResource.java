@@ -164,7 +164,7 @@ public class PipelineResource extends AbstractAuthGuardedRestResource {
              tags = {"Pipeline"})
   @PreAuthorize("this.hasReadAuthority() and hasPermission(#pipelineId, 'READ')")
   public List<PipelineStatusMessage> getPipelineStatus(@PathVariable("pipelineId") String pipelineId) {
-    requireIndependentPipeline(pipelineId);
+    requirePipeline(pipelineId);
     return PipelineStatusManager.getPipelineStatus(pipelineId, 5);
   }
 
@@ -184,14 +184,14 @@ public class PipelineResource extends AbstractAuthGuardedRestResource {
   @Operation(summary = "Get a specific pipeline with the given id", tags = {"Pipeline"})
   @PreAuthorize("this.hasReadAuthority() and hasPermission(#pipelineId, 'READ')")
   public ResponseEntity<Pipeline> getElement(@PathVariable("pipelineId") String pipelineId) {
-    return ok(requireIndependentPipeline(pipelineId));
+    return ok(requirePipeline(pipelineId));
   }
 
   @GetMapping(path = "/{pipelineId}/start", produces = MediaType.APPLICATION_JSON_VALUE)
   @Operation(summary = "Start the pipeline with the given id", tags = {"Pipeline"})
   @PreAuthorize("this.hasWriteAuthority() and hasPermission(#pipelineId, 'WRITE')")
   public ResponseEntity<?> start(@PathVariable("pipelineId") String pipelineId) {
-    requireIndependentPipeline(pipelineId);
+    requirePipeline(pipelineId);
     try {
       PipelineOperationStatus status = pipelineManager.startPipeline(
           pipelineId, requestManager, getAuthenticatedUserSid());
@@ -208,7 +208,7 @@ public class PipelineResource extends AbstractAuthGuardedRestResource {
   @PreAuthorize("this.hasWriteAuthority() and hasPermission(#pipelineId, 'WRITE')")
   public ResponseEntity<?> stop(@PathVariable("pipelineId") String pipelineId,
                                 @RequestParam(value = "forceStop", defaultValue = "false") boolean forceStop) {
-    requireIndependentPipeline(pipelineId);
+    requirePipeline(pipelineId);
     try {
       PipelineOperationStatus status = pipelineManager.stopPipeline(
           pipelineId, forceStop, requestManager, getAuthenticatedUserSid());
@@ -367,8 +367,16 @@ public class PipelineResource extends AbstractAuthGuardedRestResource {
   }
 
   private Pipeline requireIndependentPipeline(String pipelineId) {
+    var pipeline = requirePipeline(pipelineId);
+    if (pipeline.isManaged()) {
+      throw new ResponseStatusException(NOT_FOUND, "Pipeline with " + pipelineId + " not found.");
+    }
+    return pipeline;
+  }
+
+  private Pipeline requirePipeline(String pipelineId) {
     var pipeline = pipelineManager.getPipeline(pipelineId);
-    if (pipeline == null || !PipelineResourceManager.isIndependent(pipeline)) {
+    if (pipeline == null) {
       throw new ResponseStatusException(NOT_FOUND, "Pipeline with " + pipelineId + " not found.");
     }
     return pipeline;

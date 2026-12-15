@@ -16,17 +16,16 @@
 ~
 -->
 
-<sp-adapter-details-layout
-    [adapter]="adapter"
-    [adapterNotFound]="adapterNotFound"
-    [tabs]="tabs"
-    activeLink="outputs"
->
-    @if (adapter) {
-        <sp-managed-outputs
-            [url]="url"
-            [loadStatus]="loadOutputStatus"
-            (refreshed)="loadAdapter()"
-        />
-    }
-</sp-adapter-details-layout>
+@if (route(); as path) {
+    @let id = owner().resourceId;
+    @let label = 'This pipeline is managed by {{id}}' | translate: { id: id };
+    <a
+        [routerLink]="[path, id]"
+        [matTooltip]="label"
+        [attr.aria-label]="label"
+        (click)="$event.stopPropagation()"
+        data-cy="pipeline-owner-link"
+    >
+        <mat-icon aria-hidden="true">link</mat-icon>
+    </a>
+}

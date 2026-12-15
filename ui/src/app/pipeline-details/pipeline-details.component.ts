@@ -70,12 +70,15 @@ import { PipelineOperationsService } from '../pipelines/services/pipeline-operat
 import { MeasurementUpdateDialogComponent } from '../pipelines/dialog/measurement-update/measurement-update-dialog.component';
 import { MeasurementUpdateAction } from '../pipelines/model/pipeline-model';
 
+import { PipelineOwnerLinkComponent } from '../pipelines/components/pipeline-owner-link/pipeline-owner-link.component';
+
 @Component({
     selector: 'sp-pipeline-details-overview-component',
     templateUrl: './pipeline-details.component.html',
     styleUrls: ['./pipeline-details.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
+        PipelineOwnerLinkComponent,
         SpBasicViewComponent,
         SpPageHeaderComponent,
         SpLabelComponent,
@@ -190,7 +193,10 @@ export class SpPipelineDetailsComponent implements OnInit, OnDestroy {
             { label: this.pipeline.name },
             { label: _('Overview'), translate: true },
         ]);
-        if (this.pipeline.healthStatus === 'HANDLE_MEASUREMENT_UPDATE') {
+        if (
+            !this.pipeline.managedBy &&
+            this.pipeline.healthStatus === 'HANDLE_MEASUREMENT_UPDATE'
+        ) {
             this.openMeasurementUpdateDialogIfRequired();
         }
     }
@@ -288,14 +294,12 @@ export class SpPipelineDetailsComponent implements OnInit, OnDestroy {
     }
 
     editPipeline(): void {
-        this.pipelineOperationsService.showPipelineInEditor(this.pipeline._id);
+        this.pipelineOperationsService.modifyPipeline(this.pipeline);
     }
 
     deletePipeline(): void {
         this.pipelineOperationsService.showDeleteDialog(
-            this.pipeline._id,
-            this.pipeline.name,
-            this.pipeline.running,
+            this.pipeline,
             null,
             () => this.router.navigate(['pipelines']),
         );

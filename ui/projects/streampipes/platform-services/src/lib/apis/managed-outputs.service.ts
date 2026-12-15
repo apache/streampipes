@@ -51,6 +51,11 @@ export interface ManagedOutputs {
     outputs: ManagedOutput[];
 }
 
+export interface AdapterOutputUpdate {
+    revision: string;
+    sinks: DataSinkInvocation[];
+}
+
 export interface OutputSinkChange {
     operation: 'ADD' | 'EDIT' | 'REMOVE';
     id?: string;

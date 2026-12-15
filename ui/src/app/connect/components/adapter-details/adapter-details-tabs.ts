@@ -35,12 +35,6 @@ export class SpAdapterDetailsTabs {
                 itemIcon: 'monitoring',
             },
             {
-                itemId: 'outputs',
-                itemTitle: _('Outputs'),
-                itemLink: ['connect', 'details', elementId, 'outputs'],
-                itemIcon: 'output',
-            },
-            {
                 itemId: 'logs',
                 itemTitle: _('Logs'),
                 itemLink: ['connect', 'details', elementId, 'logs'],

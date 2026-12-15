@@ -54,8 +54,13 @@ public class PipelineManager {
     this.pipelineAudit = new PipelineAuditRecorder(resourceManager.getAuditService());
   }
 
-  /** Independently managed pipelines only. Producer-owned sinks follow their producer's lifecycle. */
   public List<Pipeline> getAllPipelines() {
+    // Spring's @PostFilter needs a mutable collection.
+    return new ArrayList<>(pipelineStorage.findAll());
+  }
+
+  /** Producer-owned sinks follow their producer's lifecycle. */
+  public List<Pipeline> getIndependentPipelines() {
     return pipelineStorage.findAll().stream().filter(PipelineResourceManager::isIndependent)
         .collect(Collectors.toList());
   }
@@ -177,7 +182,7 @@ public class PipelineManager {
   public List<PipelineOperationStatus> stopAllPipelines(boolean forceStop,
                                                                ExtensionServiceRequestManager requestManager) {
     List<PipelineOperationStatus> status = new ArrayList<>();
-    List<Pipeline> pipelines = getAllPipelines();
+    List<Pipeline> pipelines = getIndependentPipelines();
 
     pipelines.forEach(p -> {
       if (p.isRunning()) {
@@ -194,7 +199,7 @@ public class PipelineManager {
    * @return all pipelines containing the element
    */
   public List<Pipeline> getPipelinesContainingElements(String elementId) {
-    return getAllPipelines()
+    return getIndependentPipelines()
                           .stream()
                           .filter(pipeline -> mergePipelineElement(pipeline)
                               .anyMatch(el -> el.getElementId()

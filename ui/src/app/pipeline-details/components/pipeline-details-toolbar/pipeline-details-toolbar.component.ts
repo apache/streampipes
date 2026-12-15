@@ -49,6 +49,8 @@ export class PipelineDetailsToolbarComponent {
     @Input()
     hasPipelineWritePrivileges = false;
 
+    @Input() managed = false;
+
     @Output()
     openCodeDialogEmitter = new EventEmitter<void>();
 

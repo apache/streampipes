@@ -27,6 +27,7 @@ import org.apache.streampipes.manager.pipeline.update.DataStreamUpdateManagement
 import org.apache.streampipes.model.SpDataStream;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
 import org.apache.streampipes.model.connect.adapter.PipelineUpdateInfo;
+import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.resource.management.AdapterResourceManager;
 import org.apache.streampipes.resource.management.DataStreamResourceManager;
 import org.apache.streampipes.resource.management.SpResourceManager;
@@ -59,12 +60,19 @@ public class AdapterUpdateManagement {
   }
 
   public void updateAdapter(AdapterDescription ad, String actor) throws AdapterException {
+    updateAdapter(ad, actor, null);
+  }
+
+  public record OutputUpdate(String revision, List<DataSinkInvocation> sinks) {
+  }
+
+  public void updateAdapter(AdapterDescription ad, String actor, OutputUpdate outputs) throws AdapterException {
     try (var edit = ManagedOutputService.beginEdit(ad)) {
-      updateWithOutputs(ad, actor);
+      updateWithOutputs(ad, actor, outputs);
     }
   }
 
-  private void updateWithOutputs(AdapterDescription ad, String actor) throws AdapterException {
+  private void updateWithOutputs(AdapterDescription ad, String actor, OutputUpdate outputs) throws AdapterException {
     var previous = adapterResourceManager.getDb().getElementById(ad.getElementId());
     if (ad.getRev() != null && !ad.getRev().equals(previous.getRev())) {
       throw new StorageConflictException("The adapter has changed since it was opened");
@@ -77,7 +85,7 @@ public class AdapterUpdateManagement {
       AdapterTransformationConfigDefaults.applyTo(ad);
       var updatedDataStream = this.updateDataSource(ad);
       var children = adapterMasterManagement.outputs(previous);
-      var configured = adapterMasterManagement.configureOutputs(ad, updatedDataStream, children);
+      var configured = adapterMasterManagement.configureOutputs(previous, updatedDataStream, children, outputs);
       boolean shouldRestart = previous.isRunning();
       if (shouldRestart) {
         adapterMasterManagement.stopAdapter(previous, false, actor);

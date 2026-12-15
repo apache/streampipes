@@ -28,6 +28,7 @@ import {
 import {
     AdapterDescription,
     AdapterService,
+    AdapterOutputUpdate,
     DataSinkInvocation,
     DatalakeRestService,
     ManagedOutputsService,
@@ -79,6 +80,7 @@ export class AdapterStartedDialog implements OnInit {
      * AdapterDescription that should be persisted and started
      */
     @Input() adapter: AdapterDescription;
+    @Input() outputs?: AdapterOutputUpdate;
     @Input() sinks: DataSinkInvocation[] = [];
     private readonly managedOutputs = inject(ManagedOutputsService);
 
@@ -170,25 +172,27 @@ export class AdapterStartedDialog implements OnInit {
         );
 
         this.loading = true;
-        this.adapterService.updateAdapter(this.adapter).subscribe({
-            next: async status => {
-                if (status.success) {
-                    try {
-                        await this.persistManageMetadata();
-                        this.finishAdapterUpdate();
-                    } catch (error) {
-                        this.onAssetSaveFailure(error);
-                    }
-                } else {
-                    const errorLogMessage = this.getErrorLogMessage(status);
+        this.adapterService
+            .updateAdapter(this.adapter, this.outputs)
+            .subscribe({
+                next: async status => {
+                    if (status.success) {
+                        try {
+                            await this.persistManageMetadata();
+                            this.finishAdapterUpdate();
+                        } catch (error) {
+                            this.onAssetSaveFailure(error);
+                        }
+                    } else {
+                        const errorLogMessage = this.getErrorLogMessage(status);
 
-                    this.onAdapterFailure(errorLogMessage);
-                }
-            },
-            error: error => {
-                this.onAdapterFailure(error.error);
-            },
-        });
+                        this.onAdapterFailure(errorLogMessage);
+                    }
+                },
+                error: error => {
+                    this.onAdapterFailure(error.error);
+                },
+            });
     }
 
     private finishAdapterUpdate(): void {

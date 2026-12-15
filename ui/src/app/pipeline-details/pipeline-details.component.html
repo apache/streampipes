@@ -19,10 +19,17 @@
 <sp-basic-view [hideNavbar]="true" [padding]="true">
     <sp-page-header
         variant="workspace"
+        [backLinkTarget]="pipelineNotFound ? ['pipelines'] : undefined"
         [title]="pipeline?.name || ('Pipeline' | translate)"
         icon="play_arrow"
         iconColor="var(--color-pipeline)"
     >
+        @if (
+            pipelineAvailable && !pipelineNotFound && pipeline.managedBy;
+            as owner
+        ) {
+            <sp-pipeline-owner-link pageMeta [owner]="owner" />
+        }
         @if (pipelineAvailable && !pipelineNotFound) {
             <sp-label
                 pageMeta
@@ -40,6 +47,7 @@
                     <button
                         type="button"
                         mat-flat-button
+                        [disabled]="!!pipeline.managedBy"
                         (click)="editPipeline()"
                         data-cy="options-edit-pipeline"
                     >
@@ -58,6 +66,7 @@
                     <mat-menu #pipelineOptions="matMenu">
                         <button
                             mat-menu-item
+                            [disabled]="!!pipeline.managedBy"
                             (click)="deletePipeline()"
                             data-cy="options-delete-pipeline"
                         >
@@ -79,6 +88,7 @@
             <sp-pipeline-details-toolbar
                 workspaceToolbar
                 [hasPipelineWritePrivileges]="hasPipelineWritePrivileges"
+                [managed]="!!pipeline.managedBy"
                 (openCodeDialogEmitter)="openPipelineAsCodeDialog()"
                 [autoRefresh]="autoRefresh"
                 [previewState]="previewState"

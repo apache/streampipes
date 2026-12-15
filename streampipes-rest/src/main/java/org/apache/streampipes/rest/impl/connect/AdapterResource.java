@@ -221,12 +221,36 @@ public class AdapterResource extends AbstractAdapterResource<AdapterMasterManage
                  @ApiResponse(responseCode = "200", description = "Adapter operation result"),
                  @ApiResponse(responseCode = "403", description = "Operation not permitted")
              })
-  public ResponseEntity<? extends Message> updateAdapter(@RequestBody AdapterDescription adapterDescription) {
+  public ResponseEntity<?> updateAdapter(@RequestBody AdapterDescription adapterDescription) {
+    return updateAdapter(adapterDescription, null);
+  }
+
+  public record UpdateAdapterRequest(AdapterDescription adapter, AdapterUpdateManagement.OutputUpdate outputs) {
+  }
+
+  @PutMapping(path = "with-outputs", consumes = MediaType.APPLICATION_JSON_VALUE)
+  @PreAuthorize("this.hasWriteAuthority() and " + AuthConstants.HAS_WRITE_PIPELINE_PRIVILEGE)
+  @Operation(summary = "Update an adapter and replace its output sinks", tags = {"Adapters"})
+  public ResponseEntity<?> updateWithOutputs(@RequestBody UpdateAdapterRequest request) {
+    var outputs = request.outputs();
+    if (outputs == null || outputs.revision() == null || outputs.revision().isBlank()
+        || outputs.sinks() == null || outputs.sinks().stream().anyMatch(s -> s == null)) {
+      return ResponseEntity.badRequest().build();
+    }
+    return updateAdapter(request.adapter(), outputs);
+  }
+
+  private ResponseEntity<?> updateAdapter(AdapterDescription adapterDescription,
+                                                        AdapterUpdateManagement.OutputUpdate outputs) {
     if (!canUpdateStoredAdapter(adapterDescription)) {
       return ResponseEntity.status(HttpStatus.SC_FORBIDDEN).build();
     }
     try {
-      adapterUpdateManagement.updateAdapter(adapterDescription, getAuthenticatedUserSid());
+      adapterUpdateManagement.updateAdapter(adapterDescription, getAuthenticatedUserSid(), outputs);
+    } catch (StorageConflictException conflict) {
+      return ResponseEntity.status(HttpStatus.SC_CONFLICT).body(SpLogMessage.from(conflict));
+    } catch (IllegalArgumentException invalid) {
+      return ResponseEntity.badRequest().body(SpLogMessage.from(invalid));
     } catch (AdapterException e) {
       LOG.error("Error while updating adapter with id {}", adapterDescription.getElementId(), e);
       return ok(Notifications.error("Could not update adapter"));

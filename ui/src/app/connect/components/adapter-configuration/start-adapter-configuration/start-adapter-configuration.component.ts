@@ -27,6 +27,7 @@ import {
 import {
     AdapterDescription,
     AdapterService,
+    ManagedOutputsService,
     DataSinkInvocation,
     OutputSink,
     EventSchema,
@@ -60,6 +61,7 @@ import { tap } from 'rxjs';
 import { setAdapterDatasetDefaults } from '../../../model/adapter-dataset-sink';
 import { ValidateName } from '../../../../core-ui/static-properties/input.validator';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { UserPrivilege } from '../../../../core/auth/user-privilege.enum';
 import { UserRole } from '../../../../core/auth/user-role.enum';
 import { MatError, MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
@@ -158,12 +160,17 @@ export class StartAdapterConfigurationComponent implements OnInit {
     @Input() originalAssets: SpAssetTreeNode[] = [];
 
     isAssetAdmin = false;
-    isPipelineAdmin = false;
+    canWritePipelines = false;
 
+    private readonly managedOutputs = inject(ManagedOutputsService);
+    outputRevision?: string;
+    outputsUnavailable = false;
+    private outputsChanged = false;
     outputSinks: OutputSink[] = [];
 
     updateSinks(items: OutputSink[]): void {
         this.outputSinks = items;
+        this.outputsChanged = true;
     }
 
     ngOnInit(): void {
@@ -172,9 +179,31 @@ export class StartAdapterConfigurationComponent implements OnInit {
         this.isAssetAdmin = this.currentUserService.hasRole(
             UserRole.ROLE_ASSET_ADMIN,
         );
-        this.isPipelineAdmin = this.currentUserService.hasRole(
-            UserRole.ROLE_PIPELINE_ADMIN,
+        this.canWritePipelines = this.currentUserService.hasRole(
+            UserPrivilege.PRIVILEGE_WRITE_PIPELINE,
         );
+        if (this.isEditMode && this.canWritePipelines) {
+            this.managedOutputs
+                .read(
+                    this.adapterService.outputsUrl(
+                        this.adapterDescription.elementId,
+                    ),
+                )
+                .subscribe({
+                    next: view => {
+                        const output = view.outputs.find(
+                            item => item.target.key === 'output',
+                        );
+                        if (view.editable && output) {
+                            this.outputSinks = output.sinks;
+                            this.outputRevision = view.revision;
+                        } else {
+                            this.outputsUnavailable = true;
+                        }
+                    },
+                    error: () => (this.outputsUnavailable = true),
+                });
+        }
         this.startAdapterForm = this.formBuilder.group({});
         this.startAdapterForm.addControl(
             'adapterName',
@@ -213,6 +242,15 @@ export class StartAdapterConfigurationComponent implements OnInit {
             data: {
                 adapter: this.adapterDescription,
                 editMode: true,
+                outputs:
+                    this.outputsChanged && this.outputRevision
+                        ? {
+                              revision: this.outputRevision,
+                              sinks: this.outputSinks.map(
+                                  item => item.configuration,
+                              ),
+                          }
+                        : undefined,
                 startAdapterAfterUpdate,
                 permission: this.permission,
                 addToAssets: this.addToAssets,

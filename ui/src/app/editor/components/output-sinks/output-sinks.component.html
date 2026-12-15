@@ -65,43 +65,7 @@
                         item.destination || ('Configured' | translate)
                     "
                 />
-                @if (runtime) {
-                    @let failed =
-                        item.healthStatus === 'FAILURE' ||
-                        item.running !== runtime.running;
-                    <sp-label
-                        [labelText]="
-                            (item.running ? 'Running' : 'Stopped') | translate
-                        "
-                        [tone]="
-                            failed
-                                ? 'error'
-                                : item.running
-                                  ? 'success'
-                                  : 'neutral'
-                        "
-                        size="small"
-                    />
-                    @if (failed) {
-                        <span>{{ 'Error' | translate }}</span>
-                    }
-                }
                 <div class="sink-actions flex-row items-center">
-                    @if (runtime) {
-                        <button
-                            mat-icon-button
-                            type="button"
-                            data-cy="sink-logs"
-                            [attr.aria-label]="'Logs' | translate"
-                            [attr.aria-expanded]="expanded === item.id"
-                            (click)="
-                                expanded =
-                                    expanded === item.id ? undefined : item.id
-                            "
-                        >
-                            <mat-icon>receipt_long</mat-icon>
-                        </button>
-                    }
                     @if (prepareSink && !shared) {
                         <button
                             type="button"
@@ -133,12 +97,6 @@
                     type="error"
                     [title]="item.configuration.name"
                     [description]="message"
-                />
-            }
-            @if (runtime && expanded === item.id) {
-                <sp-pipeline-status
-                    [pipeline]="item"
-                    [loadStatus]="runtime.loadStatus"
                 />
             }
         }
