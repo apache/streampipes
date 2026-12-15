@@ -57,7 +57,7 @@ public class DatedTextLogAdapter implements StreamPipesAdapter, IPullAdapter {
   @Override
   public IAdapterConfiguration declareConfig() {
     return AdapterConfigurationBuilder.create(ID, 0, DatedTextLogAdapter::new)
-        .withAssets(ExtensionAssetType.DOCUMENTATION)
+        .withAssets(ExtensionAssetType.DOCUMENTATION, ExtensionAssetType.ICON)
         .withLocales(Locales.EN)
         .requiredTextParameter(Labels.withId("directory"))
         .requiredTextParameter(Labels.withId("filename-pattern"), DatedTextLogReader.DEFAULT_FILE_PATTERN)
