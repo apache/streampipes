@@ -65,6 +65,17 @@ class NumericalTextFilterProcessorTest {
         .run(inputEvents, expectedEvents);
   }
 
+  @Test
+  void strictGreaterThanExcludesTheThreshold() {
+    var configuration = createConfiguration(">", 20.0d, "MATCHES", "active");
+    var aboveThreshold = event("temperature", 25.0d, "status", "active");
+    var atThreshold = event("temperature", 20.0d, "status", "active");
+    var wrongStatus = event("temperature", 25.0d, "status", "inactive");
+
+    new ProcessingElementTestExecutor(new NumericalTextFilterProcessor(), configuration)
+        .run(List.of(aboveThreshold, atThreshold, wrongStatus), List.of(aboveThreshold));
+  }
+
   private TestConfiguration createConfiguration(
       String numberOperation,
       double numberValue,

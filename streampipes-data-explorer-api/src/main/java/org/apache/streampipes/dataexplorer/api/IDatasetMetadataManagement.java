@@ -31,11 +31,43 @@ public interface IDatasetMetadataManagement {
 
   Optional<DatasetMetadata> getExistingMeasureByName(String measureName);
 
+  /**
+   * Resolves an identifier provided by a caller: the element ID of a measure if one exists with it, otherwise the
+   * current name of a measure. A name can never be the element ID of another measure, so this is unambiguous.
+   */
+  Optional<DatasetMetadata> resolve(String identifier);
+
+  /**
+   * Returns the stored measure the provided one refers to: by element ID if it carries one that exists, otherwise by
+   * name. Names of new measures are trimmed, so a name that only differs by surrounding whitespace also matches.
+   */
+  Optional<DatasetMetadata> findExistingMeasure(DatasetMetadata measure);
+
   DatasetMetadata createOrUpdateMeasurement(DatasetMetadata measure,String principalSid);
 
   void deleteMeasurement(String elementId);
 
-  boolean deleteMeasurementByName(String measureName);
-
+  /**
+   * Updates the stored measure. Its name and storage name cannot be changed this way; the stored values are kept.
+   */
   void updateMeasurement(DatasetMetadata measure);
+
+  /**
+   * Checks a name for a new measure and returns it trimmed.
+   *
+   * @throws IllegalArgumentException with a message for the user if the name breaks a naming rule or is already
+   *                                  used by a measure
+   */
+  String validateNewName(String name);
+
+  /**
+   * Changes the name of a measure. Its element ID and storage name stay the same, so stored data is not touched.
+   * Pipelines and charts that reference the measure keep referencing it; requests using the old name no longer
+   * find it. Renaming to the current name does nothing.
+   *
+   * @return the renamed measure
+   * @throws IllegalArgumentException with a message for the user if the measure does not exist or cannot be
+   *                                  renamed, or if the new name breaks a naming rule or is used by another measure
+   */
+  DatasetMetadata rename(String elementId, String newName);
 }

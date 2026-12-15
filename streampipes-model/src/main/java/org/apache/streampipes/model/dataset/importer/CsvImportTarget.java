@@ -23,6 +23,12 @@ public class CsvImportTarget {
   private CsvImportTargetMode mode;
   private String measurementName;
 
+  /**
+   * Element ID of the target dataset in mode EXISTING. If it is missing, the dataset is looked up by
+   * {@link #measurementName}.
+   */
+  private String datasetId;
+
   public CsvImportTargetMode getMode() {
     return mode;
   }
@@ -37,5 +43,13 @@ public class CsvImportTarget {
 
   public void setMeasurementName(String measurementName) {
     this.measurementName = measurementName;
+  }
+
+  public String getDatasetId() {
+    return datasetId;
+  }
+
+  public void setDatasetId(String datasetId) {
+    this.datasetId = datasetId;
   }
 }

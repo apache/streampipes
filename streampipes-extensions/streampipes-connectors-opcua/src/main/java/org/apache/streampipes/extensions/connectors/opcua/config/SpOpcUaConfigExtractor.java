@@ -201,13 +201,32 @@ public class SpOpcUaConfigExtractor {
     return extractSharedConfig(extractor, config, streamPipesClient, false);
   }
 
+  /**
+   * Builds the server URL from either the URL field or the host and port fields, depending on the
+   * selected alternative, and adds the {@code opc.tcp://} prefix when it is missing.
+   *
+   * <p>Reads only the connection properties, so it can run without a live connection and without
+   * access to secrets.</p>
+   */
+  public static String extractServerUrl(IParameterExtractor extractor) {
+    String selectedAlternativeConnection = extractor.selectedAlternativeInternalId(OPC_HOST_OR_URL.name());
+
+    if (OPC_URL.name().equals(selectedAlternativeConnection)) {
+      String serverAddress = extractor.singleValueParameter(OPC_SERVER_URL.name(), String.class);
+      return OpcUaUtils.addOpcPrefixIfNotExists(serverAddress);
+    } else {
+      String serverAddress = OpcUaUtils.addOpcPrefixIfNotExists(
+          extractor.singleValueParameter(OPC_SERVER_HOST.name(), String.class)
+      );
+      int port = extractor.singleValueParameter(OPC_SERVER_PORT.name(), int.class);
+      return serverAddress + ":" + port;
+    }
+  }
+
   private static <T extends OpcUaConfig> T extractSharedConfig(IParameterExtractor extractor,
                                                                T config,
                                                                IStreamPipesClient streamPipesClient,
                                                                boolean includeNodeSelection) {
-
-    String selectedAlternativeConnection =
-        extractor.selectedAlternativeInternalId(OPC_HOST_OR_URL.name());
 
     String selectedAlternativeAuthentication =
         extractor.selectedAlternativeInternalId(SharedUserConfiguration.USER_AUTHENTICATION);
@@ -237,18 +256,7 @@ public class SpOpcUaConfigExtractor {
     );
     config.setStreamPipesClient(streamPipesClient);
 
-    boolean useURL = selectedAlternativeConnection.equals(OPC_URL.name());
-    if (useURL) {
-      String serverAddress =
-          extractor.singleValueParameter(OPC_SERVER_URL.name(), String.class);
-      config.setOpcServerURL(OpcUaUtils.addOpcPrefixIfNotExists(serverAddress));
-    } else {
-      String serverAddress = OpcUaUtils.addOpcPrefixIfNotExists(
-          extractor.singleValueParameter(OPC_SERVER_HOST.name(), String.class)
-      );
-      int port = extractor.singleValueParameter(OPC_SERVER_PORT.name(), int.class);
-      config.setOpcServerURL(serverAddress + ":" + port);
-    }
+    config.setOpcServerURL(extractServerUrl(extractor));
 
     if (selectedAlternativeAuthentication.equals(SharedUserConfiguration.USER_AUTHENTICATION_ANONYMOUS)) {
       config.setIdentityConfig(new AnonymousIdentityConfig());

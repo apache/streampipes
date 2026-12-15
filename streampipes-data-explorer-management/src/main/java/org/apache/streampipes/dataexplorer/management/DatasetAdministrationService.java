@@ -20,6 +20,7 @@ package org.apache.streampipes.dataexplorer.management;
 
 import org.apache.streampipes.dataexplorer.api.IDatasetMetadataManagement;
 import org.apache.streampipes.dataexplorer.api.query.DatasetAdministrationBackend;
+import org.apache.streampipes.model.dataset.DatasetMetadata;
 
 import java.util.List;
 import java.util.Map;
@@ -33,22 +34,19 @@ public final class DatasetAdministrationService {
     this.backend = backend;
   }
 
-  public boolean deleteData(String name) {
-    return catalog.getExistingMeasureByName(name).map(backend::delete).orElse(false);
+  public boolean deleteData(DatasetMetadata dataset) {
+    return backend.delete(dataset);
   }
 
-  public boolean deleteData(String name, Long startExclusive, Long endExclusive) {
-    return catalog.getExistingMeasureByName(name)
-        .map(dataset -> backend.deleteRange(dataset, startExclusive, endExclusive)).orElse(false);
+  public boolean deleteData(DatasetMetadata dataset, Long startExclusive, Long endExclusive) {
+    return backend.deleteRange(dataset, startExclusive, endExclusive);
   }
 
   public boolean deleteAllData() {
     return catalog.getAllMeasurements().stream().allMatch(backend::delete);
   }
 
-  public Map<String, Object> dimensionValues(String name, List<String> fields) {
-    var dataset = catalog.getExistingMeasureByName(name)
-        .orElseThrow(() -> new IllegalArgumentException("Unknown dataset: " + name));
+  public Map<String, Object> dimensionValues(DatasetMetadata dataset, List<String> fields) {
     return backend.dimensionValues(dataset, fields);
   }
 }

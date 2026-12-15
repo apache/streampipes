@@ -18,6 +18,7 @@
 import { ConnectUtils } from '../../support/utils/connect/ConnectUtils';
 import { DatasetBtns } from '../../support/utils/dataset/DatasetBtns';
 import { DatasetUtils } from '../../support/utils/dataset/DatasetUtils';
+import { ChartUtils } from '../../support/utils/chart/ChartUtils';
 
 describe('Test Data Set Details', () => {
     beforeEach('Setup Test', () => {
@@ -46,13 +47,14 @@ describe('Test Data Set Details', () => {
         DatasetUtils.createChartFromDatasetDetails();
 
         cy.url().should('include', '#/chart/create');
-        cy.url().should(
-            'include',
-            `measureName=${encodeURIComponent(adapterName)}`,
+        DatasetUtils.getDataset(adapterName).then(dataset =>
+            cy
+                .url()
+                .should(
+                    'include',
+                    `datasetId=${encodeURIComponent(dataset.elementId)}`,
+                ),
         );
-        cy.dataCy('data-explorer-select-data-set').should(
-            'have.value',
-            adapterName,
-        );
+        ChartUtils.expectSelectedDataSet(adapterName);
     });
 });

@@ -165,6 +165,18 @@ export class DatasetBtns {
         return cy.dataCy('dataset-details-create-chart', { timeout: 10000 });
     }
 
+    public static datasetDetailsHeader() {
+        return cy.dataCy('dataset-details-header', { timeout: 10000 });
+    }
+
+    public static datasetDetailsStorageName() {
+        return cy.dataCy('dataset-details-storage-name', { timeout: 10000 });
+    }
+
+    public static managedResourceName() {
+        return cy.dataCy('managed-resource-name', { timeout: 10000 });
+    }
+
     public static datasetLastEventCell(name: string) {
         return this.datasetRow(name).find('[data-cy="datalake-last-event"]');
     }

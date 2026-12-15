@@ -27,4 +27,6 @@ export interface SpNavigationItem {
 export interface SpBreadcrumbItem {
     label: string;
     link?: string[];
+    /** Treat `label` as a translation key. Leave unset for user-given names. */
+    translate?: boolean;
 }

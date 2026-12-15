@@ -58,7 +58,7 @@ public class DataProcessorParameters
     this.outputStreamParams = new OutputStreamParams(pipelineElementInvocation.getOutputStream(), getRenameRules());
     outputStream = pipelineElementInvocation.getOutputStream();
     EventGrounding outputGrounding = outputStream.getEventGrounding();
-    outName = outputGrounding.getTransportProtocol().getTopicDefinition().getActualTopicName();
+    outName = outputGrounding.getTopicDefinition().getActualTopicName();
   }
 
   @Override

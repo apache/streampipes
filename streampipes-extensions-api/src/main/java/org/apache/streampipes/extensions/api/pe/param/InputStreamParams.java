@@ -45,7 +45,7 @@ public class InputStreamParams implements Serializable {
                            List<PropertyRenameRule> propertyRenameRules) {
     super();
     this.eventGrounding = inputStream.getEventGrounding();
-    this.inName = eventGrounding.getTransportProtocol().getTopicDefinition().getActualTopicName();
+    this.inName = eventGrounding.getTopicDefinition().getActualTopicName();
     this.eventSchema = inputStream.getEventSchema();
     this.sourceInfo = makeSourceInfo(streamId);
     this.schemaInfo = makeSchemaInfo(propertyRenameRules);
@@ -56,7 +56,7 @@ public class InputStreamParams implements Serializable {
   }
 
   private SourceInfo makeSourceInfo(Integer streamId) {
-    return new SourceInfo(eventGrounding.getTransportProtocol().getTopicDefinition()
+    return new SourceInfo(eventGrounding.getTopicDefinition()
         .getActualTopicName(), makeStreamPrefix(streamId));
   }
 

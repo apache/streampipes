@@ -25,6 +25,8 @@ import "github.com/apache/streampipes/streampipes-client-go/streampipes/model"
 // StreamPipes no longer returns the PipelineIsRunning field; it is kept here for compatibility and is always false.
 type DataLakeMeasure struct {
 	MeasureName          string            `json:"measureName"`
+	StorageName          string            `json:"storageName,omitempty"`
+	Description          string            `json:"description,omitempty"`
 	TimestampField       string            `json:"timestampField"`
 	EventSchema          model.EventSchema `json:"eventSchema,omitempty"`
 	PipelineId           string            `json:"pipelineId,omitempty"`

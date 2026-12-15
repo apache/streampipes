@@ -20,6 +20,7 @@ package org.apache.streampipes.rest.impl.dataset;
 
 import org.apache.streampipes.commons.environment.Environments;
 import org.apache.streampipes.commons.exceptions.SpRuntimeException;
+import org.apache.streampipes.dataexplorer.DatasetTimestamp;
 import org.apache.streampipes.dataexplorer.TimeSeriesStore;
 import org.apache.streampipes.dataexplorer.management.DataExplorerDispatcher;
 import org.apache.streampipes.model.dataset.DataSeries;
@@ -27,7 +28,6 @@ import org.apache.streampipes.model.dataset.DatasetMetadata;
 import org.apache.streampipes.model.dataset.SpQueryResult;
 import org.apache.streampipes.model.runtime.Event;
 import org.apache.streampipes.model.runtime.EventFactory;
-import org.apache.streampipes.storage.api.explorer.IDatasetMetadataStorage;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -41,27 +41,15 @@ public class DatasetWriter {
 
   private final boolean ignoreSchemaMismatch;
   private final boolean allowMissingFields;
-  private final IDatasetMetadataStorage datasetStorage;
 
-  public DatasetWriter(boolean ignoreSchemaMismatch,
-                            IDatasetMetadataStorage datasetStorage) {
-    this(ignoreSchemaMismatch, false, datasetStorage);
+  public DatasetWriter(boolean ignoreSchemaMismatch) {
+    this(ignoreSchemaMismatch, false);
   }
 
   public DatasetWriter(boolean ignoreSchemaMismatch,
-                            boolean allowMissingFields,
-                            IDatasetMetadataStorage datasetStorage) {
+                       boolean allowMissingFields) {
     this.ignoreSchemaMismatch = ignoreSchemaMismatch;
     this.allowMissingFields = allowMissingFields;
-    this.datasetStorage = datasetStorage;
-  }
-
-  public void writeData(String measureName, SpQueryResult queryResult) {
-    var measure = datasetStorage.getByMeasureName(measureName);
-    if (measure == null) {
-      throw new SpRuntimeException("Measure \"" + measureName + "\" not found");
-    }
-    writeData(measure, queryResult);
   }
 
   public void writeData(DatasetMetadata measure, SpQueryResult queryResult) {
@@ -86,10 +74,12 @@ public class DatasetWriter {
     checkRuntimeNames(runtimeNames, new HashSet<>(headers));
 
     var events = new ArrayList<Event>(dataSeries.getRows().size());
+    var timestampColumn = getSubstringAfterColons(measure.getTimestampField());
     for (var row : dataSeries.getRows()) {
       var eventMap = toEventMap(row, headers);
       var event = EventFactory.fromMap(eventMap);
-      renameTimestampField(event, measure.getTimestampField());
+      var timestamp = DatasetTimestamp.readColumn(event, measure, timestampColumn);
+      event.addField(measure.getTimestampField(), timestamp);
       if (eventMap.size() != headers.size()) {
         checkRuntimeNames(runtimeNames, event);
       }
@@ -178,12 +168,6 @@ public class DatasetWriter {
       }
     }
     return eventMap;
-  }
-
-  private void renameTimestampField(Event event, String timestampField){
-    var strippedTime = getSubstringAfterColons(timestampField);
-    event.addField(timestampField, event.getFieldByRuntimeName(strippedTime).getAsPrimitive()
-          .getAsLong());
   }
 
 }

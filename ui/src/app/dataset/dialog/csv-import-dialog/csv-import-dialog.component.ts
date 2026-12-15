@@ -68,7 +68,11 @@ import {
     SpSpinnerComponent,
 } from '@streampipes/shared-ui';
 import { startWith, Subscription, switchMap, timer } from 'rxjs';
-import { CsvImportColumnModel, CsvImportColumnRole } from './csv-import.model';
+import {
+    CsvImportColumnModel,
+    CsvImportColumnRole,
+    CsvImportExistingDataset,
+} from './csv-import.model';
 import { CsvImportPreviewTableComponent } from './csv-import-preview-table/csv-import-preview-table.component';
 import { CsvImportUploadStateComponent } from './csv-import-upload-state/csv-import-upload-state.component';
 
@@ -100,8 +104,17 @@ import { CsvImportUploadStateComponent } from './csv-import-upload-state/csv-imp
     ],
 })
 export class CsvImportDialogComponent {
+    /** The existing datasets; the import targets the element ID, the name is shown. */
     @Input()
+    set existingDatasets(datasets: CsvImportExistingDataset[]) {
+        this.datasetIdsByName = new Map(
+            datasets.map(dataset => [dataset.name, dataset.elementId]),
+        );
+        this.measurementNames = datasets.map(dataset => dataset.name);
+    }
+
     measurementNames: string[] = [];
+    private datasetIdsByName = new Map<string, string>();
 
     readonly stepper = viewChild<MatStepper>('csvImportStepper');
 
@@ -202,7 +215,11 @@ export class CsvImportDialogComponent {
 
         const measurementName = formValue.existingMeasurementName?.trim();
         return measurementName
-            ? { mode: 'EXISTING', measurementName }
+            ? {
+                  mode: 'EXISTING',
+                  measurementName,
+                  datasetId: this.datasetIdsByName.get(measurementName),
+              }
             : undefined;
     });
 

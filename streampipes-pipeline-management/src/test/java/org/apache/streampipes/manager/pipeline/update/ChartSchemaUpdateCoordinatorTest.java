@@ -21,14 +21,12 @@ package org.apache.streampipes.manager.pipeline.update;
 import org.apache.streampipes.model.dataset.DataExplorerWidgetHealthStatus;
 import org.apache.streampipes.model.dataset.DataExplorerWidgetModel;
 import org.apache.streampipes.model.dataset.DatasetMetadata;
-import org.apache.streampipes.model.graph.DataSinkInvocation;
-import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.schema.EventProperty;
 import org.apache.streampipes.model.schema.EventPropertyPrimitive;
 import org.apache.streampipes.model.schema.EventSchema;
-import org.apache.streampipes.model.staticproperty.FreeTextStaticProperty;
 import org.apache.streampipes.serializers.json.JacksonSerializer;
 import org.apache.streampipes.storage.api.explorer.IChartStorage;
+import org.apache.streampipes.storage.api.explorer.IDatasetMetadataStorage;
 import org.apache.streampipes.vocabulary.XSD;
 
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -39,24 +37,25 @@ import java.net.URI;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class ChartSchemaUpdateCoordinatorTest {
 
-  private static final String DATASET_SINK_APP_ID = "org.apache.streampipes.sinks.internal.jvm.dataset";
-  private static final String DATASET_MEASUREMENT_FIELD = "db_measurement";
   private static final String MEASURE_NAME = "measure";
+  private static final String DATASET_ID = "dataset-id";
   private static final ObjectMapper OBJECT_MAPPER = JacksonSerializer.getObjectMapper();
   private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {
   };
+
+  private final IDatasetMetadataStorage datasetStorage = mock(IDatasetMetadataStorage.class);
 
   @Test
   void makeUpdateInfo_ShouldSkipChartWhenAddedFieldsDoNotRemoveReferencedFields() {
@@ -66,7 +65,7 @@ class ChartSchemaUpdateCoordinatorTest {
         property("humidity", XSD.FLOAT)
     );
 
-    var updateInfo = makeCoordinator().makeUpdateInfo(widget, Set.of(MEASURE_NAME), updatedSchema);
+    var updateInfo = makeCoordinator().makeUpdateInfo(widget, List.of(dataset(updatedSchema)), updatedSchema);
 
     assertTrue(updateInfo.isEmpty());
   }
@@ -76,7 +75,7 @@ class ChartSchemaUpdateCoordinatorTest {
     var widget = makeWidget(selectedField("temperature"), unselectedField("humidity"));
     var updatedSchema = makeSchema(property("temperature", XSD.INTEGER));
 
-    var updateInfo = makeCoordinator().makeUpdateInfo(widget, Set.of(MEASURE_NAME), updatedSchema);
+    var updateInfo = makeCoordinator().makeUpdateInfo(widget, List.of(dataset(updatedSchema)), updatedSchema);
 
     assertTrue(updateInfo.isEmpty());
   }
@@ -86,7 +85,7 @@ class ChartSchemaUpdateCoordinatorTest {
     var widget = makeWidget(selectedField("temperature"));
     var updatedSchema = makeSchema();
 
-    var updateInfo = makeCoordinator().makeUpdateInfo(widget, Set.of(MEASURE_NAME), updatedSchema).orElseThrow();
+    var updateInfo = makeCoordinator().makeUpdateInfo(widget, List.of(dataset(updatedSchema)), updatedSchema).orElseThrow();
 
     assertFalse(updateInfo.isCanAutoMigrate());
     assertTrue(updateInfo.getAffectedFields().contains("temperature"));
@@ -101,7 +100,7 @@ class ChartSchemaUpdateCoordinatorTest {
     ));
     var updatedSchema = makeSchema();
 
-    var updateInfo = makeCoordinator().makeUpdateInfo(widget, Set.of(MEASURE_NAME), updatedSchema);
+    var updateInfo = makeCoordinator().makeUpdateInfo(widget, List.of(dataset(updatedSchema)), updatedSchema);
 
     assertTrue(updateInfo.isEmpty());
   }
@@ -111,7 +110,7 @@ class ChartSchemaUpdateCoordinatorTest {
     var widget = makeWidget(selectedField("temperature"));
     var updatedSchema = makeSchema(property("temperature", XSD.STRING));
 
-    var updateInfo = makeCoordinator().makeUpdateInfo(widget, Set.of(MEASURE_NAME), updatedSchema);
+    var updateInfo = makeCoordinator().makeUpdateInfo(widget, List.of(dataset(updatedSchema)), updatedSchema);
 
     assertTrue(updateInfo.isEmpty());
   }
@@ -119,13 +118,12 @@ class ChartSchemaUpdateCoordinatorTest {
   @Test
   void updateCharts_ShouldUpdateMeasureSchemaWhenOnlyUnreferencedFieldWasRemoved() {
     var widgetStorage = mock(IChartStorage.class);
-    var coordinator = new ChartSchemaUpdateCoordinator(widgetStorage);
+    var coordinator = new ChartSchemaUpdateCoordinator(widgetStorage, datasetStorage);
     var widget = makeWidget(selectedField("temperature"), unselectedField("humidity"));
-    var pipeline = makePipeline(MEASURE_NAME);
     var updatedSchema = makeSchema(property("temperature", XSD.INTEGER));
     when(widgetStorage.findAll()).thenReturn(List.of(widget));
 
-    coordinator.updateCharts(pipeline, updatedSchema);
+    coordinator.updateCharts(dataset(updatedSchema));
 
     var eventProperties = getMeasureEventProperties(widget);
     assertEquals(1, eventProperties.size());
@@ -136,12 +134,11 @@ class ChartSchemaUpdateCoordinatorTest {
   @Test
   void updateCharts_ShouldMarkWidgetAsRequiresAttentionWhenReferencedFieldWasRemoved() {
     var widgetStorage = mock(IChartStorage.class);
-    var coordinator = new ChartSchemaUpdateCoordinator(widgetStorage);
+    var coordinator = new ChartSchemaUpdateCoordinator(widgetStorage, datasetStorage);
     var widget = makeWidget(selectedField("temperature"));
-    var pipeline = makePipeline(MEASURE_NAME);
     when(widgetStorage.findAll()).thenReturn(List.of(widget));
 
-    coordinator.updateCharts(pipeline, makeSchema());
+    coordinator.updateCharts(dataset(makeSchema()));
 
     assertTrue(getMeasureEventProperties(widget).isEmpty());
     assertEquals(DataExplorerWidgetHealthStatus.REQUIRES_ATTENTION, widget.getHealthStatus());
@@ -155,7 +152,7 @@ class ChartSchemaUpdateCoordinatorTest {
   @Test
   void updateCharts_ShouldUpdateAllMatchingSourceConfigs() {
     var widgetStorage = mock(IChartStorage.class);
-    var coordinator = new ChartSchemaUpdateCoordinator(widgetStorage);
+    var coordinator = new ChartSchemaUpdateCoordinator(widgetStorage, datasetStorage);
     var widget = makeWidget(MEASURE_NAME, selectedField("temperature"));
     var secondSourceConfig = new HashMap<String, Object>();
     secondSourceConfig.put("measureName", MEASURE_NAME);
@@ -164,11 +161,10 @@ class ChartSchemaUpdateCoordinatorTest {
     var sourceConfigs = new java.util.ArrayList<>(getSourceConfigs(widget));
     sourceConfigs.add(secondSourceConfig);
     widget.setDataConfig(Map.of("sourceConfigs", sourceConfigs));
-    var pipeline = makePipeline(MEASURE_NAME);
     var updatedSchema = makeSchema(property("temperature", XSD.INTEGER));
     when(widgetStorage.findAll()).thenReturn(List.of(widget));
 
-    coordinator.updateCharts(pipeline, updatedSchema);
+    coordinator.updateCharts(dataset(updatedSchema));
 
     assertEquals("temperature", getMeasureEventProperties(widget).get(0).get("runtimeName"));
     assertEquals(
@@ -181,18 +177,104 @@ class ChartSchemaUpdateCoordinatorTest {
   @Test
   void updateCharts_ShouldOnlyCheckWidgetsWithMatchingMeasureName() {
     var widgetStorage = mock(IChartStorage.class);
-    var coordinator = new ChartSchemaUpdateCoordinator(widgetStorage);
+    var coordinator = new ChartSchemaUpdateCoordinator(widgetStorage, datasetStorage);
     var unrelatedWidget = makeWidget("other-measure", selectedField("temperature"));
-    var pipeline = makePipeline(MEASURE_NAME);
     when(widgetStorage.findAll()).thenReturn(List.of(unrelatedWidget));
 
-    coordinator.updateCharts(pipeline, makeSchema());
+    coordinator.updateCharts(dataset(makeSchema()));
 
     verify(widgetStorage, never()).updateElement(unrelatedWidget);
   }
 
+  @Test
+  void updateCharts_ShouldMatchByDatasetIdEvenIfTheNameDiffers() {
+    var widgetStorage = mock(IChartStorage.class);
+    var coordinator = new ChartSchemaUpdateCoordinator(widgetStorage, datasetStorage);
+    var widget = makeWidget("old name", selectedField("temperature"));
+    getSourceConfigs(widget).get(0).put("datasetId", DATASET_ID);
+    when(widgetStorage.findAll()).thenReturn(List.of(widget));
+
+    coordinator.updateCharts(dataset(makeSchema(property("pressure", XSD.INTEGER))));
+
+    assertEquals("pressure", getMeasureEventProperties(widget).get(0).get("runtimeName"));
+    assertEquals(MEASURE_NAME, getSourceConfigs(widget).get(0).get("measureName"));
+    verify(widgetStorage).updateElement(widget);
+  }
+
+  @Test
+  void updateCharts_ShouldNotMatchByNameIfTheSourceConfigIsBoundToAnotherExistingDataset() {
+    var widgetStorage = mock(IChartStorage.class);
+    var coordinator = new ChartSchemaUpdateCoordinator(widgetStorage, datasetStorage);
+    var widget = makeWidget(MEASURE_NAME, selectedField("temperature"));
+    getSourceConfigs(widget).get(0).put("datasetId", "other-id");
+    when(datasetStorage.getElementById("other-id")).thenReturn(new DatasetMetadata());
+    when(widgetStorage.findAll()).thenReturn(List.of(widget));
+
+    coordinator.updateCharts(dataset(makeSchema()));
+
+    verify(widgetStorage, never()).updateElement(widget);
+  }
+
+  @Test
+  void updateCharts_ShouldFallBackToTheNameIfTheDatasetIdIsUnknown() {
+    var widgetStorage = mock(IChartStorage.class);
+    var coordinator = new ChartSchemaUpdateCoordinator(widgetStorage, datasetStorage);
+    var widget = makeWidget(MEASURE_NAME, selectedField("temperature"));
+    getSourceConfigs(widget).get(0).put("datasetId", "id-from-another-installation");
+    when(widgetStorage.findAll()).thenReturn(List.of(widget));
+
+    coordinator.updateCharts(dataset(makeSchema(property("temperature", XSD.INTEGER))));
+
+    assertEquals(DATASET_ID, getSourceConfigs(widget).get(0).get("datasetId"));
+    verify(widgetStorage).updateElement(widget);
+  }
+
+  @Test
+  void updateDatasetReferences_ShouldBindSourceConfigAndRefreshNameAndEmbeddedCopy() {
+    var widgetStorage = mock(IChartStorage.class);
+    var coordinator = new ChartSchemaUpdateCoordinator(widgetStorage, datasetStorage);
+    var widget = makeWidget("old name", selectedField("removed"));
+    getSourceConfigs(widget).get(0).put("datasetId", DATASET_ID);
+    var unrelatedWidget = makeWidget("other-measure");
+    when(widgetStorage.findAll()).thenReturn(List.of(widget, unrelatedWidget));
+    var dataset = dataset(makeSchema(property("temperature", XSD.INTEGER)));
+    dataset.setStorageName("table");
+
+    coordinator.updateDatasetReferences(dataset);
+
+    var sourceConfig = getSourceConfigs(widget).get(0);
+    assertEquals(MEASURE_NAME, sourceConfig.get("measureName"));
+    var embeddedCopy = (Map<?, ?>) sourceConfig.get("measure");
+    assertEquals(MEASURE_NAME, embeddedCopy.get("measureName"));
+    assertEquals("table", embeddedCopy.get("storageName"));
+    assertEquals(DATASET_ID, embeddedCopy.get("elementId"));
+    assertEquals(DataExplorerWidgetHealthStatus.OK, widget.getHealthStatus());
+    verify(widgetStorage).updateElement(widget);
+    verify(widgetStorage, never()).updateElement(unrelatedWidget);
+  }
+
+  @Test
+  void updateDatasetReferences_ShouldNotStoreChartsThatAreAlreadyUpToDate() {
+    var widgetStorage = mock(IChartStorage.class);
+    var coordinator = new ChartSchemaUpdateCoordinator(widgetStorage, datasetStorage);
+    var widget = makeWidget(MEASURE_NAME);
+    when(widgetStorage.findAll()).thenReturn(List.of(widget));
+    var dataset = dataset(makeSchema(property("temperature", XSD.INTEGER)));
+
+    coordinator.updateDatasetReferences(dataset);
+    coordinator.updateDatasetReferences(dataset);
+
+    verify(widgetStorage, times(1)).updateElement(widget);
+  }
+
+  private DatasetMetadata dataset(EventSchema eventSchema) {
+    var dataset = new DatasetMetadata(MEASURE_NAME, "s0::timestamp", eventSchema);
+    dataset.setElementId(DATASET_ID);
+    return dataset;
+  }
+
   private ChartSchemaUpdateCoordinator makeCoordinator() {
-    return new ChartSchemaUpdateCoordinator(mock(IChartStorage.class));
+    return new ChartSchemaUpdateCoordinator(mock(IChartStorage.class), datasetStorage);
   }
 
   private DataExplorerWidgetModel makeWidget(Map<String, Object>... fieldConfigs) {
@@ -255,15 +337,6 @@ class ChartSchemaUpdateCoordinatorTest {
     fieldConfig.put("runtimeName", runtimeName);
     fieldConfig.put("selected", false);
     return fieldConfig;
-  }
-
-  private Pipeline makePipeline(String measureName) {
-    var pipeline = new Pipeline();
-    var sink = new DataSinkInvocation();
-    sink.setAppId(DATASET_SINK_APP_ID);
-    sink.setStaticProperties(List.of(FreeTextStaticProperty.of(DATASET_MEASUREMENT_FIELD, measureName)));
-    pipeline.setActions(List.of(sink));
-    return pipeline;
   }
 
   private EventSchema makeSchema(EventProperty... properties) {

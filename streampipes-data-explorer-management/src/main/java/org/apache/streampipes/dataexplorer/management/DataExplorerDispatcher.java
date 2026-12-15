@@ -25,9 +25,8 @@ import org.apache.streampipes.dataexplorer.influx.DataExplorerManagerInflux;
 import org.apache.streampipes.dataexplorer.iotdb.DataExplorerManagerIotDb;
 import org.apache.streampipes.manager.permission.DatasetPermissionManager;
 import org.apache.streampipes.manager.pipeline.update.ChartSchemaUpdateCoordinator;
-import org.apache.streampipes.resource.management.ResourceDeletionManager;
-import org.apache.streampipes.storage.api.explorer.IDatasetMetadataStorage;
-import org.apache.streampipes.storage.api.user.IPermissionStorage;
+import org.apache.streampipes.manager.pipeline.update.DatasetSinkReferences;
+import org.apache.streampipes.resource.management.SpResourceManager;
 
 import java.util.Map;
 import java.util.function.Supplier;
@@ -55,12 +54,15 @@ public class DataExplorerDispatcher {
     return providers.get(selected).get();
   }
 
-  public IDatasetMetadataManagement getSchemaManagement(ChartSchemaUpdateCoordinator charts,
-                                                        IPermissionStorage permissions,
-                                                        IDatasetMetadataStorage datasets,
-                                                        ResourceDeletionManager resourceDeletionManager) {
-    return new DatasetMetadataManagement(datasets, new DatasetPermissionManager(permissions), charts,
-        resourceDeletionManager);
+  public IDatasetMetadataManagement getSchemaManagement(SpResourceManager resources) {
+    var datasets = resources.manageDataLakeMeasures().getDb();
+    return new DatasetMetadataManagement(
+        datasets,
+        new DatasetPermissionManager(resources.managePermissions().getDb()),
+        new ChartSchemaUpdateCoordinator(resources.manageCharts().getDb(), datasets),
+        new DatasetSinkReferences(resources.managePipelines().getDb(), datasets),
+        resources.getResourceDeletionManager(),
+        getDataExplorerManager());
   }
 
   public DatasetServices getDatasetServices(

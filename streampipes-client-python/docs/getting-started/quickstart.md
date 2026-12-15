@@ -59,7 +59,7 @@ Output:
 ```
 measure_name timestamp_field ... schema_update_strategy num_event_properties
 0 test s0::timestamp ... UPDATE_SCHEMA 2
-[1 rows x 6 columns]
+[1 rows x 8 columns]
 ```
 <br>
 Alternatively, you can provide your credentials via environment variables.

@@ -18,61 +18,48 @@
 
 package org.apache.streampipes.manager.pipeline.update;
 
+import org.apache.streampipes.model.dataset.DatasetMetadata;
+import org.apache.streampipes.model.dataset.DatasetSinkBinding;
 import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.model.pipeline.Pipeline;
-import org.apache.streampipes.model.staticproperty.FreeTextStaticProperty;
+import org.apache.streampipes.resource.management.DatasetSinkResolver;
+import org.apache.streampipes.storage.api.explorer.IDatasetMetadataStorage;
 
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 public final class MeasurementUpdateUtils {
-
-  public static final String DATASET_SINK_APP_ID = "org.apache.streampipes.sinks.internal.jvm.dataset";
-  public static final String DATASET_MEASUREMENT_FIELD = "db_measurement";
 
   private MeasurementUpdateUtils() {
   }
 
-  public static List<DataSinkInvocation> getDatasetSinks(Pipeline pipeline) {
-    return pipeline.getActions()
-        .stream()
-        .filter(MeasurementUpdateUtils::isDatasetSink)
-        .toList();
-  }
-
   public static Optional<DataSinkInvocation> getDatasetSinkById(Pipeline pipeline, String id) {
-    return pipeline.getActions()
+    return DatasetSinkBinding.datasetSinks(pipeline)
         .stream()
-        .filter(MeasurementUpdateUtils::isDatasetSink)
         .filter(storedSink -> Objects.equals(storedSink.getElementId(), id))
         .findFirst();
   }
 
-  public static Set<String> extractMeasureNames(Pipeline pipeline) {
-    return getDatasetSinks(pipeline)
+  /**
+   * Returns the datasets the dataset sinks of the pipeline write to.
+   */
+  public static List<DatasetMetadata> resolveDatasets(Pipeline pipeline, IDatasetMetadataStorage datasetStorage) {
+    return DatasetSinkBinding.datasetSinks(pipeline)
         .stream()
-        .map(MeasurementUpdateUtils::extractMeasureName)
+        .map(sink -> DatasetSinkResolver.resolveDataset(sink, datasetStorage))
         .flatMap(Optional::stream)
-        .collect(Collectors.toSet());
+        .toList();
   }
 
-  public static Optional<String> extractMeasureName(DataSinkInvocation sink) {
-    return Optional
-        .ofNullable(sink.getStaticProperties())
-        .stream()
-        .flatMap(List::stream)
-        .filter(property -> DATASET_MEASUREMENT_FIELD.equals(property.getInternalName()))
-        .filter(FreeTextStaticProperty.class::isInstance)
-        .map(FreeTextStaticProperty.class::cast)
-        .map(FreeTextStaticProperty::getValue)
-        .filter(Objects::nonNull)
-        .findFirst();
-  }
-
-  public static boolean isDatasetSink(DataSinkInvocation dataSink) {
-    return DATASET_SINK_APP_ID.equals(dataSink.getAppId());
+  /**
+   * Returns the current name of the dataset a bound sink writes to, or the name configured in the sink if it is
+   * not bound or its dataset no longer exists.
+   */
+  public static Optional<String> resolveDatasetName(DataSinkInvocation sink, IDatasetMetadataStorage datasetStorage) {
+    return DatasetSinkBinding.getDatasetId(sink)
+        .map(datasetStorage::getElementById)
+        .map(DatasetMetadata::getMeasureName)
+        .or(() -> DatasetSinkBinding.getDatasetName(sink));
   }
 }

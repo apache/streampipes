@@ -23,7 +23,6 @@ package ${package};
 
 import org.apache.streampipes.extensions.management.model.SpServiceDefinition;
 import org.apache.streampipes.extensions.management.model.SpServiceDefinitionBuilder;
-import org.apache.streampipes.messaging.jms.SpJmsProtocolFactory;
 import org.apache.streampipes.messaging.kafka.SpKafkaProtocolFactory;
 import org.apache.streampipes.messaging.mqtt.SpMqttProtocolFactory;
 import org.apache.streampipes.messaging.nats.SpNatsProtocolFactory;
@@ -54,7 +53,6 @@ public class Init extends StreamPipesExtensionsServiceBase {
         .registerAdapter(new ${classNamePrefix}SpecificAdapter())
         .registerMessagingProtocols(
             new SpKafkaProtocolFactory(),
-            new SpJmsProtocolFactory(),
             new SpMqttProtocolFactory(),
             new SpNatsProtocolFactory(),
             new SpPulsarProtocolFactory())

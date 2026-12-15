@@ -25,6 +25,7 @@ import {
 import { SpBreadcrumbService, SpNavigationItem } from '@streampipes/shared-ui';
 import { catchError, of } from 'rxjs';
 import { SpDatasetDetailsTabs } from './dataset-details-tabs';
+import { SpDatasetRoutes } from '../../dataset.breadcrumb';
 
 @Directive()
 export abstract class SpAbstractDatasetDetailsDirective {
@@ -63,6 +64,17 @@ export abstract class SpAbstractDatasetDetailsDirective {
                 this.dataset = DatasetMetadata.fromData(dataset);
                 this.onDatasetLoaded();
             });
+    }
+
+    protected updateDetailsBreadcrumb(tabId: string): void {
+        this.breadcrumbService.updateBreadcrumb([
+            SpDatasetRoutes.BASE,
+            { label: this.dataset.measureName },
+            {
+                label: this.tabs.find(tab => tab.itemId === tabId)?.itemTitle,
+                translate: true,
+            },
+        ]);
     }
 
     abstract onDatasetLoaded(): void;

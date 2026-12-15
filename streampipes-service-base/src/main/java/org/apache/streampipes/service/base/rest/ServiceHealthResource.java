@@ -19,7 +19,9 @@
 package org.apache.streampipes.service.base.rest;
 
 import org.apache.streampipes.service.base.StreamPipesServiceBase;
+import org.apache.streampipes.service.base.health.ServiceHealthState;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -32,7 +34,9 @@ public class ServiceHealthResource {
   @GetMapping(path = "/svchealth/{serviceId}")
   public ResponseEntity<Void> healthy(@PathVariable("serviceId") String serviceId) {
     if (serviceId.equals(StreamPipesServiceBase.AUTO_GENERATED_SERVICE_ID)) {
-      return ResponseEntity.ok().build();
+      return ServiceHealthState.INSTANCE.isHealthy()
+          ? ResponseEntity.ok().build()
+          : ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
     } else {
       return ResponseEntity.notFound().build();
     }

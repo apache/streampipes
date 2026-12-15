@@ -27,6 +27,8 @@ import org.apache.streampipes.extensions.api.connect.context.IAdapterGuessSchema
 import org.apache.streampipes.extensions.api.connect.context.IAdapterRuntimeContext;
 import org.apache.streampipes.extensions.api.extractor.IAdapterParameterExtractor;
 import org.apache.streampipes.extensions.api.extractor.IStaticPropertyExtractor;
+import org.apache.streampipes.extensions.api.runtime.SupportsEndpointResolution;
+import org.apache.streampipes.extensions.connectors.plc.adapter.PlcEndpointResolver;
 import org.apache.streampipes.extensions.connectors.plc.adapter.generic.connection.ContinuousPlcRequestReader;
 import org.apache.streampipes.extensions.connectors.plc.adapter.generic.connection.OneTimePlcRequestReader;
 import org.apache.streampipes.extensions.connectors.plc.adapter.generic.connection.PlcRequestProvider;
@@ -38,6 +40,7 @@ import org.apache.streampipes.model.extensions.ExtensionAssetType;
 import org.apache.streampipes.model.staticproperty.CollectionStaticProperty;
 import org.apache.streampipes.model.staticproperty.StaticProperty;
 import org.apache.streampipes.model.staticproperty.StaticPropertyGroup;
+import org.apache.streampipes.model.topology.endpoint.ExternalEndpoint;
 import org.apache.streampipes.sdk.StaticProperties;
 import org.apache.streampipes.sdk.builder.adapter.AdapterConfigurationBuilder;
 import org.apache.streampipes.sdk.builder.adapter.SampleDataBuilder;
@@ -52,6 +55,7 @@ import org.apache.plc4x.java.api.PlcConnectionManager;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -59,7 +63,7 @@ import java.util.Map;
  *     This concrete adapter is planned for removal after the 0.99.0 release.
  */
 @Deprecated(since = "0.99.0", forRemoval = true)
-public class Plc4xS7Adapter implements StreamPipesAdapter {
+public class Plc4xS7Adapter implements StreamPipesAdapter, SupportsEndpointResolution {
 
   /**
    * A unique id to identify the Plc4xS7Adapter
@@ -71,8 +75,8 @@ public class Plc4xS7Adapter implements StreamPipesAdapter {
   /**
    * Keys of user configuration parameters
    */
-  private static final String PLC_IP = "plc_ip";
-  private static final String PLC_POLLING_INTERVAL = "plc_polling_interval";
+  public static final String PLC_IP = "plc_ip";
+  public static final String PLC_POLLING_INTERVAL = "plc_polling_interval";
   public static final String PLC_NODES = "plc_nodes";
   private static final String PLC_NODE_NAME = "plc_node_name";
   private static final String PLC_NODE_RUNTIME_NAME = "plc_node_runtime_name";
@@ -274,4 +278,8 @@ public class Plc4xS7Adapter implements StreamPipesAdapter {
     );
   }
 
+  @Override
+  public List<ExternalEndpoint> resolveEndpoints(IStaticPropertyExtractor extractor) {
+    return PlcEndpointResolver.resolveS7(extractor);
+  }
 }

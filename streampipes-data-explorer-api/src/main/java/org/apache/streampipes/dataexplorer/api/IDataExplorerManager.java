@@ -72,4 +72,10 @@ public interface IDataExplorerManager {
   }
 
   IDatasetMetadataSanitizer getMeasurementSanitizer(IStreamPipesClient client, DatasetMetadata measure);
+
+  /**
+   * Turns the initial name of a new dataset into a name that is valid as physical storage name (table name) of this
+   * storage. The result is not guaranteed to be unique.
+   */
+  String createStorageName(String datasetName);
 }

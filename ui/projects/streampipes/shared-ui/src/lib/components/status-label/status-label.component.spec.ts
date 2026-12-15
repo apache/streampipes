@@ -35,17 +35,14 @@ describe('SpStatusLabelComponent', () => {
         fixture = TestBed.createComponent(SpStatusLabelComponent);
     });
 
-    it.each([
-        ['success', 'light-green'],
-        ['warning', 'light-yellow'],
-        ['error', 'light-red'],
-        ['neutral', 'light-neutral'],
-    ] as [SpStatusTone, string][])(
-        'shows the %s tone as %s',
-        (tone, lightClass) => {
-            const symbol = render(tone, false).querySelector('.light');
+    it.each(['success', 'warning', 'error', 'neutral'] as SpStatusTone[])(
+        'shows the %s tone as its own symbol',
+        tone => {
+            const symbol = render(tone, false).querySelector('.status-symbol');
 
-            expect(symbol.classList.contains(lightClass)).toBe(true);
+            expect(symbol.classList.contains(`status-symbol--${tone}`)).toBe(
+                true,
+            );
         },
     );
 
@@ -56,13 +53,13 @@ describe('SpStatusLabelComponent', () => {
         expect(text.textContent.trim()).toBe('Running');
         expect(text.classList.contains('status-text--success')).toBe(true);
         expect(text.querySelector('.status-dot')).not.toBeNull();
-        expect(host.querySelector('.light')).toBeNull();
+        expect(host.querySelector('.status-symbol')).toBeNull();
         expect(host.querySelector('[role="img"]')).toBeNull();
     });
 
     it('names the symbol when the text is not shown', () => {
         const host = render('success', false);
-        const symbol = host.querySelector('.light');
+        const symbol = host.querySelector('.status-symbol');
 
         expect(host.querySelector('.status-text')).toBeNull();
         expect(symbol.getAttribute('role')).toBe('img');

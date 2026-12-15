@@ -124,7 +124,8 @@ describe('CSV import happy path', () => {
         );
         DatasetUtils.useExistingDatasetForCsvImport(extraColumnDatasetName);
         DatasetUtils.continueCsvImportToPreview();
-        DatasetUtils.selectCsvImportDelimiterComma();
+        // the file has the seven known columns plus the unknown "status" column
+        DatasetUtils.selectCsvImportDelimiterComma(8);
         DatasetUtils.expectCsvImportUnknownColumns('status');
         DatasetUtils.ignoreCsvImportUnknownColumns();
         DatasetUtils.expectNoCsvImportUnknownColumns();

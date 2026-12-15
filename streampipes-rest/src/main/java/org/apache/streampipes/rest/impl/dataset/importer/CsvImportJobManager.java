@@ -18,6 +18,7 @@
 
 package org.apache.streampipes.rest.impl.dataset.importer;
 
+import org.apache.streampipes.dataexplorer.DatasetTimestamp;
 import org.apache.streampipes.model.dataset.importer.CsvImportJobStartResult;
 import org.apache.streampipes.model.dataset.importer.CsvImportJobState;
 import org.apache.streampipes.model.dataset.importer.CsvImportJobStatus;
@@ -89,6 +90,9 @@ class CsvImportJobManager {
       job.succeeded(result);
     } catch (CsvImportValidationException e) {
       job.failed(e.getValidationMessages());
+    } catch (DatasetTimestamp.ReadException e) {
+      LOG.warn("CSV import job {} failed to read its timestamp", job.jobId(), e);
+      job.failed(List.of(new CsvImportValidationMessage("timestampColumn", e.getMessage())));
     } catch (RuntimeException | Error e) {
       // an Error (e.g. NoClassDefFoundError, OutOfMemoryError) must not leave the job RUNNING forever
       LOG.error("CSV import job {} failed", job.jobId(), e);

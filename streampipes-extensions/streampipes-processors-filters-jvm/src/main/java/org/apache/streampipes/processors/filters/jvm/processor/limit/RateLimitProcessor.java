@@ -139,6 +139,9 @@ public class RateLimitProcessor implements IStreamPipesDataProcessor {
 
   @Override
   public void onEvent(Event event, SpOutputCollector spOutputCollector) throws SpRuntimeException {
+    if (event == null) {
+      return;
+    }
     Object group = groupingEnabled ? getGroupKey(event) : DEFAULT_GROUP;
     Window window = windows.get(group);
     if (window == null) {

@@ -19,6 +19,7 @@
 package org.apache.streampipes.service.core.extensions;
 
 import org.apache.streampipes.messaging.nats.NatsConnectionLog;
+import org.apache.streampipes.messaging.nats.NatsInternalBrokerEndpoints;
 
 import io.nats.client.Connection;
 import io.nats.client.Message;
@@ -28,20 +29,27 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.net.URI;
 import java.time.Duration;
+import java.util.List;
+import java.util.function.Supplier;
 
 public class CoreNatsRequestReplyClient {
 
   private static final Logger LOG = LoggerFactory.getLogger(CoreNatsRequestReplyClient.class);
 
-  private final String natsUrl;
+  private final Supplier<List<URI>> servers;
   private final String natsToken;
   private final Duration timeout;
   private Connection natsConnection;
   private NatsConnectionLog connectionLog;
 
-  public CoreNatsRequestReplyClient(String host, int port, String natsToken, Duration timeout) {
-    this.natsUrl = "nats://" + host + ":" + port;
+  /**
+   * @param servers supplies the NATS servers when a connection is opened; it throws
+   *                {@link IllegalStateException} if no NATS servers are available
+   */
+  public CoreNatsRequestReplyClient(Supplier<List<URI>> servers, String natsToken, Duration timeout) {
+    this.servers = servers;
     this.natsToken = natsToken;
     this.timeout = timeout;
   }
@@ -64,33 +72,32 @@ public class CoreNatsRequestReplyClient {
 
   private Connection getConnection() throws IOException {
     if (natsConnection == null || natsConnection.getStatus() == Connection.Status.CLOSED) {
+      List<URI> natsServers;
       try {
-        natsConnection = Nats.connect(buildOptions());
-        LOG.info("Connected to NATS at {}", natsUrl);
+        natsServers = servers.get();
+      } catch (IllegalStateException e) {
+        throw new IOException("No NATS servers available for extension requests: " + e.getMessage(), e);
+      }
+      try {
+        natsConnection = Nats.connect(buildOptions(natsServers));
+        LOG.info("Connected to NATS at {}", natsServers);
       } catch (InterruptedException e) {
         Thread.currentThread().interrupt();
-        throw new IOException("Could not connect to NATS at " + natsUrl, e);
+        throw new IOException("Could not connect to NATS at " + natsServers, e);
       }
     }
 
     return natsConnection;
   }
 
-  private Options buildOptions() {
+  private Options buildOptions(List<URI> natsServers) {
     if (connectionLog == null) {
       connectionLog = new NatsConnectionLog("core management");
     }
-    var optionsBuilder = Options.builder()
-        .server(natsUrl)
-        .maxReconnects(-1)
+    return NatsInternalBrokerEndpoints.optionsBuilder(natsServers, natsToken)
         .errorListener(connectionLog)
-        .connectionListener(connectionLog);
-
-    if (natsToken != null && !natsToken.isBlank()) {
-      optionsBuilder.token(natsToken);
-    }
-
-    return optionsBuilder.build();
+        .connectionListener(connectionLog)
+        .build();
   }
 
   public synchronized void close() {

@@ -18,13 +18,19 @@
 
 package org.apache.streampipes.export.resolver;
 
+import org.apache.streampipes.dataexplorer.management.DatasetNameValidator;
+import org.apache.streampipes.dataexplorer.management.UniqueStorageName;
 import org.apache.streampipes.model.dataset.DatasetMetadata;
 import org.apache.streampipes.model.export.AssetExportConfiguration;
 import org.apache.streampipes.model.export.ExportItem;
 import org.apache.streampipes.resource.management.ResourceDeletionManager;
+import org.apache.streampipes.storage.api.exceptions.StorageConflictException;
 import org.apache.streampipes.storage.api.explorer.IDatasetMetadataStorage;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 public class MeasurementResolver extends AbstractResolver<DatasetMetadata> {
 
@@ -55,9 +61,28 @@ public class MeasurementResolver extends AbstractResolver<DatasetMetadata> {
     return new ExportItem(document.getElementId(), document.getMeasureName(), true);
   }
 
+  /**
+   * A dataset from a package brings no stored data. Its storage name (its name, if the package was exported before
+   * storage names existed) is therefore replaced by a free one if another dataset already uses it. A dataset whose
+   * name is used by another dataset is not imported, because names must stay unique; pipelines and charts of the
+   * package then fall back to the existing dataset with that name.
+   */
   @Override
   public void writeDocument(String document, AssetExportConfiguration config) throws JsonProcessingException {
-    datasetStorage.persist(deserializeDocument(document));
+    var dataset = deserializeDocument(document);
+    var otherDatasets = datasetStorage.findAll()
+        .stream()
+        .filter(other -> !Objects.equals(other.getElementId(), dataset.getElementId()))
+        .toList();
+    if (otherDatasets.stream().anyMatch(other -> Objects.equals(other.getMeasureName(), dataset.getMeasureName()))) {
+      throw new StorageConflictException(
+          DatasetNameValidator.NAME_ALREADY_EXISTS.formatted(dataset.getMeasureName()));
+    }
+    var storageName = dataset.getStorageName() != null ? dataset.getStorageName() : dataset.getMeasureName();
+    dataset.setStorageName(UniqueStorageName.of(
+        storageName,
+        otherDatasets.stream().map(DatasetMetadata::getStorageName).collect(Collectors.toSet())));
+    datasetStorage.persist(dataset);
   }
 
   @Override

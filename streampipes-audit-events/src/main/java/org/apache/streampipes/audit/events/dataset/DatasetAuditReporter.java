@@ -24,7 +24,7 @@ import org.apache.streampipes.audit.events.StandardAuditEvents;
 
 import java.util.Objects;
 
-/** Publishes dataset lifecycle events with safe, resource-free details. */
+/** Publishes dataset lifecycle events. Apart from the names of a rename, no dataset data is retained. */
 public final class DatasetAuditReporter {
   private final AuditService auditService;
 
@@ -40,6 +40,11 @@ public final class DatasetAuditReporter {
   public void edited(String actor, String datasetId) {
     auditService.record(StandardAuditEvents.DATASET_EDIT, AuditOutcome.SUCCEEDED, actor, datasetId,
         new DatasetEditedDetails());
+  }
+
+  public void renamed(String actor, String datasetId, String oldName, String newName) {
+    auditService.record(StandardAuditEvents.DATASET_RENAME, AuditOutcome.SUCCEEDED, actor, datasetId,
+        new DatasetRenamedDetails(oldName, newName));
   }
 
   public void deleted(String actor, String datasetId) {

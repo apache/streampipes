@@ -24,8 +24,9 @@ import { ExportConfig } from '../model/export-config.model';
 })
 export class FileNameService {
     public generateName(exportConfig: ExportConfig, exportDate: Date): string {
+        const dataExportConfig = exportConfig.dataExportConfig;
         const baseName = `${this.getDateString(exportDate)}_${
-            exportConfig.dataExportConfig.measurement
+            dataExportConfig.measurementName ?? dataExportConfig.measurement
         }_`;
         const dataRangeOption =
             exportConfig.dataExportConfig.dataRangeConfiguration;

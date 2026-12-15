@@ -25,7 +25,6 @@ import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SpSimpleMetricsComponent } from '../../../../core-ui/monitoring/simple-metrics/simple-metrics.component';
-import { SpConfigurationRoutes } from '../../../../configuration/configuration.breadcrumb';
 import { catchError, finalize, forkJoin, map, Observable, of } from 'rxjs';
 import {
     DailyEventCount,
@@ -68,12 +67,7 @@ export class DatasetDetailsMetricsComponent
     }
 
     onDatasetLoaded(): void {
-        this.breadcrumbService.updateBreadcrumb([
-            SpConfigurationRoutes.BASE,
-            { label: 'Datasets', link: ['datasets'] },
-            { label: this.dataset.measureName },
-            { label: 'Metrics' },
-        ]);
+        this.updateDetailsBreadcrumb('metrics');
         this.triggerUpdate();
     }
 
@@ -111,9 +105,9 @@ export class DatasetDetailsMetricsComponent
 
     private loadLatestEventTimestamp(): Observable<number> {
         return this.datalakeRestService
-            .getLatestMeasurementEvents([this.dataset.measureName])
+            .getLatestMeasurementEvents([this.dataset.elementId])
             .pipe(
-                map(result => result[this.dataset.measureName] ?? 0),
+                map(result => result[this.dataset.elementId] ?? 0),
                 catchError(() => of(0)),
             );
     }
@@ -128,7 +122,7 @@ export class DatasetDetailsMetricsComponent
         }
 
         return this.datalakeRestService
-            .getData(this.dataset.measureName, {
+            .getData(this.dataset.elementId, {
                 endDate: now.getTime(),
                 startDate: dayBuckets[0].timestamp,
                 order: 'ASC',

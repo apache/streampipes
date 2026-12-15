@@ -28,7 +28,9 @@ import org.apache.streampipes.extensions.api.connect.context.IAdapterGuessSchema
 import org.apache.streampipes.extensions.api.connect.context.IAdapterRuntimeContext;
 import org.apache.streampipes.extensions.api.extractor.IAdapterParameterExtractor;
 import org.apache.streampipes.extensions.api.extractor.IStaticPropertyExtractor;
+import org.apache.streampipes.extensions.api.runtime.SupportsEndpointResolution;
 import org.apache.streampipes.extensions.connectors.nats.shared.NatsConfigUtils;
+import org.apache.streampipes.extensions.connectors.nats.shared.NatsEndpointResolver;
 import org.apache.streampipes.extensions.management.connect.adapter.BrokerEventProcessor;
 import org.apache.streampipes.extensions.management.connect.adapter.parser.Parsers;
 import org.apache.streampipes.messaging.InternalEventProcessor;
@@ -37,6 +39,7 @@ import org.apache.streampipes.model.connect.guess.SampleData;
 import org.apache.streampipes.model.extensions.ExtensionAssetType;
 import org.apache.streampipes.model.nats.NatsConfig;
 import org.apache.streampipes.model.staticproperty.StaticPropertyAlternative;
+import org.apache.streampipes.model.topology.endpoint.ExternalEndpoint;
 import org.apache.streampipes.sdk.StaticProperties;
 import org.apache.streampipes.sdk.builder.adapter.AdapterConfigurationBuilder;
 import org.apache.streampipes.sdk.helpers.Alternatives;
@@ -62,7 +65,7 @@ import static org.apache.streampipes.extensions.connectors.nats.shared.NatsConfi
 import static org.apache.streampipes.extensions.connectors.nats.shared.NatsConfigUtils.USERNAME_GROUP;
 import static org.apache.streampipes.extensions.connectors.nats.shared.NatsConfigUtils.USERNAME_KEY;
 
-public class NatsProtocol implements StreamPipesAdapter {
+public class NatsProtocol implements StreamPipesAdapter, SupportsEndpointResolution {
 
   public static final String ID = "org.apache.streampipes.connect.iiot.protocol.stream.nats";
   private NatsConfig natsConfig;
@@ -203,5 +206,8 @@ public class NatsProtocol implements StreamPipesAdapter {
     }
   }
 
+  @Override
+  public List<ExternalEndpoint> resolveEndpoints(IStaticPropertyExtractor extractor) {
+    return NatsEndpointResolver.resolveAdapter(extractor);
+  }
 }
-

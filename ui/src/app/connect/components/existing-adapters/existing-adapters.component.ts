@@ -53,7 +53,6 @@ import {
     SpBasicViewComponent,
     SpBreadcrumbService,
     SpExceptionDetailsDialogComponent,
-    SpLabelComponent,
     SpPageHeaderComponent,
     SpSpinnerComponent,
     SpStatusLabelComponent,
@@ -63,6 +62,7 @@ import {
     SpTableComponent,
     SpTableMultiActionExecuteEvent,
     SpTableMultiActionOption,
+    SpLabelComponent,
 } from '@streampipes/shared-ui';
 import { AdapterCodeDialogComponent } from '../../dialog/adapter-code-dialog/adapter-code-dialog.component';
 import { DeleteAdapterDialogComponent } from '../../dialog/delete-adapter-dialog/delete-adapter-dialog.component';
@@ -80,17 +80,22 @@ import { AdapterOverviewCardComponent } from './adapter-overview-card/adapter-ov
 import { MatMenuItem } from '@angular/material/menu';
 import { AsyncPipe, DatePipe, NgTemplateOutlet } from '@angular/common';
 
+import { FavoriteToggleComponent } from '../../../favorites/favorite-toggle.component';
+import { FavoritesStore } from '../../../favorites/favorites.store';
+
 @Component({
     selector: 'sp-existing-adapters',
     templateUrl: './existing-adapters.component.html',
     styleUrls: ['./existing-adapters.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
+        FavoriteToggleComponent,
         SpBasicViewComponent,
         MatButton,
         MatIcon,
         MatIconButton,
         MatTooltip,
+        SpLabelComponent,
         SpPageHeaderComponent,
         SpTableComponent,
         MatSort,
@@ -102,7 +107,6 @@ import { AsyncPipe, DatePipe, NgTemplateOutlet } from '@angular/common';
         MatCell,
         SpStatusLabelComponent,
         SpSpinnerComponent,
-        SpLabelComponent,
         SpTableActionsDirective,
         SpTableCardDirective,
         AdapterOverviewCardComponent,
@@ -122,6 +126,7 @@ export class ExistingAdaptersComponent implements OnInit, OnDestroy {
     sort: MatSort;
 
     displayedColumns: string[] = [
+        'favorite',
         'status',
         'start',
         'name',
@@ -168,6 +173,8 @@ export class ExistingAdaptersComponent implements OnInit, OnDestroy {
 
     readonly pageHeaderAssetLinkType$ =
         this.assetFilterService.getAssetLinkType$('adapter');
+
+    readonly favorites = inject(FavoritesStore);
 
     constructor() {
         this.dataSource.sortingDataAccessor = (adapter, column) => {

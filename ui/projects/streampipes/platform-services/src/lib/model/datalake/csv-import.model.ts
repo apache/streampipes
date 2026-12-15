@@ -33,6 +33,8 @@ export interface CsvImportConfiguration {
 export interface CsvImportTarget {
     mode: CsvImportTargetMode;
     measurementName: string;
+    /** Element ID of the target dataset in EXISTING mode; takes precedence over the name. */
+    datasetId?: string;
 }
 
 export interface CsvImportColumn {

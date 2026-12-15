@@ -86,7 +86,7 @@
                                 </sp-input-schema-panel>
                                 <form [formGroup]="parentForm" class="flex-100">
                                     @for (
-                                        config of cachedPipelineElement.staticProperties;
+                                        config of visibleStaticProperties;
                                         track config
                                     ) {
                                         <sp-app-static-property
