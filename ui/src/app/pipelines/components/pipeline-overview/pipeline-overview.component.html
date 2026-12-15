@@ -195,8 +195,10 @@
                     <span class="text-sm" data-cy="pipeline-name-cell">{{
                         pipeline.name
                     }}</span>
-                    @if (pipeline.managedBy; as owner) {
-                        <sp-pipeline-owner-link [owner]="owner" />
+                    @if (pipeline.managedBy; as managingResource) {
+                        <sp-managing-resource-link
+                            [managingResource]="managingResource"
+                        />
                     }
                 </div>
                 <small class="truncate" [matTooltip]="pipeline.description">{{

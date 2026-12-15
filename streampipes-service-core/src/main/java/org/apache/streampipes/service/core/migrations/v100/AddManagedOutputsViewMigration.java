@@ -26,12 +26,12 @@ public record AddManagedOutputsViewMigration(CouchDbStores stores) implements Mi
 
   @Override
   public boolean shouldExecute() {
-    return !PipelineStorageImpl.isOwnerViewCurrent(stores);
+    return !PipelineStorageImpl.isManagingResourceViewCurrent(stores);
   }
 
   @Override
   public void executeMigration() {
-    PipelineStorageImpl.installOwnerView(stores);
+    PipelineStorageImpl.installManagingResourceView(stores);
   }
 
   @Override

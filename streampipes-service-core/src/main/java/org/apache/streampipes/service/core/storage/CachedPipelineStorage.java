@@ -17,8 +17,8 @@
  */
 package org.apache.streampipes.service.core.storage;
 
+import org.apache.streampipes.model.pipeline.ManagingResource;
 import org.apache.streampipes.model.pipeline.Pipeline;
-import org.apache.streampipes.model.pipeline.PipelineOwner;
 import org.apache.streampipes.serializers.json.JacksonSerializer;
 import org.apache.streampipes.storage.api.pipeline.IPipelineStorage;
 
@@ -48,8 +48,8 @@ public class CachedPipelineStorage
   }
 
   @Override
-  public List<Pipeline> findByOwners(Collection<PipelineOwner> owners) {
-    return delegate.findByOwners(owners);
+  public List<Pipeline> findByManagingResources(Collection<ManagingResource> managingResources) {
+    return delegate.findByManagingResources(managingResources);
   }
 
   @Override

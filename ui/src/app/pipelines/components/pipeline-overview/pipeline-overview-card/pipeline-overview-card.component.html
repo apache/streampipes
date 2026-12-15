@@ -24,8 +24,11 @@
     (titleClick)="showDetails.emit()"
     data-cy="pipeline-overview-card"
 >
-    @if (pipeline().managedBy; as owner) {
-        <sp-pipeline-owner-link cardTitleSuffix [owner]="owner" />
+    @if (pipeline().managedBy; as managingResource) {
+        <sp-managing-resource-link
+            cardTitleSuffix
+            [managingResource]="managingResource"
+        />
     }
     @if (icon(); as moduleIcon) {
         <mat-icon cardIcon aria-hidden="true">{{ moduleIcon }}</mat-icon>

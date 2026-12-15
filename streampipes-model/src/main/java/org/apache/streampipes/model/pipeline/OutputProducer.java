@@ -23,7 +23,7 @@ import java.util.List;
 /** A producer whose output sinks are stored as ordinary pipelines. */
 public interface OutputProducer {
 
-  PipelineOwner pipelineOwner();
+  ManagingResource managingResource();
 
   List<String> outputStreamIds();
 }

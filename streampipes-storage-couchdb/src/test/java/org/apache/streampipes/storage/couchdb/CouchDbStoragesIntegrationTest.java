@@ -29,8 +29,8 @@ import org.apache.streampipes.model.client.user.UserAccount;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
 import org.apache.streampipes.model.dataset.DatasetMetadata;
 import org.apache.streampipes.model.file.FileMetadata;
+import org.apache.streampipes.model.pipeline.ManagingResource;
 import org.apache.streampipes.model.pipeline.Pipeline;
-import org.apache.streampipes.model.pipeline.PipelineOwner;
 import org.apache.streampipes.model.schema.EventSchema;
 import org.apache.streampipes.model.topology.endpoint.EndpointResolutionResult;
 import org.apache.streampipes.storage.api.exceptions.StorageConflictException;
@@ -213,20 +213,20 @@ public class CouchDbStoragesIntegrationTest {
   }
 
   @Test
-  void storesOwnershipOnlyOnThePipeline() {
+  void storesManagingResourceOnlyOnThePipeline() {
     var pipelines = new PipelineStorageImpl(stores);
     var independent = new Pipeline();
-    independent.setPipelineId("ownerless");
+    independent.setPipelineId("independent");
     pipelines.persist(independent);
-    PipelineStorageImpl.installOwnerView(stores);
-    var existing = pipelines.getElementById("ownerless");
+    PipelineStorageImpl.installManagingResourceView(stores);
+    var existing = pipelines.getElementById("independent");
     assertFalse(existing.isManaged());
     var adapters = new AdapterInstanceStorageImpl(stores);
     var output = new Pipeline();
     output.setPipelineId("managed-sink");
     var adapter = new AdapterDescription();
     adapter.setElementId("managed-adapter");
-    output.setManagedBy(adapter.pipelineOwner());
+    output.setManagedBy(adapter.managingResource());
     pipelines.persist(output);
     adapters.persist(adapter);
 
@@ -237,16 +237,16 @@ public class CouchDbStoragesIntegrationTest {
     assertEquals(Map.of("resourceId", adapter.getElementId(), "resourceType", "adapter"), row.get("managedBy"));
     assertTrue(row.containsKey("actions"));
     var read = pipelines.getElementById("managed-sink");
-    assertEquals(adapter.pipelineOwner(), read.getManagedBy());
+    assertEquals(adapter.managingResource(), read.getManagedBy());
     read.setRunning(true);
     assertTrue(pipelines.updateElement(read).isRunning());
     var other = new Pipeline();
     other.setPipelineId("other-sink");
-    other.setManagedBy(new PipelineOwner("other-producer", adapter.getElementId()));
+    other.setManagedBy(new ManagingResource("other-producer", adapter.getElementId()));
     pipelines.persist(other);
-    assertEquals(List.of("managed-sink"), pipelines.findByOwner(adapter.pipelineOwner()).stream()
+    assertEquals(List.of("managed-sink"), pipelines.findByManagingResource(adapter.managingResource()).stream()
         .map(Pipeline::getPipelineId).toList());
-    var both = pipelines.findByOwners(List.of(adapter.pipelineOwner(), other.getManagedBy()));
+    var both = pipelines.findByManagingResources(List.of(adapter.managingResource(), other.getManagedBy()));
     assertEquals(List.of("managed-sink", "other-sink"), both.stream().map(Pipeline::getPipelineId).sorted().toList());
     pipelines.deleteElement(existing);
     pipelines.deleteElement(pipelines.getElementById("other-sink"));

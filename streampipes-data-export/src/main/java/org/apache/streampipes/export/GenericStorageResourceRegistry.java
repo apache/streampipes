@@ -41,7 +41,7 @@ public class GenericStorageResourceRegistry {
     }
   }
 
-  public boolean hasPipelineOwners() {
+  public boolean hasOutputProducers() {
     return registrations.values().stream()
         .anyMatch(entry -> OutputProducer.class.isAssignableFrom(entry.permissions().resourceClass()));
   }

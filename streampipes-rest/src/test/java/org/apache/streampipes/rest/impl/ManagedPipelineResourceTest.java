@@ -19,9 +19,9 @@
 package org.apache.streampipes.rest.impl;
 
 import org.apache.streampipes.manager.pipeline.PipelineManager;
+import org.apache.streampipes.model.pipeline.ManagingResource;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.pipeline.PipelineOperationStatus;
-import org.apache.streampipes.model.pipeline.PipelineOwner;
 import org.apache.streampipes.resource.management.SpResourceManager;
 
 import org.junit.jupiter.api.Test;
@@ -44,7 +44,7 @@ class ManagedPipelineResourceTest {
     var storage = resources.managePipelines().getDb();
     var managed = new Pipeline();
     managed.setPipelineId("output");
-    managed.setManagedBy(new PipelineOwner("adapter", "adapter-1"));
+    managed.setManagedBy(new ManagingResource("adapter", "adapter-1"));
     var standalone = new Pipeline();
     when(storage.getElementById("missing")).thenReturn(null);
     when(storage.getElementById("output")).thenReturn(managed);
@@ -67,7 +67,7 @@ class ManagedPipelineResourceTest {
     var resources = mock(SpResourceManager.class, RETURNS_DEEP_STUBS);
     var managed = new Pipeline();
     managed.setPipelineId("output");
-    managed.setManagedBy(new PipelineOwner("adapter", "adapter-1"));
+    managed.setManagedBy(new ManagingResource("adapter", "adapter-1"));
     try (var managers = mockConstruction(PipelineManager.class)) {
       var resource = new PipelineResource(null, resources, null, null, null) {
         @Override

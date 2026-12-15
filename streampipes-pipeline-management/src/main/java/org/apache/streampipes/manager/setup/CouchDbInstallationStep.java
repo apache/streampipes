@@ -78,7 +78,7 @@ public class CouchDbInstallationStep extends InstallationStep {
   private void createViews() {
     addUserView();
     addPipelineView();
-    PipelineStorageImpl.installOwnerView(stores);
+    PipelineStorageImpl.installManagingResourceView(stores);
     new AddDatasetMetadataViewTask(stores).execute();
     new AddAssetManagementViewTask(stores).execute();
     new AddScriptTemplateViewTask(stores).execute();

@@ -106,7 +106,7 @@ public class AdapterMasterManagement {
       adapterDescription.setRunning(false);
       if (!sinks.isEmpty()) {
         var stream = new SourcesManagement().createAdapterDataStream(adapterDescription, streamId);
-        var configured = managedOutputs.configure(adapterDescription.pipelineOwner(), stream, sinks, List.of());
+        var configured = managedOutputs.configure(adapterDescription.managingResource(), stream, sinks, List.of());
         managedOutputs.save(adapterDescription, List.of(), configured, principalSid,
             () -> adapterResourceManager.encryptAndCreate(adapterDescription));
       } else {
@@ -164,7 +164,7 @@ public class AdapterMasterManagement {
     var sinks = update == null
         ? previous.stream().map(child -> child.getActions().getFirst()).toList()
         : update.sinks();
-    return managedOutputs.configure(adapter.pipelineOwner(), stream, sinks, previous);
+    return managedOutputs.configure(adapter.managingResource(), stream, sinks, previous);
   }
 
   private void stopOutputs(List<Pipeline> pipelines) throws AdapterException {

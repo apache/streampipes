@@ -39,13 +39,13 @@ public class Pipeline implements Storable {
 
   private boolean running;
   @JsonInclude(JsonInclude.Include.NON_NULL)
-  private PipelineOwner managedBy;
+  private ManagingResource managedBy;
 
-  public PipelineOwner getManagedBy() {
+  public ManagingResource getManagedBy() {
     return managedBy;
   }
 
-  public void setManagedBy(PipelineOwner managedBy) {
+  public void setManagedBy(ManagingResource managedBy) {
     this.managedBy = managedBy;
   }
 

@@ -24,8 +24,8 @@ import org.apache.streampipes.model.connect.TransformationConfig;
 import org.apache.streampipes.model.connect.rules.TransformationRuleDescription;
 import org.apache.streampipes.model.deployment.ExtensionDeploymentConfiguration;
 import org.apache.streampipes.model.grounding.EventGrounding;
+import org.apache.streampipes.model.pipeline.ManagingResource;
 import org.apache.streampipes.model.pipeline.OutputProducer;
-import org.apache.streampipes.model.pipeline.PipelineOwner;
 import org.apache.streampipes.model.schema.EventSchema;
 import org.apache.streampipes.model.shared.annotation.TsModel;
 import org.apache.streampipes.model.staticproperty.StaticProperty;
@@ -107,8 +107,8 @@ public class AdapterDescription extends VersionedNamedStreamPipesEntity implemen
   }
 
   @Override
-  public PipelineOwner pipelineOwner() {
-    return new PipelineOwner("adapter", getElementId());
+  public ManagingResource managingResource() {
+    return new ManagingResource("adapter", getElementId());
   }
 
   @Override

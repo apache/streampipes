@@ -42,9 +42,9 @@ public class PipelineResourceManager extends CrudResourceManager<Pipeline, IPipe
   }
 
   /** Only a direct one-stream, one-sink graph on this producer can be managed as an output. */
-  public static Optional<Pipeline> ownedOutput(OutputProducer parent, Pipeline pipeline) {
+  public static Optional<Pipeline> managedOutput(OutputProducer parent, Pipeline pipeline) {
     return Optional.ofNullable(pipeline)
-        .filter(p -> !isIndependent(p) && p.getManagedBy().equals(parent.pipelineOwner()))
+        .filter(p -> !isIndependent(p) && p.getManagedBy().equals(parent.managingResource()))
         .filter(p -> p.getActions() != null && p.getActions().size() == 1 && p.getActions().getFirst() != null)
         .filter(p -> p.getSepas() != null && p.getSepas().isEmpty())
         .filter(p -> p.getStreams() != null && p.getStreams().size() == 1 && p.getStreams().getFirst() != null)
@@ -55,7 +55,7 @@ public class PipelineResourceManager extends CrudResourceManager<Pipeline, IPipe
   }
 
   public static PipelineHealthStatus outputHealth(OutputProducer producer, boolean running, List<Pipeline> outputs) {
-    if (outputs.stream().anyMatch(p -> ownedOutput(producer, p).isEmpty())) {
+    if (outputs.stream().anyMatch(p -> managedOutput(producer, p).isEmpty())) {
       return PipelineHealthStatus.FAILURE;
     }
     return Pipeline.outputHealth(outputs, running);

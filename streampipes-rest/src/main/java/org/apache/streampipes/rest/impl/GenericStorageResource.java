@@ -76,7 +76,7 @@ public class GenericStorageResource extends AbstractAuthGuardedRestResource {
   @PreAuthorize(AuthConstants.HAS_WRITE_GENERIC_STORAGE_PRIVILEGE)
   public ResponseEntity<Map<String, Object>> create(@PathVariable(APP_DOC_NAME) String appDocName,
                                                     @RequestBody String document) {
-    if (GenericStorageResourceRegistry.INSTANCE.hasPipelineOwners()) {
+    if (GenericStorageResourceRegistry.INSTANCE.hasOutputProducers()) {
       requireGenericWrite(document, true);
     }
     return ok(call(() -> genericStorage.create(document)));
@@ -107,7 +107,7 @@ public class GenericStorageResource extends AbstractAuthGuardedRestResource {
   public ResponseEntity<Map<String, Object>> update(@PathVariable(APP_DOC_NAME) String appDocName,
                                                     @PathVariable("id") String documentId,
                                                     @RequestBody String document) {
-    if (GenericStorageResourceRegistry.INSTANCE.hasPipelineOwners()) {
+    if (GenericStorageResourceRegistry.INSTANCE.hasOutputProducers()) {
       requireGenericWrite(document, false);
       requireGenericWrite(call(() -> genericStorage.findOneWithNullIfEmpty(documentId)));
     }
@@ -119,7 +119,7 @@ public class GenericStorageResource extends AbstractAuthGuardedRestResource {
   public ResponseEntity<Void> delete(@PathVariable(APP_DOC_NAME) String appDocName,
                                      @PathVariable("id") String documentId,
                                      @PathVariable("rev") String rev) {
-    if (GenericStorageResourceRegistry.INSTANCE.hasPipelineOwners()) {
+    if (GenericStorageResourceRegistry.INSTANCE.hasOutputProducers()) {
       requireGenericWrite(call(() -> genericStorage.findOneWithNullIfEmpty(documentId)));
     }
     call(() -> {

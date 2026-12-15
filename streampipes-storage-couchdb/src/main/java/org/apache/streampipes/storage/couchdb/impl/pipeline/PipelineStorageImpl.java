@@ -19,8 +19,8 @@
 package org.apache.streampipes.storage.couchdb.impl.pipeline;
 
 import org.apache.streampipes.couchdb.client.design.DesignDocument;
+import org.apache.streampipes.model.pipeline.ManagingResource;
 import org.apache.streampipes.model.pipeline.Pipeline;
-import org.apache.streampipes.model.pipeline.PipelineOwner;
 import org.apache.streampipes.storage.api.pipeline.IPipelineStorage;
 import org.apache.streampipes.storage.couchdb.CouchDbStores;
 import org.apache.streampipes.storage.couchdb.impl.core.DefaultCrudStorage;
@@ -35,8 +35,10 @@ public class PipelineStorageImpl extends DefaultCrudStorage<Pipeline> implements
   private static final String ADAPTER_VIEW = "adapters/used-adapters";
   private static final String ALL_PIPELINES_VIEW = "pipelines/all";
 
-  private static final String BY_OWNER = "by-owner";
-  private static final DesignDocument MANAGED_OUTPUTS = DesignDocument.named("managed-outputs").withView(BY_OWNER,
+  // Keep the existing CouchDB view name and map function for installed databases.
+  private static final String BY_MANAGING_RESOURCE = "by-owner";
+  private static final DesignDocument MANAGED_OUTPUTS = DesignDocument.named("managed-outputs")
+      .withView(BY_MANAGING_RESOURCE,
       "function(doc) { var owner = doc.managedBy;"
           + " if (owner && owner.resourceType) emit([owner.resourceType, owner.resourceId], null); }");
 
@@ -44,22 +46,22 @@ public class PipelineStorageImpl extends DefaultCrudStorage<Pipeline> implements
     super(stores.gson("pipeline"), Pipeline.class);
   }
 
-  public static boolean isOwnerViewCurrent(CouchDbStores stores) {
+  public static boolean isManagingResourceViewCurrent(CouchDbStores stores) {
     return stores.database("pipeline").design().get(MANAGED_OUTPUTS.name())
         .filter(MANAGED_OUTPUTS::sameDefinitionAs).isPresent();
   }
 
-  public static void installOwnerView(CouchDbStores stores) {
+  public static void installManagingResourceView(CouchDbStores stores) {
     stores.database("pipeline").design().sync(MANAGED_OUTPUTS);
   }
 
   @Override
-  public List<Pipeline> findByOwners(Collection<PipelineOwner> owners) {
-    if (owners.isEmpty()) {
+  public List<Pipeline> findByManagingResources(Collection<ManagingResource> managingResources) {
+    if (managingResources.isEmpty()) {
       return List.of();
     }
-    var keys = owners.stream().distinct().map(o -> List.of(o.resourceType(), o.resourceId())).toList();
-    return view(MANAGED_OUTPUTS.name() + "/" + BY_OWNER, Pipeline.class).keys(keys).docs().stream()
+    var keys = managingResources.stream().distinct().map(o -> List.of(o.resourceType(), o.resourceId())).toList();
+    return view(MANAGED_OUTPUTS.name() + "/" + BY_MANAGING_RESOURCE, Pipeline.class).keys(keys).docs().stream()
         .sorted(Comparator.comparingLong(Pipeline::getCreatedAt).thenComparing(Pipeline::getPipelineId))
         .toList();
   }

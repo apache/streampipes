@@ -68,7 +68,7 @@ import { getPipelineStatus, PipelineStatus } from './pipeline-status';
 import { FavoriteToggleComponent } from '../../../favorites/favorite-toggle.component';
 import { FavoritesStore } from '../../../favorites/favorites.store';
 
-import { PipelineOwnerLinkComponent } from '../pipeline-owner-link/pipeline-owner-link.component';
+import { ManagingResourceLinkComponent } from '../managing-resource-link/managing-resource-link.component';
 
 @Component({
     selector: 'sp-pipeline-overview',
@@ -76,7 +76,7 @@ import { PipelineOwnerLinkComponent } from '../pipeline-owner-link/pipeline-owne
     styleUrls: ['./pipeline-overview.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
-        PipelineOwnerLinkComponent,
+        ManagingResourceLinkComponent,
         FavoriteToggleComponent,
         SpTableComponent,
         MatSort,

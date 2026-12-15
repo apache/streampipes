@@ -66,7 +66,7 @@ public class AdapterMasterManagementTest {
     adapter.setElementId("adapter");
     adapter.setCorrespondingDataStreamElementId("stream");
     adapter.setRev("1");
-    when(resources.managePipelines().getDb().findByOwner(adapter.pipelineOwner())).thenReturn(List.of());
+    when(resources.managePipelines().getDb().findByManagingResource(adapter.managingResource())).thenReturn(List.of());
     var revision = manager.describeOutputs(adapter, true).revision();
     var clear = new AdapterUpdateManagement.OutputUpdate(revision, List.of());
     Assertions.assertTrue(manager.configureOutputs(adapter, null, List.of(), clear).isEmpty());

@@ -17,7 +17,7 @@
  * under the License.
  */
 // @ts-nocheck
-// Generated using typescript-generator version 3.2.1263 on 2026-12-15 12:39:31.
+// Generated using typescript-generator version 3.2.1263 on 2026-12-15 16:40:32.
 
 export class NamedStreamPipesEntity implements Storable {
     '@class':
@@ -2582,6 +2582,24 @@ export class LocationConfig {
     }
 }
 
+export class ManagingResource {
+    resourceId: string;
+    resourceType: string;
+
+    static fromData(
+        data: ManagingResource,
+        target?: ManagingResource,
+    ): ManagingResource {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new ManagingResource();
+        instance.resourceId = data.resourceId;
+        instance.resourceType = data.resourceType;
+        return instance;
+    }
+}
+
 export class MappingProperty extends StaticProperty {
     '@class':
         | 'org.apache.streampipes.model.staticproperty.MappingProperty'
@@ -2845,7 +2863,7 @@ export class Pipeline implements Storable {
     healthStatus: PipelineHealthStatus;
     labels: string[];
     lastMigratedAt: number;
-    managedBy: PipelineOwner;
+    managedBy: ManagingResource;
     name: string;
     pipelineNotifications: string[];
     publicElement: boolean;
@@ -2874,7 +2892,7 @@ export class Pipeline implements Storable {
         instance.healthStatus = data.healthStatus;
         instance.labels = __getCopyArrayFn(__identity<string>())(data.labels);
         instance.lastMigratedAt = data.lastMigratedAt;
-        instance.managedBy = PipelineOwner.fromData(data.managedBy);
+        instance.managedBy = ManagingResource.fromData(data.managedBy);
         instance.name = data.name;
         instance.pipelineNotifications = __getCopyArrayFn(__identity<string>())(
             data.pipelineNotifications,
@@ -3230,24 +3248,6 @@ export class PipelineOperationStatus {
         instance.pipelineName = data.pipelineName;
         instance.success = data.success;
         instance.title = data.title;
-        return instance;
-    }
-}
-
-export class PipelineOwner {
-    resourceId: string;
-    resourceType: string;
-
-    static fromData(
-        data: PipelineOwner,
-        target?: PipelineOwner,
-    ): PipelineOwner {
-        if (!data) {
-            return data;
-        }
-        const instance = target || new PipelineOwner();
-        instance.resourceId = data.resourceId;
-        instance.resourceType = data.resourceType;
         return instance;
     }
 }

@@ -28,5 +28,5 @@ public record PipelineSummaryDto(String elementId,
                                  PipelineHealthStatus healthStatus,
                                  List<String> pipelineNotifications,
                                  boolean valid,
-                                 PipelineOwner managedBy) {
+                                 ManagingResource managedBy) {
 }

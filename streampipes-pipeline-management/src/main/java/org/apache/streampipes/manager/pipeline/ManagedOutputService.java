@@ -24,11 +24,11 @@ import org.apache.streampipes.manager.pipeline.update.DatasetSinkRetargeting;
 import org.apache.streampipes.manager.storage.PipelineStorageService;
 import org.apache.streampipes.model.SpDataStream;
 import org.apache.streampipes.model.graph.DataSinkInvocation;
+import org.apache.streampipes.model.pipeline.ManagingResource;
 import org.apache.streampipes.model.pipeline.OutputProducer;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.pipeline.PipelineElementStatus;
 import org.apache.streampipes.model.pipeline.PipelineHealthStatus;
-import org.apache.streampipes.model.pipeline.PipelineOwner;
 import org.apache.streampipes.model.util.Cloner;
 import org.apache.streampipes.resource.management.PipelineResourceManager;
 import org.apache.streampipes.resource.management.SpResourceManager;
@@ -47,18 +47,18 @@ import java.util.stream.Collectors;
 
 public class ManagedOutputService {
 
-  private static final Map<PipelineOwner, Thread> EDITING = new ConcurrentHashMap<>();
+  private static final Map<ManagingResource, Thread> EDITING = new ConcurrentHashMap<>();
 
   /** Keep concurrent edits out while a producer stops, rebuilds its outputs and restarts. */
   public static Edit beginEdit(OutputProducer producer) {
-    var owner = producer.pipelineOwner();
+    var managingResource = producer.managingResource();
     var thread = Thread.currentThread();
-    var current = EDITING.putIfAbsent(owner, thread);
+    var current = EDITING.putIfAbsent(managingResource, thread);
     if (current != null && current != thread) {
       throw new StorageConflictException("Outputs are being edited");
     }
     // A producer operation can call save within its existing edit.
-    return current == null ? () -> EDITING.remove(owner, thread) : () -> { };
+    return current == null ? () -> EDITING.remove(managingResource, thread) : () -> { };
   }
 
   public interface Edit extends AutoCloseable {
@@ -80,7 +80,7 @@ public class ManagedOutputService {
   }
 
   public ManagedOutputs describe(ManagedOutputs.Producer producer, boolean editable, List<Pipeline> pipelines) {
-    var valid = pipelines.stream().filter(p -> PipelineResourceManager.ownedOutput(producer.parent(), p).isPresent())
+    var valid = pipelines.stream().filter(p -> PipelineResourceManager.managedOutput(producer.parent(), p).isPresent())
         .toList();
     var outputs = producer.targets().stream().map(target -> new ManagedOutputs.Output(target, valid.stream()
         .filter(p -> target.streamId().equals(p.getStreams().getFirst().getElementId()))
@@ -130,20 +130,20 @@ public class ManagedOutputService {
       }
       sink.setElementId(original.getElementId());
     }
-    return configure(parent.pipelineOwner(), source, List.of(sink), previous);
+    return configure(parent.managingResource(), source, List.of(sink), previous);
   }
 
   /** Accept only sink configuration. Runtime identities and stream connections belong to the server. */
-  public List<Pipeline> configure(PipelineOwner ownerRef, SpDataStream output, List<DataSinkInvocation> sinks,
+  public List<Pipeline> configure(ManagingResource managingResource, SpDataStream output, List<DataSinkInvocation> sinks,
                                   List<Pipeline> previous) {
-    if (ownerRef == null) {
+    if (managingResource == null) {
       throw new IllegalArgumentException("A managed pipeline requires a parent resource ID");
     }
     var result = new ArrayList<Pipeline>();
     // A sink identity belongs to one producer and one output, even when several outputs use the same sink type.
     var existing = new HashMap<String, Pipeline>();
     for (var child : previous) {
-      if (ownerRef.equals(child.getManagedBy())
+      if (managingResource.equals(child.getManagedBy())
           && Objects.equals(output.getElementId(), child.getStreams().getFirst().getElementId())) {
         existing.put(child.getActions().getFirst().getElementId(), child);
       }
@@ -162,7 +162,7 @@ public class ManagedOutputService {
       } else {
         pipeline.setPipelineId(UUID.randomUUID().toString());
       }
-      pipeline.setManagedBy(ownerRef);
+      pipeline.setManagedBy(managingResource);
       result.add(pipeline);
     }
     return result;
@@ -211,28 +211,28 @@ public class ManagedOutputService {
   }
 
   public List<Pipeline> resolve(OutputProducer parent) {
-    var children = resources.managePipelines().getDb().findByOwner(parent.pipelineOwner());
+    var children = resources.managePipelines().getDb().findByManagingResource(parent.managingResource());
     for (var child : children) {
-      if (PipelineResourceManager.ownedOutput(parent, child).isEmpty()) {
+      if (PipelineResourceManager.managedOutput(parent, child).isEmpty()) {
         throw new IllegalStateException("Invalid output pipeline " + child.getPipelineId());
       }
     }
     return children;
   }
 
-  public Map<PipelineOwner, List<Pipeline>> groupedOutputs(List<? extends OutputProducer> parents) {
-    var owners = parents.stream().map(OutputProducer::pipelineOwner).toList();
-    return resources.managePipelines().getDb().findByOwners(owners).stream()
+  public Map<ManagingResource, List<Pipeline>> groupedOutputs(List<? extends OutputProducer> parents) {
+    var managingResources = parents.stream().map(OutputProducer::managingResource).toList();
+    return resources.managePipelines().getDb().findByManagingResources(managingResources).stream()
         .collect(Collectors.groupingBy(Pipeline::getManagedBy));
   }
 
   public PipelineHealthStatus health(OutputProducer parent, boolean running) {
     return PipelineResourceManager.outputHealth(parent, running,
-        resources.managePipelines().getDb().findByOwner(parent.pipelineOwner()));
+        resources.managePipelines().getDb().findByManagingResource(parent.managingResource()));
   }
 
   public boolean hasOutput(OutputProducer parent, String id) {
-    return PipelineResourceManager.ownedOutput(parent, resources.managePipelines().getDb().getElementById(id))
+    return PipelineResourceManager.managedOutput(parent, resources.managePipelines().getDb().getElementById(id))
         .isPresent();
   }
 
@@ -244,9 +244,9 @@ public class ManagedOutputService {
   /** Roll back child changes if the associated producer operation fails. */
   public <T extends Exception> void save(OutputProducer producer, List<Pipeline> previous, List<Pipeline> configured,
                                          String actor, ParentWrite<T> parent) throws T {
-    var owner = producer.pipelineOwner();
+    var managingResource = producer.managingResource();
     try (var edit = beginEdit(producer)) {
-      var current = resources.managePipelines().getDb().findByOwner(owner);
+      var current = resources.managePipelines().getDb().findByManagingResource(managingResource);
       if (!versions(current).equals(versions(previous))) {
         throw new StorageConflictException("Outputs changed. Refresh before editing.");
       }

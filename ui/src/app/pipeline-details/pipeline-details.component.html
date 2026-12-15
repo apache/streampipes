@@ -26,9 +26,12 @@
     >
         @if (
             pipelineAvailable && !pipelineNotFound && pipeline.managedBy;
-            as owner
+            as managingResource
         ) {
-            <sp-pipeline-owner-link pageMeta [owner]="owner" />
+            <sp-managing-resource-link
+                pageMeta
+                [managingResource]="managingResource"
+            />
         }
         @if (pipelineAvailable && !pipelineNotFound) {
             <sp-label

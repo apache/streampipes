@@ -92,7 +92,7 @@ describe('PipelineOverviewCardComponent', () => {
         fixture.detectChanges();
     });
 
-    it('shows the owner and lifecycle controls for managed outputs', async () => {
+    it('shows the managing resource and lifecycle controls for managed outputs', async () => {
         const translate = TestBed.inject(TranslateService);
         translate.setTranslation('en', {
             'This pipeline is managed by {{id}}':
@@ -102,7 +102,7 @@ describe('PipelineOverviewCardComponent', () => {
         await update({
             managedBy: { resourceType: 'adapter', resourceId: 'adapter-1' },
         });
-        const link = byCy('pipeline-owner-link');
+        const link = byCy('managing-resource-link');
         expect(link.getAttribute('aria-label')).toBe(
             'This pipeline is managed by adapter-1',
         );

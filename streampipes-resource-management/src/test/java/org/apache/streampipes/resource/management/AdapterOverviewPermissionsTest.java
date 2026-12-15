@@ -68,7 +68,7 @@ class AdapterOverviewPermissionsTest {
     when(principal.getAllObjectPermissions()).thenReturn(Set.of("output", "standalone"));
     var output = new Pipeline();
     output.setPipelineId("output");
-    output.setManagedBy(adapter("adapter").pipelineOwner());
+    output.setManagedBy(adapter("adapter").managingResource());
     var standalone = new Pipeline();
     standalone.setPipelineId("standalone");
     var hidden = new Pipeline();
@@ -93,16 +93,16 @@ class AdapterOverviewPermissionsTest {
         .when(principal).getAuthorities();
     var first = adapter("first");
     var second = adapter("second");
-    var owners = List.of(first.pipelineOwner(), second.pipelineOwner());
+    var managingResources = List.of(first.managingResource(), second.managingResource());
     var malformed = new Pipeline();
-    malformed.setManagedBy(first.pipelineOwner());
+    malformed.setManagedBy(first.managingResource());
     when(storage.findAll()).thenReturn(List.of(first, second));
-    when(pipelines.findByOwners(owners)).thenReturn(List.of(malformed));
+    when(pipelines.findByManagingResources(managingResources)).thenReturn(List.of(malformed));
 
     var summary = manager.getSummary(new UsernamePasswordAuthenticationToken(principal, null));
     assertEquals(PipelineHealthStatus.FAILURE, summary.resources().getFirst().outputHealth());
     assertEquals(PipelineHealthStatus.OK, summary.resources().getLast().outputHealth());
-    org.mockito.Mockito.verify(pipelines).findByOwners(owners);
+    org.mockito.Mockito.verify(pipelines).findByManagingResources(managingResources);
     org.mockito.Mockito.verifyNoMoreInteractions(pipelines);
   }
 

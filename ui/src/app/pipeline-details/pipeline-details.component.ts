@@ -70,7 +70,7 @@ import { PipelineOperationsService } from '../pipelines/services/pipeline-operat
 import { MeasurementUpdateDialogComponent } from '../pipelines/dialog/measurement-update/measurement-update-dialog.component';
 import { MeasurementUpdateAction } from '../pipelines/model/pipeline-model';
 
-import { PipelineOwnerLinkComponent } from '../pipelines/components/pipeline-owner-link/pipeline-owner-link.component';
+import { ManagingResourceLinkComponent } from '../pipelines/components/managing-resource-link/managing-resource-link.component';
 
 @Component({
     selector: 'sp-pipeline-details-overview-component',
@@ -78,7 +78,7 @@ import { PipelineOwnerLinkComponent } from '../pipelines/components/pipeline-own
     styleUrls: ['./pipeline-details.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
-        PipelineOwnerLinkComponent,
+        ManagingResourceLinkComponent,
         SpBasicViewComponent,
         SpPageHeaderComponent,
         SpLabelComponent,

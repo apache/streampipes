@@ -58,8 +58,9 @@ public class AdapterResourceManager extends AbstractResourceManager<IAdapterStor
 
   public ResourceSummaryDto<AdapterSummaryDto> getSummary(Authentication auth) {
     var readable = db.findAll().stream().filter(adapter -> canReadAdapter(auth, adapter)).toList();
-    var owners = readable.stream().map(AdapterDescription::pipelineOwner).toList();
-    var outputs = pipelineStorage.findByOwners(owners).stream().collect(Collectors.groupingBy(Pipeline::getManagedBy));
+    var managingResources = readable.stream().map(AdapterDescription::managingResource).toList();
+    var outputs = pipelineStorage.findByManagingResources(managingResources).stream()
+        .collect(Collectors.groupingBy(Pipeline::getManagedBy));
     var adapters = readable.stream()
         .map(adapter -> new AdapterSummaryDto(
             adapter.getElementId(),
@@ -68,7 +69,7 @@ public class AdapterResourceManager extends AbstractResourceManager<IAdapterStor
             adapter.getDescription(),
             adapter.isRunning(),
             PipelineResourceManager.outputHealth(adapter, adapter.isRunning(),
-                outputs.getOrDefault(adapter.pipelineOwner(), List.of())),
+                outputs.getOrDefault(adapter.managingResource(), List.of())),
             adapter.getCreatedAt(),
             adapter.getAppId(),
             adapter.getIncludedAssets(),

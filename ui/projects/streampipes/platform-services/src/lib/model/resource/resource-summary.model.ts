@@ -16,7 +16,10 @@
  *
  */
 
-import { PipelineHealthStatus, PipelineOwner } from '../gen/streampipes-model';
+import {
+    PipelineHealthStatus,
+    ManagingResource,
+} from '../gen/streampipes-model';
 import { DataExplorerWidgetHealthStatus } from '../gen/streampipes-model';
 export interface ResourceSummaryDto<T> {
     totalCount: number;
@@ -64,7 +67,7 @@ export interface DatasetSummaryDto {
 }
 
 export interface PipelineSummaryDto {
-    managedBy?: PipelineOwner | null;
+    managedBy?: ManagingResource | null;
     elementId: string;
     name: string;
     description: string;

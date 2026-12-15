@@ -27,21 +27,23 @@ import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { PipelineOwner } from '@streampipes/platform-services';
-import { PIPELINE_OWNER_ROUTES } from '../../services/pipeline-owner-routes';
+import { ManagingResource } from '@streampipes/platform-services';
+import { MANAGING_RESOURCE_ROUTES } from '../../services/managing-resource-routes';
 
 @Component({
-    selector: 'sp-pipeline-owner-link',
+    selector: 'sp-managing-resource-link',
     imports: [MatIcon, MatTooltip, RouterLink, TranslatePipe],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    templateUrl: './pipeline-owner-link.component.html',
-    styleUrl: './pipeline-owner-link.component.scss',
+    templateUrl: './managing-resource-link.component.html',
+    styleUrl: './managing-resource-link.component.scss',
 })
-export class PipelineOwnerLinkComponent {
-    readonly owner = input.required<PipelineOwner>();
+export class ManagingResourceLinkComponent {
+    readonly managingResource = input.required<ManagingResource>();
     private readonly routes: Record<string, string> = {
         adapter: '/connect/details',
-        ...inject(PIPELINE_OWNER_ROUTES, { optional: true }),
+        ...inject(MANAGING_RESOURCE_ROUTES, { optional: true }),
     };
-    readonly route = computed(() => this.routes[this.owner().resourceType]);
+    readonly route = computed(
+        () => this.routes[this.managingResource().resourceType],
+    );
 }

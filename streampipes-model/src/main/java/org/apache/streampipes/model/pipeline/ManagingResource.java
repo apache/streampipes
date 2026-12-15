@@ -22,10 +22,10 @@ import org.apache.streampipes.model.shared.annotation.TsModel;
 
 /** Identifies the producer controlling a pipeline's lifecycle, independent of user permissions. */
 @TsModel
-public record PipelineOwner(String resourceType, String resourceId) {
-  public PipelineOwner {
+public record ManagingResource(String resourceType, String resourceId) {
+  public ManagingResource {
     if (resourceType == null || resourceType.isBlank() || resourceId == null || resourceId.isBlank()) {
-      throw new IllegalArgumentException("A pipeline owner requires a resource type and ID");
+      throw new IllegalArgumentException("A managing resource requires a resource type and ID");
     }
   }
 }

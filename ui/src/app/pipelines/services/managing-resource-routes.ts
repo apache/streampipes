@@ -18,6 +18,6 @@
 
 import { InjectionToken } from '@angular/core';
 
-export const PIPELINE_OWNER_ROUTES = new InjectionToken<Record<string, string>>(
-    'Pipeline owner routes',
-);
+export const MANAGING_RESOURCE_ROUTES = new InjectionToken<
+    Record<string, string>
+>('Managing resource routes');

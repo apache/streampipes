@@ -21,7 +21,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PIPELINE_OWNER_ROUTES } from '../pipelines/services/pipeline-owner-routes';
+import { MANAGING_RESOURCE_ROUTES } from '../pipelines/services/managing-resource-routes';
 import { EMPTY } from 'rxjs';
 import {
     Pipeline,
@@ -71,7 +71,7 @@ describe('Pipeline details workspace', () => {
                 provideTranslateService(),
                 provideRouter([]),
                 {
-                    provide: PIPELINE_OWNER_ROUTES,
+                    provide: MANAGING_RESOURCE_ROUTES,
                     useValue: { 'ai-pipeline': '/ai-pipelines/details' },
                 },
                 ...[
@@ -133,11 +133,13 @@ describe('Pipeline details workspace', () => {
         };
         fixture.detectChanges();
         const root: HTMLElement = fixture.nativeElement;
-        const owner = root.querySelector<HTMLAnchorElement>(
-            '[data-cy="pipeline-owner-link"]',
+        const managingResource = root.querySelector<HTMLAnchorElement>(
+            '[data-cy="managing-resource-link"]',
         );
-        expect(owner.getAttribute('href')).toBe('/ai-pipelines/details/ai-1');
-        expect(owner.getAttribute('aria-label')).toBe(
+        expect(managingResource.getAttribute('href')).toBe(
+            '/ai-pipelines/details/ai-1',
+        );
+        expect(managingResource.getAttribute('aria-label')).toBe(
             'This pipeline is managed by ai-1',
         );
         const preview = root.querySelector<HTMLButtonElement>(
