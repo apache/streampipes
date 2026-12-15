@@ -51,6 +51,7 @@ import {
     PanelType,
     SpAssetBrowserService,
     SpBasicViewComponent,
+    SpAlertBannerComponent,
     SpBreadcrumbService,
     SpExceptionDetailsDialogComponent,
     SpPageHeaderComponent,
@@ -91,6 +92,7 @@ import { FavoritesStore } from '../../../favorites/favorites.store';
     imports: [
         FavoriteToggleComponent,
         SpBasicViewComponent,
+        SpAlertBannerComponent,
         MatButton,
         MatIcon,
         MatIconButton,
@@ -149,6 +151,7 @@ export class ExistingAdaptersComponent implements OnInit, OnDestroy {
     readonly bulkAdapterActionOptions: SpTableMultiActionOption[] = [
         { value: 'start', label: 'Start selected', icon: 'play_arrow' },
         { value: 'stop', label: 'Stop selected', icon: 'stop' },
+        { value: 'forceStop', label: 'Force stop', icon: 'stop' },
     ];
 
     readonly currentTime = signal(Date.now());
@@ -158,6 +161,7 @@ export class ExistingAdaptersComponent implements OnInit, OnDestroy {
     user$: Subscription;
     currentFilterIds: Set<string> = new Set<string>();
 
+    outputWarning = signal('');
     startAdapterErrorText = 'Could not start adapter';
     stopAdapterErrorText = 'Could not stop adapter';
 
@@ -221,7 +225,12 @@ export class ExistingAdaptersComponent implements OnInit, OnDestroy {
         this.adapterService
             .startAdapterByElementId(adapter.elementId)
             .subscribe(
-                _ => {
+                result => {
+                    const warning =
+                        result.notifications?.[0]?.additionalInformation;
+                    this.outputWarning.set(
+                        warning ? adapter.name + ' — ' + warning : '',
+                    );
                     this.getAdaptersRunning();
                 },
                 error => {
@@ -240,7 +249,12 @@ export class ExistingAdaptersComponent implements OnInit, OnDestroy {
         this.adapterService
             .stopAdapterByElementId(adapter.elementId, forceStop)
             .subscribe(
-                _ => {
+                result => {
+                    const warning =
+                        result.notifications?.[0]?.additionalInformation;
+                    this.outputWarning.set(
+                        warning ? adapter.name + ' — ' + warning : '',
+                    );
                     this.getAdaptersRunning();
                 },
                 error => {
@@ -257,7 +271,8 @@ export class ExistingAdaptersComponent implements OnInit, OnDestroy {
     startStopSelectedAdapters(
         event: SpTableMultiActionExecuteEvent<AdapterSummaryDto>,
     ) {
-        if (event.action !== 'start' && event.action !== 'stop') {
+        const forceStop = event.action === 'forceStop';
+        if (event.action !== 'start' && event.action !== 'stop' && !forceStop) {
             return;
         }
 
@@ -272,11 +287,14 @@ export class ExistingAdaptersComponent implements OnInit, OnDestroy {
                 panelType: PanelType.STANDARD_PANEL,
                 title: action
                     ? this.translate.instant('Start selected adapters')
-                    : this.translate.instant('Stop selected adapters'),
+                    : forceStop
+                      ? this.translate.instant('Force stop')
+                      : this.translate.instant('Stop selected adapters'),
                 width: '70vw',
                 data: {
                     adapters: selectedAdapters,
-                    action: action,
+                    action,
+                    forceStop,
                 },
             });
 

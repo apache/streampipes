@@ -80,11 +80,7 @@ export class AdapterOverviewCardComponent {
     }
 
     readonly statusTone = computed<SpStatusTone>(() =>
-        this.adapter().outputHealth === 'FAILURE'
-            ? 'error'
-            : this.adapter().running
-              ? 'success'
-              : 'neutral',
+        this.adapter().running ? 'success' : 'neutral',
     );
 
     private readonly lastTimestamp = computed(

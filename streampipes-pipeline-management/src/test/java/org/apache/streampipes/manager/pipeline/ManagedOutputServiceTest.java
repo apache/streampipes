@@ -125,7 +125,9 @@ class ManagedOutputServiceTest {
     output.setManagedBy(MANAGING_RESOURCE);
     assertEquals(List.of(output), management.resolve(parent));
     assertEquals(PipelineHealthStatus.OK, management.health(parent, false));
-    assertEquals(PipelineHealthStatus.FAILURE, management.health(parent, true));
+    assertEquals(PipelineHealthStatus.OK, management.health(parent, true));
+    output.setRunning(true);
+    assertEquals(PipelineHealthStatus.OK, management.health(parent, false));
     when(db.findByManagingResource(MANAGING_RESOURCE)).thenReturn(List.of(output, new Pipeline()));
     assertEquals(PipelineHealthStatus.FAILURE, management.health(parent, false));
     assertThrows(IllegalStateException.class, () -> management.resolve(parent));
@@ -291,6 +293,95 @@ class ManagedOutputServiceTest {
       verify(managers.constructed().getFirst()).addPipeline("user", child);
       verify(resources.managePipelines()).delete("child");
       service.save(adapter, List.of(), List.of(), "user", () -> { });
+    }
+  }
+
+  private Pipeline output(String id) {
+    var pipeline = new Pipeline();
+    pipeline.setPipelineId(id);
+    pipeline.setName(id);
+    pipeline.setManagedBy(MANAGING_RESOURCE);
+    var stream = new SpDataStream();
+    stream.setElementId("source");
+    pipeline.setStreams(List.of(stream));
+    pipeline.setActions(List.of(new DataSinkInvocation()));
+    return pipeline;
+  }
+
+  @Test
+  void producerOperationsContinuePastFailedOutputsAndForceStopRunningSiblings() {
+    var resources = mock(SpResourceManager.class, RETURNS_DEEP_STUBS);
+    var outputs = new ManagedOutputService(resources, null);
+    var adapter = new AdapterDescription();
+    adapter.setElementId("adapter-1");
+    adapter.setCorrespondingDataStreamElementId("source");
+    var first = output("first");
+    var second = output("second");
+    var third = output("third");
+    when(resources.managePipelines().getDb().findByManagingResource(adapter.managingResource()))
+        .thenReturn(List.of(first, second, third));
+    var success = new PipelineOperationStatus();
+    success.setSuccess(true);
+    var failure = new PipelineOperationStatus();
+    failure.setSuccess(false);
+    failure.setTitle("Extension unavailable");
+    try (var executions = mockConstruction(PipelineManager.class, (manager, context) -> {
+      when(manager.startPipeline("first", null)).thenReturn(success);
+      when(manager.startPipeline("second", null)).thenReturn(failure);
+      when(manager.getPipeline("second")).thenReturn(second);
+      when(manager.startPipeline("third", null)).thenReturn(success);
+      when(manager.stopPipeline("first", false, null)).thenReturn(failure);
+      when(manager.stopPipeline("third", false, null)).thenReturn(success);
+      when(manager.stopPipeline("first", true, null)).thenAnswer(call -> {
+        first.setRunning(false);
+        return failure;
+      });
+      when(manager.getPipeline("first")).thenReturn(first);
+      when(manager.stopPipeline("third", true, null)).thenReturn(success);
+    })) {
+      var result = outputs.startProducer(adapter, () -> first.isRunning() && third.isRunning());
+      assertTrue(result.result());
+      assertEquals(1, result.warnings().size());
+      assertTrue(result.warnings().getFirst().contains("second"));
+      assertFalse(second.isRunning());
+      assertEquals(1, outputs.stopOutputs(adapter, false).size());
+      assertTrue(first.isRunning());
+      assertFalse(third.isRunning());
+      third.setRunning(true);
+      var warnings = outputs.stopOutputs(adapter, true);
+      assertEquals(1, warnings.size());
+      assertTrue(warnings.getFirst().contains("unconfirmed"));
+      assertFalse(first.isRunning());
+      assertFalse(third.isRunning());
+      verify(executions.constructed().getLast()).stopPipeline("third", true, null);
+    }
+  }
+
+  @Test
+  void failedProducerOnlyRollsBackOutputsStartedByThisRequest() {
+    var resources = mock(SpResourceManager.class, RETURNS_DEEP_STUBS);
+    var outputs = new ManagedOutputService(resources, null);
+    var adapter = new AdapterDescription();
+    adapter.setElementId("adapter-1");
+    adapter.setCorrespondingDataStreamElementId("source");
+    var running = output("running");
+    running.setRunning(true);
+    var idle = output("idle");
+    when(resources.managePipelines().getDb().findByManagingResource(adapter.managingResource()))
+        .thenReturn(List.of(running, idle));
+    var success = new PipelineOperationStatus();
+    success.setSuccess(true);
+    try (var executions = mockConstruction(PipelineManager.class, (manager, context) -> {
+      when(manager.startPipeline("idle", null)).thenReturn(success);
+      when(manager.stopPipeline("idle", false, null)).thenReturn(success);
+    })) {
+      assertThrows(IllegalStateException.class, () -> outputs.startProducer(adapter, () -> {
+        throw new IllegalStateException("Producer failed");
+      }));
+      assertEquals(2, executions.constructed().size());
+      verify(executions.constructed().getLast()).stopPipeline("idle", false, null);
+      assertTrue(running.isRunning());
+      assertFalse(idle.isRunning());
     }
   }
 

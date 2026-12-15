@@ -41,7 +41,11 @@ import {
     SpLogMessage,
 } from '@streampipes/platform-services';
 import { datasetNameProperty } from '../../model/adapter-dataset-sink';
-import { AssetSaveService, DialogRef } from '@streampipes/shared-ui';
+import {
+    AssetSaveService,
+    DialogRef,
+    SpAlertBannerComponent,
+} from '@streampipes/shared-ui';
 
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
@@ -57,6 +61,7 @@ import { MatButton } from '@angular/material/button';
     templateUrl: './adapter-started-dialog.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
+        SpAlertBannerComponent,
         SpAdapterStartedLoadingComponent,
         SpAdapterStartedUpdateMigrationComponent,
         SpAdapterStartedSuccessComponent,
@@ -74,6 +79,7 @@ export class AdapterStartedDialog implements OnInit {
     private dataLakeService = inject(DatalakeRestService);
     private permissionsService = inject(PermissionsService);
 
+    outputWarning = '';
     adapterInstalled = false;
 
     /**
@@ -177,6 +183,8 @@ export class AdapterStartedDialog implements OnInit {
             .subscribe({
                 next: async status => {
                     if (status.success) {
+                        this.outputWarning =
+                            status.notifications?.[0]?.additionalInformation;
                         try {
                             await this.persistManageMetadata();
                             this.finishAdapterUpdate();
@@ -212,7 +220,11 @@ export class AdapterStartedDialog implements OnInit {
         this.adapterService
             .startAdapterByElementId(this.adapter.elementId)
             .subscribe({
-                next: () => this.onAdapterReady(successMessage),
+                next: result => {
+                    this.outputWarning =
+                        result.notifications?.[0]?.additionalInformation;
+                    this.onAdapterReady(successMessage);
+                },
                 error: error => this.onAdapterFailure(error.error),
             });
     }
@@ -293,7 +305,9 @@ export class AdapterStartedDialog implements OnInit {
             this.adapterService
                 .startAdapterByElementId(adapterElementId)
                 .subscribe({
-                    next: () => {
+                    next: result => {
+                        this.outputWarning =
+                            result.notifications?.[0]?.additionalInformation;
                         void this.finishAdapterStart(
                             successMessage,
                             showPreview,

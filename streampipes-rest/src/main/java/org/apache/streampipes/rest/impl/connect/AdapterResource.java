@@ -48,8 +48,10 @@ import org.apache.streampipes.model.connect.adapter.PipelineUpdateInfo;
 import org.apache.streampipes.model.connect.adapter.compact.CompactAdapter;
 import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.model.message.Message;
+import org.apache.streampipes.model.message.Notification;
 import org.apache.streampipes.model.message.Notifications;
 import org.apache.streampipes.model.message.PipelineStatusMessage;
+import org.apache.streampipes.model.message.SuccessMessage;
 import org.apache.streampipes.model.monitoring.SpLogMessage;
 import org.apache.streampipes.model.resource.ResourceSummaryDto;
 import org.apache.streampipes.model.schema.EventSchema;
@@ -245,8 +247,9 @@ public class AdapterResource extends AbstractAdapterResource<AdapterMasterManage
     if (!canUpdateStoredAdapter(adapterDescription)) {
       return ResponseEntity.status(HttpStatus.SC_FORBIDDEN).build();
     }
+    List<String> warnings;
     try {
-      adapterUpdateManagement.updateAdapter(adapterDescription, getAuthenticatedUserSid(), outputs);
+      warnings = adapterUpdateManagement.updateAdapter(adapterDescription, getAuthenticatedUserSid(), outputs);
     } catch (StorageConflictException conflict) {
       return ResponseEntity.status(HttpStatus.SC_CONFLICT).body(SpLogMessage.from(conflict));
     } catch (IllegalArgumentException invalid) {
@@ -257,7 +260,7 @@ public class AdapterResource extends AbstractAdapterResource<AdapterMasterManage
     }
     publishEvent(new AdapterSavedEvent(adapterDescription.getElementId()));
 
-    return ok(Notifications.success(adapterDescription.getElementId()));
+    return ok(operationResult(adapterDescription.getElementId(), warnings));
   }
 
   @PutMapping(path = "pipeline-migration-preflight", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
@@ -384,6 +387,11 @@ public class AdapterResource extends AbstractAdapterResource<AdapterMasterManage
         permission);
   }
 
+  static SuccessMessage operationResult(String title, List<String> warnings) {
+    return warnings.isEmpty() ? Notifications.success(title)
+        : new SuccessMessage(new Notification(title, "", String.join("\n", warnings)));
+  }
+
   @PostMapping(path = "/{id}/stop", produces = MediaType.APPLICATION_JSON_VALUE)
   @PreAuthorize("this.hasWriteAuthority()")
   public ResponseEntity<?> stopAdapter(@PathVariable("id") String elementId,
@@ -391,8 +399,8 @@ public class AdapterResource extends AbstractAdapterResource<AdapterMasterManage
     try {
       var adapter = getAdapterDescription(elementId);
       if (checkAdapterPermission(adapter, "WRITE")) {
-        managementService.stopAdapter(adapter, forceStop, getAuthenticatedUserSid());
-        return ok(Notifications.success("Adapter stopped"));
+        var warnings = managementService.stopAdapter(adapter, forceStop, getAuthenticatedUserSid());
+        return ok(operationResult("Adapter stopped", warnings));
       } else {
         return unauthorized();
       }
@@ -408,8 +416,8 @@ public class AdapterResource extends AbstractAdapterResource<AdapterMasterManage
     try {
       var adapterDescription = getAdapterDescription(elementId);
       if (checkAdapterPermission(adapterDescription, "WRITE")) {
-        managementService.startAdapter(adapterDescription, getAuthenticatedUserSid());
-        return ok(Notifications.success("Adapter started"));
+        var warnings = managementService.startAdapter(adapterDescription, getAuthenticatedUserSid());
+        return ok(operationResult("Adapter started", warnings));
       } else {
         return unauthorized();
       }

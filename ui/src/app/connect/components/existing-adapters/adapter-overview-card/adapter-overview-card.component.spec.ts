@@ -143,6 +143,16 @@ describe('AdapterOverviewCardComponent', () => {
         expect(card.querySelector('.card-context #asset')).not.toBeNull();
     });
 
+    it('keeps the adapter running when an output fails', async () => {
+        host.adapter.update(adapter => ({
+            ...adapter,
+            outputHealth: 'FAILURE',
+        }));
+        await fixture.whenStable();
+        fixture.detectChanges();
+        expect(text('adapter-card-status')).toBe('Running');
+    });
+
     it('offers stop for a running adapter', () => {
         expect(byCy('adapter-card-start')).toBeNull();
 

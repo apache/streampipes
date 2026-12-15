@@ -48,6 +48,13 @@
             <mat-icon aria-hidden="true">refresh</mat-icon>
         </button>
     </sp-page-header>
+    @if (outputWarning()) {
+        <sp-alert-banner
+            type="warning"
+            [title]="'Warning' | translate"
+            [description]="outputWarning()"
+        ></sp-alert-banner>
+    }
     <div class="flex-col flex-100">
         <div class="flex-row justify-center items-start flex-100">
             <sp-table
@@ -91,20 +98,10 @@
                         class="sp-table-icon-column sp-table-icon-column--start"
                     >
                         <sp-status-label
-                            [tone]="
-                                adapter.outputHealth === 'FAILURE'
-                                    ? 'error'
-                                    : adapter.running
-                                      ? 'success'
-                                      : 'neutral'
-                            "
+                            [tone]="adapter.running ? 'success' : 'neutral'"
                             [label]="
-                                (adapter.outputHealth === 'FAILURE'
-                                    ? 'Error'
-                                    : adapter.running
-                                      ? 'Running'
-                                      : 'Stopped'
-                                ) | translate
+                                (adapter.running ? 'Running' : 'Stopped')
+                                    | translate
                             "
                             [showLabel]="false"
                         ></sp-status-label>

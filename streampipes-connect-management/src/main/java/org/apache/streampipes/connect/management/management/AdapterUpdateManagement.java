@@ -33,6 +33,7 @@ import org.apache.streampipes.resource.management.DataStreamResourceManager;
 import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.storage.api.exceptions.StorageConflictException;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class AdapterUpdateManagement {
@@ -59,20 +60,23 @@ public class AdapterUpdateManagement {
     updateAdapter(ad, null);
   }
 
-  public void updateAdapter(AdapterDescription ad, String actor) throws AdapterException {
-    updateAdapter(ad, actor, null);
+  public List<String> updateAdapter(AdapterDescription ad, String actor) throws AdapterException {
+    return updateAdapter(ad, actor, null);
   }
 
   public record OutputUpdate(String revision, List<DataSinkInvocation> sinks) {
   }
 
-  public void updateAdapter(AdapterDescription ad, String actor, OutputUpdate outputs) throws AdapterException {
+  public List<String> updateAdapter(AdapterDescription ad, String actor, OutputUpdate outputs)
+      throws AdapterException {
     try (var edit = ManagedOutputService.beginEdit(ad)) {
-      updateWithOutputs(ad, actor, outputs);
+      return updateWithOutputs(ad, actor, outputs);
     }
   }
 
-  private void updateWithOutputs(AdapterDescription ad, String actor, OutputUpdate outputs) throws AdapterException {
+  private List<String> updateWithOutputs(AdapterDescription ad, String actor, OutputUpdate outputs)
+      throws AdapterException {
+    var warnings = new ArrayList<String>();
     var previous = adapterResourceManager.getDb().getElementById(ad.getElementId());
     if (ad.getRev() != null && !ad.getRev().equals(previous.getRev())) {
       throw new StorageConflictException("The adapter has changed since it was opened");
@@ -88,7 +92,7 @@ public class AdapterUpdateManagement {
       var configured = adapterMasterManagement.configureOutputs(previous, updatedDataStream, children, outputs);
       boolean shouldRestart = previous.isRunning();
       if (shouldRestart) {
-        adapterMasterManagement.stopAdapter(previous, false, actor);
+        warnings.addAll(adapterMasterManagement.stopAdapter(previous, false, actor));
         stoppedForEdit = true;
         children = adapterMasterManagement.outputs(previous);
         ad.setRev(adapterMasterManagement.getAdapter(ad.getElementId()).getRev());
@@ -103,7 +107,7 @@ public class AdapterUpdateManagement {
       dataStreamUpdateManagement.updateDataStream(updatedDataStream);
 
       if (shouldRestart) {
-        this.adapterMasterManagement.startAdapter(ad.getElementId(), actor);
+        warnings.addAll(adapterMasterManagement.startAdapter(ad.getElementId(), actor));
       }
     } catch (AdapterException | RuntimeException e) {
       if (stoppedForEdit && !persisted) {
@@ -116,7 +120,9 @@ public class AdapterUpdateManagement {
       adapterAudit.edited(actor, ad.getElementId(), persisted ? AuditOutcome.PARTIAL : AuditOutcome.FAILED, changes);
       throw e;
     }
-    adapterAudit.edited(actor, ad.getElementId(), AuditOutcome.SUCCEEDED, changes);
+    adapterAudit.edited(actor, ad.getElementId(), warnings.isEmpty() ? AuditOutcome.SUCCEEDED : AuditOutcome.PARTIAL,
+        changes);
+    return warnings;
   }
 
   public List<PipelineUpdateInfo> checkPipelineMigrations(AdapterDescription adapterDescription) {

@@ -159,7 +159,8 @@ public class CompactAdapterResource extends AbstractAdapterResource<AdapterMaste
       if (compactAdapter.createOptions() != null) {
         if (compactAdapter.createOptions()
                           .start()) {
-          managementService.startAdapter(adapterId, getAuthenticatedUserSid());
+          var warnings = managementService.startAdapter(adapterId, getAuthenticatedUserSid());
+          return ok(AdapterResource.operationResult(adapterId, warnings));
         }
       }
       return ok(Notifications.success(adapterId));
@@ -192,15 +193,16 @@ public class CompactAdapterResource extends AbstractAdapterResource<AdapterMaste
           principalSid
       );
 
+      List<String> warnings;
       try {
-        adapterUpdateManagement.updateAdapter(adapterDescription, getAuthenticatedUserSid());
+        warnings = adapterUpdateManagement.updateAdapter(adapterDescription, getAuthenticatedUserSid());
       } catch (AdapterException e) {
         LOG.error("Error while updating adapter with id {}", adapterDescription.getElementId(), e);
         return ok(Notifications.error(e.getMessage()));
       }
       eventPublisher.publishEvent(new AdapterSavedEvent(adapterDescription.getElementId()));
 
-      return ok(Notifications.success(adapterDescription.getElementId()));
+      return ok(AdapterResource.operationResult(adapterDescription.getElementId(), warnings));
     } else {
       throw new BadRequestException(String.format("Adapter with id %s not found", elementId));
     }

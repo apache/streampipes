@@ -249,8 +249,8 @@ public class Pipeline implements Storable {
   }
 
   public static PipelineHealthStatus outputHealth(List<Pipeline> outputs, boolean parentRunning) {
-    return outputs.stream().anyMatch(p -> p == null || p.isRunning() != parentRunning
-        || p.getHealthStatus() == PipelineHealthStatus.FAILURE) ? PipelineHealthStatus.FAILURE : PipelineHealthStatus.OK;
+    return outputs.stream().anyMatch(p -> p == null || p.getHealthStatus() == PipelineHealthStatus.FAILURE)
+        ? PipelineHealthStatus.FAILURE : PipelineHealthStatus.OK;
   }
 
   public Pipeline clone() {

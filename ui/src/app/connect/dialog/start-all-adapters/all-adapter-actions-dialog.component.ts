@@ -58,6 +58,8 @@ export class AllAdapterActionsComponent implements OnInit {
     @Input()
     action: boolean;
 
+    @Input() forceStop = false;
+
     constructor() {
         this.adaptersToModify = [];
         this.actionStatus = [];
@@ -90,7 +92,7 @@ export class AllAdapterActionsComponent implements OnInit {
 
     getAdaptersToModify() {
         this.adapters.forEach(adapter => {
-            if (adapter.running != this.action) {
+            if (this.forceStop || adapter.running !== this.action) {
                 this.adaptersToModify.push(adapter);
             }
         });
@@ -109,12 +111,18 @@ export class AllAdapterActionsComponent implements OnInit {
     runAdapterAction(adapter: AdapterDescription | AdapterSummaryDto, index) {
         const observable = this.action
             ? this.adapterService.startAdapterByElementId(adapter.elementId)
-            : this.adapterService.stopAdapterByElementId(adapter.elementId);
+            : this.adapterService.stopAdapterByElementId(
+                  adapter.elementId,
+                  this.forceStop,
+              );
         observable
             .subscribe(data => {
-                this.actionStatus[index].status = data.success
-                    ? this.translate.instant('success')
-                    : this.translate.instant('error');
+                const warning = data.notifications?.[0]?.additionalInformation;
+                this.actionStatus[index].status = warning
+                    ? this.translate.instant('Warning') + ' — ' + warning
+                    : data.success
+                      ? this.translate.instant('success')
+                      : this.translate.instant('error');
             })
             .add(() => {
                 if (index < this.adaptersToModify.length - 1) {

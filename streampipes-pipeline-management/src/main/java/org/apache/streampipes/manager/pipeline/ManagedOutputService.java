@@ -33,6 +33,7 @@ import org.apache.streampipes.model.util.Cloner;
 import org.apache.streampipes.resource.management.PipelineResourceManager;
 import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.storage.api.exceptions.StorageConflictException;
+import org.apache.streampipes.storage.api.exceptions.StorageException;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -113,7 +114,8 @@ public class ManagedOutputService {
           : configureChange(parent, target, change.configuration(), previous);
       var owner = add ? resources.managePermissions().findForObjectId(producer.permissionId()).stream()
           .findFirst().orElseThrow().getOwnerSid() : null;
-      replace(previous, configured, owner, producer.running(), () -> { });
+      boolean start = add ? producer.running() : previous.getFirst().isRunning();
+      replace(previous, configured, owner, start, () -> { });
     }
   }
 
@@ -306,27 +308,84 @@ public class ManagedOutputService {
   }
 
   /** Start consumers before the first event. A producer failure only rolls back newly started sinks. */
-  public <T, X extends Exception> T startProducer(OutputProducer parent, ProducerStart<T, X> producer) throws X {
-    var started = transition(resolve(parent), true);
+  public <T, X extends Exception> ProducerResult<T> startProducer(OutputProducer parent, ProducerStart<T, X> producer)
+      throws X {
+    var started = new ArrayList<Pipeline>();
+    var warnings = new ArrayList<String>();
+    for (var pipeline : lifecycleOutputs(parent, warnings)) {
+      if (!pipeline.isRunning()) {
+        try {
+          execute(pipeline, true, false);
+          started.add(pipeline);
+        } catch (IllegalStateException failure) {
+          warnings.add(failure.getMessage());
+        }
+      }
+    }
     try {
-      return producer.start();
+      return new ProducerResult<>(producer.start(), warnings);
     } catch (Exception failure) {
-      rollback(started, pipeline -> execute(pipeline, false), failure);
+      rollback(started, pipeline -> execute(pipeline, false, false), failure);
       throw failure;
     }
   }
 
+  public record ProducerResult<T>(T result, List<String> warnings) {
+  }
+
+  public List<String> stopOutputs(OutputProducer parent, boolean forceStop) {
+    var warnings = new ArrayList<String>();
+    for (var pipeline : lifecycleOutputs(parent, warnings)) {
+      if (pipeline.isRunning()) {
+        try {
+          execute(pipeline, false, forceStop);
+        } catch (IllegalStateException failure) {
+          warnings.add(failure.getMessage());
+        }
+      }
+    }
+    return warnings;
+  }
+
+  /** A producer error must not prevent forced cleanup of its outputs or hide the original error. */
+  public void forceStopAfterFailure(OutputProducer parent, Exception failure) {
+    try {
+      stopOutputs(parent, true).forEach(warning -> failure.addSuppressed(new IllegalStateException(warning)));
+    } catch (RuntimeException cleanupFailure) {
+      failure.addSuppressed(cleanupFailure);
+    }
+  }
+
+  // A malformed output must not prevent operations on valid siblings. Edits still require strict resolution.
+  private List<Pipeline> lifecycleOutputs(OutputProducer parent, List<String> warnings) {
+    List<Pipeline> children;
+    try {
+      children = resources.managePipelines().getDb().findByManagingResource(parent.managingResource());
+    } catch (StorageException failure) {
+      warnings.add("Could not load managed outputs: " + failure.getMessage());
+      return List.of();
+    }
+    return children.stream().filter(child -> {
+      if (PipelineResourceManager.managedOutput(parent, child).isPresent()) {
+        return true;
+      }
+      warnings.add("Invalid output pipeline " + (child == null ? "(missing)" : child.getPipelineId()));
+      return false;
+    }).toList();
+  }
+
+  /** Configuration changes remain transactional. */
   public List<Pipeline> transition(List<Pipeline> pipelines, boolean start) {
     var changed = new ArrayList<Pipeline>();
     try {
       for (var pipeline : pipelines) {
         if (pipeline.isRunning() != start) {
-          execute(pipeline, start);
+          execute(pipeline, start, false);
           changed.add(pipeline);
         }
       }
     } catch (RuntimeException failure) {
-      rollback(changed, pipeline -> execute(pipeline, !start), failure);
+      rollback(changed, pipeline -> execute(pipeline, !start, false), failure);
       throw failure;
     }
     return changed;
@@ -342,11 +401,11 @@ public class ManagedOutputService {
     }
   }
 
-  private void execute(Pipeline pipeline, boolean start) {
+  private void execute(Pipeline pipeline, boolean start, boolean forceStop) {
     var manager = new PipelineManager(resources);
     var id = pipeline.getPipelineId();
     try {
-      var status = start ? manager.startPipeline(id, requests) : manager.stopPipeline(id, false, requests);
+      var status = start ? manager.startPipeline(id, requests) : manager.stopPipeline(id, forceStop, requests);
       if (status.isSuccess()) {
         pipeline.setRunning(start);
         return;
@@ -355,12 +414,21 @@ public class ManagedOutputService {
           .map(PipelineElementStatus::getOptionalMessage).filter(Objects::nonNull).findFirst().orElse(status.getTitle());
       throw new IllegalStateException(Objects.toString(detail, pipeline.getName()));
     } catch (RuntimeException cause) {
-      var failure = new IllegalStateException("Output sink " + pipeline.getName() + ": " + cause.getMessage(), cause);
+      var action = start ? "start" : "stop";
+      var name = Objects.toString(pipeline.getName(), id);
+      var failure = new IllegalStateException("Could not " + action + " output " + name + ": " + cause.getMessage(),
+          cause);
       try {
         var stored = manager.getPipeline(id);
-        stored.setHealthStatus(PipelineHealthStatus.FAILURE);
-        stored.setPipelineNotifications(List.of(failure.getMessage()));
-        resources.managePipelines().getDb().updateElement(stored);
+        if (forceStop && !stored.isRunning()) {
+          pipeline.setRunning(false);
+          failure = new IllegalStateException("Output " + name + " marked stopped. Remote stop unconfirmed: "
+              + cause.getMessage(), cause);
+        } else {
+          stored.setHealthStatus(PipelineHealthStatus.FAILURE);
+          stored.setPipelineNotifications(List.of(failure.getMessage()));
+          resources.managePipelines().getDb().updateElement(stored);
+        }
       } catch (RuntimeException statusFailure) {
         failure.addSuppressed(statusFailure);
       }

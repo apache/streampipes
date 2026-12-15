@@ -26,8 +26,10 @@
                             action
                                 ? ('You are about to start the following adapters:'
                                   | translate)
-                                : ('You are about to stop the following adapters:'
-                                  | translate)
+                                : forceStop
+                                  ? ('Force stop' | translate)
+                                  : ('You are about to stop the following adapters:'
+                                    | translate)
                         }}
                     </h4>
                     @for (adapter of adaptersToModify; track adapter) {
