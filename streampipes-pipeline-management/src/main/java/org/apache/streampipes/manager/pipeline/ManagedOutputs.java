@@ -20,7 +20,7 @@ package org.apache.streampipes.manager.pipeline;
 
 import org.apache.streampipes.model.dataset.DatasetSinkBinding;
 import org.apache.streampipes.model.graph.DataSinkInvocation;
-import org.apache.streampipes.model.pipeline.PersistPipelineOwner;
+import org.apache.streampipes.model.pipeline.OutputProducer;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.pipeline.PipelineHealthStatus;
 import org.apache.streampipes.model.staticproperty.FreeTextStaticProperty;
@@ -31,7 +31,7 @@ import java.util.List;
 /** Producer-facing output contract. Graph structure and runtime identities stay on the server. */
 public record ManagedOutputs(String revision, boolean running, boolean editable, List<Output> outputs) {
 
-  public record Producer(PersistPipelineOwner parent, String revision, boolean running, String permissionId,
+  public record Producer(OutputProducer parent, String revision, boolean running, String permissionId,
                          List<Target> targets) {
   }
 

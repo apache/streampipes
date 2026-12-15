@@ -29,8 +29,6 @@ import {
     AdapterService,
     DataSinkInvocation,
     OutputSink,
-    outputSinks,
-    sinkPipelines,
     EventSchema,
     Permission,
     ReduceEventRateRule,
@@ -166,13 +164,9 @@ export class StartAdapterConfigurationComponent implements OnInit {
 
     updateSinks(items: OutputSink[]): void {
         this.outputSinks = items;
-        this.adapterDescription.persistPipelines = sinkPipelines(items);
     }
 
     ngOnInit(): void {
-        this.outputSinks = outputSinks(
-            this.adapterDescription.persistPipelines,
-        );
         this.showAsset = this.isEditMode;
         this.currentUser = this.currentUserService.getCurrentUser();
         this.isAssetAdmin = this.currentUserService.hasRole(
@@ -217,12 +211,7 @@ export class StartAdapterConfigurationComponent implements OnInit {
             title: this.translateService.instant('Edit adapter'),
             width: '70vw',
             data: {
-                adapter: this.isPipelineAdmin
-                    ? this.adapterDescription
-                    : {
-                          ...this.adapterDescription,
-                          persistPipelines: undefined,
-                      },
+                adapter: this.adapterDescription,
                 editMode: true,
                 startAdapterAfterUpdate,
                 permission: this.permission,
@@ -247,6 +236,7 @@ export class StartAdapterConfigurationComponent implements OnInit {
             width: '70vw',
             data: {
                 adapter: this.adapterDescription,
+                sinks: this.outputSinks.map(item => item.configuration),
                 editMode: false,
                 startAdapterNow,
                 selectedAssets: this.selectedAssets,

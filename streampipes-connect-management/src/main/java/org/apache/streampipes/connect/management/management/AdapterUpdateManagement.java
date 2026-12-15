@@ -22,11 +22,11 @@ import org.apache.streampipes.audit.api.AuditOutcome;
 import org.apache.streampipes.audit.events.adapter.AdapterAuditRecorder;
 import org.apache.streampipes.audit.events.adapter.AdapterEditedDetails;
 import org.apache.streampipes.commons.exceptions.connect.AdapterException;
+import org.apache.streampipes.manager.pipeline.ManagedOutputService;
 import org.apache.streampipes.manager.pipeline.update.DataStreamUpdateManagement;
 import org.apache.streampipes.model.SpDataStream;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
 import org.apache.streampipes.model.connect.adapter.PipelineUpdateInfo;
-import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.resource.management.AdapterResourceManager;
 import org.apache.streampipes.resource.management.DataStreamResourceManager;
 import org.apache.streampipes.resource.management.SpResourceManager;
@@ -59,6 +59,12 @@ public class AdapterUpdateManagement {
   }
 
   public void updateAdapter(AdapterDescription ad, String actor) throws AdapterException {
+    try (var edit = ManagedOutputService.beginEdit(ad)) {
+      updateWithOutputs(ad, actor);
+    }
+  }
+
+  private void updateWithOutputs(AdapterDescription ad, String actor) throws AdapterException {
     var previous = adapterResourceManager.getDb().getElementById(ad.getElementId());
     if (ad.getRev() != null && !ad.getRev().equals(previous.getRev())) {
       throw new StorageConflictException("The adapter has changed since it was opened");
@@ -70,13 +76,8 @@ public class AdapterUpdateManagement {
       // update adapter in database
       AdapterTransformationConfigDefaults.applyTo(ad);
       var updatedDataStream = this.updateDataSource(ad);
-      ad.setPersistPipelineIds(previous.getPersistPipelineIds());
       var children = adapterMasterManagement.outputs(previous);
-      if (!ad.hasPersistPipelineConfiguration()) {
-        ad.setPersistPipelines(children);
-      }
-      var configured = ad.getPersistPipelines().isEmpty() ? List.<Pipeline>of()
-          : adapterMasterManagement.configureOutputs(ad, updatedDataStream, children);
+      var configured = adapterMasterManagement.configureOutputs(ad, updatedDataStream, children);
       boolean shouldRestart = previous.isRunning();
       if (shouldRestart) {
         adapterMasterManagement.stopAdapter(previous, false, actor);

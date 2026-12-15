@@ -18,12 +18,14 @@
 package org.apache.streampipes.service.core.storage;
 
 import org.apache.streampipes.model.pipeline.Pipeline;
+import org.apache.streampipes.model.pipeline.PipelineOwner;
 import org.apache.streampipes.serializers.json.JacksonSerializer;
 import org.apache.streampipes.storage.api.pipeline.IPipelineStorage;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.cache.CacheManager;
 
+import java.util.Collection;
 import java.util.List;
 
 public class CachedPipelineStorage
@@ -43,6 +45,11 @@ public class CachedPipelineStorage
                         CacheManager cacheManager,
                         ObjectMapper objectMapper) {
     super(delegate, cacheManager, CACHE_NAME, objectMapper, Pipeline.class);
+  }
+
+  @Override
+  public List<Pipeline> findByOwners(Collection<PipelineOwner> owners) {
+    return delegate.findByOwners(owners);
   }
 
   @Override

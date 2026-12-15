@@ -18,12 +18,16 @@
 
 package org.apache.streampipes.storage.couchdb.impl.pipeline;
 
+import org.apache.streampipes.couchdb.client.design.DesignDocument;
 import org.apache.streampipes.model.pipeline.Pipeline;
+import org.apache.streampipes.model.pipeline.PipelineOwner;
 import org.apache.streampipes.storage.api.pipeline.IPipelineStorage;
 import org.apache.streampipes.storage.couchdb.CouchDbStores;
 import org.apache.streampipes.storage.couchdb.impl.core.DefaultCrudStorage;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 
 public class PipelineStorageImpl extends DefaultCrudStorage<Pipeline> implements IPipelineStorage {
@@ -31,8 +35,33 @@ public class PipelineStorageImpl extends DefaultCrudStorage<Pipeline> implements
   private static final String ADAPTER_VIEW = "adapters/used-adapters";
   private static final String ALL_PIPELINES_VIEW = "pipelines/all";
 
+  private static final String BY_OWNER = "by-owner";
+  private static final DesignDocument MANAGED_OUTPUTS = DesignDocument.named("managed-outputs").withView(BY_OWNER,
+      "function(doc) { var owner = doc.managedBy;"
+          + " if (owner && owner.resourceType) emit([owner.resourceType, owner.resourceId], null); }");
+
   public PipelineStorageImpl(CouchDbStores stores) {
     super(stores.gson("pipeline"), Pipeline.class);
+  }
+
+  public static boolean isOwnerViewCurrent(CouchDbStores stores) {
+    return stores.database("pipeline").design().get(MANAGED_OUTPUTS.name())
+        .filter(MANAGED_OUTPUTS::sameDefinitionAs).isPresent();
+  }
+
+  public static void installOwnerView(CouchDbStores stores) {
+    stores.database("pipeline").design().sync(MANAGED_OUTPUTS);
+  }
+
+  @Override
+  public List<Pipeline> findByOwners(Collection<PipelineOwner> owners) {
+    if (owners.isEmpty()) {
+      return List.of();
+    }
+    var keys = owners.stream().distinct().map(o -> List.of(o.resourceType(), o.resourceId())).toList();
+    return view(MANAGED_OUTPUTS.name() + "/" + BY_OWNER, Pipeline.class).keys(keys).docs().stream()
+        .sorted(Comparator.comparingLong(Pipeline::getCreatedAt).thenComparing(Pipeline::getPipelineId))
+        .toList();
   }
 
   @Override

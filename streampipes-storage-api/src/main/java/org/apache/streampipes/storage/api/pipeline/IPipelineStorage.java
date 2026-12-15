@@ -19,11 +19,19 @@
 package org.apache.streampipes.storage.api.pipeline;
 
 import org.apache.streampipes.model.pipeline.Pipeline;
+import org.apache.streampipes.model.pipeline.PipelineOwner;
 import org.apache.streampipes.storage.api.core.CRUDStorage;
 
+import java.util.Collection;
 import java.util.List;
 
 public interface IPipelineStorage extends CRUDStorage<Pipeline> {
+
+  List<Pipeline> findByOwners(Collection<PipelineOwner> owners);
+
+  default List<Pipeline> findByOwner(PipelineOwner owner) {
+    return findByOwners(List.of(owner));
+  }
 
   List<String> getPipelinesUsingAdapter(String adapterId);
 }

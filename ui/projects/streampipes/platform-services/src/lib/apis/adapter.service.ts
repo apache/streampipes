@@ -161,6 +161,21 @@ export class AdapterService {
             .pipe(map(response => Message.fromData(response as any)));
     }
 
+    addAdapterWithOutputs(
+        adapter: AdapterDescription,
+        sinks: DataSinkInvocation[],
+    ): Observable<Message> {
+        if (!sinks.length) {
+            return this.addAdapter(adapter);
+        }
+        return this.http
+            .post<Message>(`${this.connectPath}/master/adapters/with-outputs`, {
+                adapter,
+                sinks,
+            })
+            .pipe(map(response => Message.fromData(response)));
+    }
+
     updateAdapter(adapter: AdapterDescription): Observable<Message> {
         return this.http
             .put(`${this.connectPath}/master/adapters`, adapter)

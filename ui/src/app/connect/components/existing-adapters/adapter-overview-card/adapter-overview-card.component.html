@@ -33,7 +33,7 @@
             <sp-status-label
                 [tone]="statusTone()"
                 [label]="
-                    (adapter().persistPipelineHealth === 'FAILURE'
+                    (adapter().outputHealth === 'FAILURE'
                         ? 'Error'
                         : adapter().running
                           ? 'Running'

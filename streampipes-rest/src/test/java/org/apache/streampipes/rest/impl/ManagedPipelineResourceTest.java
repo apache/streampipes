@@ -19,6 +19,7 @@
 package org.apache.streampipes.rest.impl;
 
 import org.apache.streampipes.model.pipeline.Pipeline;
+import org.apache.streampipes.model.pipeline.PipelineOwner;
 import org.apache.streampipes.resource.management.SpResourceManager;
 
 import org.junit.jupiter.api.Test;
@@ -40,7 +41,7 @@ class ManagedPipelineResourceTest {
     var storage = resources.managePipelines().getDb();
     var managed = new Pipeline();
     managed.setPipelineId("output");
-    managed.setManagedBy("adapter-1");
+    managed.setManagedBy(new PipelineOwner("adapter", "adapter-1"));
     var standalone = new Pipeline();
     when(storage.getElementById("output")).thenReturn(managed);
     when(storage.findAll()).thenReturn(List.of(standalone, managed));

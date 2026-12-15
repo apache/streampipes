@@ -29,6 +29,7 @@ import org.apache.streampipes.manager.setup.tasks.CreateAssetLinkTypeTask;
 import org.apache.streampipes.storage.api.pipeline.ICompactPipelineTemplateStorage;
 import org.apache.streampipes.storage.api.system.IGenericStorage;
 import org.apache.streampipes.storage.couchdb.CouchDbStores;
+import org.apache.streampipes.storage.couchdb.impl.pipeline.PipelineStorageImpl;
 
 public class CouchDbInstallationStep extends InstallationStep {
 
@@ -77,6 +78,7 @@ public class CouchDbInstallationStep extends InstallationStep {
   private void createViews() {
     addUserView();
     addPipelineView();
+    PipelineStorageImpl.installOwnerView(stores);
     new AddDatasetMetadataViewTask(stores).execute();
     new AddAssetManagementViewTask(stores).execute();
     new AddScriptTemplateViewTask(stores).execute();

@@ -92,14 +92,14 @@
                     >
                         <sp-status-label
                             [tone]="
-                                adapter.persistPipelineHealth === 'FAILURE'
+                                adapter.outputHealth === 'FAILURE'
                                     ? 'error'
                                     : adapter.running
                                       ? 'success'
                                       : 'neutral'
                             "
                             [label]="
-                                (adapter.persistPipelineHealth === 'FAILURE'
+                                (adapter.outputHealth === 'FAILURE'
                                     ? 'Error'
                                     : adapter.running
                                       ? 'Running'

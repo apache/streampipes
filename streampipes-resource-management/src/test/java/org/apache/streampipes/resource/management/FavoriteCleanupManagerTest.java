@@ -204,7 +204,8 @@ class FavoriteCleanupManagerTest {
     var adapter = mock(AdapterDescription.class);
     when(adapters.getElementById("adapter")).thenReturn(adapter);
     var adapterManager = new AdapterResourceManager(adapters, certificates,
-        new PermissionResourceManager(permissions, lifecycle), new ResourceDeletionManager(genericStorage));
+        new PermissionResourceManager(permissions, lifecycle), new ResourceDeletionManager(genericStorage),
+        mock(IPipelineStorage.class));
     adapterManager.delete("adapter");
     var order = inOrder(certificates, genericStorage, adapters, lifecycle);
     order.verify(certificates).findAll();

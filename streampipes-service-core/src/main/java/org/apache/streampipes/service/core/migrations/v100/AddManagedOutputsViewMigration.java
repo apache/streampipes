@@ -16,21 +16,26 @@
  *
  */
 
-package org.apache.streampipes.model.pipeline;
+package org.apache.streampipes.service.core.migrations.v100;
 
-import java.util.List;
+import org.apache.streampipes.service.core.migrations.Migration;
+import org.apache.streampipes.storage.couchdb.CouchDbStores;
+import org.apache.streampipes.storage.couchdb.impl.pipeline.PipelineStorageImpl;
 
-/** A producer whose output sinks are stored as ordinary pipelines. */
-public interface PersistPipelineOwner {
+public record AddManagedOutputsViewMigration(CouchDbStores stores) implements Migration {
 
-  String getElementId();
+  @Override
+  public boolean shouldExecute() {
+    return !PipelineStorageImpl.isOwnerViewCurrent(stores);
+  }
 
-  List<String> getPersistPipelineIds();
+  @Override
+  public void executeMigration() {
+    PipelineStorageImpl.installOwnerView(stores);
+  }
 
-  String outputStreamId();
-
-  default List<String> outputStreamIds() {
-    var streamId = outputStreamId();
-    return streamId == null ? List.of() : List.of(streamId);
+  @Override
+  public String getDescription() {
+    return "Index managed pipelines by producer";
   }
 }

@@ -36,6 +36,7 @@ import org.apache.streampipes.manager.template.instances.PersistDatasetPipelineT
 import org.apache.streampipes.model.client.user.DefaultPrivilege;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
 import org.apache.streampipes.model.connect.adapter.compact.CompactAdapter;
+import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.model.message.Notifications;
 import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.rest.shared.constants.SpMediaType;
@@ -135,14 +136,15 @@ public class CompactAdapterResource extends AbstractAdapterResource<AdapterMaste
     var adapterDescription = convertToAdapterDescription(compactAdapter, principalSid);
 
     var adapterId = adapterDescription.getElementId();
+    List<DataSinkInvocation> sinks = List.of();
     if (isPersistRequested(compactAdapter)) {
-      adapterDescription.setPersistPipelines(List.of(new PersistPipelineHandler(descriptionStorage)
+      sinks = List.of(new PersistPipelineHandler(descriptionStorage)
           .configure(adapterDescription, compactAdapter.createOptions().persistDatasetName(), null,
-              pipelineTemplateStorage.getElementById(PersistDatasetPipelineTemplate.DATASET_TEMPLATE_ID))));
+              pipelineTemplateStorage.getElementById(PersistDatasetPipelineTemplate.DATASET_TEMPLATE_ID)));
     }
 
     try {
-      managementService.addAdapter(adapterDescription, adapterId, principalSid);
+      managementService.addAdapter(adapterDescription, adapterId, principalSid, sinks);
     } catch (AdapterException e) {
       LOG.error(
           "Error while storing the adapterDescription with appId {}. An adapter with the given id already exists.",

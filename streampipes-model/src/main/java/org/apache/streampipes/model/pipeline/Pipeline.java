@@ -24,6 +24,7 @@ import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.model.shared.annotation.TsModel;
 import org.apache.streampipes.model.shared.api.Storable;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.google.gson.annotations.SerializedName;
@@ -38,14 +39,19 @@ public class Pipeline implements Storable {
 
   private boolean running;
   @JsonInclude(JsonInclude.Include.NON_NULL)
-  private String managedBy;
+  private PipelineOwner managedBy;
 
-  public String getManagedBy() {
+  public PipelineOwner getManagedBy() {
     return managedBy;
   }
 
-  public void setManagedBy(String managedBy) {
+  public void setManagedBy(PipelineOwner managedBy) {
     this.managedBy = managedBy;
+  }
+
+  @JsonIgnore
+  public boolean isManaged() {
+    return managedBy != null;
   }
 
   private boolean restartOnSystemReboot;

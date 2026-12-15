@@ -18,7 +18,7 @@
 
 package org.apache.streampipes.export;
 
-import org.apache.streampipes.model.pipeline.PersistPipelineOwner;
+import org.apache.streampipes.model.pipeline.OutputProducer;
 
 import java.util.Map;
 import java.util.Objects;
@@ -43,7 +43,7 @@ public class GenericStorageResourceRegistry {
 
   public boolean hasPipelineOwners() {
     return registrations.values().stream()
-        .anyMatch(entry -> PersistPipelineOwner.class.isAssignableFrom(entry.permissions().resourceClass()));
+        .anyMatch(entry -> OutputProducer.class.isAssignableFrom(entry.permissions().resourceClass()));
   }
 
   public Optional<ResourceRegistration<?>> find(String appDocType) {

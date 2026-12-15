@@ -35,6 +35,7 @@ import org.springframework.security.core.Authentication;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.stream.Collectors;
 
 public class AdapterResourceManager extends AbstractResourceManager<IAdapterStorage> {
 
@@ -43,13 +44,6 @@ public class AdapterResourceManager extends AbstractResourceManager<IAdapterStor
   private final ResourceDeletionManager resourceDeletionManager;
   private final SpPermissionEvaluator permissionEvaluator;
   private final PermissionResourceManager permissionResourceManager;
-
-  public AdapterResourceManager(IAdapterStorage adapterStorage,
-                                ICertificateStorage certificateStorage,
-                                PermissionResourceManager permissionResourceManager,
-                                ResourceDeletionManager resourceDeletionManager) {
-    this(adapterStorage, certificateStorage, permissionResourceManager, resourceDeletionManager, null);
-  }
 
   public AdapterResourceManager(IAdapterStorage adapterStorage, ICertificateStorage certificateStorage,
                                 PermissionResourceManager permissionResourceManager,
@@ -63,17 +57,18 @@ public class AdapterResourceManager extends AbstractResourceManager<IAdapterStor
   }
 
   public ResourceSummaryDto<AdapterSummaryDto> getSummary(Authentication auth) {
-    var adapters = db.findAll().stream()
-        .filter(adapter -> canReadAdapter(auth, adapter))
+    var readable = db.findAll().stream().filter(adapter -> canReadAdapter(auth, adapter)).toList();
+    var owners = readable.stream().map(AdapterDescription::pipelineOwner).toList();
+    var outputs = pipelineStorage.findByOwners(owners).stream().collect(Collectors.groupingBy(Pipeline::getManagedBy));
+    var adapters = readable.stream()
         .map(adapter -> new AdapterSummaryDto(
             adapter.getElementId(),
             adapter.getCorrespondingDataStreamElementId(),
             adapter.getName(),
             adapter.getDescription(),
             adapter.isRunning(),
-            Pipeline.outputHealth(adapter.getPersistPipelineIds().stream()
-                .map(id -> PipelineResourceManager.ownedOutput(adapter, pipelineStorage.getElementById(id)).orElse(null))
-                .toList(), adapter.isRunning()),
+            PipelineResourceManager.outputHealth(adapter, adapter.isRunning(),
+                outputs.getOrDefault(adapter.pipelineOwner(), List.of())),
             adapter.getCreatedAt(),
             adapter.getAppId(),
             adapter.getIncludedAssets(),

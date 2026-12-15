@@ -31,8 +31,8 @@ import org.apache.streampipes.manager.event.AdapterDeletedEvent;
 import org.apache.streampipes.manager.event.AdapterSavedEvent;
 import org.apache.streampipes.manager.event.PipelineDeletedEvent;
 import org.apache.streampipes.manager.execution.status.PipelineStatusManager;
+import org.apache.streampipes.manager.pipeline.ManagedOutputService;
 import org.apache.streampipes.manager.pipeline.ManagedOutputs;
-import org.apache.streampipes.manager.pipeline.PersistPipelineManagement;
 import org.apache.streampipes.manager.pipeline.PipelineManager;
 import org.apache.streampipes.manager.pipeline.update.DataStreamDeletedEvent;
 import org.apache.streampipes.manager.pipeline.update.DataStreamUpdateManagement;
@@ -87,7 +87,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -147,7 +146,7 @@ public class AdapterResource extends AbstractAdapterResource<AdapterMasterManage
     stream.setEventSchema(preview.schema());
     stream.setEventGrounding(GroundingUtils.createEventGrounding());
     try {
-      return ok(new PersistPipelineManagement(resourceManager, requestManager).prepareSink(stream, preview.sink()));
+      return ok(new ManagedOutputService(resourceManager, requestManager).prepareSink(stream, preview.sink()));
     } catch (IllegalArgumentException invalid) {
       return ResponseEntity.badRequest().build();
     }
@@ -157,7 +156,25 @@ public class AdapterResource extends AbstractAdapterResource<AdapterMasterManage
   @PreAuthorize("this.hasWriteAuthority()")
   public ResponseEntity<? extends Message> addAdapter(@RequestBody AdapterDescription adapterDescription,
       @RequestParam(required = false) String persistDatasetName, @RequestParam(required = false) String timestampField) {
-    if ((persistDatasetName != null || !adapterDescription.getPersistPipelines().isEmpty())
+    return createAdapter(adapterDescription, List.of(), persistDatasetName, timestampField);
+  }
+
+  public record CreateAdapterRequest(AdapterDescription adapter, List<DataSinkInvocation> sinks) {
+  }
+
+  @PostMapping(path = "with-outputs", consumes = MediaType.APPLICATION_JSON_VALUE)
+  @PreAuthorize("this.hasWriteAuthority() and " + AuthConstants.HAS_WRITE_PIPELINE_PRIVILEGE)
+  @Operation(summary = "Create an adapter with output sinks", tags = {"Adapters"})
+  public ResponseEntity<? extends Message> addWithOutputs(@RequestBody CreateAdapterRequest request) {
+    if (request.adapter() == null || request.sinks() == null || request.sinks().stream().anyMatch(s -> s == null)) {
+      return ResponseEntity.badRequest().build();
+    }
+    return createAdapter(request.adapter(), request.sinks(), null, null);
+  }
+
+  private ResponseEntity<? extends Message> createAdapter(AdapterDescription adapterDescription,
+      List<DataSinkInvocation> sinks, String persistDatasetName, String timestampField) {
+    if ((persistDatasetName != null || !sinks.isEmpty())
         && !isAdminOrHasAnyAuthority(DefaultPrivilege.Constants.PRIVILEGE_WRITE_PIPELINE_VALUE)) {
       return ResponseEntity.status(HttpStatus.SC_FORBIDDEN).build();
     }
@@ -168,13 +185,11 @@ public class AdapterResource extends AbstractAdapterResource<AdapterMasterManage
 
     try {
       if (persistDatasetName != null) {
-        var children = new ArrayList<>(adapterDescription.getPersistPipelines());
-        children.add(new PersistPipelineHandler(resourceManager.getPipelineElementDescriptionStorage())
+        sinks = List.of(new PersistPipelineHandler(resourceManager.getPipelineElementDescriptionStorage())
             .configure(adapterDescription, persistDatasetName, timestampField, new PersistDatasetPipelineTemplate().getTemplate()));
-        adapterDescription.setPersistPipelines(children);
       }
       adapterId = ElementIdGenerator.makeElementId(adapterDescription);
-      managementService.addAdapter(adapterDescription, adapterId, principalSid);
+      managementService.addAdapter(adapterDescription, adapterId, principalSid, sinks);
     } catch (AdapterException e) {
       LOG.error("Error while starting adapter with id {}", adapterDescription.getAppId(), e);
       return ok(Notifications.error(e.getMessage()));
@@ -208,12 +223,6 @@ public class AdapterResource extends AbstractAdapterResource<AdapterMasterManage
              })
   public ResponseEntity<? extends Message> updateAdapter(@RequestBody AdapterDescription adapterDescription) {
     if (!canUpdateStoredAdapter(adapterDescription)) {
-      return ResponseEntity.status(HttpStatus.SC_FORBIDDEN).build();
-    }
-    if (adapterDescription.hasPersistPipelineConfiguration()
-        && !isAdminOrHasAnyAuthority(DefaultPrivilege.Constants.PRIVILEGE_WRITE_PIPELINE_VALUE)
-        && (!adapterDescription.getPersistPipelines().isEmpty()
-            || !resourceManager.manageAdapters().getDb().getElementById(adapterDescription.getElementId()).getPersistPipelineIds().isEmpty())) {
       return ResponseEntity.status(HttpStatus.SC_FORBIDDEN).build();
     }
     try {
@@ -326,7 +335,6 @@ public class AdapterResource extends AbstractAdapterResource<AdapterMasterManage
       if (outputMode.equalsIgnoreCase("compact")) {
         return ok(toCompactAdapterDescription(adapterDescription));
       } else {
-        adapterDescription.setPersistPipelines(managementService.outputs(adapterDescription));
         return ok(adapterDescription);
       }
     } catch (AdapterException e) {
@@ -395,8 +403,9 @@ public class AdapterResource extends AbstractAdapterResource<AdapterMasterManage
     try {
       var adapter = getAdapterDescription(elementId);
       if (checkAdapterPermission(adapter, "WRITE")) {
+        var managed = managementService.outputs(adapter).stream().map(p -> p.getPipelineId()).toList();
         List<String> pipelinesUsingAdapter = getPipelinesUsingAdapter(elementId).stream()
-            .filter(id -> !adapter.getPersistPipelineIds().contains(id)).toList();
+            .filter(id -> !managed.contains(id)).toList();
         IPipelineStorage pipelineStorageAPI = resourceManager.managePipelines().getDb();
 
         if (pipelinesUsingAdapter.isEmpty()) {

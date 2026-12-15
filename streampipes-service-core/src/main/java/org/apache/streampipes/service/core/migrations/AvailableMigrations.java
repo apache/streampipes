@@ -51,6 +51,7 @@ import org.apache.streampipes.service.core.migrations.v099.ReplaceDefaultService
 import org.apache.streampipes.service.core.migrations.v099.UniqueDashboardIdMigration;
 import org.apache.streampipes.service.core.migrations.v099.connect.MigrateAdaptersToUseScript;
 import org.apache.streampipes.service.core.migrations.v099.connect.MigratePlc4xS7AdaptersToGenericAdapter;
+import org.apache.streampipes.service.core.migrations.v100.AddManagedOutputsViewMigration;
 import org.apache.streampipes.service.core.migrations.v100.ConvertEventGroundingsToTopicsMigration;
 import org.apache.streampipes.storage.api.connect.IAdapterStorage;
 import org.apache.streampipes.storage.api.explorer.IChartStorage;
@@ -154,7 +155,8 @@ public class AvailableMigrations {
             datasetStorage,
             name -> new DataExplorerDispatcher().getDataExplorerManager().createStorageName(name)),
         new BindChartsToDatasetsMigration(chartStorage, datasetStorage),
-        new ConvertEventGroundingsToTopicsMigration(stores)
+        new ConvertEventGroundingsToTopicsMigration(stores),
+        new AddManagedOutputsViewMigration(stores)
     );
   }
 }

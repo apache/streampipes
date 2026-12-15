@@ -230,7 +230,7 @@
             }
         </sp-adapter-options-panel>
 
-        @if (isPipelineAdmin) {
+        @if (isPipelineAdmin && !isEditMode) {
             <sp-output-sinks
                 [items]="outputSinks"
                 (itemsChange)="updateSinks($event)"

@@ -21,8 +21,11 @@ package org.apache.streampipes.resource.management;
 import org.apache.streampipes.model.client.user.DefaultRole;
 import org.apache.streampipes.model.client.user.Permission;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
+import org.apache.streampipes.model.pipeline.Pipeline;
+import org.apache.streampipes.model.pipeline.PipelineHealthStatus;
 import org.apache.streampipes.resource.management.permission.SpPermissionEvaluator;
 import org.apache.streampipes.storage.api.connect.IAdapterStorage;
+import org.apache.streampipes.storage.api.pipeline.IPipelineStorage;
 import org.apache.streampipes.storage.api.user.IPermissionStorage;
 import org.apache.streampipes.user.management.model.PrincipalUserDetails;
 
@@ -55,12 +58,36 @@ class AdapterOverviewPermissionsTest {
   }
 
   @Test
+  void loadsSummaryOutputsInOneBatchAndIsolatesMalformedChildren() {
+    var storage = mock(IAdapterStorage.class);
+    var pipelines = mock(IPipelineStorage.class);
+    var permissionManager = mock(PermissionResourceManager.class);
+    var manager = new AdapterResourceManager(storage, null, permissionManager, null, pipelines);
+    var principal = mock(PrincipalUserDetails.class);
+    doReturn(List.of(new SimpleGrantedAuthority(DefaultRole.Constants.ROLE_ADMIN_VALUE)))
+        .when(principal).getAuthorities();
+    var first = adapter("first");
+    var second = adapter("second");
+    var owners = List.of(first.pipelineOwner(), second.pipelineOwner());
+    var malformed = new Pipeline();
+    malformed.setManagedBy(first.pipelineOwner());
+    when(storage.findAll()).thenReturn(List.of(first, second));
+    when(pipelines.findByOwners(owners)).thenReturn(List.of(malformed));
+
+    var summary = manager.getSummary(new UsernamePasswordAuthenticationToken(principal, null));
+    assertEquals(PipelineHealthStatus.FAILURE, summary.resources().getFirst().outputHealth());
+    assertEquals(PipelineHealthStatus.OK, summary.resources().getLast().outputHealth());
+    org.mockito.Mockito.verify(pipelines).findByOwners(owners);
+    org.mockito.Mockito.verifyNoMoreInteractions(pipelines);
+  }
+
+  @Test
   void bulkMetricsOnlyIncludesRequestedReadableAdapters() {
     var storage = mock(IAdapterStorage.class);
     var permissions = mock(IPermissionStorage.class);
     var permissionManager = mock(PermissionResourceManager.class);
     when(permissionManager.getDb()).thenReturn(permissions);
-    var manager = new AdapterResourceManager(storage, null, permissionManager, null);
+    var manager = new AdapterResourceManager(storage, null, permissionManager, null, mock(IPipelineStorage.class));
     var principal = mock(PrincipalUserDetails.class);
     when(principal.getAllObjectPermissions()).thenReturn(Set.of("stream-owned"));
     var auth = new UsernamePasswordAuthenticationToken(principal, null);
@@ -77,7 +104,8 @@ class AdapterOverviewPermissionsTest {
   @Test
   void emptyMetricsRequestDoesNotLoadAdapters() {
     var storage = mock(IAdapterStorage.class);
-    var manager = new AdapterResourceManager(storage, null, mock(PermissionResourceManager.class), null);
+    var manager = new AdapterResourceManager(storage, null, mock(PermissionResourceManager.class), null,
+        mock(IPipelineStorage.class));
     assertEquals(List.of(), manager.getReadableAdapterIds(null, List.of()));
     verifyNoInteractions(storage);
   }

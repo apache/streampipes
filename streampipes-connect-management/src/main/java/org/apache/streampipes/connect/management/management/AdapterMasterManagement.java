@@ -27,12 +27,13 @@ import org.apache.streampipes.loadbalance.LoadManager;
 import org.apache.streampipes.loadbalance.pipeline.ExtensionsLogProvider;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestManager;
 import org.apache.streampipes.manager.execution.endpoint.ExtensionsServiceEndpointGenerator;
+import org.apache.streampipes.manager.pipeline.ManagedOutputService;
 import org.apache.streampipes.manager.pipeline.ManagedOutputs;
-import org.apache.streampipes.manager.pipeline.PersistPipelineManagement;
 import org.apache.streampipes.manager.util.GroundingUtils;
 import org.apache.streampipes.manager.verification.TypedElementVerifier;
 import org.apache.streampipes.model.SpDataStream;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
+import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.util.ElementIdGenerator;
 import org.apache.streampipes.resource.management.AdapterResourceManager;
@@ -63,7 +64,7 @@ public class AdapterMasterManagement {
   private final SpResourceManager resourceManager;
   private final AdapterResourceManager adapterResourceManager;
   private final AdapterAuditRecorder adapterAudit;
-  private final PersistPipelineManagement persistPipelineManagement;
+  private final ManagedOutputService managedOutputs;
 
   public AdapterMasterManagement(SpResourceManager resourceManager,
                                  AdapterMetrics adapterMetrics,
@@ -71,7 +72,7 @@ public class AdapterMasterManagement {
                                  IExtensionsServiceStorage extensionsServiceStorage,
                                  ExtensionServiceRequestManager requestManager,
                                  AdapterAuditRecorder adapterAudit) {
-    this.persistPipelineManagement = new PersistPipelineManagement(resourceManager, requestManager);
+    this.managedOutputs = new ManagedOutputService(resourceManager, requestManager);
     this.adapterAudit = Objects.requireNonNull(adapterAudit);
     this.extensionsServiceStorage = extensionsServiceStorage;
     this.adapterMetrics = adapterMetrics;
@@ -86,6 +87,11 @@ public class AdapterMasterManagement {
                          String principalSid)
       throws AdapterException {
 
+    addAdapter(adapterDescription, adapterId, principalSid, List.of());
+  }
+
+  public void addAdapter(AdapterDescription adapterDescription, String adapterId, String principalSid,
+                         List<DataSinkInvocation> sinks) throws AdapterException {
     boolean adapterPersisted = false;
     String streamId = null;
     boolean streamCreated;
@@ -97,14 +103,11 @@ public class AdapterMasterManagement {
       adapterDescription.setEventGrounding(GroundingUtils.createEventGrounding());
       AdapterTransformationConfigDefaults.applyTo(adapterDescription);
       adapterDescription.setRunning(false);
-      adapterDescription.setPersistPipelineIds(List.of());
-      if (!adapterDescription.getPersistPipelines().isEmpty()) {
+      if (!sinks.isEmpty()) {
         var stream = new SourcesManagement().createAdapterDataStream(adapterDescription, streamId);
-        persistPipelineManagement.save(List.of(), configureOutputs(adapterDescription, stream, List.of()), principalSid,
-            ids -> {
-              adapterDescription.setPersistPipelineIds(ids);
-              adapterResourceManager.encryptAndCreate(adapterDescription);
-            });
+        var configured = managedOutputs.configure(adapterDescription.pipelineOwner(), stream, sinks, List.of());
+        managedOutputs.save(adapterDescription, List.of(), configured, principalSid,
+            () -> adapterResourceManager.encryptAndCreate(adapterDescription));
       } else {
         adapterResourceManager.encryptAndCreate(adapterDescription);
       }
@@ -123,29 +126,25 @@ public class AdapterMasterManagement {
   }
 
   private ManagedOutputs.Producer producer(AdapterDescription adapter) {
-    var target = new ManagedOutputs.Target("output", adapter.outputStreamId(), adapter.getName(), false, false);
-    return new ManagedOutputs.Producer(adapter, adapter.getRev(), adapter.isRunning(), adapter.outputStreamId(),
-        List.of(target));
+    var streamId = adapter.getCorrespondingDataStreamElementId();
+    var target = new ManagedOutputs.Target("output", streamId, adapter.getName(), false, false);
+    return new ManagedOutputs.Producer(adapter, adapter.getRev(), adapter.isRunning(), streamId, List.of(target));
   }
 
   public ManagedOutputs describeOutputs(AdapterDescription adapter, boolean editable) {
-    return persistPipelineManagement.describe(producer(adapter), editable);
+    return managedOutputs.describe(producer(adapter), editable);
   }
 
   public void changeOutput(AdapterDescription adapter, ManagedOutputs.Change change) {
-    // The stored adapter is already encrypted. Only update its references.
-    persistPipelineManagement.change(producer(adapter), change, ids -> {
-      adapter.setPersistPipelineIds(ids);
-      adapterResourceManager.getDb().updateElement(adapter);
-    });
+    managedOutputs.change(producer(adapter), change);
   }
 
   public boolean hasOutput(AdapterDescription adapter, String id) {
-    return persistPipelineManagement.hasOutput(adapter, id);
+    return managedOutputs.hasOutput(adapter, id);
   }
 
   public List<Pipeline> outputs(AdapterDescription adapter) {
-    return persistPipelineManagement.resolve(adapter);
+    return managedOutputs.resolve(adapter);
   }
 
   void updateOutputs(AdapterDescription adapter, List<Pipeline> configured, List<Pipeline> previous)
@@ -153,25 +152,17 @@ public class AdapterMasterManagement {
     var owner = configured.stream().anyMatch(p -> p.getRev() == null)
         ? resourceManager.managePermissions().findForObjectId(adapter.getCorrespondingDataStreamElementId())
             .stream().findFirst().orElseThrow().getOwnerSid() : null;
-    persistPipelineManagement.save(previous, configured, owner, ids -> {
-      adapter.setPersistPipelineIds(ids);
-      adapterResourceManager.encryptAndUpdate(adapter);
-    });
+    managedOutputs.save(adapter, previous, configured, owner, () -> adapterResourceManager.encryptAndUpdate(adapter));
   }
 
   List<Pipeline> configureOutputs(AdapterDescription adapter, SpDataStream stream, List<Pipeline> previous) {
-    var sinks = adapter.getPersistPipelines().stream().map(child -> {
-      if (child.getActions().size() != 1) {
-        throw new IllegalArgumentException("Each persistence pipeline must contain one sink");
-      }
-      return child.getActions().getFirst();
-    }).toList();
-    return persistPipelineManagement.configure(adapter.getElementId(), stream, sinks, previous);
+    var sinks = previous.stream().map(child -> child.getActions().getFirst()).toList();
+    return managedOutputs.configure(adapter.pipelineOwner(), stream, sinks, previous);
   }
 
   private void stopOutputs(List<Pipeline> pipelines) throws AdapterException {
     try {
-      persistPipelineManagement.transition(pipelines, false);
+      managedOutputs.transition(pipelines, false);
     } catch (RuntimeException failure) {
       throw new AdapterException(failure.getMessage(), failure);
     }
@@ -204,12 +195,12 @@ public class AdapterMasterManagement {
    */
   public void deleteAdapter(String elementId) throws AdapterException {
     LoadManager.tryLockForAdapter();
-    try {
+    try (var edit = ManagedOutputService.beginEdit(getAdapter(elementId))) {
       // Stop stream adapter
       try {
         stopAdapter(elementId, true);
       } catch (AdapterException e) {
-        if (!getAdapter(elementId).getPersistPipelineIds().isEmpty()) {
+        if (!outputs(getAdapter(elementId)).isEmpty()) {
           throw e;
         }
         LOG.info("Could not stop adapter: " + elementId, e);
@@ -218,7 +209,7 @@ public class AdapterMasterManagement {
       AdapterDescription adapter = adapterResourceManager.getDb().getElementById(elementId);
       // Delete adapter
       var children = outputs(adapter);
-      persistPipelineManagement.save(children, List.of(), null, ids -> adapterResourceManager.delete(elementId));
+      managedOutputs.save(adapter, children, List.of(), null, () -> adapterResourceManager.delete(elementId));
       ExtensionsLogProvider.INSTANCE.remove(elementId);
       LOG.info("Successfully deleted adapter: " + elementId);
 
@@ -335,7 +326,7 @@ public class AdapterMasterManagement {
 
         var stored = ad;
         try {
-          persistPipelineManagement.startProducer(stored, () -> {
+          managedOutputs.startProducer(stored, () -> {
             workerRestClient.invokeStreamAdapter(service, stored);
             return null;
           });

@@ -21,7 +21,6 @@ import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import {
     DataSinkInvocation,
-    Pipeline,
     PipelineHealthStatus,
 } from '../model/gen/streampipes-model';
 
@@ -56,29 +55,6 @@ export interface OutputSinkChange {
     operation: 'ADD' | 'EDIT' | 'REMOVE';
     id?: string;
     configuration?: DataSinkInvocation;
-}
-
-// Compatibility boundary for the full producer editors.
-export function outputSinks(
-    pipelines: Pipeline[] = [],
-    streamId?: string,
-): OutputSink[] {
-    return pipelines
-        .filter(p => !streamId || p.streams[0]?.elementId === streamId)
-        .map(p => ({
-            id: p._id,
-            configuration: p.actions[0],
-            notifications: p.pipelineNotifications,
-        }));
-}
-
-export function sinkPipelines(sinks: OutputSink[]): Pipeline[] {
-    return sinks.map(sink =>
-        Object.assign(new Pipeline(), {
-            _id: sink.id,
-            actions: [sink.configuration],
-        }),
-    );
 }
 
 @Injectable({ providedIn: 'root' })

@@ -43,7 +43,7 @@ class CouchDbInstallationStepTest {
 
     assertEquals(0, step.getErrorCount());
     assertEquals(List.of("_design/users"), couch.documentIds("users"));
-    assertEquals(List.of("_design/adapters", "_design/pipelines"), couch.documentIds("pipeline"));
+    assertEquals(List.of("_design/adapters", "_design/managed-outputs", "_design/pipelines"), couch.documentIds("pipeline"));
     assertEquals(List.of("_design/measurement"), couch.documentIds("dataset"));
     assertEquals(List.of("_design/assets", "_design/function-states", "_design/transformation-scripts"),
         couch.documentIds("genericstorage"));

@@ -19,7 +19,7 @@
 package org.apache.streampipes.rest.impl;
 
 import org.apache.streampipes.export.GenericStorageResourceRegistry;
-import org.apache.streampipes.model.pipeline.PersistPipelineOwner;
+import org.apache.streampipes.model.pipeline.OutputProducer;
 import org.apache.streampipes.rest.core.base.impl.AbstractAuthGuardedRestResource;
 import org.apache.streampipes.rest.security.AuthConstants;
 import org.apache.streampipes.rest.shared.exception.SpMessageException;
@@ -147,7 +147,7 @@ public class GenericStorageResource extends AbstractAuthGuardedRestResource {
   private void requireGenericWrite(Map<String, Object> document) {
     if (document != null && document.get("appDocType") instanceof String type
         && GenericStorageResourceRegistry.INSTANCE.find(type)
-            .filter(entry -> PersistPipelineOwner.class.isAssignableFrom(entry.permissions().resourceClass())).isPresent()) {
+            .filter(entry -> OutputProducer.class.isAssignableFrom(entry.permissions().resourceClass())).isPresent()) {
       throw new SpMessageException(HttpStatus.CONFLICT, new IllegalArgumentException("Use the producer's management API"));
     }
   }

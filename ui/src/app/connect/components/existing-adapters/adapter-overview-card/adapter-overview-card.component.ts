@@ -80,7 +80,7 @@ export class AdapterOverviewCardComponent {
     }
 
     readonly statusTone = computed<SpStatusTone>(() =>
-        this.adapter().persistPipelineHealth === 'FAILURE'
+        this.adapter().outputHealth === 'FAILURE'
             ? 'error'
             : this.adapter().running
               ? 'success'

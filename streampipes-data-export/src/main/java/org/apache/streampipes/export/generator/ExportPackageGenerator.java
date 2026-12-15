@@ -31,13 +31,13 @@ import org.apache.streampipes.export.resolver.PipelineResolver;
 import org.apache.streampipes.export.utils.ArchiveEntryNames;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestManager;
 import org.apache.streampipes.manager.file.FileManager;
-import org.apache.streampipes.manager.pipeline.PersistPipelineManagement;
+import org.apache.streampipes.manager.pipeline.ManagedOutputService;
 import org.apache.streampipes.manager.pipeline.PipelineManager;
 import org.apache.streampipes.model.export.AssetExportConfiguration;
 import org.apache.streampipes.model.export.ExportConfiguration;
 import org.apache.streampipes.model.export.ExportItem;
 import org.apache.streampipes.model.export.StreamPipesApplicationPackage;
-import org.apache.streampipes.model.pipeline.PersistPipelineOwner;
+import org.apache.streampipes.model.pipeline.OutputProducer;
 import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.serializers.json.JacksonSerializer;
 import org.apache.streampipes.storage.api.exceptions.StorageException;
@@ -192,9 +192,9 @@ public class ExportPackageGenerator {
     }
 
     // Include each selected producer's outputs using the same archive format and importer as other pipelines.
-    var outputs = new PersistPipelineManagement(resourceManager, extensionServiceRequestManager);
+    var outputs = new ManagedOutputService(resourceManager, extensionServiceRequestManager);
     var pipelineResolver = new PipelineResolver(extensionServiceRequestManager, pipelineManager, pipelineResourceManager);
-    Consumer<PersistPipelineOwner> addOutputs = owner -> outputs.resolve(owner)
+    Consumer<OutputProducer> addOutputs = owner -> outputs.resolve(owner)
         .forEach(p -> addDoc(builder, p.getPipelineId(), pipelineResolver, manifest::addPipeline));
     exportConfiguration.getAssetExportConfiguration().stream().flatMap(config -> config.getAdapters().stream())
         .filter(ExportItem::isSelected).map(item -> resourceManager.manageAdapters().getDb().getElementById(item.getResourceId()))
@@ -204,8 +204,8 @@ public class ExportPackageGenerator {
       if (document != null) {
         genericStorageResolvers.registrationFor(document)
             .map(entry -> entry.permissions().resourceClass())
-            .filter(PersistPipelineOwner.class::isAssignableFrom)
-            .map(type -> (PersistPipelineOwner) JacksonSerializer.getObjectMapper().convertValue(document, type))
+            .filter(OutputProducer.class::isAssignableFrom)
+            .map(type -> (OutputProducer) JacksonSerializer.getObjectMapper().convertValue(document, type))
             .ifPresent(addOutputs);
       }
     }

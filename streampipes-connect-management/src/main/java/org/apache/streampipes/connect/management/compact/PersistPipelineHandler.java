@@ -20,7 +20,7 @@ package org.apache.streampipes.connect.management.compact;
 
 import org.apache.streampipes.manager.pipeline.compact.generation.PipelineElementConfigurationStep;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
-import org.apache.streampipes.model.pipeline.Pipeline;
+import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.model.pipeline.compact.CompactPipelineElement;
 import org.apache.streampipes.model.schema.EventProperty;
 import org.apache.streampipes.model.schema.EventPropertyPrimitive;
@@ -45,7 +45,7 @@ public class PersistPipelineHandler {
     this.descriptions = descriptions;
   }
 
-  public Pipeline configure(AdapterDescription adapter, String datasetName,
+  public DataSinkInvocation configure(AdapterDescription adapter, String datasetName,
                                    String timestampField, CompactPipelineTemplate configuration) {
     if (configuration == null || configuration.getPipeline().isEmpty()) {
       throw new IllegalArgumentException("Data Lake persistence template is missing");
@@ -59,9 +59,7 @@ public class PersistPipelineHandler {
     ));
     var element = new CompactPipelineElement("sink", template.ref(), template.id(),
         template.connectedTo(), config, null);
-    var child = new Pipeline();
-    child.setActions(List.of(new PipelineElementConfigurationStep(descriptions).makeSink(element)));
-    return child;
+    return new PipelineElementConfigurationStep(descriptions).makeSink(element);
   }
 
   private List<String> getDimensions(AdapterDescription adapterDescription) {
