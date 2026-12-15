@@ -43,7 +43,7 @@ export function hasDatasetChanges(change: DatasetChanges): boolean {
 
 // Build a separate query so undo can restore even a nested filter expression intact.
 export function reconcileDataset(
-    previous: DatasetMetadata,
+    previous: DatasetMetadata | undefined,
     next: DatasetMetadata,
     original: QueryConfig,
     fieldProvider: ChartFieldProviderService,
@@ -55,13 +55,29 @@ export function reconcileDataset(
                 property => [property.runtimeName, property] as const,
             ),
         );
-    const before = properties(previous);
+    const before = previous && properties(previous);
     const after = properties(next);
+    const savedFields = before
+        ? undefined
+        : new Map(
+              original.fields?.map(
+                  field => [field.runtimeName, field] as const,
+              ),
+          );
     const type = (p: EventPropertyUnion) =>
         'runtimeType' in p ? p.runtimeType : p['@class'];
     const compatible = (name: string): boolean => {
-        const old = before.get(name);
         const current = after.get(name);
+        // A saved chart can be switched before its original schema has loaded.
+        if (!before) {
+            const numeric = savedFields.get(name)?.numeric;
+            return (
+                !!current &&
+                (numeric === undefined ||
+                    numeric === fieldProvider.isNumber(current))
+            );
+        }
+        const old = before.get(name);
         return (
             !!old &&
             !!current &&
@@ -84,6 +100,7 @@ export function reconcileDataset(
             if (!keep) {
                 removedFields.push(name);
             } else if (
+                before &&
                 before.get(name).semanticType !== after.get(name).semanticType
             ) {
                 changedFields.push(name);
@@ -92,7 +109,12 @@ export function reconcileDataset(
         return keep;
     });
     query.groupBy = (query.groupBy ?? []).filter(field => {
-        if (compatible(field.runtimeName)) return true;
+        if (
+            compatible(field.runtimeName) &&
+            fieldProvider.isDimensionProperty(after.get(field.runtimeName))
+        ) {
+            return true;
+        }
         if (field.selected) removedGroups.push(field.runtimeName);
         return false;
     });

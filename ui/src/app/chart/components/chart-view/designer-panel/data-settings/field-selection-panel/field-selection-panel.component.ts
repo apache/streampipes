@@ -72,6 +72,7 @@ export class FieldSelectionPanelComponent implements OnInit {
     MAX_INITIAL_FIELDS = 3;
 
     @Input() sourceConfig: SourceConfig;
+    @Input() selectInitialDefaults = true;
 
     @Output()
     initialFieldSelectionEvent: EventEmitter<void> = new EventEmitter();
@@ -97,13 +98,13 @@ export class FieldSelectionPanelComponent implements OnInit {
     }
 
     ngOnInit() {
-        this.applyDefaultFields();
+        this.applyDefaultFields(this.selectInitialDefaults);
         this.initialFieldSelectionEvent.emit();
     }
 
     applyDefaultFields(selectDefaults = true) {
         this.fieldSearch = '';
-        const oldFields = this.sourceConfig.queryConfig.fields;
+        const oldFields = this.sourceConfig.queryConfig.fields ?? [];
         this.sourceConfig.queryConfig.fields = [];
         this.addAllFields(oldFields);
         if (

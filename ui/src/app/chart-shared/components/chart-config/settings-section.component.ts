@@ -27,6 +27,7 @@ import { MatIcon } from '@angular/material/icon';
             <summary>
                 <span class="flex-col">
                     <strong>{{ heading() }}</strong>
+                    <ng-content select="[sectionPreview]" />
                     @if (description()) {
                         <small [title]="description()">{{
                             description()

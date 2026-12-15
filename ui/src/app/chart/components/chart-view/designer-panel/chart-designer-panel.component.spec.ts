@@ -309,6 +309,25 @@ describe('Chart designer', () => {
                     ?.hasAttribute('open'),
             )
             .toBe(true);
+
+        const changed = vi.fn();
+        fixture.componentInstance.datasetChanged.subscribe(changed);
+        const data = fixture.componentInstance.dataSettingsPanel;
+        data.clearMeasure(data.sourceConfig);
+        fixture.detectChanges();
+        expect(changed).toHaveBeenCalledTimes(1);
+        expect(tabs[1].getAttribute('aria-disabled')).toBe('true');
+        expect(
+            panel.querySelector('sp-chart-visualisation-settings'),
+        ).toBeNull();
+        data.loadMeasurement(
+            data
+                .availableDatasets()
+                .find(dataset => dataset.elementId === 'press-id'),
+        );
+        fixture.detectChanges();
+        expect(changed).toHaveBeenCalledTimes(2);
+        expect(tabs[1].getAttribute('aria-disabled')).not.toBe('true');
     });
 
     it('previews registered chart types and only changes the chart on selection', async () => {
@@ -369,10 +388,54 @@ describe('Chart designer', () => {
         fixture.detectChanges();
         expect(widget.widgetType).toBe('gauge');
         expect(trigger.textContent).toContain('Gauge');
+        const appearance = panel.querySelector(
+            'sp-echarts-widget-appearance-config',
+        );
+        expect(appearance.textContent).not.toContain('Legend');
+        expect(appearance.textContent).not.toContain('Show legend');
+        expect(appearance.textContent).toContain('Show tooltip');
         expect(notify).toHaveBeenCalledExactlyOnceWith({
             widgetId: 'example',
             newWidgetTypeId: 'gauge',
         });
+        expect(overlay.querySelector('[role=dialog]')).toBeNull();
+    });
+
+    it('opens the theme color in an overlay and applies presets only after selection', async () => {
+        TestBed.configureTestingModule({
+            providers: [provideTranslateService()],
+        });
+        const fixture = TestBed.createComponent(
+            ChartAppearanceSettingsComponent,
+        );
+        const appearance = { backgroundColor: 'var(--color-bg-0)' };
+        fixture.componentRef.setInput('appearanceConfig', appearance);
+        fixture.detectChanges();
+        const panel: HTMLElement = fixture.nativeElement;
+        panel.querySelector('summary').click();
+        panel
+            .querySelectorAll<HTMLInputElement>('input[type=radio]')[1]
+            .click();
+        fixture.detectChanges();
+        const button = panel.querySelector<HTMLButtonElement>(
+            'sp-chart-color-picker button',
+        );
+        button.querySelector<HTMLElement>('.swatch').style.backgroundColor =
+            'rgb(18, 52, 86)';
+        button.click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const overlay = TestBed.inject(OverlayContainer).getContainerElement();
+        expect(overlay.querySelector('[role=dialog]')).toBeTruthy();
+        expect(
+            Array.from(overlay.querySelectorAll('input'), input => input.value),
+        ).toContain('#123456');
+        expect(appearance.backgroundColor).toBe('var(--color-bg-0)');
+        overlay.querySelector<HTMLElement>('.preset-color').click();
+        fixture.detectChanges();
+        expect(appearance.backgroundColor.toLowerCase()).toBe('#39b54a');
+        overlay.querySelector<HTMLElement>('.cdk-overlay-backdrop').click();
+        fixture.detectChanges();
         expect(overlay.querySelector('[role=dialog]')).toBeNull();
     });
 
@@ -442,6 +505,14 @@ describe('Chart designer', () => {
                     summary.querySelector('strong').textContent.trim(),
                     chart.id,
                 ).not.toBe('Settings');
+                if (summary.querySelector('[sectionPreview]')) {
+                    expect(chart.id).toBe('progress-bar');
+                    expect(
+                        summary.querySelectorAll('[sectionPreview] [role=img]'),
+                    ).toHaveLength(2);
+                    expect(summary.textContent).not.toMatch(/rgba|#/);
+                    continue;
+                }
                 const description = summary
                     .querySelector('small')
                     ?.textContent.trim();

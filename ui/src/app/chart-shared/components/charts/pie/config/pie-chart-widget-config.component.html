@@ -21,7 +21,7 @@
     <sp-chart-settings-section
         [heading]="'Slice categories' | translate"
         [description]="
-            config.selectedProperty?.fullDbName ||
+            fieldLabel(config.selectedProperty) ||
             ('No fields selected' | translate)
         "
         [initiallyOpen]="true"

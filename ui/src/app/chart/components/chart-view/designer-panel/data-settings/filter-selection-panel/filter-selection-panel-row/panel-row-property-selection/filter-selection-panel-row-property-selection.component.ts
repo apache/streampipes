@@ -23,7 +23,6 @@ import {
     ChangeDetectionStrategy,
 } from '@angular/core';
 import { FieldConfig, SelectedFilter } from '@streampipes/platform-services';
-import { FormFieldComponent } from '@streampipes/shared-ui';
 import { MatFormField } from '@angular/material/form-field';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -33,13 +32,7 @@ import { TranslatePipe } from '@ngx-translate/core';
     templateUrl:
         './filter-selection-panel-row-property-selection.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [
-        MatFormField,
-        FormFieldComponent,
-        MatSelect,
-        MatOption,
-        TranslatePipe,
-    ],
+    imports: [MatFormField, MatSelect, MatOption, TranslatePipe],
 })
 export class FilterSelectionPanelRowPropertySelectionComponent {
     @Input()
@@ -55,7 +48,7 @@ export class FilterSelectionPanelRowPropertySelectionComponent {
         this.update.emit();
     }
 
-    compare(available: FieldConfig, selected: FieldConfig) {
-        return available.runtimeName === selected.runtimeName;
+    compare(available: FieldConfig, selected?: FieldConfig) {
+        return available.runtimeName === selected?.runtimeName;
     }
 }

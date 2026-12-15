@@ -49,6 +49,8 @@ export class SpEchartsWidgetAppearanceConfigComponent implements OnInit {
     @Input()
     appearanceConfig: WidgetEchartsAppearanceConfig;
 
+    @Input() hideLegend = false;
+
     ngOnInit() {
         this.appearanceConfig.chartAppearance ??= {
             showLegend: true,

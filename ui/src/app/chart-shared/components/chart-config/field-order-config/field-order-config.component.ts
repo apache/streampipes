@@ -37,6 +37,10 @@ import { SpAlertBannerComponent } from '@streampipes/shared-ui';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { ChartSettingsSectionComponent } from '../settings-section.component';
+import {
+    ChartFieldLabelComponent,
+    chartFieldLabel,
+} from '../chart-field-label.component';
 
 @Component({
     selector: 'sp-field-order-config',
@@ -44,6 +48,7 @@ import { ChartSettingsSectionComponent } from '../settings-section.component';
     styleUrls: ['./field-order-config.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
+        ChartFieldLabelComponent,
         ChartSettingsSectionComponent,
         CdkDropList,
         CdkDrag,
@@ -59,11 +64,10 @@ export class FieldOrderConfigComponent {
     @Input() sectionTitle: string;
     @Input() emptyMessage = 'No fields selected.';
 
+    protected readonly fieldLabel = chartFieldLabel;
+
     get orderSummary(): string {
-        return (
-            this.selectedFields?.map(field => field.fullDbName).join(' → ') ??
-            ''
-        );
+        return this.selectedFields?.map(chartFieldLabel).join(' → ') ?? '';
     }
 
     @Output() selectedFieldsChange = new EventEmitter<DataExplorerField[]>();
@@ -102,10 +106,6 @@ export class FieldOrderConfigComponent {
 
     canMoveSelectedFieldDown(index: number): boolean {
         return index < (this.selectedFields?.length ?? 0) - 1;
-    }
-
-    selectedFieldLabel(field: DataExplorerField): string {
-        return `${field.runtimeName} (${field.measure})`;
     }
 
     fieldKey(field: DataExplorerField): string {

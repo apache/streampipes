@@ -35,10 +35,18 @@
                 <mat-radio-button [value]="'number'">{{
                     'Numeric Value' | translate
                 }}</mat-radio-button>
-                <mat-radio-button [value]="'boolean'">{{
-                    'Boolean Value' | translate
-                }}</mat-radio-button>
+                <mat-radio-button
+                    [value]="'boolean'"
+                    [disabled]="!fieldProvider.booleanFields.length"
+                    >{{ 'Boolean Value' | translate }}</mat-radio-button
+                >
             </mat-radio-group>
+            @if (!fieldProvider.booleanFields.length) {
+                <small>{{
+                    'Select a Boolean field on the Data tab to use Boolean mode.'
+                        | translate
+                }}</small>
+            }
         </sp-form-field>
 
         @if (config.selectedDataType === 'number') {
@@ -52,11 +60,16 @@
             >
                 <mat-form-field color="accent">
                     <input
-                        type="number"
-                        [(ngModel)]="config.selectedInterval"
+                        #interval
                         matInput
-                        (input)="selectInterval($event.target.valueAsNumber)"
+                        type="number"
                         min="0"
+                        step="any"
+                        [value]="config.selectedInterval"
+                        (input)="selectInterval(interval.valueAsNumber)"
+                        (blur)="
+                            interval.valueAsNumber = config.selectedInterval
+                        "
                     />
                 </mat-form-field>
             </sp-form-field>
@@ -70,7 +83,10 @@
             </mat-checkbox>
         }
 
-        @if (config.selectedDataType === 'boolean') {
+        @if (
+            config.selectedDataType === 'boolean' &&
+            fieldProvider.booleanFields.length
+        ) {
             <sp-select-single-property-config
                 [label]="'Field' | translate"
                 [availableProperties]="fieldProvider.booleanFields"

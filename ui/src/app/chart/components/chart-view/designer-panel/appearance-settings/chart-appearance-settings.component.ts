@@ -28,7 +28,7 @@ import { DataExplorerWidgetModel } from '@streampipes/platform-services';
 import { FormFieldComponent } from '@streampipes/shared-ui';
 import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { FormsModule } from '@angular/forms';
-import { ColorPickerDirective } from 'ngx-color-picker';
+import { ChartColorPickerComponent } from '../../../../../chart-shared/components/chart-config/chart-color-picker.component';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ChartSettingsSectionComponent } from '../../../../../chart-shared/components/chart-config/settings-section.component';
 
@@ -36,7 +36,6 @@ import { ChartSettingsSectionComponent } from '../../../../../chart-shared/compo
     selector: 'sp-chart-appearance-settings',
     host: { class: 'flex-col' },
     templateUrl: './chart-appearance-settings.component.html',
-    styleUrls: ['./chart-appearance-settings.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
         ChartSettingsSectionComponent,
@@ -44,7 +43,7 @@ import { ChartSettingsSectionComponent } from '../../../../../chart-shared/compo
         MatRadioGroup,
         FormsModule,
         MatRadioButton,
-        ColorPickerDirective,
+        ChartColorPickerComponent,
         TranslatePipe,
     ],
 })

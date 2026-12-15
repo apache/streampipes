@@ -86,32 +86,23 @@
                     </mat-form-field>
                 </sp-form-field>
                 <sp-form-field [level]="3" [label]="'Color' | translate">
-                    <button
-                        type="button"
-                        class="color-field"
-                        [attr.aria-label]="
+                    <sp-chart-color-picker
+                        [showValue]="true"
+                        [label]="
                             ('Color' | translate) + ' · ' + field.runtimeName
                         "
-                        [(colorPicker)]="
+                        [color]="
                             currentlyConfiguredWidget.visualizationConfig
                                 .chosenColor[getFieldKey(field)]
                         "
-                        [cpPosition]="'bottom'"
-                        [cpPresetColors]="presetColors"
-                        (colorPickerSelect)="viewRefreshEmitter.emit()"
-                    >
-                        <span
-                            class="color-indicator"
-                            [style.background]="
-                                currentlyConfiguredWidget.visualizationConfig
-                                    .chosenColor[getFieldKey(field)]
-                            "
-                        ></span>
-                        {{
-                            currentlyConfiguredWidget.visualizationConfig
-                                .chosenColor[getFieldKey(field)]
-                        }}
-                    </button>
+                        [presets]="presetColors"
+                        (colorChange)="
+                            currentlyConfiguredWidget.visualizationConfig.chosenColor[
+                                getFieldKey(field)
+                            ] = $event;
+                            viewRefreshEmitter.emit()
+                        "
+                    />
                 </sp-form-field>
                 <sp-form-field [level]="3" [label]="'Type' | translate">
                     <mat-form-field

@@ -15,7 +15,12 @@
   ~ limitations under the License.
   ~
   -->
-<mat-form-field color="accent" class="w-80-px" appearance="outline">
+<mat-form-field
+    color="accent"
+    class="w-80-px"
+    subscriptSizing="dynamic"
+    appearance="outline"
+>
     <mat-select
         [(value)]="filter.operator"
         panelClass="form-field-small min-w-100"

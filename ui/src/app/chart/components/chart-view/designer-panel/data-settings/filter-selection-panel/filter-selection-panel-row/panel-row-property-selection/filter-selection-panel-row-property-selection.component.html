@@ -15,21 +15,24 @@
   ~ limitations under the License.
   ~
   -->
-<sp-form-field [level]="3" [label]="'Field' | translate">
-    <mat-form-field color="accent" class="w-140-px" appearance="outline">
-        <mat-select
-            [aria-label]="'Field' | translate"
-            [(value)]="filter.field"
-            (selectionChange)="updateParentComponent()"
-            [compareWith]="compare"
-            panelClass="form-field-small min-w-200"
-            data-cy="design-panel-data-settings-filter-field"
-        >
-            @for (field of possibleFields; track field.runtimeName) {
-                <mat-option [value]="field"
-                    >{{ field.runtimeName }}
-                </mat-option>
-            }
-        </mat-select>
-    </mat-form-field>
-</sp-form-field>
+
+<mat-form-field
+    color="accent"
+    class="w-100"
+    subscriptSizing="dynamic"
+    appearance="outline"
+>
+    <mat-select
+        [placeholder]="'Field' | translate"
+        [aria-label]="'Field' | translate"
+        [(value)]="filter.field"
+        (selectionChange)="updateParentComponent()"
+        [compareWith]="compare"
+        panelClass="form-field-small min-w-200"
+        data-cy="design-panel-data-settings-filter-field"
+    >
+        @for (field of possibleFields; track field.runtimeName) {
+            <mat-option [value]="field">{{ field.runtimeName }} </mat-option>
+        }
+    </mat-select>
+</mat-form-field>

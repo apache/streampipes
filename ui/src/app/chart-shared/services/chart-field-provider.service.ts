@@ -118,7 +118,10 @@ export class ChartFieldProviderService {
                 dimension: this.isDimensionProperty(property),
                 numeric: this.isNumber(property) || aggregation === 'COUNT',
                 integer: this.isInteger(property) || aggregation === 'COUNT',
-                binary: this.isBoolean(property),
+                binary:
+                    this.isBoolean(property) &&
+                    (!aggregation ||
+                        ['FIRST', 'LAST', 'MODE'].includes(aggregation)),
                 semanticTypes: [property.semanticType],
             },
         };
@@ -218,10 +221,7 @@ export class ChartFieldProviderService {
         );
     }
 
-    private makeFullDbName(
-        fieldConfig: FieldConfig,
-        aggregation?: string,
-    ): string {
+    makeFullDbName(fieldConfig: FieldConfig, aggregation?: string): string {
         const prefix = aggregation ? aggregation.toLowerCase() + '_' : '';
         return prefix + fieldConfig.runtimeName;
     }

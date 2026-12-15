@@ -31,6 +31,7 @@ import { MatCheckbox } from '@angular/material/checkbox';
 
 import { FieldSelectionActionsComponent } from '../field-selection-actions.component';
 import { ChartSettingsSectionComponent } from '../settings-section.component';
+import { ChartFieldLabelComponent } from '../chart-field-label.component';
 
 @Component({
     selector: 'sp-select-properties-config',
@@ -38,6 +39,7 @@ import { ChartSettingsSectionComponent } from '../settings-section.component';
     styleUrls: ['./select-multiple-properties-config.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
+        ChartFieldLabelComponent,
         ChartSettingsSectionComponent,
         FieldSelectionActionsComponent,
         MatCheckbox,

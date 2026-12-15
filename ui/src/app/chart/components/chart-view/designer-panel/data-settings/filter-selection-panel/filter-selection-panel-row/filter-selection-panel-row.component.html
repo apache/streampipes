@@ -16,61 +16,67 @@
   ~
   -->
 
-<div class="form-field-small flex-col flex-100">
-    <div class="flex-row flex-wrap items-center gap-sm">
-        @if (index > 0) {
-            <mat-form-field color="accent" class="w-80-px" appearance="outline">
-                <mat-select
-                    [(value)]="filter.chainingOperator"
-                    panelClass="form-field-small min-w-100"
-                    (selectionChange)="updateParentComponent()"
-                    data-cy="design-panel-data-settings-filter-connector"
-                >
-                    <mat-option [value]="'AND'">
-                        <span class="pipeline-name">AND</span>
-                    </mat-option>
-                    <mat-option [value]="'OR'">
-                        <span class="pipeline-name">OR</span>
-                    </mat-option>
-                </mat-select>
-            </mat-form-field>
-        }
+@if (index > 0) {
+    <mat-form-field
+        color="accent"
+        class="w-80-px"
+        subscriptSizing="dynamic"
+        appearance="outline"
+    >
+        <mat-select
+            [(value)]="filter.chainingOperator"
+            panelClass="form-field-small min-w-100"
+            (selectionChange)="updateParentComponent()"
+            data-cy="design-panel-data-settings-filter-connector"
+        >
+            <mat-option [value]="'AND'">
+                <span class="pipeline-name">AND</span>
+            </mat-option>
+            <mat-option [value]="'OR'">
+                <span class="pipeline-name">OR</span>
+            </mat-option>
+        </mat-select>
+    </mat-form-field>
+}
 
-        <sp-filter-selection-panel-row-property-selection
+<div class="condition items-center gap-sm">
+    <sp-filter-selection-panel-row-property-selection
+        class="field"
+        [filter]="filter"
+        [possibleFields]="possibleFields"
+        (update)="updateParentComponent()"
+    >
+    </sp-filter-selection-panel-row-property-selection>
+
+    <sp-filter-selection-panel-row-operation-selection
+        [filter]="filter"
+        (update)="updateParentComponent()"
+    >
+    </sp-filter-selection-panel-row-operation-selection>
+
+    @if (!filter.field || !tagValues.has(filter.field.runtimeName)) {
+        <sp-filter-selection-panel-row-value-input
+            [tagValues]="tagValues"
             [filter]="filter"
-            [possibleFields]="possibleFields"
             (update)="updateParentComponent()"
         >
-        </sp-filter-selection-panel-row-property-selection>
-
-        <sp-filter-selection-panel-row-operation-selection
+        </sp-filter-selection-panel-row-value-input>
+    } @else {
+        <sp-filter-selection-panel-row-value-autocomplete
             [filter]="filter"
+            [tagValues]="tagValues"
             (update)="updateParentComponent()"
         >
-        </sp-filter-selection-panel-row-operation-selection>
+        </sp-filter-selection-panel-row-value-autocomplete>
+    }
 
-        @if (!filter.field || !tagValues.has(filter.field.runtimeName)) {
-            <sp-filter-selection-panel-row-value-input
-                [filter]="filter"
-                (update)="updateParentComponent()"
-            >
-            </sp-filter-selection-panel-row-value-input>
-        } @else {
-            <sp-filter-selection-panel-row-value-autocomplete
-                [filter]="filter"
-                [tagValues]="tagValues"
-                (update)="updateParentComponent()"
-            >
-            </sp-filter-selection-panel-row-value-autocomplete>
-        }
-
-        <button
-            mat-icon-button
-            color="accent"
-            (click)="remove()"
-            data-cy="design-panel-data-settings-remove-filter"
-        >
-            <mat-icon>remove</mat-icon>
-        </button>
-    </div>
+    <button
+        mat-icon-button
+        color="accent"
+        [attr.aria-label]="'Remove' | translate"
+        (click)="remove()"
+        data-cy="design-panel-data-settings-remove-filter"
+    >
+        <mat-icon>remove</mat-icon>
+    </button>
 </div>

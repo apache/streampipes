@@ -65,6 +65,7 @@ export class StatusWidgetConfigComponent extends BaseWidgetConfig<
     }
 
     selectInterval(selectedInterval: number): void {
+        if (!Number.isFinite(selectedInterval) || selectedInterval < 0) return;
         this.currentlyConfiguredWidget.visualizationConfig.selectedInterval =
             selectedInterval;
         this.triggerViewRefresh();
@@ -91,14 +92,15 @@ export class StatusWidgetConfigComponent extends BaseWidgetConfig<
     }
 
     protected applyWidgetConfig(config: StatusVisConfig): void {
+        config.selectedDataType ??= 'number';
         config.selectedBooleanFieldToObserve =
             this.fieldService.getSelectedField(
                 config.selectedBooleanFieldToObserve,
-                this.fieldProvider.allFields,
-                () => this.fieldProvider.allFields[0],
+                this.fieldProvider.booleanFields,
+                () => this.fieldProvider.booleanFields[0],
             );
-        this.currentlyConfiguredWidget.visualizationConfig.selectedInterval ??= 5;
-        this.currentlyConfiguredWidget.visualizationConfig.selectedMappingGreenTrue ??= true;
+        config.selectedInterval ??= 5;
+        config.selectedMappingGreenTrue ??= true;
     }
     protected requiredFieldsForChartPresent(): boolean {
         return true;

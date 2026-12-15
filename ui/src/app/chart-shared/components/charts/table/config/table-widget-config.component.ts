@@ -36,11 +36,12 @@ import { MatInput } from '@angular/material/input';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { MatOption, MatSelect } from '@angular/material/select';
-import { ColorPickerDirective } from 'ngx-color-picker';
+import { ChartColorPickerComponent } from '../../../chart-config/chart-color-picker.component';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { FieldOrderConfigComponent } from '../../../chart-config/field-order-config/field-order-config.component';
 
 import { ChartSettingsSectionComponent } from '../../../chart-config/settings-section.component';
+import { ChartFieldLabelComponent } from '../../../chart-config/chart-field-label.component';
 
 @Component({
     selector: 'sp-data-explorer-table-widget-config',
@@ -48,6 +49,7 @@ import { ChartSettingsSectionComponent } from '../../../chart-config/settings-se
     styleUrls: ['./table-widget-config.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
+        ChartFieldLabelComponent,
         SpVisualizationConfigOuterComponent,
         SelectMultiplePropertiesConfigComponent,
         ChartSettingsSectionComponent,
@@ -56,7 +58,7 @@ import { ChartSettingsSectionComponent } from '../../../chart-config/settings-se
         FormsModule,
         MatSelect,
         MatOption,
-        ColorPickerDirective,
+        ChartColorPickerComponent,
         MatCheckbox,
         FieldOrderConfigComponent,
         TranslatePipe,

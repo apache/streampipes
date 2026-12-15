@@ -29,14 +29,8 @@ describe('Test Map View in Charts', () => {
 
         // Change marker positions
         ChartUtils.openVisualizationConfig();
-        ChartUtils.selectCoordinateField(
-            'latitude',
-            'count (prepared_data #1)',
-        );
-        ChartUtils.selectCoordinateField(
-            'longitude',
-            'randomnumber (prepared_data #1)',
-        );
+        ChartUtils.selectCoordinateField('latitude', 'count');
+        ChartUtils.selectCoordinateField('longitude', 'randomnumber');
 
         // Check if map with markers is visible
         cy.get('sp-data-explorer-map-widget').should('be.visible');

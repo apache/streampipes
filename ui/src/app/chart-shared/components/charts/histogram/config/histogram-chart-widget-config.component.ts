@@ -61,17 +61,20 @@ export class SpHistogramChartWidgetConfigComponent extends BaseWidgetConfig<
     }
 
     onNumBinChange(numberOfBins: number): void {
+        if (!Number.isInteger(numberOfBins) || numberOfBins < 1) return;
         this.currentlyConfiguredWidget.visualizationConfig.numberOfBins =
             numberOfBins;
         this.triggerViewRefresh();
     }
 
-    onDomainMinChange(value: number) {
+    onDomainMinChange(value: number): void {
+        if (!Number.isFinite(value)) return;
         this.currentlyConfiguredWidget.visualizationConfig.domainMin = value;
         this.triggerViewRefresh();
     }
 
-    onDomainMaxChange(value: number) {
+    onDomainMaxChange(value: number): void {
+        if (!Number.isFinite(value)) return;
         this.currentlyConfiguredWidget.visualizationConfig.domainMax = value;
         this.triggerViewRefresh();
     }

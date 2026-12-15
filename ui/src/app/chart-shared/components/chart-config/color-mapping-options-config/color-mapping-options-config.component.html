@@ -17,15 +17,13 @@
 -->
 <div class="flex-col gap-sm">
     @if (showToggle) {
-        <div class="checkbox-container flex-row items-center gap-sm">
-            <mat-checkbox
-                color="accent"
-                [(ngModel)]="showCustomColorMapping"
-                (ngModelChange)="setCustomColorMapping($event)"
-            >
-            </mat-checkbox>
-            <small>{{ 'Add custom color mapping' | translate }}</small>
-        </div>
+        <mat-checkbox
+            color="accent"
+            [(ngModel)]="showCustomColorMapping"
+            (ngModelChange)="setCustomColorMapping($event)"
+        >
+            {{ 'Add custom color mapping' | translate }}
+        </mat-checkbox>
     }
 
     @if (!isSelectedPropertyBoolean && showCustomColorMapping) {
@@ -67,20 +65,15 @@
                                 />
                             </mat-form-field>
                         </sp-form-field>
-                        <div class="flex-row items-center">
-                            <input
-                                [(colorPicker)]="mapping.color"
-                                [style.background]="mapping.color"
-                                style="
-                                    height: 50%;
-                                    width: 100%;
-                                    border: none;
-                                    border-radius: 10%;
-                                    cursor: pointer;
-                                "
-                                (colorPickerChange)="updateColor(i, $event)"
-                            />
-                        </div>
+                        <sp-chart-color-picker
+                            [label]="
+                                ('Color' | translate) +
+                                ' · ' +
+                                (mapping.label || mapping.value || i + 1)
+                            "
+                            [color]="mapping.color"
+                            (colorChange)="updateColor(i, $event)"
+                        />
                         <div class="flex-row justify-end items-center">
                             <button
                                 mat-icon-button
@@ -102,7 +95,7 @@
             <div class="flex-col gap-sm">
                 @for (mapping of colorMapping; track mapping; let i = $index) {
                     <div class="mapping-row boolean-mapping">
-                        <div>{{ mapping.value }}</div>
+                        <span class="boolean-value">{{ mapping.value }}</span>
                         <div>
                             <sp-form-field
                                 [level]="3"
@@ -122,20 +115,15 @@
                                 </mat-form-field>
                             </sp-form-field>
                         </div>
-                        <div>
-                            <input
-                                [(colorPicker)]="mapping.color"
-                                [style.background]="mapping.color"
-                                style="
-                                    height: 50%;
-                                    width: 100%;
-                                    border: none;
-                                    border-radius: 10%;
-                                    cursor: pointer;
-                                "
-                                (colorPickerChange)="updateColor(i, $event)"
-                            />
-                        </div>
+                        <sp-chart-color-picker
+                            [label]="
+                                ('Color' | translate) +
+                                ' · ' +
+                                (mapping.label || mapping.value || i + 1)
+                            "
+                            [color]="mapping.color"
+                            (colorChange)="updateColor(i, $event)"
+                        />
                     </div>
                 }
             </div>

@@ -21,7 +21,7 @@
     <sp-chart-settings-section
         [heading]="'Distribution field' | translate"
         [description]="
-            config.selectedProperty?.fullDbName ||
+            fieldLabel(config.selectedProperty) ||
             ('No fields selected' | translate)
         "
         [initiallyOpen]="true"
@@ -51,9 +51,14 @@
             <sp-form-field [level]="3" [label]="'Number of bins' | translate">
                 <mat-form-field color="accent">
                     <input
-                        [(ngModel)]="config.numberOfBins"
+                        #bins
                         matInput
-                        (input)="onNumBinChange($event.target.valueAsNumber)"
+                        type="number"
+                        min="1"
+                        step="1"
+                        [value]="config.numberOfBins"
+                        (input)="onNumBinChange(bins.valueAsNumber)"
+                        (blur)="bins.valueAsNumber = config.numberOfBins"
                     />
                 </mat-form-field>
             </sp-form-field>
@@ -68,20 +73,27 @@
             <sp-form-field [level]="3" [label]="'Minimum value' | translate">
                 <mat-form-field color="accent">
                     <input
-                        [(ngModel)]="config.domainMin"
+                        #minimum
                         matInput
-                        (input)="onDomainMinChange($event.target.valueAsNumber)"
+                        type="number"
+                        step="any"
+                        [value]="config.domainMin"
+                        (input)="onDomainMinChange(minimum.valueAsNumber)"
+                        (blur)="minimum.valueAsNumber = config.domainMin"
                     />
                 </mat-form-field>
             </sp-form-field>
-        }
-        @if (!config.autoDomain) {
+
             <sp-form-field [level]="3" [label]="'Maximum value' | translate">
                 <mat-form-field color="accent">
                     <input
-                        [(ngModel)]="config.domainMax"
+                        #maximum
                         matInput
-                        (input)="onDomainMaxChange($event.target.valueAsNumber)"
+                        type="number"
+                        step="any"
+                        [value]="config.domainMax"
+                        (input)="onDomainMaxChange(maximum.valueAsNumber)"
+                        (blur)="maximum.valueAsNumber = config.domainMax"
                     />
                 </mat-form-field>
             </sp-form-field>

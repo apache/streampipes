@@ -28,7 +28,6 @@ import { FormFieldComponent } from '@streampipes/shared-ui';
 import { SelectSinglePropertyConfigComponent } from '../../../chart-config/select-single-property-config/select-single-property-config.component';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 
 import { ChartSettingsSectionComponent } from '../../../chart-config/settings-section.component';
@@ -44,7 +43,6 @@ import { ChartSettingsSectionComponent } from '../../../chart-config/settings-se
         FormFieldComponent,
         MatFormField,
         MatInput,
-        FormsModule,
         TranslatePipe,
     ],
 })
@@ -59,6 +57,7 @@ export class SpValueHeatmapWidgetConfigComponent extends BaseWidgetConfig<
     }
 
     onResolutionChange(resolution: number): void {
+        if (!Number.isFinite(resolution) || resolution <= 0) return;
         this.currentlyConfiguredWidget.visualizationConfig.resolution =
             resolution;
         this.triggerViewRefresh();

@@ -90,6 +90,7 @@ export interface IWidget<T extends DataExplorerWidgetModel> {
     widgetComponent: any;
     widgetConfigurationComponent?: any;
     widgetAppearanceConfigurationComponent?: any;
+    appearanceInputs?: { hideLegend: boolean };
     chartRenderer?: SpEchartsRenderer<T>;
     alias?: string;
     icon?: string;

@@ -16,41 +16,54 @@
   ~
   -->
 
+@let chart = appearanceConfig.chartAppearance;
+@let tooltip =
+    chart.showTooltip
+        ? ('Tooltip on' | translate)
+        : ('Tooltip off' | translate);
 <sp-chart-settings-section
-    [heading]="'Legend & tooltip' | translate"
+    [heading]="
+        hideLegend ? ('Tooltip' | translate) : ('Legend & tooltip' | translate)
+    "
     [description]="
-        (appearanceConfig.chartAppearance.showLegend
-            ? ('Legend on' | translate)
-            : ('Legend off' | translate)) +
-        ' · ' +
-        (appearanceConfig.chartAppearance.showTooltip
-            ? ('Tooltip on' | translate)
-            : ('Tooltip off' | translate))
+        hideLegend
+            ? tooltip
+            : (chart.showLegend
+                  ? ('Legend on' | translate)
+                  : ('Legend off' | translate)) +
+              ' · ' +
+              tooltip
     "
 >
+    @if (!hideLegend) {
+        <mat-checkbox
+            [(ngModel)]="chart.showLegend"
+            (change)="triggerViewUpdate()"
+        >
+            {{ 'Show legend' | translate }}
+        </mat-checkbox>
+    }
     <mat-checkbox
-        [(ngModel)]="appearanceConfig.chartAppearance.showLegend"
+        [(ngModel)]="chart.showTooltip"
         (change)="triggerViewUpdate()"
-        >{{ 'Show legend' | translate }}
+    >
+        {{ 'Show tooltip' | translate }}
     </mat-checkbox>
-    <mat-checkbox
-        [(ngModel)]="appearanceConfig.chartAppearance.showTooltip"
-        (change)="triggerViewUpdate()"
-        >{{ 'Show tooltip' | translate }}
-    </mat-checkbox></sp-chart-settings-section
->
+</sp-chart-settings-section>
 <sp-chart-settings-section
     [heading]="'Chart interaction' | translate"
     [description]="
-        appearanceConfig.chartAppearance.showToolbox
+        chart.showToolbox
             ? ('Toolbox on' | translate)
             : ('Toolbox off' | translate)
     "
 >
     <mat-checkbox
-        [(ngModel)]="appearanceConfig.chartAppearance.showToolbox"
+        [(ngModel)]="chart.showToolbox"
         (change)="triggerViewUpdate()"
-        >{{ 'Show toolbox' | translate }} </mat-checkbox
-    ><ng-content
-/></sp-chart-settings-section>
+    >
+        {{ 'Show toolbox' | translate }}
+    </mat-checkbox>
+    <ng-content />
+</sp-chart-settings-section>
 <sp-number-format-config [appearanceConfig]="appearanceConfig" />

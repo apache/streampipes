@@ -49,7 +49,7 @@ import { FormFieldComponent } from '@streampipes/shared-ui';
             </mat-form-field>
         </sp-form-field>
         <sp-form-field [level]="3" [label]="'Description' | translate">
-            <mat-form-field class="flex-100">
+            <mat-form-field class="flex-100 form-field-small--textarea">
                 <textarea
                     [attr.data-cy]="
                         'data-explorer-' + chartKey() + '-description-input'

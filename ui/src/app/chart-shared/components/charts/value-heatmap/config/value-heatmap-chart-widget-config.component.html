@@ -26,7 +26,7 @@
     <sp-chart-settings-section
         [heading]="'Heatmap value' | translate"
         [description]="
-            config.selectedProperty?.fullDbName ||
+            fieldLabel(config.selectedProperty) ||
             ('No fields selected' | translate)
         "
         [initiallyOpen]="true"
@@ -49,9 +49,13 @@
                 appearance="outline"
             >
                 <input
-                    [(ngModel)]="config.resolution"
+                    #resolution
                     matInput
-                    (input)="onResolutionChange($event.target.valueAsNumber)"
+                    type="number"
+                    step="any"
+                    [value]="config.resolution"
+                    (input)="onResolutionChange(resolution.valueAsNumber)"
+                    (blur)="resolution.valueAsNumber = config.resolution"
                 />
             </mat-form-field>
         </sp-form-field>

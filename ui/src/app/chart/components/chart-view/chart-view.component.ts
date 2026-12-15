@@ -129,7 +129,6 @@ export class ChartViewComponent
     editMode = true;
     dataView: DataExplorerWidgetModel;
     originalDataView: DataExplorerWidgetModel;
-    dataLakeMeasure: DatasetMetadata;
     drawerWidth = 450;
 
     selectedAssets = [];
@@ -174,6 +173,8 @@ export class ChartViewComponent
         this.dataExplorerSharedService.defaultObservableGenerator();
 
     @ViewChild('panel', { static: false }) outerPanel: ElementRef;
+    @ViewChild(ChartDesignerPanelComponent)
+    private designerPanel?: ChartDesignerPanelComponent;
 
     private pendingManageChartResult?: ObjectManageDialogResult<ManageableChart>;
 
@@ -385,6 +386,20 @@ export class ChartViewComponent
         this.routingService.navigateToChart(true, this.dataView.elementId);
     }
 
+    get hasDataset(): boolean {
+        const source = this.dataView?.dataConfig?.sourceConfigs?.[0];
+        return !!(source?.datasetId || source?.measureName);
+    }
+
+    get canSaveChart(): boolean {
+        return (
+            this.hasDataset &&
+            !this.designerPanel?.datasetChangePending &&
+            !!this.dataView.widgetType &&
+            !this.legacyMultiSourceChart
+        );
+    }
+
     onQueryResultsChanged(results: SpQueryResult[]): void {
         this.latestQueryResults = results ?? [];
     }
@@ -460,7 +475,7 @@ export class ChartViewComponent
     }
 
     saveDataView(): void {
-        if (this.legacyMultiSourceChart) {
+        if (!this.canSaveChart) {
             return;
         }
         if (this.createMode) {
@@ -640,6 +655,32 @@ export class ChartViewComponent
         _state: RouterStateSnapshot,
     ): Observable<boolean> {
         if (this.editMode && this.setShouldShowConfirm()) {
+            if (!this.canSaveChart) {
+                return this.dialog
+                    .open(ConfirmDialogComponent, {
+                        width: '500px',
+                        data: {
+                            title: this.translateService.instant(
+                                'Discard changes',
+                            ),
+                            subtitle: this.designerPanel?.datasetChangePending
+                                ? this.translateService.instant(
+                                      'Loading dataset…',
+                                  )
+                                : this.translateService.instant(
+                                      'Select a dataset before saving the chart.',
+                                  ),
+                            cancelTitle:
+                                this.translateService.instant(
+                                    'Discard changes',
+                                ),
+                            confirmTitle:
+                                this.translateService.instant('Keep editing'),
+                        },
+                    })
+                    .afterClosed()
+                    .pipe(map(action => action === 'cancel'));
+            }
             const dialogRef = this.dialog.open(ConfirmDialogComponent, {
                 width: '500px',
                 data: {
@@ -715,6 +756,9 @@ export class ChartViewComponent
     }
 
     downloadDataAsFile() {
+        if (!this.canSaveChart) {
+            return;
+        }
         this.dataExplorerSharedService.downloadDataAsFile(
             this.timeSettings,
             this.dataView,

@@ -26,9 +26,9 @@
     <sp-chart-settings-section
         [heading]="'X and Y axes' | translate"
         [description]="
-            (config.firstField?.fullDbName || '—') +
+            (fieldLabel(config.firstField) || '—') +
             ' × ' +
-            (config.secondField?.fullDbName || '—')
+            (fieldLabel(config.secondField) || '—')
         "
         [initiallyOpen]="true"
     >

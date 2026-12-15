@@ -58,10 +58,16 @@ export class ResultLabelConfigurationComponent {
     @Input() sourceConfig: SourceConfig;
     @Input() sourceIndex = 0;
 
-    get customLabels(): string {
-        return Object.values(
-            this.sourceConfig.queryConfig.resultLabelOverrides ?? {},
-        ).join(', ');
+    customLabels(fields: DataExplorerField[]): string {
+        return fields
+            .map(field =>
+                this.resultLabelService.getOverride(
+                    this.sourceConfig.queryConfig,
+                    { ...field, sourceIndex: this.sourceIndex },
+                ),
+            )
+            .filter(Boolean)
+            .join(', ');
     }
 
     get selectedResultFields(): DataExplorerField[] {

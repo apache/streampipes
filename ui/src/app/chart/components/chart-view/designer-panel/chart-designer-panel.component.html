@@ -18,6 +18,7 @@
 
 <div class="flex-100 flex-row">
     @if (currentlyConfiguredWidget) {
+        @let hasMeasure = !!dataConfig.sourceConfigs?.[0]?.measure;
         <div class="designer-panel-content flex-col flex-100">
             <div class="no-overflow flex-col flex-100">
                 <mat-tab-group
@@ -46,7 +47,10 @@
                         <div class="scroll-tab-content">
                             <sp-chart-data-settings
                                 #dataSettingsPanel
-                                [(dataLakeMeasure)]="dataLakeMeasure"
+                                (dataLakeMeasureChange)="
+                                    dataLakeMeasure = $event
+                                "
+                                (datasetChanged)="datasetChanged.emit()"
                                 [dataConfig]="dataConfig"
                                 [currentlyConfiguredWidget]="
                                     currentlyConfiguredWidget
@@ -61,10 +65,7 @@
                     <mat-tab
                         data-cy="designer-panel-visualization-config"
                         labelClass="chart-designer-tab"
-                        [disabled]="
-                            newWidgetMode &&
-                            !dataConfig.sourceConfigs?.[0]?.measureName
-                        "
+                        [disabled]="!hasMeasure"
                     >
                         <ng-template mat-tab-label>
                             <span
@@ -78,7 +79,10 @@
                             </span>
                         </ng-template>
                         <div class="scroll-tab-content">
-                            @if (currentlyConfiguredWidget.widgetType) {
+                            @if (
+                                currentlyConfiguredWidget.widgetType &&
+                                hasMeasure
+                            ) {
                                 <sp-chart-visualisation-settings
                                     class="flex-col flex-100"
                                     [currentlyConfiguredWidget]="
@@ -86,7 +90,7 @@
                                     "
                                 >
                                 </sp-chart-visualisation-settings>
-                            } @else {
+                            } @else if (hasMeasure) {
                                 <div class="p-lg">
                                     <sp-chart-appearance-settings
                                         [appearanceConfig]="
@@ -109,15 +113,7 @@
                             mat-flat-button
                             color="accent"
                             data-cy="data-explorer-select-data-set-next-btn"
-                            [disabled]="
-                                selectedIndex === 0 &&
-                                (!currentlyConfiguredWidget.dataConfig
-                                    .sourceConfigs ||
-                                    currentlyConfiguredWidget.dataConfig
-                                        .sourceConfigs.length === 0 ||
-                                    currentlyConfiguredWidget.dataConfig
-                                        .sourceConfigs[0].measureName === '')
-                            "
+                            [disabled]="!hasMeasure"
                             (click)="selectedIndex = 1"
                         >
                             {{ 'Next' | translate }}

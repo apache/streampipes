@@ -84,6 +84,7 @@ export class TrafficLightWidgetConfigComponent extends BaseWidgetConfig<
     selectUpperLimit(selectedUpperLimit: boolean): void {
         this.currentlyConfiguredWidget.visualizationConfig.selectedUpperLimit =
             selectedUpperLimit;
+        this.updateWarningRangeInterval();
         this.triggerViewRefresh();
     }
 
@@ -133,6 +134,7 @@ export class TrafficLightWidgetConfigComponent extends BaseWidgetConfig<
             '7',
             '8',
             '9',
+            'Tab',
             'Backspace',
             'ArrowLeft',
             'ArrowRight',

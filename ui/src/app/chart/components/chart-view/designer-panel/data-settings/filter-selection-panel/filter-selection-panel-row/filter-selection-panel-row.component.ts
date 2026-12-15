@@ -32,10 +32,30 @@ import { MatIconButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatIcon } from '@angular/material/icon';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
     selector: 'sp-filter-selection-panel-row',
-    host: { class: 'flex-row' },
+    host: { class: 'form-field-small flex-row flex-wrap items-center gap-sm' },
+    styles: `
+        :host {
+            container-type: inline-size;
+        }
+        .condition {
+            flex: 1 1 22rem;
+            min-width: 0;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+        }
+        @container (width < 22rem) {
+            .condition {
+                grid-template-columns: auto minmax(0, 1fr) auto;
+            }
+            .field {
+                grid-column: 1 / -1;
+            }
+        }
+    `,
     templateUrl: './filter-selection-panel-row.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
@@ -48,6 +68,7 @@ import { MatIcon } from '@angular/material/icon';
         MatSelect,
         MatOption,
         MatIcon,
+        TranslatePipe,
     ],
 })
 export class FilterSelectionPanelRowComponent {
@@ -58,7 +79,7 @@ export class FilterSelectionPanelRowComponent {
     public possibleFields: FieldConfig[];
 
     @Input()
-    public index: number;
+    public index = 0;
 
     @Input()
     public tagValues: Map<string, string[]>;

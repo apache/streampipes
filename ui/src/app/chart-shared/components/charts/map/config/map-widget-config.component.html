@@ -27,9 +27,9 @@
         <sp-chart-settings-section
             [heading]="'Latitude and longitude' | translate"
             [description]="
-                (config.selectedLatitudeProperty?.runtimeName || '—') +
+                (fieldLabel(config.selectedLatitudeProperty) || '—') +
                 ' / ' +
-                (config.selectedLongitudeProperty?.runtimeName || '—')
+                (fieldLabel(config.selectedLongitudeProperty) || '—')
             "
             [initiallyOpen]="true"
         >

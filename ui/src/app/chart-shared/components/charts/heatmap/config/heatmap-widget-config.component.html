@@ -26,7 +26,7 @@
     <sp-chart-settings-section
         [heading]="'Heatmap value' | translate"
         [description]="
-            config.selectedHeatProperty?.fullDbName ||
+            fieldLabel(config.selectedHeatProperty) ||
             ('No fields selected' | translate)
         "
         [initiallyOpen]="true"

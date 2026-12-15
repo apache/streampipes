@@ -15,11 +15,16 @@
   ~ limitations under the License.
   ~
   -->
-<mat-form-field color="accent" appearance="outline" class="w-140-px">
+<mat-form-field
+    color="accent"
+    appearance="outline"
+    class="w-100"
+    subscriptSizing="dynamic"
+>
     <input
         type="text"
         [placeholder]="'Value' | translate"
-        aria-label="Number"
+        [attr.aria-label]="'Value' | translate"
         matInput
         [(ngModel)]="value"
         (change)="updateParentComponent()"

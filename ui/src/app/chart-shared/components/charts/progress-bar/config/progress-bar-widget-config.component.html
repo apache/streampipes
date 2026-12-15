@@ -26,10 +26,10 @@
     <sp-chart-settings-section
         [heading]="'Current value and target' | translate"
         [description]="
-            (config.currentValueField?.fullDbName || '—') +
+            (fieldLabel(config.currentValueField) || '—') +
             ' / ' +
             (config.targetSource === 'field'
-                ? config.targetField?.fullDbName || '—'
+                ? fieldLabel(config.targetField) || '—'
                 : config.targetValue)
         "
         [initiallyOpen]="true"

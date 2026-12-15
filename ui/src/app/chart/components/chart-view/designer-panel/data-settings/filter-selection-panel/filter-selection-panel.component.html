@@ -84,9 +84,9 @@
             <sp-filter-selection-panel-row
                 [filter]="filter"
                 [index]="i"
-                [possibleFields]="sourceConfig.queryConfig.fields"
+                [possibleFields]="possibleFields"
                 [tagValues]="tagValues"
-                (update)="updateWidget()"
+                (update)="onFilterChange(filter)"
                 (removeFilter)="remove(i)"
             >
             </sp-filter-selection-panel-row>

@@ -57,6 +57,6 @@ export class EscapeNumberFilterService {
     }
 
     private checkIfNumericalValue(value: string): boolean {
-        return !isNaN(Number(value));
+        return value !== '' && !isNaN(Number(value));
     }
 }

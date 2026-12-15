@@ -97,29 +97,20 @@
                         (change)="toggleHighlightedField(field)"
                     >
                         <div class="highlight-color-label">
-                            <b>{{ field.runtimeName }}</b>
-                            <span class="highlight-color-measure">
-                                {{
-                                    '(' +
-                                        field.measure +
-                                        ', ' +
-                                        (fieldTypeLabel(field) | translate) +
-                                        ')'
-                                }}
+                            <sp-chart-field-label [field]="field" />
+                            <span class="highlight-color-type">
+                                {{ fieldTypeLabel(field) | translate }}
                             </span>
                         </div>
                     </mat-checkbox>
-                    <input
-                        class="highlight-color-picker"
-                        [colorPicker]="getHighlightColor(field)"
-                        [style.background]="getHighlightColor(field)"
-                        [cpPosition]="'auto'"
-                        [cpPresetColors]="presetColors"
-                        (colorPickerChange)="setHighlightColor(field, $event)"
+                    <sp-chart-color-picker
+                        [color]="getHighlightColor(field)"
+                        [presets]="presetColors"
+                        (colorChange)="setHighlightColor(field, $event)"
                         [disabled]="!isHighlighted(field)"
-                        [attr.aria-label]="
+                        [label]="
                             'Select highlight color for {{field}}'
-                                | translate: { field: field.runtimeName }
+                                | translate: { field: fieldLabel(field) }
                         "
                     />
                 </div>

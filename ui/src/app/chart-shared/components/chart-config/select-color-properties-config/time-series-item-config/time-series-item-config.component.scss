@@ -25,18 +25,6 @@
     border-radius: var(--radius-sm);
 }
 
-.color-field {
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-    min-height: 2rem;
-    background: var(--color-bg-0);
-    color: var(--color-default-text);
-    border: 1px solid var(--color-border-subtle);
-    border-radius: var(--radius-xs);
-    cursor: pointer;
-}
-
 .color-indicator {
     flex-shrink: 0;
     width: 0.85rem;

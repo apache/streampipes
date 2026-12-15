@@ -50,7 +50,6 @@ export class StatusWidgetComponent
 
     row: any[][];
     header: string[];
-    fieldIndex = -1;
 
     containerWidth: number;
     containerHeight: number;
@@ -61,11 +60,11 @@ export class StatusWidgetComponent
     selectedDataType: string;
     selectedInterval: number;
     showLastSeen: boolean;
-    selectedBooleanFieldToObserve: DataExplorerField;
+    selectedBooleanFieldToObserve?: DataExplorerField;
     selectedMappingGreenTrue: boolean;
 
     lastTimestamp = 0;
-    active: boolean;
+    active: boolean | undefined;
 
     private readonly timeFormatService = inject(ChartTimeFormatService);
 
@@ -80,7 +79,8 @@ export class StatusWidgetComponent
 
     updateSettings(): void {
         this.selectedDataType =
-            this.dataExplorerWidget.visualizationConfig.selectedDataType;
+            this.dataExplorerWidget.visualizationConfig.selectedDataType ??
+            'number';
         this.selectedInterval =
             this.dataExplorerWidget.visualizationConfig.selectedInterval;
         this.showLastSeen =
@@ -98,17 +98,21 @@ export class StatusWidgetComponent
     }
 
     getBooleanStatus(): void {
-        if (this.selectedMappingGreenTrue) {
-            this.active = this.row[0][this.fieldIndex];
+        const field = this.selectedBooleanFieldToObserve;
+        const index = field
+            ? this.header.indexOf(field.fullDbName ?? field.runtimeName)
+            : -1;
+        const value: unknown = index >= 0 ? this.row[0][index] : undefined;
+        // A saved chart can still point at a numeric aggregation of a Boolean field.
+        const normalized =
+            typeof value === 'string' ? value.trim().toLowerCase() : value;
+        if (normalized === true || normalized === 'true') {
+            this.active = this.selectedMappingGreenTrue;
+        } else if (normalized === false || normalized === 'false') {
+            this.active = !this.selectedMappingGreenTrue;
         } else {
-            this.active = !this.row[0][this.fieldIndex];
+            this.active = undefined;
         }
-    }
-
-    booleanFieldToObserve(): void {
-        this.fieldIndex = this.header.indexOf(
-            this.selectedBooleanFieldToObserve.runtimeName,
-        );
     }
 
     refreshView(): void {
@@ -127,47 +131,23 @@ export class StatusWidgetComponent
     }
 
     onDataReceived(spQueryResult: SpQueryResult[]): void {
-        if (
-            spQueryResult.length > 0 &&
-            spQueryResult[0].allDataSeries.length > 0
-        ) {
-            this.header = spQueryResult[0].allDataSeries[0].headers;
-            this.row = spQueryResult[0].allDataSeries[0].rows;
-            this.lastTimestamp = spQueryResult[0].allDataSeries[0].rows[0][0];
-
-            if (this.selectedDataType == 'number') {
-                this.getNumericalStatus();
-            } else if (this.selectedDataType == 'boolean') {
-                this.booleanFieldToObserve();
-                this.getBooleanStatus();
-            }
+        const series = spQueryResult[0]?.allDataSeries?.[0];
+        if (series?.rows?.length) {
+            this.header = series.headers;
+            this.row = series.rows;
+            this.lastTimestamp = this.row[0][0];
+            this.refreshView();
             this.setShownComponents(false, true, false, false);
         } else {
+            this.row = [];
+            this.active = false;
             this.setShownComponents(true, false, false, false);
         }
     }
 
     onResize(_width: number, _heigth: number): void {}
 
-    handleUpdatedFields(
-        addedFields: DataExplorerField[],
-        removedFields: DataExplorerField[],
-    ) {
-        const updatedFields = this.fieldUpdateService.updateFieldSelection(
-            [
-                this.dataExplorerWidget.visualizationConfig
-                    .selectedBooleanFieldToObserve,
-            ],
-            {
-                addedFields,
-                removedFields,
-                fieldProvider: this.fieldProvider,
-            },
-            () => true,
-        );
-
-        this.selectedBooleanFieldToObserve = updatedFields[0];
-        this.booleanFieldToObserve();
-        this.refreshView();
+    handleUpdatedFields(): void {
+        this.updateSettings();
     }
 }

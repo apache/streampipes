@@ -69,6 +69,7 @@ export class ChartDesignerPanelComponent {
     @Input() currentlyConfiguredWidget: DataExplorerWidgetModel;
     @Input() dataLakeMeasure: DatasetMetadata;
     @Input() newWidgetMode = false;
+    @Output() datasetChanged = new EventEmitter<void>();
 
     @Output() addWidgetEmitter: EventEmitter<
         Tuple2<DatasetMetadata, DataExplorerWidgetModel>
@@ -79,6 +80,10 @@ export class ChartDesignerPanelComponent {
     selectedIndex = 0;
 
     dataSettingsPanel: ChartDataSettingsComponent;
+
+    get datasetChangePending(): boolean {
+        return this.dataSettingsPanel?.datasetChangePending ?? false;
+    }
 
     private fieldsRequested = false;
 

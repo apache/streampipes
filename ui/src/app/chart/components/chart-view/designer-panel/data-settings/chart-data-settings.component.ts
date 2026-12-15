@@ -47,6 +47,7 @@ import { FieldSelectionPanelComponent } from './field-selection-panel/field-sele
 import { GroupSelectionPanelComponent } from './group-selection-panel/group-selection-panel.component';
 import { TableVisConfig } from '../../../../../chart-shared/components/charts/table/model/table-widget.model';
 import { ChartFieldProviderService } from '../../../../../chart-shared/services/chart-field-provider.service';
+import { ResultLabelService } from '../../../../../chart-shared/services/result-label.service';
 import { FieldProvider } from '../../../../../chart-shared/models/dataview-dashboard.model';
 import { ChartTypeService } from '../../../../../chart-shared/services/chart-type.service';
 import { MatButton } from '@angular/material/button';
@@ -115,6 +116,7 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
     private datalakeRestService = inject(DatalakeRestService);
     private widgetConfigService = inject(ChartConfigurationService);
     private fieldProviderService = inject(ChartFieldProviderService);
+    private resultLabels = inject(ResultLabelService);
     private widgetTypeService = inject(ChartTypeService);
     private router = inject(Router);
     private route = inject(ActivatedRoute);
@@ -130,6 +132,7 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
     > = new EventEmitter<Tuple2<DatasetMetadata, DataExplorerWidgetModel>>();
     @Output() dataLakeMeasureChange: EventEmitter<DatasetMetadata> =
         new EventEmitter<DatasetMetadata>();
+    @Output() datasetChanged = new EventEmitter<void>();
     @Output() configureVisualizationEmitter: EventEmitter<void> =
         new EventEmitter<void>();
 
@@ -158,11 +161,15 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
         { name: string; dataset?: DatasetSummaryDto } | undefined
     >(undefined);
     private measurementRequest?: Subscription;
-    private pendingDatasetRefresh = false;
+    private readonly pendingDatasetRefresh = signal(false);
     private dataRefreshTimeout?: ReturnType<typeof setTimeout>;
 
     get sourceConfig(): SourceConfig | undefined {
         return this.dataConfig?.sourceConfigs?.[0];
+    }
+
+    get datasetChangePending(): boolean {
+        return this.loadingDataset() || this.pendingDatasetRefresh();
     }
 
     constructor() {
@@ -259,9 +266,8 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
         this.cancelMeasurement();
         this.dismissChanges();
         clearTimeout(this.dataRefreshTimeout);
-        this.pendingDatasetRefresh = false;
+        this.pendingDatasetRefresh.set(false);
         this.dataLakeMeasure = undefined;
-        this.dataLakeMeasureChange.emit(undefined);
         sourceConfig.datasetId = undefined;
         sourceConfig.measureName = '';
         sourceConfig.measure = undefined;
@@ -271,6 +277,8 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
         delete sourceConfig.queryConfig.filterExpression;
         sourceConfig.queryConfig.resultLabelOverrides = {};
         this.selectedDataset = undefined;
+        this.dataLakeMeasureChange.emit(undefined);
+        this.datasetChanged.emit();
     }
 
     private cancelMeasurement(): void {
@@ -326,7 +334,11 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
         }
 
         const previousMeasure = sourceConfig.measure;
-        if (isSelection && previousMeasure) {
+        const switchingDataset = sourceConfig.datasetId
+            ? sourceConfig.datasetId !== measure.elementId
+            : !!sourceConfig.measureName &&
+              sourceConfig.measureName !== measure.measureName;
+        if (isSelection && switchingDataset) {
             const { query, changes } = reconcileDataset(
                 previousMeasure,
                 measure,
@@ -335,19 +347,21 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
                 this.fieldSelectionPanel?.automaticFields ?? false,
             );
             this.changes = changes;
-            this.undoState = changes?.removedFilters.length
-                ? {
-                      measure: previousMeasure,
-                      query: sourceConfig.queryConfig,
-                      visualization: structuredClone(
-                          this.currentlyConfiguredWidget.visualizationConfig,
-                      ),
-                  }
-                : undefined;
+            this.undoState =
+                previousMeasure && changes?.removedFilters.length
+                    ? {
+                          measure: previousMeasure,
+                          query: sourceConfig.queryConfig,
+                          visualization: structuredClone(
+                              this.currentlyConfiguredWidget
+                                  .visualizationConfig,
+                          ),
+                      }
+                    : undefined;
+            this.retainCompatibleLabels(query);
             sourceConfig.queryConfig = query;
         }
         this.dataLakeMeasure = measure;
-        this.dataLakeMeasureChange.emit(measure);
         sourceConfig.datasetId = measure.elementId;
         sourceConfig.measureName = measure.measureName;
         sourceConfig.measure = measure;
@@ -355,12 +369,13 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
 
         sourceConfig.queryConfig.fields ??= [];
         sourceConfig.queryConfig.groupBy ??= [];
+        this.dataLakeMeasureChange.emit(measure);
 
         if (!isSelection) {
             return;
         }
 
-        this.pendingDatasetRefresh = true;
+        this.pendingDatasetRefresh.set(true);
         if (this.fieldSelectionPanel) {
             this.fieldSelectionPanel.applyDefaultFields(!previousMeasure);
             if (!this.fieldSelectionPanel.selectedNames.length) {
@@ -374,6 +389,31 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
 
         if (this.fieldSelectionPanel) {
             this.scheduleDataRefresh();
+        }
+    }
+
+    private retainCompatibleLabels(query: QueryConfig): void {
+        if (!query.resultLabelOverrides) return;
+        // Keep labels for compatible fields across raw and aggregated query modes.
+        const keys = new Set<string>();
+        for (const field of query.fields) {
+            for (const aggregation of [
+                undefined,
+                ...(field.aggregations ?? []),
+            ]) {
+                keys.add(
+                    this.resultLabels.makeFieldKey({
+                        fullDbName: this.fieldProviderService.makeFullDbName(
+                            field,
+                            aggregation,
+                        ),
+                        sourceIndex: 0,
+                    }),
+                );
+            }
+        }
+        for (const key of Object.keys(query.resultLabelOverrides)) {
+            if (!keys.has(key)) delete query.resultLabelOverrides[key];
         }
     }
 
@@ -445,6 +485,15 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
             this.availableDatasets().find(
                 dataset => dataset.measureName === datasetIdOrName,
             )
+        );
+    }
+
+    get hasGroupableFields(): boolean {
+        return (
+            this.sourceConfig.measure?.eventSchema.eventProperties.some(
+                property =>
+                    this.fieldProviderService.isDimensionProperty(property),
+            ) ?? false
         );
     }
 
@@ -530,7 +579,7 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
 
     onInitialFieldSelection(): void {
         const defaultWidgetCreated = this.createDefaultWidget();
-        if (defaultWidgetCreated || this.pendingDatasetRefresh) {
+        if (defaultWidgetCreated || this.pendingDatasetRefresh()) {
             this.scheduleDataRefresh();
         }
     }
@@ -579,15 +628,18 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
     private scheduleDataRefresh(
         datasetChange: 'switch' | 'restore' = 'switch',
     ): void {
-        this.pendingDatasetRefresh = false;
+        // Keep saving disabled until the visualization has remapped its fields.
+        this.pendingDatasetRefresh.set(true);
+        this.datasetChanged.emit();
         clearTimeout(this.dataRefreshTimeout);
-        this.dataRefreshTimeout = setTimeout(() =>
+        this.dataRefreshTimeout = setTimeout(() => {
             this.widgetConfigService.notify({
                 refreshData: true,
                 refreshView: true,
                 datasetChange,
-            }),
-        );
+            });
+            this.pendingDatasetRefresh.set(false);
+        });
     }
 
     navigateToConnect(): void {

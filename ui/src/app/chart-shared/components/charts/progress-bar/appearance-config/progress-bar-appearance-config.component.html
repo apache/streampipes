@@ -16,29 +16,42 @@
   ~
   -->
 
-<sp-chart-settings-section
-    [heading]="'Bar colors' | translate"
-    [description]="config.progressColor + ' / ' + config.trackColor"
->
+<sp-chart-settings-section [heading]="'Bar colors' | translate">
+    <span sectionPreview class="flex-row items-center gap-xs">
+        <span
+            class="color-preview"
+            [style.background-color]="config.progressColor"
+            role="img"
+            [attr.aria-label]="
+                ('Progress color' | translate) + ' ' + config.progressColor
+            "
+            [title]="'Progress color' | translate"
+        ></span>
+        <span
+            class="color-preview"
+            [style.background-color]="config.trackColor"
+            role="img"
+            [attr.aria-label]="
+                ('Track color' | translate) + ' ' + config.trackColor
+            "
+            [title]="'Track color' | translate"
+        ></span>
+    </span>
     <sp-form-field [level]="3" [label]="'Progress color' | translate">
-        <input
-            class="progress-color-picker"
-            [colorPicker]="config.progressColor"
-            [style.background]="config.progressColor"
-            [cpPosition]="'auto'"
-            [cpPresetColors]="presetColors"
-            (colorPickerChange)="setColor('progressColor', $event)"
+        <sp-chart-color-picker
+            [label]="'Progress color' | translate"
+            [color]="config.progressColor"
+            [presets]="presetColors"
+            (colorChange)="setColor('progressColor', $event)"
         />
     </sp-form-field>
 
     <sp-form-field [level]="3" [label]="'Track color' | translate">
-        <input
-            class="progress-color-picker"
-            [colorPicker]="config.trackColor"
-            [style.background]="config.trackColor"
-            [cpPosition]="'auto'"
-            [cpPresetColors]="presetColors"
-            (colorPickerChange)="setColor('trackColor', $event)"
+        <sp-chart-color-picker
+            [label]="'Track color' | translate"
+            [color]="config.trackColor"
+            [presets]="presetColors"
+            (colorChange)="setColor('trackColor', $event)"
         />
     </sp-form-field>
 </sp-chart-settings-section>

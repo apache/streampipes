@@ -41,6 +41,7 @@
                 *ngComponentOutlet="
                     activeWidgetType.widgetAppearanceConfigurationComponent;
                     inputs: {
+                        ...activeWidgetType.appearanceInputs,
                         appearanceConfig:
                             currentlyConfiguredWidget.baseAppearanceConfig,
                     }

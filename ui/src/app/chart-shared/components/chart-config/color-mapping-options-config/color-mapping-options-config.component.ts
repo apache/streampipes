@@ -36,7 +36,7 @@ import { MatIcon } from '@angular/material/icon';
 import { FormFieldComponent } from '@streampipes/shared-ui';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { ColorPickerDirective } from 'ngx-color-picker';
+import { ChartColorPickerComponent } from '../chart-color-picker.component';
 import { MatTooltip } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 
@@ -56,7 +56,11 @@ import { TranslatePipe } from '@ngx-translate/core';
         }
         .boolean-mapping {
             grid-template-columns: auto minmax(0, 1fr) 2rem;
+        }
+        .boolean-value {
+            display: flex;
             align-items: center;
+            min-height: 30px;
         }
         @container (max-width: 20rem) {
             .mapping-row:not(.boolean-mapping) {
@@ -73,7 +77,7 @@ import { TranslatePipe } from '@ngx-translate/core';
         FormFieldComponent,
         MatFormField,
         MatInput,
-        ColorPickerDirective,
+        ChartColorPickerComponent,
         MatIconButton,
         MatTooltip,
         TranslatePipe,

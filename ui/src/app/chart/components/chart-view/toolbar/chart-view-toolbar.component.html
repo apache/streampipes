@@ -22,6 +22,7 @@
             <button
                 mat-flat-button
                 [matTooltip]="(createMode ? 'Create' : 'Save') | translate"
+                [disabled]="!canSaveChart"
                 (click)="saveDataViewEmitter.emit()"
                 data-cy="save-chart-btn"
             >
@@ -53,6 +54,7 @@
             @if (editMode) {
                 <button
                     mat-menu-item
+                    [disabled]="!canSaveChart"
                     (click)="downloadFileEmitter.emit()"
                     data-cy="data-view-data-download-btn"
                 >

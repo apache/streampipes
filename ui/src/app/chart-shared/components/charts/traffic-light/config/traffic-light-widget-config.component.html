@@ -21,7 +21,7 @@
     <sp-chart-settings-section
         [heading]="'Signal value' | translate"
         [description]="
-            config.selectedFieldToObserve?.fullDbName ||
+            fieldLabel(config.selectedFieldToObserve) ||
             ('No fields selected' | translate)
         "
         [initiallyOpen]="true"
@@ -46,9 +46,9 @@
             <mat-form-field>
                 <input
                     type="text"
-                    [(ngModel)]="config.selectedThreshold"
+                    [ngModel]="config.selectedThreshold"
                     matInput
-                    (input)="selectThreshold($event.target.value)"
+                    (ngModelChange)="selectThreshold($event)"
                     [pattern]="'[0-9.,]*'"
                     (keydown)="restrictInput($event)"
                 />
@@ -70,19 +70,20 @@
         <sp-form-field [level]="3" [label]="'Warning Range (%)' | translate">
             <mat-form-field>
                 <input
-                    [(ngModel)]="config.selectedWarningRange"
+                    [ngModel]="config.selectedWarningRange"
+                    [attr.aria-description]="warningRangeInterval"
                     matInput
                     type="text"
-                    (input)="selectWarningRange($event.target.value)"
+                    (ngModelChange)="selectWarningRange($event)"
                     [pattern]="'[0-9.,]*'"
                     (keydown)="restrictInput($event)"
                 />
-                @if (warningRangeInterval) {
-                    <div class="warning-range-info text-sm">
-                        <small>{{ warningRangeInterval }}</small>
-                    </div>
-                }
             </mat-form-field>
+            @if (warningRangeInterval) {
+                <small class="warning-range-info">{{
+                    warningRangeInterval
+                }}</small>
+            }
         </sp-form-field>
         <mat-checkbox
             color="accent"

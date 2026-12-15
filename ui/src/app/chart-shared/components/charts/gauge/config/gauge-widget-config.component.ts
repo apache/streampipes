@@ -57,18 +57,28 @@ export class GaugeWidgetConfigComponent extends BaseWidgetConfig<
     }
 
     setSelectedProperty(field: DataExplorerField) {
-        this.currentlyConfiguredWidget.visualizationConfig.selectedProperty =
-            field;
-        this.currentlyConfiguredWidget.visualizationConfig.displayName =
-            this.resultLabelService.getOverride(
-                this.currentlyConfiguredWidget.dataConfig.sourceConfigs[
-                    field.sourceIndex
-                ].queryConfig,
-                field,
-            ) ??
-            field.runtimeName ??
-            field.fullDbName;
+        this.applySelectedProperty(
+            this.currentlyConfiguredWidget.visualizationConfig,
+            field,
+        );
         this.triggerViewRefresh();
+    }
+
+    private applySelectedProperty(
+        config: GaugeVisConfig,
+        field: DataExplorerField,
+    ): void {
+        const previous = config.selectedProperty;
+        const changed =
+            previous &&
+            (previous.fullDbName !== field.fullDbName ||
+                (previous.sourceIndex !== undefined &&
+                    previous.sourceIndex !== field.sourceIndex));
+        config.selectedProperty = field;
+        // Field-specific overrides are resolved separately in the editor and renderer.
+        if (changed || typeof config.displayName !== 'string') {
+            config.displayName = field.runtimeName || field.fullDbName;
+        }
     }
 
     getDisplayName(): string {
@@ -108,17 +118,12 @@ export class GaugeWidgetConfigComponent extends BaseWidgetConfig<
     }
 
     protected applyWidgetConfig(config: GaugeVisConfig): void {
-        config.selectedProperty = this.fieldService.getSelectedField(
+        const field = this.fieldService.getSelectedField(
             config.selectedProperty,
             this.fieldProvider.numericFields,
             () => this.fieldProvider.numericFields[0],
         );
-        if (typeof config.displayName !== 'string') {
-            config.displayName =
-                config.selectedProperty?.runtimeName ||
-                config.selectedProperty?.fullDbName ||
-                '';
-        }
+        this.applySelectedProperty(config, field);
         config.min ??= 0;
         config.max ??= 100;
         config.startAngle ??= 225;

@@ -47,6 +47,7 @@ function dataset(measureName: string, names: string[]) {
 
 function setup({
     automatic = false,
+    missingFields = false,
     filters = false,
     shared = false,
     newChart = false,
@@ -125,13 +126,18 @@ function setup({
         queryConfig: {
             limit: 100,
             page: 1,
-            fields: automatic
-                ? []
-                : first.eventSchema.eventProperties.map(({ runtimeName }) => ({
-                      runtimeName,
-                      selected: true,
-                      numeric: false,
-                  })),
+            resultLabelOverrides: {} as Record<string, string>,
+            fields: missingFields
+                ? undefined
+                : automatic
+                  ? []
+                  : first.eventSchema.eventProperties.map(
+                        ({ runtimeName }) => ({
+                            runtimeName,
+                            selected: true,
+                            numeric: false,
+                        }),
+                    ),
             groupBy: [],
             selectedFilters: filters
                 ? [
@@ -160,7 +166,11 @@ function setup({
         '[data-cy=data-explorer-select-data-set]',
     );
     const open = () => {
-        picker.click();
+        panel
+            .querySelector<HTMLButtonElement>(
+                '[data-cy=data-explorer-select-data-set]',
+            )
+            .click();
         fixture.detectChanges();
     };
     const select = (value: typeof first) => {
@@ -292,6 +302,71 @@ describe('Chart dataset list', () => {
 });
 
 describe('Chart dataset changes', () => {
+    it('initializes missing fields in older saved charts', () => {
+        const { source } = setup({ missingFields: true });
+        expect(source.queryConfig.fields.map(field => field.selected)).toEqual([
+            true,
+            true,
+        ]);
+    });
+
+    it('reconciles a saved query even when the previous schema is still loading', () => {
+        const {
+            first,
+            second,
+            summary,
+            restore,
+            source,
+            select,
+            fixture,
+            notice,
+        } = setup({ filters: true, withoutMeasure: true, pendingList: true });
+        const pending = new Subject<typeof first>();
+        restore.mockReturnValueOnce(pending);
+        summary.next({ resources: [first, second] });
+        fixture.detectChanges();
+        expect(pending.observed).toBe(true);
+        select(second);
+        expect(pending.observed).toBe(false);
+        pending.next(first);
+        expect(source.datasetId).toBe(second.elementId);
+        expect(source.queryConfig.fields).toMatchObject([
+            { runtimeName: 'machine', selected: false },
+        ]);
+        expect(source.queryConfig.selectedFilters).toEqual([]);
+        expect(source.queryConfig.filterExpression).toBeUndefined();
+        expect(notice().textContent).toContain('Advanced filter removed');
+        expect(notice().textContent).not.toContain('Undo dataset switch');
+    });
+
+    it('retains compatible labels across modes and restores the original labels on undo', () => {
+        const { source, select, second, panel, click } = setup({
+            shared: true,
+            filters: true,
+        });
+        const original = {
+            'assetId:0': 'Asset',
+            'mode_assetId:0': 'Most common asset',
+            'causeCategoryLevel1:0': 'Cause',
+        };
+        source.queryConfig.resultLabelOverrides = original;
+        select(second);
+        expect(source.queryConfig.resultLabelOverrides).toEqual({
+            'assetId:0': 'Asset',
+            'mode_assetId:0': 'Most common asset',
+        });
+        expect(
+            panel
+                .querySelector('[data-cy=chart-section-labels] summary small')
+                .textContent.trim(),
+        ).toBe('Asset');
+        click('Undo dataset switch');
+        expect(source.queryConfig.resultLabelOverrides).toEqual(original);
+        expect(
+            source.queryConfig.resultLabelOverrides['causeCategoryLevel1:0'],
+        ).toBe('Cause');
+    });
+
     it('replaces untouched defaults without reporting lost selections', () => {
         const { select, second, notice, source } = setup({ automatic: true });
         select(second);
@@ -301,10 +376,11 @@ describe('Chart dataset changes', () => {
         ]);
     });
 
-    it('reports explicit field edits even if the initial selection was automatic', () => {
+    it('reports explicit field edits even if the initial selection was automatic', async () => {
         const { select, second, notice, panel, fixture } = setup({
             automatic: true,
         });
+        await fixture.whenStable();
         panel
             .querySelector<HTMLInputElement>(
                 '[data-cy=chart-field-assetId] input',
@@ -314,6 +390,54 @@ describe('Chart dataset changes', () => {
         select(second);
         expect(notice().textContent).toContain('causeCategoryLevel1');
         expect(notice().textContent).not.toContain('assetId');
+    });
+
+    it('hides grouping and its banner action when no dimensions remain', () => {
+        const { select, first, second, panel, fixture, notice, click, source } =
+            setup({
+                automatic: true,
+            });
+        second.eventSchema.eventProperties[0].propertyScope =
+            'MEASUREMENT_PROPERTY';
+        panel
+            .querySelector<HTMLInputElement>(
+                '[data-cy=data-explorer-group-by-assetId] input',
+            )
+            .click();
+        fixture.detectChanges();
+        select(second);
+
+        expect(panel.querySelector('sp-group-selection-panel')).toBeNull();
+        expect(source.queryConfig.groupBy).toEqual([]);
+        expect(notice().textContent).toContain('Grouping removed');
+        expect(notice().textContent).toContain('assetId');
+        expect(notice().textContent).not.toContain('Group by');
+        click('Dismiss');
+        expect(notice()).toBeNull();
+
+        select(first);
+        const group = panel.querySelector('[data-cy=chart-section-group]');
+        expect(group.querySelectorAll('mat-checkbox')).toHaveLength(2);
+        expect(group.querySelector('sp-field-selection-actions')).toBeTruthy();
+        expect(group.querySelector('input:checked')).toBeNull();
+    });
+
+    it('shows grouping only for dimensions, even when they are not selected as fields', () => {
+        const { select, second, panel } = setup({ shared: true });
+        second.eventSchema.eventProperties[0].propertyScope =
+            'MEASUREMENT_PROPERTY';
+        select(second);
+        const group = panel.querySelector('[data-cy=chart-section-group]');
+        expect(group.querySelector('sp-field-selection-actions')).toBeNull();
+        expect(group.querySelectorAll('mat-checkbox')).toHaveLength(1);
+        expect(
+            group.querySelector('[data-cy=data-explorer-group-by-machine]'),
+        ).toBeTruthy();
+        expect(
+            panel.querySelector<HTMLInputElement>(
+                '[data-cy=chart-field-machine] input',
+            ).checked,
+        ).toBe(false);
     });
 
     it('keeps lost grouping visible separately from automatic fields', () => {
@@ -490,6 +614,111 @@ describe('Chart dataset changes', () => {
         click('Add Filter');
         expect(notice()).toBeNull();
     });
+
+    it('avoids a query for a blank filter and refreshes only once when removing a filter', () => {
+        const { fixture, source, panel, click } = setup();
+        const notify = vi.spyOn(
+            TestBed.inject(ChartConfigurationService),
+            'notify',
+        );
+        click('Add Filter');
+        expect(notify).not.toHaveBeenCalled();
+        Object.assign(source.queryConfig.selectedFilters[0], {
+            field: { runtimeName: 'assetId' },
+            value: 'A',
+        });
+        fixture.detectChanges();
+        panel
+            .querySelector<HTMLButtonElement>(
+                '[data-cy=design-panel-data-settings-remove-filter]',
+            )
+            .click();
+        expect(source.queryConfig.selectedFilters).toEqual([]);
+        expect(notify).toHaveBeenCalledTimes(1);
+    });
+
+    it('refreshes complete filters alongside drafts and drops a cleared string value', async () => {
+        const { fixture, source, panel, click, overlay } = setup();
+        const notify = vi.spyOn(
+            TestBed.inject(ChartConfigurationService),
+            'notify',
+        );
+        click('Add Filter');
+        panel
+            .querySelector<HTMLElement>(
+                '[data-cy=design-panel-data-settings-filter-field]',
+            )
+            .click();
+        fixture.detectChanges();
+        overlay.querySelector<HTMLElement>('mat-option').click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        expect(notify).not.toHaveBeenCalled();
+        const input = panel.querySelector<HTMLInputElement>(
+            '[data-cy=design-panel-data-settings-filter-value]',
+        );
+        const editValue = (value: string) => {
+            input.value = value;
+            input.dispatchEvent(new Event('input'));
+            input.dispatchEvent(new Event('change'));
+            fixture.detectChanges();
+        };
+        editValue('A');
+        expect(notify).toHaveBeenCalledTimes(1);
+        click('Add Filter');
+        expect(notify).toHaveBeenCalledTimes(1);
+        editValue('007');
+        expect(source.queryConfig.selectedFilters[0].value).toBe('"007"');
+        expect(notify).toHaveBeenCalledTimes(2);
+        editValue('');
+        expect(source.queryConfig.selectedFilters[0].value).toBe('');
+        expect(notify).toHaveBeenCalledTimes(3);
+        expect(
+            panel.querySelector('[data-cy=chart-section-filters] summary')
+                .textContent,
+        ).toContain('No filters');
+    });
+
+    it('refreshes when switching from an advanced filter to simple filters with a draft row', () => {
+        const { fixture, click, source } = setup({ filters: true });
+        const notify = vi.spyOn(
+            TestBed.inject(ChartConfigurationService),
+            'notify',
+        );
+        const panel: FilterSelectionPanelComponent = fixture.debugElement.query(
+            By.directive(FilterSelectionPanelComponent),
+        ).componentInstance;
+        panel.onFilterChange(panel.sourceConfig.queryConfig.selectedFilters[0]);
+        click('Add Filter');
+        expect(notify).not.toHaveBeenCalled();
+        click('Clear & use simple filters');
+        expect(source.queryConfig.filterExpression).toBeUndefined();
+        expect(notify).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['aggregated', 'single'])(
+        'keeps dimension filters editable in %s mode',
+        async mode => {
+            const { fixture, source, panel, click } = setup({ filters: true });
+            click('Clear & use simple filters');
+            source.queryType = mode;
+            fixture.componentInstance.changeDataAggregation();
+            fixture.detectChanges();
+            await fixture.whenStable();
+            fixture.detectChanges();
+            expect(source.queryConfig.fields).toEqual([]);
+            expect(
+                panel.querySelector(
+                    '[data-cy=design-panel-data-settings-filter-field]',
+                ).textContent,
+            ).toContain('assetId');
+            const filterPanel: FilterSelectionPanelComponent =
+                fixture.debugElement.query(
+                    By.directive(FilterSelectionPanelComponent),
+                ).componentInstance;
+            expect(filterPanel.activeFilterCount).toBe(1);
+        },
+    );
 
     it('reloads tag suggestions and discards late results from the previous dataset', () => {
         const { select, second, first, tags, fixture } = setup({

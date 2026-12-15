@@ -28,6 +28,7 @@ import {
 import {
     DatalakeRestService,
     DatasetMetadata,
+    FieldConfig,
     FilterExpressionGroup,
     getSourceConfigDatasetIdentifier,
     SelectedFilter,
@@ -86,7 +87,9 @@ export class FilterSelectionPanelComponent implements OnChanges, OnDestroy {
     // The parent reuses sourceConfig when changing the dataset.
     @Input() measure: DatasetMetadata;
     readonly filtersEdited = output<void>();
+    possibleFields: FieldConfig[] = [];
     tagValues = new Map<string, string[]>();
+    private completeRows = new WeakSet<SelectedFilter>();
     private tagRequest?: Subscription;
 
     get activeFilterCount(): number {
@@ -98,12 +101,21 @@ export class FilterSelectionPanelComponent implements OnChanges, OnDestroy {
     ngOnChanges(): void {
         this.tagRequest?.unsubscribe();
         this.tagValues = new Map();
-        this.sourceConfig.queryConfig.selectedFilters.forEach(filter => {
+        const filters = this.sourceConfig.queryConfig.selectedFilters;
+        this.completeRows = new WeakSet(filters.filter(isCompleteFilter));
+        filters.forEach(filter => {
             filter.chainingOperator ??= 'AND';
         });
 
+        // Filters run before aggregation, so dimensions remain available in every mode.
+        this.possibleFields = [];
         const dimensions: string[] = [];
         for (const property of this.measure.eventSchema.eventProperties) {
+            this.possibleFields.push({
+                runtimeName: property.runtimeName,
+                numeric: this.fieldProviderService.isNumber(property),
+                selected: false,
+            });
             if (this.fieldProviderService.isDimensionProperty(property)) {
                 dimensions.push(property.runtimeName);
             }
@@ -137,21 +149,34 @@ export class FilterSelectionPanelComponent implements OnChanges, OnDestroy {
             chainingOperator: 'AND',
         };
         this.sourceConfig.queryConfig.selectedFilters.push(newFilter);
-        this.widgetConfigService.notify({
-            refreshData: true,
-            refreshView: true,
-        });
-        this.updateWidget();
+        this.filtersEdited.emit();
     }
 
     remove(index: number) {
-        this.sourceConfig.queryConfig.selectedFilters.splice(index, 1);
+        const [removed] = this.sourceConfig.queryConfig.selectedFilters.splice(
+            index,
+            1,
+        );
+        this.simpleFilterEdited(isCompleteFilter(removed));
+    }
 
-        this.widgetConfigService.notify({
-            refreshData: true,
-            refreshView: true,
-        });
-        this.updateWidget();
+    onFilterChange(filter: SelectedFilter): void {
+        // Clearing an applied row changes the query. Editing a draft does not.
+        const wasComplete = this.completeRows.has(filter);
+        const complete = isCompleteFilter(filter);
+        if (complete) {
+            this.completeRows.add(filter);
+        } else {
+            this.completeRows.delete(filter);
+        }
+        this.simpleFilterEdited(wasComplete || complete);
+    }
+
+    private simpleFilterEdited(affectsQuery: boolean): void {
+        this.filtersEdited.emit();
+        if (affectsQuery && !this.hasAdvancedFilterExpression()) {
+            this.refreshQuery();
+        }
     }
 
     openAdvancedFilterDialog(): void {
@@ -167,7 +192,7 @@ export class FilterSelectionPanelComponent implements OnChanges, OnDestroy {
                     selectedFilters: this.cloneSelectedFilters(
                         this.sourceConfig.queryConfig.selectedFilters,
                     ),
-                    possibleFields: this.sourceConfig.queryConfig.fields,
+                    possibleFields: this.possibleFields,
                     tagValues: this.tagValues,
                 },
             },
@@ -187,7 +212,8 @@ export class FilterSelectionPanelComponent implements OnChanges, OnDestroy {
                         this.cloneExpression(result.expression);
                 }
 
-                this.updateWidget();
+                this.filtersEdited.emit();
+                this.refreshQuery();
             });
     }
 
@@ -197,7 +223,8 @@ export class FilterSelectionPanelComponent implements OnChanges, OnDestroy {
 
     disableAdvancedFilter(): void {
         delete this.sourceConfig.queryConfig.filterExpression;
-        this.updateWidget();
+        this.filtersEdited.emit();
+        this.refreshQuery();
     }
 
     advancedFilterSummary(): string {
@@ -206,18 +233,11 @@ export class FilterSelectionPanelComponent implements OnChanges, OnDestroy {
         );
     }
 
-    updateWidget() {
-        this.filtersEdited.emit();
-        const query = this.sourceConfig.queryConfig;
-        if (
-            query.filterExpression ||
-            query.selectedFilters.every(isCompleteFilter)
-        ) {
-            this.widgetConfigService.notify({
-                refreshData: true,
-                refreshView: true,
-            });
-        }
+    private refreshQuery(): void {
+        this.widgetConfigService.notify({
+            refreshData: true,
+            refreshView: true,
+        });
     }
 
     private cloneExpression(

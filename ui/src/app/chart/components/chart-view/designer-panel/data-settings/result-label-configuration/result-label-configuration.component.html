@@ -16,14 +16,15 @@
 ~
 -->
 
-@if (selectedResultFields.length > 0) {
+@let fields = selectedResultFields;
+@if (fields.length > 0) {
     <sp-chart-settings-section
         [heading]="'Result Labels' | translate"
-        [description]="customLabels || ('Use field names' | translate)"
+        [description]="customLabels(fields) || ('Use field names' | translate)"
         data-cy="chart-section-labels"
     >
         <div class="flex-col gap-sm">
-            @for (field of selectedResultFields; track field.fullDbName) {
+            @for (field of fields; track field.fullDbName) {
                 <sp-form-field [level]="3" [label]="field.fullDbName">
                     <mat-form-field
                         appearance="outline"

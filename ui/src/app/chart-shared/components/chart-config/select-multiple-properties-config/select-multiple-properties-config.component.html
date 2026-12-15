@@ -33,13 +33,7 @@
                 [checked]="isSelected(field)"
                 (change)="toggleFieldSelection(field)"
             >
-                <b>{{ field.runtimeName }}</b>
-                {{
-                    '(' +
-                        (field.aggregation ? field.aggregation + ', ' : '') +
-                        field.measure +
-                        ')'
-                }}
+                <sp-chart-field-label [field]="field" />
             </mat-checkbox>
         }
     </div>

@@ -27,6 +27,7 @@
     <mat-form-field
         color="accent"
         appearance="outline"
+        subscriptSizing="dynamic"
         class="form-field-small w-100"
     >
         <mat-select
@@ -35,19 +36,17 @@
             (selectionChange)="triggerSelectedProperty($event.value)"
             [compareWith]="compare"
         >
+            <mat-select-trigger>
+                @if (selectedProperty) {
+                    <sp-chart-field-label
+                        class="compact"
+                        [field]="selectedProperty"
+                    />
+                }
+            </mat-select-trigger>
             @for (column of availableProperties; track column) {
                 <mat-option [value]="column">
-                    <b>{{ column.runtimeName }}</b>
-                    {{
-                        '(' +
-                            (column.aggregation
-                                ? column.aggregation + ', '
-                                : '') +
-                            column.measure +
-                            ' #' +
-                            (column.sourceIndex + 1).toString() +
-                            ')'
-                    }}
+                    <sp-chart-field-label [field]="column" />
                 </mat-option>
             }
         </mat-select>

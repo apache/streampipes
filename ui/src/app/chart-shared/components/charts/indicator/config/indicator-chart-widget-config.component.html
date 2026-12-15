@@ -21,7 +21,7 @@
     <sp-chart-settings-section
         [heading]="'Indicator value' | translate"
         [description]="
-            config.valueField?.fullDbName || ('No fields selected' | translate)
+            fieldLabel(config.valueField) || ('No fields selected' | translate)
         "
         [initiallyOpen]="true"
     >

@@ -114,6 +114,7 @@
         }
     </div>
     @if (sourceConfig) {
+        @let canGroup = hasGroupableFields;
         @if (loadingDataset()) {
             <div class="flex-row items-center gap-sm mb-md" role="status">
                 <mat-spinner [diameter]="16" />
@@ -214,7 +215,7 @@
                             >
                                 {{ 'Choose fields' | translate }}
                             </button>
-                        } @else if (change.removedGroups.length) {
+                        } @else if (canGroup && change.removedGroups.length) {
                             <button
                                 type="button"
                                 mat-button
@@ -250,6 +251,7 @@
             <div class="flex-col" [attr.inert]="loadingDataset() ? '' : null">
                 <sp-field-selection-panel
                     #fieldSelectionPanel
+                    [selectInitialDefaults]="!changes?.removedFields?.length"
                     [sourceConfig]="sourceConfig"
                     (initialFieldSelectionEvent)="onInitialFieldSelection()"
                     (fieldsEdited)="onSectionEdited('field')"
@@ -419,11 +421,13 @@
                     (filtersEdited)="onSectionEdited('filter')"
                     [sourceConfig]="sourceConfig"
                 ></sp-filter-selection-panel>
-                <sp-group-selection-panel
-                    #groupSelectionPanel
-                    (groupsEdited)="onSectionEdited('group')"
-                    [sourceConfig]="sourceConfig"
-                ></sp-group-selection-panel>
+                @if (canGroup) {
+                    <sp-group-selection-panel
+                        #groupSelectionPanel
+                        (groupsEdited)="onSectionEdited('group')"
+                        [sourceConfig]="sourceConfig"
+                    ></sp-group-selection-panel>
+                }
                 <sp-result-label-configuration
                     [sourceConfig]="sourceConfig"
                     [sourceIndex]="0"

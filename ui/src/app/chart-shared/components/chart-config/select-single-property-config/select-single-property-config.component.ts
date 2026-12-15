@@ -26,11 +26,17 @@ import {
 import { DataExplorerField } from '@streampipes/platform-services';
 import { FormFieldComponent } from '@streampipes/shared-ui';
 import { MatFormField } from '@angular/material/form-field';
-import { MatOption, MatSelect } from '@angular/material/select';
+import {
+    MatOption,
+    MatSelect,
+    MatSelectTrigger,
+} from '@angular/material/select';
 import { FormsModule } from '@angular/forms';
 
 import { NgTemplateOutlet } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
+
+import { ChartFieldLabelComponent } from '../chart-field-label.component';
 
 @Component({
     selector: 'sp-select-single-property-config',
@@ -39,11 +45,13 @@ import { TranslatePipe } from '@ngx-translate/core';
     styleUrls: [],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
+        ChartFieldLabelComponent,
         NgTemplateOutlet,
         TranslatePipe,
         MatFormField,
         FormFieldComponent,
         MatSelect,
+        MatSelectTrigger,
         FormsModule,
         MatOption,
     ],
@@ -62,7 +70,7 @@ export class SelectSinglePropertyConfigComponent {
         this.changeSelectedProperty.emit(fields);
     }
 
-    compare(available: DataExplorerField, selected: DataExplorerField) {
-        return available.fullDbName === selected.fullDbName;
+    compare(available: DataExplorerField, selected?: DataExplorerField) {
+        return available.fullDbName === selected?.fullDbName;
     }
 }
