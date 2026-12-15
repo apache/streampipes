@@ -16,15 +16,14 @@
 ~
 -->
 
-@let fields = selectedResultFields;
-@if (fields.length > 0) {
+@if (fields().length > 0) {
     <sp-chart-settings-section
         [heading]="'Result Labels' | translate"
-        [description]="customLabels(fields) || ('Use field names' | translate)"
+        [description]="customLabels() || ('Use field names' | translate)"
         data-cy="chart-section-labels"
     >
         <div class="flex-col gap-sm">
-            @for (field of fields; track field.fullDbName) {
+            @for (field of fields(); track field.fullDbName) {
                 <sp-form-field [level]="3" [label]="field.fullDbName">
                     <mat-form-field
                         appearance="outline"
@@ -38,7 +37,7 @@
                                 'data-explorer-result-label-input-' +
                                 field.fullDbName
                             "
-                            [ngModel]="getLabel(field)"
+                            [ngModel]="override(field) ?? field.fullDbName"
                             (ngModelChange)="updateLabel(field, $event)"
                             [placeholder]="field.fullDbName"
                         />

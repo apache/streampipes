@@ -21,6 +21,8 @@ import { CdkConnectedOverlay, CdkOverlayOrigin } from '@angular/cdk/overlay';
 import { NgTemplateOutlet } from '@angular/common';
 import {
     Component,
+    viewChild,
+    ElementRef,
     TemplateRef,
     contentChild,
     input,
@@ -48,4 +50,9 @@ export class DesignerPickerComponent {
     readonly options = contentChild.required('pickerOptions', {
         read: TemplateRef,
     });
+    private readonly trigger =
+        viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
+    focus(): void {
+        this.trigger().nativeElement.focus();
+    }
 }

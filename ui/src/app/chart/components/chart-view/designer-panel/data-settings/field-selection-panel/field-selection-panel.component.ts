@@ -18,19 +18,16 @@
 
 import {
     Component,
+    viewChild,
     EventEmitter,
-    Input,
-    OnInit,
+    input,
+    computed,
+    linkedSignal,
     Output,
     inject,
     ChangeDetectionStrategy,
 } from '@angular/core';
-import {
-    EventPropertyUnion,
-    FieldConfig,
-    SourceConfig,
-} from '@streampipes/platform-services';
-import { ChartFieldProviderService } from '../../../../../../chart-shared/services/chart-field-provider.service';
+import { FieldConfig, SourceConfig } from '@streampipes/platform-services';
 import { ChartConfigurationService } from '../../../../../../chart-shared/services/chart-configuration.service';
 import { MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
@@ -65,124 +62,37 @@ import { ChartSettingsSectionComponent } from '../../../../../../chart-shared/co
         MatInput,
     ],
 })
-export class FieldSelectionPanelComponent implements OnInit {
-    private fieldProvider = inject(ChartFieldProviderService);
+export class FieldSelectionPanelComponent {
+    readonly section = viewChild.required(ChartSettingsSectionComponent);
+
     private widgetConfigService = inject(ChartConfigurationService);
 
-    MAX_INITIAL_FIELDS = 3;
-
-    @Input() sourceConfig: SourceConfig;
-    @Input() selectInitialDefaults = true;
-
-    @Output()
-    initialFieldSelectionEvent: EventEmitter<void> = new EventEmitter();
-
+    readonly fields = input.required<FieldConfig[]>();
+    readonly queryType = input.required<SourceConfig['queryType']>();
     @Output() fieldsEdited = new EventEmitter<void>();
+    readonly fieldSearch = linkedSignal({
+        source: this.fields,
+        computation: () => '',
+    });
+    readonly filteredFields = computed(() => {
+        const search = this.fieldSearch().trim().toLocaleLowerCase();
+        return search
+            ? this.fields().filter(field =>
+                  field.runtimeName.toLocaleLowerCase().includes(search),
+              )
+            : this.fields();
+    });
 
-    automaticFields = false;
-    fieldSearch = '';
-
-    get filteredFields(): FieldConfig[] {
-        const search = this.fieldSearch.trim().toLocaleLowerCase();
-        return this.sourceConfig.queryConfig.fields.filter(field =>
-            field.runtimeName.toLocaleLowerCase().includes(search),
-        );
-    }
-
-    get selectedNames(): string[] {
-        return (
-            this.sourceConfig.queryConfig.fields
-                ?.filter(field => field.selected)
-                .map(field => field.runtimeName) ?? []
-        );
-    }
-
-    ngOnInit() {
-        this.applyDefaultFields(this.selectInitialDefaults);
-        this.initialFieldSelectionEvent.emit();
-    }
-
-    applyDefaultFields(selectDefaults = true) {
-        this.fieldSearch = '';
-        const oldFields = this.sourceConfig.queryConfig.fields ?? [];
-        this.sourceConfig.queryConfig.fields = [];
-        this.addAllFields(oldFields);
-        if (
-            (selectDefaults && !oldFields.length) ||
-            (this.automaticFields && !this.selectedNames.length)
-        ) {
-            this.selectInitialFields();
-        }
-    }
-
-    addAllFields(checkFields: FieldConfig[] = []) {
-        this.sourceConfig.measure.eventSchema.eventProperties
-            .sort((a, b) => a.runtimeName.localeCompare(b.runtimeName))
-            .forEach(property => {
-                // this ensures that dimension properties are not aggregated, this is not possible with the influxdb, See [STREAMPIPES-524]
-                if (
-                    this.sourceConfig.queryType === 'raw' ||
-                    property.propertyScope !== 'DIMENSION_PROPERTY'
-                ) {
-                    const fieldConfig = checkFields.find(
-                        field => field.runtimeName === property.runtimeName,
-                    );
-                    const isSelected = fieldConfig && fieldConfig.selected;
-                    this.addField(property, isSelected, fieldConfig);
-                }
-            });
-    }
-
-    selectInitialFields() {
-        this.automaticFields = true;
-        this.sourceConfig.queryConfig.fields.forEach((field, index) => {
-            if (index < this.MAX_INITIAL_FIELDS) {
-                field.selected = true;
-            }
-        });
-    }
-
-    onFieldEdited(): void {
-        this.automaticFields = false;
-        this.fieldsEdited.emit();
+    get selectedCount(): number {
+        return this.fields().filter(field => field.selected).length;
     }
 
     selectFields(selected: boolean) {
-        this.onFieldEdited();
-        this.filteredFields.forEach(field => (field.selected = selected));
+        this.filteredFields().forEach(field => (field.selected = selected));
+        this.fieldsEdited.emit();
         this.widgetConfigService.notify({
             refreshData: true,
             refreshView: true,
         });
-    }
-
-    addField(
-        property: EventPropertyUnion,
-        isSelected = false,
-        fieldConfig: FieldConfig,
-    ) {
-        const selection: FieldConfig = {
-            ...fieldConfig,
-            runtimeName: property.runtimeName,
-            selected: isSelected,
-            numeric: this.fieldProvider.isNumber(property),
-        };
-        selection.aggregations =
-            fieldConfig && fieldConfig.aggregations
-                ? fieldConfig.aggregations
-                : [this.findDefaultAggregation(property)];
-        this.sourceConfig.queryConfig.fields.push(selection);
-    }
-
-    findDefaultAggregation(property: EventPropertyUnion): string {
-        if (this.fieldProvider.isNumber(property)) {
-            return 'MEAN';
-        } else if (
-            this.fieldProvider.isBoolean(property) ||
-            this.fieldProvider.isDimensionProperty(property) ||
-            this.fieldProvider.isString(property)
-        ) {
-            return 'MODE';
-        }
     }
 }

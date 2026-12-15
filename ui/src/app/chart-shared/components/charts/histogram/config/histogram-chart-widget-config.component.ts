@@ -32,6 +32,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslatePipe } from '@ngx-translate/core';
 
+import { ChartNumberDirective } from '../../../chart-config/chart-number.directive';
 import { ChartSettingsSectionComponent } from '../../../chart-config/settings-section.component';
 
 @Component({
@@ -39,6 +40,7 @@ import { ChartSettingsSectionComponent } from '../../../chart-config/settings-se
     templateUrl: './histogram-chart-widget-config.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
+        ChartNumberDirective,
         SpVisualizationConfigOuterComponent,
         ChartSettingsSectionComponent,
         SelectSinglePropertyConfigComponent,
@@ -57,25 +59,6 @@ export class SpHistogramChartWidgetConfigComponent extends BaseWidgetConfig<
     setSelectedProperty(field: DataExplorerField) {
         this.currentlyConfiguredWidget.visualizationConfig.selectedProperty =
             field;
-        this.triggerViewRefresh();
-    }
-
-    onNumBinChange(numberOfBins: number): void {
-        if (!Number.isInteger(numberOfBins) || numberOfBins < 1) return;
-        this.currentlyConfiguredWidget.visualizationConfig.numberOfBins =
-            numberOfBins;
-        this.triggerViewRefresh();
-    }
-
-    onDomainMinChange(value: number): void {
-        if (!Number.isFinite(value)) return;
-        this.currentlyConfiguredWidget.visualizationConfig.domainMin = value;
-        this.triggerViewRefresh();
-    }
-
-    onDomainMaxChange(value: number): void {
-        if (!Number.isFinite(value)) return;
-        this.currentlyConfiguredWidget.visualizationConfig.domainMax = value;
         this.triggerViewRefresh();
     }
 

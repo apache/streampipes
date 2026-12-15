@@ -33,6 +33,7 @@ import { MatCheckbox } from '@angular/material/checkbox';
 import { SelectSinglePropertyConfigComponent } from '../../../chart-config/select-single-property-config/select-single-property-config.component';
 import { TranslatePipe } from '@ngx-translate/core';
 
+import { ChartNumberDirective } from '../../../chart-config/chart-number.directive';
 import { ChartSettingsSectionComponent } from '../../../chart-config/settings-section.component';
 
 @Component({
@@ -41,6 +42,7 @@ import { ChartSettingsSectionComponent } from '../../../chart-config/settings-se
     styleUrls: ['./status-widget-config.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
+        ChartNumberDirective,
         SpVisualizationConfigOuterComponent,
         ChartSettingsSectionComponent,
         FormFieldComponent,
@@ -61,13 +63,6 @@ export class StatusWidgetConfigComponent extends BaseWidgetConfig<
     selectDataType(selectedDataType: string): void {
         this.currentlyConfiguredWidget.visualizationConfig.selectedDataType =
             selectedDataType;
-        this.triggerViewRefresh();
-    }
-
-    selectInterval(selectedInterval: number): void {
-        if (!Number.isFinite(selectedInterval) || selectedInterval < 0) return;
-        this.currentlyConfiguredWidget.visualizationConfig.selectedInterval =
-            selectedInterval;
         this.triggerViewRefresh();
     }
 

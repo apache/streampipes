@@ -803,11 +803,6 @@ export class ChartUtils {
         ChartBtns.saveChartBtn().click();
     }
 
-    public static clickCreateButton() {
-        // Create chart
-        cy.dataCy('data-explorer-select-data-set-create-btn').click();
-    }
-
     public static checkResults(
         datasetName: string,
         fileRoute: string,

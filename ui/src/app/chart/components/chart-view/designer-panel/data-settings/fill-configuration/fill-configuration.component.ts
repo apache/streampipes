@@ -55,7 +55,6 @@ export class FillConfigurationComponent implements OnInit {
     private translate = inject(TranslateService);
 
     @Input() queryConfig: QueryConfig;
-    @Input() widgetId: string;
 
     fillMode: FillMode = 'none';
     customFillValue = 0;

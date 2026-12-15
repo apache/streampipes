@@ -64,7 +64,7 @@ function setup() {
                     getMeasurementSummary: () =>
                         of({ resources: [power, speed] }),
                     getMeasurement: () => pending,
-                    getTagValues: () => of({}),
+                    getTagValues: () => of(new Map()),
                 },
             },
         ],
@@ -124,7 +124,7 @@ function setup() {
 }
 
 describe('Chart view dataset changes', () => {
-    it('blocks saving and downloading until the selected dataset is active', async () => {
+    it('blocks saving and downloading until the selected dataset is active', () => {
         const {
             view,
             pending,
@@ -143,7 +143,8 @@ describe('Chart view dataset changes', () => {
 
         pending.next(speed);
         expect(view.canSaveChart).toBe(false);
-        await expect.poll(() => view.canSaveChart).toBe(true);
+        TestBed.tick();
+        expect(view.canSaveChart).toBe(true);
         view.saveDataView();
         view.downloadDataAsFile();
         const activeChart = expect.objectContaining({
@@ -178,15 +179,14 @@ describe('Chart view dataset changes', () => {
         expect(view.canSaveChart).toBe(true);
     });
 
-    it('refreshes the default gauge label when a switch remaps the field', async () => {
+    it('refreshes the default gauge label when a switch remaps the field', () => {
         const { view, switchDataset, pending, speed } = setup();
         const config = view.dataView.visualizationConfig;
         expect(config.displayName).toBe('power');
         switchDataset();
         pending.next(speed);
-        await expect
-            .poll(() => config.selectedProperty.runtimeName)
-            .toBe('speed');
+        TestBed.tick();
+        expect(config.selectedProperty.runtimeName).toBe('speed');
         expect(config.displayName).toBe('speed');
     });
 
@@ -217,7 +217,8 @@ describe('Chart view dataset changes', () => {
         fixture.detectChanges();
         switchDataset();
         pending.next({ ...speed, eventSchema: dataset('power').eventSchema });
-        await expect.poll(() => view.canSaveChart).toBe(true);
+        TestBed.tick();
+        expect(view.canSaveChart).toBe(true);
         fixture.detectChanges();
         expect(
             settings.sourceConfig.queryConfig.resultLabelOverrides['power:0'],

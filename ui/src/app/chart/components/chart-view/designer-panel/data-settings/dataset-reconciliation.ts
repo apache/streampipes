@@ -18,6 +18,7 @@
 
 import {
     DatasetMetadata,
+    isCompleteFilter,
     EventPropertyUnion,
     FilterExpressionGroup,
     QueryConfig,
@@ -125,7 +126,7 @@ export function reconcileDataset(
             filter.field = { ...filter.field, measure: next.measureName };
             return true;
         }
-        removedFilters.add(name);
+        if (isCompleteFilter(filter)) removedFilters.add(name);
         return false;
     });
 

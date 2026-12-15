@@ -182,6 +182,7 @@
                             mat-button
                             type="button"
                             class="small-button"
+                            data-cy="chart-confirm-clear-dataset"
                             (click)="open.set(false); cleared.emit()"
                         >
                             {{ 'Clear dataset selection' | translate }}
@@ -193,6 +194,7 @@
                             mat-button
                             type="button"
                             class="small-button"
+                            data-cy="chart-clear-dataset"
                             (click)="confirmingClear.set(true)"
                         >
                             {{ 'Clear dataset selection' | translate }}…

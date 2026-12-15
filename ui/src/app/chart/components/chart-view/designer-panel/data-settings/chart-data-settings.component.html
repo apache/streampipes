@@ -34,6 +34,7 @@
                         mat-button
                         type="button"
                         class="small-button"
+                        data-cy="chart-retry-datasets"
                         (click)="loadPipelinesAndDatasets()"
                     >
                         {{ 'Retry' | translate }}
@@ -104,7 +105,7 @@
                         mat-button
                         class="small-button"
                         type="button"
-                        (click)="editLimit()"
+                        (click)="queryConfiguration?.editLimit()"
                         data-cy="chart-edit-limit"
                     >
                         {{ 'Change limit' | translate }}
@@ -133,6 +134,7 @@
                             mat-button
                             type="button"
                             class="small-button"
+                            data-cy="chart-retry-dataset"
                             (click)="loadMeasurement(failure.dataset)"
                         >
                             {{ 'Retry' | translate }}
@@ -141,281 +143,30 @@
                 </sp-alert-banner>
             }
             @if (changes; as change) {
-                @let filtersRemoved = change.removedFilters.length > 0;
-                <sp-alert-banner
-                    class="dataset-changes"
-                    data-cy="chart-dataset-changes"
-                    role="status"
-                    [type]="filtersRemoved ? 'warning' : 'info'"
-                    [icon]="filtersRemoved ? 'warning' : 'info'"
-                    [title]="
-                        (change.advancedRemoved
-                            ? 'Advanced filter removed'
-                            : filtersRemoved
-                              ? 'Incompatible filters removed'
-                              : 'Field selection updated'
-                        ) | translate
-                    "
-                >
-                    <div class="change-summary flex-col gap-xs mt-xs">
-                        @if (change.advancedRemoved) {
-                            <span>{{
-                                (activeSimpleFilters
-                                    ? 'The entire advanced filter was removed. Simple filters now apply.'
-                                    : 'The entire advanced filter was removed. No filters are active.'
-                                ) | translate
-                            }}</span>
-                        }
-                        @if (filtersRemoved) {
-                            <span
-                                >{{
-                                    'Incompatible filter fields' | translate
-                                }}
-                                · {{ change.removedFilters.join(', ') }}</span
-                            >
-                        }
-                        @if (change.removedFields.length) {
-                            <span
-                                >{{ 'Unavailable fields' | translate }} ·
-                                {{ change.removedFields.join(', ') }}</span
-                            >
-                        }
-                        @if (change.changedFields.length) {
-                            <span
-                                >{{ 'Semantic type changed' | translate }} ·
-                                {{ change.changedFields.join(', ') }}</span
-                            >
-                        }
-                        @if (change.removedGroups.length) {
-                            <span
-                                >{{ 'Grouping removed' | translate }} ·
-                                {{ change.removedGroups.join(', ') }}</span
-                            >
-                        }
-                    </div>
-                    <div class="flex-row flex-wrap gap-xs mt-xs">
-                        @if (filtersRemoved) {
-                            <button
-                                type="button"
-                                mat-button
-                                class="small-button"
-                                (click)="openSection('filter')"
-                            >
-                                {{ 'Review filters' | translate }}
-                            </button>
-                        } @else if (
-                            change.removedFields.length ||
-                            change.changedFields.length
-                        ) {
-                            <button
-                                type="button"
-                                mat-button
-                                class="small-button"
-                                (click)="focusFields()"
-                            >
-                                {{ 'Choose fields' | translate }}
-                            </button>
-                        } @else if (canGroup && change.removedGroups.length) {
-                            <button
-                                type="button"
-                                mat-button
-                                class="small-button"
-                                (click)="openSection('group')"
-                            >
-                                {{ 'Group by' | translate }}
-                            </button>
-                        }
-                        @if (undoState) {
-                            <button
-                                type="button"
-                                mat-button
-                                class="small-button"
-                                (click)="undoDatasetSwitch()"
-                            >
-                                {{ 'Undo dataset switch' | translate }}
-                            </button>
-                        }
-                        <button
-                            type="button"
-                            mat-button
-                            class="small-button"
-                            (click)="dismissChanges()"
-                        >
-                            {{ 'Dismiss' | translate }}
-                        </button>
-                    </div>
-                </sp-alert-banner>
+                <sp-dataset-changes-banner
+                    [change]="change"
+                    [canUndo]="!!undoState"
+                    [canGroup]="canGroup"
+                    [activeSimpleFilters]="activeSimpleFilters"
+                    (review)="openSection($event)"
+                    (undo)="undoDatasetSwitch()"
+                    (dismiss)="dismissChanges()"
+                />
             }
         }
         @if (sourceConfig.queryType && sourceConfig.measure) {
             <div class="flex-col" [attr.inert]="loadingDataset() ? '' : null">
                 <sp-field-selection-panel
                     #fieldSelectionPanel
-                    [selectInitialDefaults]="!changes?.removedFields?.length"
-                    [sourceConfig]="sourceConfig"
-                    (initialFieldSelectionEvent)="onInitialFieldSelection()"
+                    [fields]="sourceConfig.queryConfig.fields"
+                    [queryType]="sourceConfig.queryType"
                     (fieldsEdited)="onSectionEdited('field')"
                 ></sp-field-selection-panel>
-                @let query = sourceConfig.queryConfig;
-                <sp-chart-settings-section
-                    data-cy="chart-section-query"
-                    [heading]="'Query' | translate"
-                    [description]="
-                        sourceConfig.queryType === 'aggregated'
-                            ? ('Aggregated' | translate) +
-                              (query.autoAggregate
-                                  ? ' · ' + ('Auto-Aggregate' | translate)
-                                  : query.aggregationValue &&
-                                      query.aggregationTimeUnit
-                                    ? ' · ' +
-                                      query.aggregationValue +
-                                      ' ' +
-                                      query.aggregationTimeUnit
-                                    : '')
-                            : sourceConfig.queryType === 'single'
-                              ? ('Single' | translate)
-                              : ('Raw' | translate) +
-                                (query.page && query.limit
-                                    ? ' · ' +
-                                      ('Limit' | translate) +
-                                      ' ' +
-                                      query.limit +
-                                      ' · ' +
-                                      ('Page' | translate) +
-                                      ' ' +
-                                      query.page
-                                    : '')
-                    "
-                >
-                    <mat-button-toggle-group
-                        class="query-modes"
-                        [hideSingleSelectionIndicator]="true"
-                        [attr.aria-label]="'Query' | translate"
-                        [(ngModel)]="sourceConfig.queryType"
-                        (change)="changeDataAggregation()"
-                    >
-                        <mat-button-toggle value="raw">{{
-                            'Raw' | translate
-                        }}</mat-button-toggle>
-                        <mat-button-toggle
-                            value="aggregated"
-                            data-cy="data-explorer-query-type-aggregated"
-                            >{{ 'Aggregated' | translate }}</mat-button-toggle
-                        >
-                        <mat-button-toggle value="single">{{
-                            'Single' | translate
-                        }}</mat-button-toggle>
-                    </mat-button-toggle-group>
-                    <small class="query-help">
-                        @switch (sourceConfig.queryType) {
-                            @case ('raw') {
-                                {{
-                                    'Increase the limit to see more results or use aggregation to cover the full time range.'
-                                        | translate
-                                }}
-                            }
-                            @case ('aggregated') {
-                                {{
-                                    'Aggregate raw data by time unit or value.'
-                                        | translate
-                                }}
-                            }
-                            @case ('single') {
-                                {{ 'Show single data entry.' | translate }}
-                            }
-                        }
-                    </small>
-                    @switch (sourceConfig.queryType) {
-                        @case ('raw') {
-                            <div class="query-pagination">
-                                <sp-form-field
-                                    class="form-field-small"
-                                    [level]="3"
-                                    [label]="'Limit' | translate"
-                                >
-                                    <mat-form-field
-                                        class="flex-100"
-                                        color="accent"
-                                        appearance="outline"
-                                    >
-                                        <input
-                                            [attr.aria-label]="
-                                                'Limit' | translate
-                                            "
-                                            matInput
-                                            type="number"
-                                            min="1"
-                                            step="1"
-                                            #limitInput
-                                            (keydown.enter)="limitInput.blur()"
-                                            [value]="query.limit ?? ''"
-                                            (change)="
-                                                updatePaging(
-                                                    'limit',
-                                                    limitInput
-                                                )
-                                            "
-                                        />
-                                    </mat-form-field>
-                                </sp-form-field>
-                                <sp-form-field
-                                    class="form-field-small"
-                                    [level]="3"
-                                    [label]="'Page' | translate"
-                                >
-                                    <mat-form-field
-                                        class="flex-100"
-                                        color="accent"
-                                        appearance="outline"
-                                    >
-                                        <input
-                                            [attr.aria-label]="
-                                                'Page' | translate
-                                            "
-                                            matInput
-                                            type="number"
-                                            min="1"
-                                            step="1"
-                                            #pageInput
-                                            (keydown.enter)="pageInput.blur()"
-                                            [value]="query.page ?? ''"
-                                            (change)="
-                                                updatePaging('page', pageInput)
-                                            "
-                                        />
-                                    </mat-form-field>
-                                </sp-form-field>
-                            </div>
-                        }
-                        @case ('aggregated') {
-                            <div
-                                data-cy="data-explorer-auto-aggregate-checkbox"
-                            >
-                                <mat-checkbox
-                                    color="accent"
-                                    [(ngModel)]="
-                                        sourceConfig.queryConfig.autoAggregate
-                                    "
-                                    (change)="triggerDataRefresh()"
-                                >
-                                    {{ 'Auto-Aggregate' | translate }}
-                                </mat-checkbox>
-                            </div>
-                            @if (!sourceConfig.queryConfig.autoAggregate) {
-                                <sp-aggregate-configuration
-                                    [queryConfig]="sourceConfig.queryConfig"
-                                    [widgetId]="widgetId"
-                                >
-                                </sp-aggregate-configuration>
-                            }
-                            <sp-fill-configuration
-                                [queryConfig]="sourceConfig.queryConfig"
-                                [widgetId]="widgetId"
-                            >
-                            </sp-fill-configuration>
-                        }
-                    }
-                </sp-chart-settings-section>
+                <sp-query-configuration
+                    [sourceConfig]="sourceConfig"
+                    (modeChanged)="changeDataAggregation()"
+                    (refresh)="triggerDataRefresh()"
+                />
                 <sp-filter-selection-panel
                     [measure]="sourceConfig.measure"
                     (filtersEdited)="onSectionEdited('filter')"
@@ -429,8 +180,9 @@
                     ></sp-group-selection-panel>
                 }
                 <sp-result-label-configuration
-                    [sourceConfig]="sourceConfig"
-                    [sourceIndex]="0"
+                    [fields]="resultFields"
+                    [overrides]="sourceConfig.queryConfig.resultLabelOverrides"
+                    [queryConfig]="sourceConfig.queryConfig"
                 >
                 </sp-result-label-configuration>
                 <sp-order-selection-panel [sourceConfig]="sourceConfig">

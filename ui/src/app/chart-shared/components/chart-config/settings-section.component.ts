@@ -16,15 +16,15 @@
  *
  */
 
-import { Component, input } from '@angular/core';
+import { Component, ElementRef, viewChild, input } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
 
 @Component({
     selector: 'sp-chart-settings-section',
     imports: [MatIcon],
     template: `
-        <details [open]="initiallyOpen()">
-            <summary>
+        <details #details [open]="initiallyOpen()">
+            <summary #summary>
                 <span class="flex-col">
                     <strong>{{ heading() }}</strong>
                     <ng-content select="[sectionPreview]" />
@@ -100,4 +100,14 @@ export class ChartSettingsSectionComponent {
     heading = input.required<string>();
     description = input<string>();
     initiallyOpen = input(false);
+
+    private readonly details =
+        viewChild.required<ElementRef<HTMLDetailsElement>>('details');
+    private readonly summary =
+        viewChild.required<ElementRef<HTMLElement>>('summary');
+
+    open(focus = false): void {
+        this.details().nativeElement.open = true;
+        if (focus) this.summary().nativeElement.focus();
+    }
 }

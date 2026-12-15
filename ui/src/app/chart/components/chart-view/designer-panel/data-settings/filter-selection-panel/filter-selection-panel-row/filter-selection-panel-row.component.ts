@@ -16,6 +16,7 @@
  *
  */
 
+import { FilterSuggestions } from '../filter-suggestions';
 import {
     Component,
     EventEmitter,
@@ -23,14 +24,22 @@ import {
     Output,
     ChangeDetectionStrategy,
 } from '@angular/core';
-import { FieldConfig, SelectedFilter } from '@streampipes/platform-services';
+import {
+    FieldConfig,
+    SelectedFilter,
+    encodeFilterValue,
+    filterInputValue,
+} from '@streampipes/platform-services';
 import { FilterSelectionPanelRowPropertySelectionComponent } from './panel-row-property-selection/filter-selection-panel-row-property-selection.component';
 import { FilterSelectionPanelRowOperationSelectionComponent } from './panel-row-operation-selection/filter-selection-panel-row-operation-selection.component';
-import { FilterSelectionPanelRowValueInputComponent } from './panel-row-value-input/filter-selection-panel-row-value-input.component';
-import { FilterSelectionPanelRowValueAutocompleteComponent } from './panel-row-value-input-autocomplete/filter-selection-panel-row-value-autocomplete.component';
 import { MatIconButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatOption, MatSelect } from '@angular/material/select';
+import { MatInput } from '@angular/material/input';
+import {
+    MatAutocomplete,
+    MatAutocompleteTrigger,
+} from '@angular/material/autocomplete';
 import { MatIcon } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 
@@ -61,8 +70,9 @@ import { TranslatePipe } from '@ngx-translate/core';
     imports: [
         FilterSelectionPanelRowPropertySelectionComponent,
         FilterSelectionPanelRowOperationSelectionComponent,
-        FilterSelectionPanelRowValueInputComponent,
-        FilterSelectionPanelRowValueAutocompleteComponent,
+        MatInput,
+        MatAutocomplete,
+        MatAutocompleteTrigger,
         MatIconButton,
         MatFormField,
         MatSelect,
@@ -82,7 +92,7 @@ export class FilterSelectionPanelRowComponent {
     public index = 0;
 
     @Input()
-    public tagValues: Map<string, string[]>;
+    suggestions: FilterSuggestions;
 
     @Output()
     public update = new EventEmitter<void>();
@@ -90,7 +100,21 @@ export class FilterSelectionPanelRowComponent {
     @Output()
     public removeFilter = new EventEmitter<number>();
 
-    constructor() {}
+    readonly displayValue = filterInputValue;
+
+    fieldChanged(): void {
+        this.suggestions.load(this.filter.field?.runtimeName);
+        this.setValue(filterInputValue(this.filter.value));
+    }
+
+    setValue(value: string): void {
+        // Use the active schema even for saved rows with missing or stale field metadata.
+        const field = this.possibleFields.find(
+            f => f.runtimeName === this.filter.field?.runtimeName,
+        );
+        this.filter.value = encodeFilterValue(value, !!field?.numeric);
+        this.update.emit();
+    }
 
     updateParentComponent() {
         this.update.emit();

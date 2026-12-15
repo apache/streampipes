@@ -68,6 +68,7 @@
                     <button
                         mat-flat-button
                         class="small-button"
+                        data-cy="chart-use-simple-filters"
                         (click)="disableAdvancedFilter()"
                     >
                         {{ 'Clear & use simple filters' | translate }}
@@ -85,7 +86,7 @@
                 [filter]="filter"
                 [index]="i"
                 [possibleFields]="possibleFields"
-                [tagValues]="tagValues"
+                [suggestions]="suggestions"
                 (update)="onFilterChange(filter)"
                 (removeFilter)="remove(i)"
             >

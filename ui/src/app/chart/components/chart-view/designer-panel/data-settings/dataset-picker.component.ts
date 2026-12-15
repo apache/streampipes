@@ -18,6 +18,7 @@
 
 import {
     Component,
+    viewChild,
     computed,
     inject,
     input,
@@ -155,5 +156,9 @@ export class DatasetPickerComponent {
             event.preventDefault();
             buttons[0]?.click();
         }
+    }
+    private readonly picker = viewChild.required(DesignerPickerComponent);
+    focus(): void {
+        this.picker().focus();
     }
 }

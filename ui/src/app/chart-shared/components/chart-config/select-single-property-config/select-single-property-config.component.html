@@ -44,7 +44,7 @@
                     />
                 }
             </mat-select-trigger>
-            @for (column of availableProperties; track column) {
+            @for (column of availableProperties; track column.fullDbName) {
                 <mat-option [value]="column">
                     <sp-chart-field-label [field]="column" />
                 </mat-option>

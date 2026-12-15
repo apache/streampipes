@@ -51,7 +51,6 @@ export class AggregateConfigurationComponent {
     private widgetConfigService = inject(ChartConfigurationService);
 
     @Input() queryConfig: QueryConfig;
-    @Input() widgetId: string;
 
     translateService: TranslateService = inject(TranslateService);
 

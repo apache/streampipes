@@ -18,19 +18,14 @@
 
 import {
     Component,
+    viewChild,
     Input,
-    OnInit,
     output,
     inject,
     ChangeDetectionStrategy,
 } from '@angular/core';
-import { ChartFieldProviderService } from '../../../../../../chart-shared/services/chart-field-provider.service';
 import { ChartConfigurationService } from '../../../../../../chart-shared/services/chart-configuration.service';
-import {
-    EventPropertyUnion,
-    FieldConfig,
-    SourceConfig,
-} from '@streampipes/platform-services';
+import { SourceConfig } from '@streampipes/platform-services';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -49,8 +44,9 @@ import { ChartSettingsSectionComponent } from '../../../../../../chart-shared/co
         TranslatePipe,
     ],
 })
-export class GroupSelectionPanelComponent implements OnInit {
-    private fieldProvider = inject(ChartFieldProviderService);
+export class GroupSelectionPanelComponent {
+    readonly section = viewChild.required(ChartSettingsSectionComponent);
+
     private widgetConfigService = inject(ChartConfigurationService);
 
     @Input() sourceConfig: SourceConfig;
@@ -65,51 +61,11 @@ export class GroupSelectionPanelComponent implements OnInit {
         );
     }
 
-    ngOnInit() {
-        const groupByFields = this.sourceConfig.queryConfig.groupBy;
-
-        if (groupByFields === undefined || groupByFields.length === 0) {
-            this.applyDefaultFields();
-        }
-    }
-
-    applyDefaultFields() {
-        const selected = new Set(
-            this.sourceConfig.queryConfig.groupBy
-                ?.filter(field => field.selected)
-                .map(field => field.runtimeName),
-        );
-        this.sourceConfig.queryConfig.groupBy = [];
-        this.addAllFields();
-        this.sourceConfig.queryConfig.groupBy.forEach(
-            field => (field.selected = selected.has(field.runtimeName)),
-        );
-    }
-
-    addAllFields() {
-        this.sourceConfig.measure.eventSchema.eventProperties.forEach(
-            property => {
-                if (this.fieldProvider.isDimensionProperty(property)) {
-                    this.addField(property);
-                }
-            },
-        );
-    }
-
     selectFields(selected: boolean) {
         this.sourceConfig.queryConfig.groupBy.forEach(
             field => (field.selected = selected),
         );
         this.triggerConfigurationUpdate();
-    }
-
-    addField(property: EventPropertyUnion) {
-        const selection: FieldConfig = {
-            runtimeName: property.runtimeName,
-            selected: false,
-            numeric: this.fieldProvider.isNumber(property),
-        };
-        this.sourceConfig.queryConfig.groupBy.push(selection);
     }
 
     triggerConfigurationUpdate() {

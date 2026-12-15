@@ -26,7 +26,7 @@
         {{ field.runtimeName }}
     </mat-checkbox>
     <div class="flex-row justify-end items-center flex-1">
-        @if (!(sourceConfig.queryType === 'raw')) {
+        @if (queryType !== 'raw') {
             <mat-form-field
                 appearance="outline"
                 color="accent"

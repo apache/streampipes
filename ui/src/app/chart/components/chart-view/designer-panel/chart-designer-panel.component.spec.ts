@@ -21,193 +21,148 @@ import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { DatalakeRestService } from '@streampipes/platform-services';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { SpAssetBrowserService } from '@streampipes/shared-ui';
-import { By } from '@angular/platform-browser';
-import { provideTranslateService, TranslateService } from '@ngx-translate/core';
+import { provideTranslateService } from '@ngx-translate/core';
 import { describe, expect, it, vi } from 'vitest';
-import { ChartTypeService } from '../../../../chart-shared/services/chart-type.service';
-import { ChartRegistry } from '../../../../chart-shared/registry/chart-registry.service';
-import { ChartAppearanceSettingsComponent } from './appearance-settings/chart-appearance-settings.component';
-import { ChartVisualisationSettingsComponent } from './visualisation-settings/chart-visualisation-settings.component';
 import { ChartDesignerPanelComponent } from './chart-designer-panel.component';
+import {
+    chartDataset,
+    selectedDimension,
+} from './data-settings/chart-dataset.fixture';
 
-import { FieldSelectionPanelComponent } from './data-settings/field-selection-panel/field-selection-panel.component';
+function linkedAsset(assetName: string, resourceId: string) {
+    return {
+        assetId: assetName.toLowerCase(),
+        assetName,
+        assetLinks: [{ linkType: 'dataset', resourceId }],
+    };
+}
+
+async function setupDesigner(newChart = false) {
+    const dataset = chartDataset('Compressor', ['Area', 'Legacy']);
+    const linkedDataset = chartDataset('Press temperature', ['Area', 'New']);
+    const summary = new Subject<{ resources: (typeof dataset)[] }>();
+    const loadMeasure = vi.fn((id: string) =>
+        of(id === dataset.elementId ? dataset : linkedDataset),
+    );
+    const line = {
+        assetId: 'line',
+        assetName: 'Line 1',
+        assets: [
+            linkedAsset('Press', linkedDataset.elementId),
+            linkedAsset('Private', 'unavailable'),
+        ],
+    };
+    TestBed.configureTestingModule({
+        providers: [
+            provideTranslateService(),
+            provideRouter([]),
+            provideHttpClient(),
+            {
+                provide: SpAssetBrowserService,
+                useValue: { assetData$: of({ assets: [line] }) },
+            },
+            {
+                provide: DatalakeRestService,
+                useValue: {
+                    getMeasurementSummary: () => summary,
+                    getMeasurement: loadMeasure,
+                },
+            },
+        ],
+    });
+    const fixture = TestBed.createComponent(ChartDesignerPanelComponent);
+    const created = vi.fn();
+    fixture.componentInstance.defaultWidgetCreated.subscribe(created);
+    const queryConfig = {
+        fields: ['Area', 'Legacy'].map(selectedDimension),
+        selectedFilters: [
+            { field: { runtimeName: 'Legacy' }, operator: '=', value: 'line' },
+        ],
+        groupBy: [selectedDimension('Area')],
+    };
+    const source = {
+        measureName: dataset.measureName,
+        measure: dataset,
+        queryType: 'raw',
+        queryConfig,
+    };
+    const widget = {
+        widgetType: newChart ? undefined : 'time-series-chart',
+        visualizationConfig: {},
+        dataConfig: {
+            sourceConfigs: newChart ? [] : [source],
+            ignoreMissingValues: false,
+        },
+        baseAppearanceConfig: {
+            chartAppearance: {
+                showLegend: true,
+                showTooltip: true,
+                showToolbox: true,
+            },
+        },
+    };
+    fixture.componentRef.setInput('currentlyConfiguredWidget', widget);
+    fixture.detectChanges();
+    summary.next({ resources: [dataset, linkedDataset] });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const panel: HTMLElement = fixture.nativeElement;
+    const tabs = Array.from(panel.querySelectorAll<HTMLElement>('[role=tab]'));
+    const overlay = TestBed.inject(OverlayContainer).getContainerElement();
+    const picker = panel.querySelector<HTMLButtonElement>(
+        '[data-cy=data-explorer-select-data-set]',
+    );
+    const openVisualization = async () => {
+        tabs[1].click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        await expect
+            .poll(() => panel.querySelector('sp-chart-type-picker'))
+            .toBeTruthy();
+    };
+    return {
+        fixture,
+        widget,
+        panel,
+        tabs,
+        picker,
+        overlay,
+        created,
+        loadMeasure,
+        linkedDataset,
+        openVisualization,
+    };
+}
 
 describe('Chart designer', () => {
-    it('lists all fields and applies bulk selection only to search matches', async () => {
-        TestBed.configureTestingModule({
-            providers: [provideTranslateService()],
-        });
-        const translator = TestBed.inject(TranslateService);
-        translator.setTranslation('en', {
-            '{{count}} of {{total}} fields selected':
-                '{{count}} of {{total}} fields selected',
-        });
-        translator.use('en');
-        const fixture = TestBed.createComponent(FieldSelectionPanelComponent);
-        const eventProperties = Array.from({ length: 8 }, (_, i) => ({
-            runtimeName: 'sensor-' + i,
-        }));
-        fixture.componentRef.setInput('sourceConfig', {
-            queryType: 'raw',
-            measure: { eventSchema: { eventProperties } },
-            queryConfig: { fields: [] },
-        });
+    it('initializes the default table once, even when the dataset changes', async () => {
+        const { fixture, created, widget, picker, overlay } =
+            await setupDesigner(true);
+        expect(widget.widgetType).toBe('table');
+        expect(created).toHaveBeenCalledTimes(1);
+        expect(
+            widget.dataConfig.sourceConfigs[0].queryConfig.groupBy,
+        ).toHaveLength(2);
+        picker.click();
         fixture.detectChanges();
-        const panel: HTMLElement = fixture.nativeElement;
-        const rows = () => panel.querySelectorAll('sp-field-selection');
-        expect(rows()).toHaveLength(8);
-
-        const search = panel.querySelector<HTMLInputElement>(
-            '[data-cy=data-explorer-field-search]',
-        );
-        search.value = 'sensor-7';
-        search.dispatchEvent(new Event('input'));
-        fixture.detectChanges();
-        expect(rows()).toHaveLength(1);
-        expect(rows()[0].textContent).toContain('sensor-7');
-        panel
+        overlay
             .querySelector<HTMLButtonElement>(
-                '[data-cy=data-explorer-data-set-field-select-all]',
+                '[data-cy="chart-dataset-Press temperature"]',
             )
             .click();
         fixture.detectChanges();
-        expect(panel.querySelector('summary small').textContent).toContain(
-            '4 of 8 fields selected',
+        expect(widget.dataConfig.sourceConfigs[0].measureName).toBe(
+            'Press temperature',
         );
+        expect(created).toHaveBeenCalledTimes(1);
     });
 
-    it('edits data and chart appearance from the two designer tabs', async () => {
-        const property = (runtimeName: string) => ({
-            runtimeName,
-            '@class':
-                'org.apache.streampipes.model.schema.EventPropertyPrimitive',
-            'runtimeType': 'http://www.w3.org/2001/XMLSchema#string',
-            'propertyScope': 'DIMENSION_PROPERTY',
-        });
-        const dataset = {
-            elementId: 'compressor-id',
-            measureName: 'Compressor',
-            eventSchema: { eventProperties: ['Area', 'Legacy'].map(property) },
-        };
-        const linkedDataset = {
-            ...dataset,
-            elementId: 'press-id',
-            measureName: 'Press temperature',
-            eventSchema: { eventProperties: ['Area', 'New'].map(property) },
-        };
-        const loadMeasure = vi.fn(() => of(linkedDataset));
-        TestBed.configureTestingModule({
-            providers: [
-                provideTranslateService(),
-                provideRouter([]),
-                provideHttpClient(),
-                {
-                    provide: SpAssetBrowserService,
-                    useValue: {
-                        assetData$: of({
-                            assets: [
-                                {
-                                    assetId: 'line',
-                                    assetName: 'Line 1',
-                                    assets: [
-                                        {
-                                            assetId: 'press',
-                                            assetName: 'Press',
-                                            assetLinks: [
-                                                {
-                                                    linkType: 'dataset',
-                                                    resourceId: 'press-id',
-                                                },
-                                            ],
-                                        },
-                                        {
-                                            assetId: 'private',
-                                            assetName: 'Private',
-                                            assetLinks: [
-                                                {
-                                                    linkType: 'dataset',
-                                                    resourceId: 'unavailable',
-                                                },
-                                            ],
-                                        },
-                                    ],
-                                },
-                            ],
-                        }),
-                    },
-                },
-                {
-                    provide: DatalakeRestService,
-                    useValue: {
-                        getTagValues: () => of({}),
-                        getMeasurementSummary: () =>
-                            of({ resources: [dataset, linkedDataset] }),
-                        getMeasurement: loadMeasure,
-                    },
-                },
-            ],
-        });
-        const fixture = TestBed.createComponent(ChartDesignerPanelComponent);
-        const widget = {
-            widgetType: 'time-series-chart',
-            visualizationConfig: {},
-            dataConfig: {
-                sourceConfigs: [
-                    {
-                        measureName: dataset.measureName,
-                        measure: dataset,
-                        queryType: 'raw',
-                        queryConfig: {
-                            fields: ['Area', 'Legacy'].map(runtimeName => ({
-                                runtimeName,
-                                selected: true,
-                                numeric: false,
-                            })),
-                            selectedFilters: [
-                                {
-                                    field: { runtimeName: 'Legacy' },
-                                    operator: '=',
-                                    value: 'line',
-                                },
-                            ],
-                            groupBy: [
-                                {
-                                    runtimeName: 'Area',
-                                    selected: true,
-                                    numeric: false,
-                                },
-                            ],
-                        },
-                    },
-                ],
-                ignoreMissingValues: false,
-            },
-            baseAppearanceConfig: {
-                chartAppearance: {
-                    showLegend: true,
-                    showTooltip: true,
-                    showToolbox: true,
-                },
-            },
-        };
-        fixture.componentRef.setInput('dataLakeMeasure', dataset);
-        fixture.componentRef.setInput('currentlyConfiguredWidget', widget);
-        fixture.detectChanges();
-        await fixture.whenStable();
-        const panel: HTMLElement = fixture.nativeElement;
-        const tabs = Array.from(
-            panel.querySelectorAll<HTMLElement>('[role=tab]'),
-        );
-        expect(tabs.map(tab => tab.textContent.trim())).toEqual([
-            'Data',
-            'Visualization',
-        ]);
-        const overlay = TestBed.inject(OverlayContainer).getContainerElement();
-        const picker = panel.querySelector<HTMLButtonElement>(
-            '[data-cy=data-explorer-select-data-set]',
-        );
+    it('keeps the existing chart when reselecting the active dataset', async () => {
+        const { fixture, picker, overlay, loadMeasure, created } =
+            await setupDesigner();
         picker.click();
         fixture.detectChanges();
         overlay
@@ -217,6 +172,12 @@ describe('Chart designer', () => {
             .click();
         fixture.detectChanges();
         expect(loadMeasure).not.toHaveBeenCalled();
+        expect(created).not.toHaveBeenCalled();
+    });
+
+    it('offers only accessible asset datasets and preserves compatible selections on switch', async () => {
+        const { fixture, picker, overlay, widget, panel } =
+            await setupDesigner();
         picker.click();
         fixture.detectChanges();
         overlay
@@ -263,6 +224,14 @@ describe('Chart designer', () => {
         expect(panel.querySelector('sp-alert-banner').textContent).toContain(
             'Legacy',
         );
+    });
+
+    it('exposes data and visualization tabs and updates missing-value handling', async () => {
+        const { tabs, panel, widget } = await setupDesigner();
+        expect(tabs.map(tab => tab.textContent.trim())).toEqual([
+            'Data',
+            'Visualization',
+        ]);
         const advanced = panel.querySelector<HTMLElement>(
             '[data-cy=chart-section-advanced] summary',
         );
@@ -273,17 +242,14 @@ describe('Chart designer', () => {
             )
             .click();
         expect(widget.dataConfig.ignoreMissingValues).toBe(true);
-        tabs[1].click();
-        fixture.detectChanges();
-        await fixture.whenStable();
-        fixture.detectChanges();
-        await expect
-            .poll(() =>
-                panel.querySelector('sp-echarts-widget-appearance-config'),
-            )
-            .toBeTruthy();
-        const legend = Array.from(panel.querySelectorAll('summary')).find(
-            summary => summary.textContent.includes('Legend & tooltip'),
+    });
+
+    it('updates legend settings from the visualization tab', async () => {
+        const { panel, widget, fixture, openVisualization } =
+            await setupDesigner();
+        await openVisualization();
+        const legend = panel.querySelector<HTMLElement>(
+            'sp-echarts-widget-appearance-config summary',
         );
         legend.click();
         legend.closest('details').querySelector('input').click();
@@ -293,6 +259,16 @@ describe('Chart designer', () => {
             false,
         );
         expect(legend.textContent).toContain('Legend off');
+    });
+
+    it('returns to the fields section from an invalid chart configuration', async () => {
+        const { panel, fixture, openVisualization, tabs } =
+            await setupDesigner();
+        const fields = panel.querySelector<HTMLDetailsElement>(
+            'sp-field-selection-panel details',
+        );
+        fields.open = false;
+        await openVisualization();
         const repair = panel.querySelector<HTMLButtonElement>(
             '[data-cy=chart-choose-fields]',
         );
@@ -302,14 +278,12 @@ describe('Chart designer', () => {
         repair.click();
         fixture.detectChanges();
         await fixture.whenStable();
-        await expect
-            .poll(() =>
-                panel
-                    .querySelector('sp-field-selection-panel details')
-                    ?.hasAttribute('open'),
-            )
-            .toBe(true);
+        await expect.poll(() => fields.open).toBe(true);
+        expect(tabs[0].getAttribute('aria-selected')).toBe('true');
+    });
 
+    it('disables visualization until a cleared dataset is replaced', async () => {
+        const { fixture, panel, tabs, linkedDataset } = await setupDesigner();
         const changed = vi.fn();
         fixture.componentInstance.datasetChanged.subscribe(changed);
         const data = fixture.componentInstance.dataSettingsPanel;
@@ -323,221 +297,10 @@ describe('Chart designer', () => {
         data.loadMeasurement(
             data
                 .availableDatasets()
-                .find(dataset => dataset.elementId === 'press-id'),
+                .find(dataset => dataset.elementId === linkedDataset.elementId),
         );
         fixture.detectChanges();
         expect(changed).toHaveBeenCalledTimes(2);
         expect(tabs[1].getAttribute('aria-disabled')).not.toBe('true');
-    });
-
-    it('previews registered chart types and only changes the chart on selection', async () => {
-        TestBed.configureTestingModule({
-            providers: [provideTranslateService(), provideHttpClient()],
-        });
-        const registry = TestBed.inject(ChartRegistry);
-        const notify = vi.spyOn(TestBed.inject(ChartTypeService), 'notify');
-        const overlay = TestBed.inject(OverlayContainer).getContainerElement();
-        const fixture = TestBed.createComponent(
-            ChartVisualisationSettingsComponent,
-        );
-        const widget = {
-            elementId: 'example',
-            widgetType: 'table',
-            dataConfig: { sourceConfigs: [] },
-            visualizationConfig: {},
-            baseAppearanceConfig: {},
-        };
-        fixture.componentRef.setInput('currentlyConfiguredWidget', widget);
-        fixture.detectChanges();
-        const panel: HTMLElement = fixture.nativeElement;
-        const trigger = panel.querySelector<HTMLButtonElement>(
-            '[data-cy=data-explorer-select-visualization-type]',
-        );
-        const open = async () => {
-            trigger.focus();
-            trigger.click();
-            fixture.detectChanges();
-            await fixture.whenStable();
-            expect(trigger.getAttribute('aria-expanded')).toBe('true');
-        };
-        await open();
-        expect(overlay.querySelectorAll('[aria-pressed]')).toHaveLength(
-            registry.getAvailableChartTemplates().length,
-        );
-        const current = overlay.querySelector<HTMLButtonElement>(
-            '[aria-pressed=true]',
-        );
-        expect(current.getAttribute('data-cy')).toBe('select-widget-table');
-        current.dispatchEvent(
-            new KeyboardEvent('keydown', { key: 'End', bubbles: true }),
-        );
-        fixture.detectChanges();
-        const last = registry.getAvailableChartTemplates().slice(-1)[0];
-        expect(
-            overlay.querySelector('.option-description').textContent.trim(),
-        ).toBe(last.description);
-        expect(widget.widgetType).toBe('table');
-        current.click();
-        fixture.detectChanges();
-        expect(trigger.getAttribute('aria-expanded')).toBe('false');
-        expect(notify).not.toHaveBeenCalled();
-        await open();
-        overlay
-            .querySelector<HTMLButtonElement>('[data-cy=select-widget-gauge]')
-            .click();
-        fixture.detectChanges();
-        expect(widget.widgetType).toBe('gauge');
-        expect(trigger.textContent).toContain('Gauge');
-        const appearance = panel.querySelector(
-            'sp-echarts-widget-appearance-config',
-        );
-        expect(appearance.textContent).not.toContain('Legend');
-        expect(appearance.textContent).not.toContain('Show legend');
-        expect(appearance.textContent).toContain('Show tooltip');
-        expect(notify).toHaveBeenCalledExactlyOnceWith({
-            widgetId: 'example',
-            newWidgetTypeId: 'gauge',
-        });
-        expect(overlay.querySelector('[role=dialog]')).toBeNull();
-    });
-
-    it('opens the theme color in an overlay and applies presets only after selection', async () => {
-        TestBed.configureTestingModule({
-            providers: [provideTranslateService()],
-        });
-        const fixture = TestBed.createComponent(
-            ChartAppearanceSettingsComponent,
-        );
-        const appearance = { backgroundColor: 'var(--color-bg-0)' };
-        fixture.componentRef.setInput('appearanceConfig', appearance);
-        fixture.detectChanges();
-        const panel: HTMLElement = fixture.nativeElement;
-        panel.querySelector('summary').click();
-        panel
-            .querySelectorAll<HTMLInputElement>('input[type=radio]')[1]
-            .click();
-        fixture.detectChanges();
-        const button = panel.querySelector<HTMLButtonElement>(
-            'sp-chart-color-picker button',
-        );
-        button.querySelector<HTMLElement>('.swatch').style.backgroundColor =
-            'rgb(18, 52, 86)';
-        button.click();
-        fixture.detectChanges();
-        await fixture.whenStable();
-        const overlay = TestBed.inject(OverlayContainer).getContainerElement();
-        expect(overlay.querySelector('[role=dialog]')).toBeTruthy();
-        expect(
-            Array.from(overlay.querySelectorAll('input'), input => input.value),
-        ).toContain('#123456');
-        expect(appearance.backgroundColor).toBe('var(--color-bg-0)');
-        overlay.querySelector<HTMLElement>('.preset-color').click();
-        fixture.detectChanges();
-        expect(appearance.backgroundColor.toLowerCase()).toBe('#39b54a');
-        overlay.querySelector<HTMLElement>('.cdk-overlay-backdrop').click();
-        fixture.detectChanges();
-        expect(overlay.querySelector('[role=dialog]')).toBeNull();
-    });
-
-    it('keeps shared colors and the registered editors available when changing chart types', async () => {
-        TestBed.configureTestingModule({
-            providers: [provideTranslateService(), provideHttpClient()],
-        });
-        const registry = TestBed.inject(ChartRegistry);
-        const fixture = TestBed.createComponent(
-            ChartVisualisationSettingsComponent,
-        );
-        const properties = [
-            { runtimeName: 'temperature', type: 'double' },
-            { runtimeName: 'pressure', type: 'double' },
-            { runtimeName: 'running', type: 'boolean' },
-            {
-                runtimeName: 'frame',
-                type: 'string',
-                semanticType: 'https://image.com',
-            },
-        ];
-        const source = {
-            measureName: 'Compressor',
-            measure: {
-                eventSchema: {
-                    eventProperties: properties.map(property => ({
-                        '@class':
-                            'org.apache.streampipes.model.schema.EventPropertyPrimitive',
-                        'runtimeName': property.runtimeName,
-                        'runtimeType':
-                            'http://www.w3.org/2001/XMLSchema#' + property.type,
-                        'semanticType': property.semanticType,
-                    })),
-                },
-            },
-            queryType: 'raw',
-            queryConfig: {
-                fields: properties.map(({ runtimeName }) => ({
-                    runtimeName,
-                    selected: true,
-                })),
-                groupBy: [],
-            },
-        };
-        const appearanceConfig = { textColor: '#123456' };
-        for (const chart of registry.getAvailableChartTemplates()) {
-            fixture.componentRef.setInput('currentlyConfiguredWidget', {
-                widgetType: chart.id,
-                dataConfig: { sourceConfigs: [source] },
-                visualizationConfig: {},
-                baseAppearanceConfig: appearanceConfig,
-            });
-            fixture.detectChanges();
-            await fixture.whenStable();
-            expect(
-                fixture.debugElement.query(
-                    By.directive(ChartAppearanceSettingsComponent),
-                ).componentInstance.appearanceConfig,
-            ).toBe(appearanceConfig);
-            const panel = fixture.nativeElement as HTMLElement;
-            const summaries = Array.from(
-                panel.querySelectorAll('details > summary'),
-            );
-            expect(summaries[0]?.closest('details').open, chart.id).toBe(true);
-            for (const summary of summaries) {
-                expect(
-                    summary.querySelector('strong').textContent.trim(),
-                    chart.id,
-                ).not.toBe('Settings');
-                if (summary.querySelector('[sectionPreview]')) {
-                    expect(chart.id).toBe('progress-bar');
-                    expect(
-                        summary.querySelectorAll('[sectionPreview] [role=img]'),
-                    ).toHaveLength(2);
-                    expect(summary.textContent).not.toMatch(/rgba|#/);
-                    continue;
-                }
-                const description = summary
-                    .querySelector('small')
-                    ?.textContent.trim();
-                expect(description, chart.id).toBeTruthy();
-                expect(description, chart.id).not.toMatch(/undefined|null/);
-            }
-            if (chart.widgetConfigurationComponent) {
-                expect(
-                    fixture.debugElement.query(
-                        By.directive(chart.widgetConfigurationComponent),
-                    ),
-                    chart.id,
-                ).toBeTruthy();
-            }
-            if (chart.widgetAppearanceConfigurationComponent) {
-                expect(
-                    fixture.debugElement.query(
-                        By.directive(
-                            chart.widgetAppearanceConfigurationComponent,
-                        ),
-                    ).componentInstance.appearanceConfig,
-                    chart.id,
-                ).toBe(appearanceConfig);
-            }
-        }
-        expect(appearanceConfig.textColor).toBe('#123456');
     });
 });

@@ -15,24 +15,24 @@
 ~ limitations under the License.
 ~
 -->
-@let names = selectedNames;
+@let count = selectedCount;
 <sp-chart-settings-section
     [heading]="'Fields' | translate"
     [description]="
-        names.length
+        count
             ? ('{{count}} of {{total}} fields selected'
               | translate
                   : {
-                        count: names.length,
-                        total: sourceConfig.queryConfig.fields.length,
+                        count: count,
+                        total: fields().length,
                     })
             : ('No fields selected' | translate)
     "
     [initiallyOpen]="true"
     data-cy="chart-section-fields"
 >
-    @let matches = filteredFields;
-    @if (sourceConfig.queryConfig.fields.length > 5) {
+    @let matches = filteredFields();
+    @if (fields().length > 5) {
         <mat-form-field
             appearance="outline"
             subscriptSizing="dynamic"
@@ -46,13 +46,13 @@
                 [attr.aria-label]="'Search fields' | translate"
                 data-cy="data-explorer-field-search"
             />
-            @if (fieldSearch) {
+            @if (fieldSearch()) {
                 <button
                     mat-icon-button
                     matSuffix
                     type="button"
                     [attr.aria-label]="'Clear search' | translate"
-                    (click)="fieldSearch = ''"
+                    (click)="fieldSearch.set('')"
                 >
                     <mat-icon>close</mat-icon>
                 </button>
@@ -60,7 +60,7 @@
         </mat-form-field>
     }
     <sp-field-selection-actions
-        [filtered]="!!fieldSearch.trim()"
+        [filtered]="!!fieldSearch().trim()"
         [disabled]="!matches.length"
         selectDataCy="data-explorer-data-set-field-select-all"
         deselectDataCy="chart-deselect-fields"
@@ -74,9 +74,9 @@
     >
         @for (field of matches; track field.runtimeName) {
             <sp-field-selection
-                (fieldEdited)="onFieldEdited()"
+                (fieldEdited)="fieldsEdited.emit()"
                 [field]="field"
-                [sourceConfig]="sourceConfig"
+                [queryType]="queryType()"
             />
         } @empty {
             <p class="m-0" role="status">

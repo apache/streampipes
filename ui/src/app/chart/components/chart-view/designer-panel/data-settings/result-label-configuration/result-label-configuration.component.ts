@@ -16,17 +16,8 @@
  *
  */
 
-import {
-    Component,
-    Input,
-    inject,
-    ChangeDetectionStrategy,
-} from '@angular/core';
-import {
-    DataExplorerField,
-    SourceConfig,
-} from '@streampipes/platform-services';
-import { ChartFieldProviderService } from '../../../../../../chart-shared/services/chart-field-provider.service';
+import { Component, input, computed, inject } from '@angular/core';
+import { DataExplorerField, QueryConfig } from '@streampipes/platform-services';
 import { ResultLabelService } from '../../../../../../chart-shared/services/result-label.service';
 import { ChartConfigurationService } from '../../../../../../chart-shared/services/chart-configuration.service';
 import { MatFormField } from '@angular/material/form-field';
@@ -40,7 +31,6 @@ import { ChartSettingsSectionComponent } from '../../../../../../chart-shared/co
     selector: 'sp-result-label-configuration',
     templateUrl: './result-label-configuration.component.html',
     styleUrls: ['./result-label-configuration.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
         ChartSettingsSectionComponent,
         MatFormField,
@@ -51,46 +41,28 @@ import { ChartSettingsSectionComponent } from '../../../../../../chart-shared/co
     ],
 })
 export class ResultLabelConfigurationComponent {
-    private fieldProvider = inject(ChartFieldProviderService);
     private resultLabelService = inject(ResultLabelService);
     private widgetConfigService = inject(ChartConfigurationService);
 
-    @Input() sourceConfig: SourceConfig;
-    @Input() sourceIndex = 0;
+    readonly fields = input.required<DataExplorerField[]>();
+    readonly overrides = input<Record<string, string>>();
+    readonly queryConfig = input.required<QueryConfig>();
 
-    customLabels(fields: DataExplorerField[]): string {
-        return fields
-            .map(field =>
-                this.resultLabelService.getOverride(
-                    this.sourceConfig.queryConfig,
-                    { ...field, sourceIndex: this.sourceIndex },
-                ),
-            )
+    readonly customLabels = computed(() =>
+        this.fields()
+            .map(field => this.override(field))
             .filter(Boolean)
-            .join(', ');
-    }
+            .join(', '),
+    );
 
-    get selectedResultFields(): DataExplorerField[] {
-        if (!this.sourceConfig?.measure) {
-            return [];
-        }
-
-        return this.fieldProvider
-            .generateFieldLists([this.sourceConfig])
-            .allFields.sort((a, b) => a.fullDbName.localeCompare(b.fullDbName));
-    }
-
-    getLabel(field: DataExplorerField): string {
-        return this.resultLabelService.resolveLabel(
-            this.sourceConfig.queryConfig,
-            { ...field, sourceIndex: this.sourceIndex },
-        );
+    override(field: DataExplorerField): string | undefined {
+        return this.overrides()?.[this.resultLabelService.makeFieldKey(field)];
     }
 
     updateLabel(field: DataExplorerField, label: string): void {
         this.resultLabelService.setOverride(
-            this.sourceConfig.queryConfig,
-            { ...field, sourceIndex: this.sourceIndex },
+            this.queryConfig(),
+            field,
             label,
             field.fullDbName,
         );

@@ -18,14 +18,14 @@
 
 <div class="flex-100 flex-row">
     @if (currentlyConfiguredWidget) {
-        @let hasMeasure = !!dataConfig.sourceConfigs?.[0]?.measure;
+        @let hasMeasure =
+            !!currentlyConfiguredWidget.dataConfig.sourceConfigs?.[0]?.measure;
         <div class="designer-panel-content flex-col flex-100">
             <div class="no-overflow flex-col flex-100">
                 <mat-tab-group
                     [mat-stretch-tabs]="true"
-                    [selectedIndex]="selectedIndex"
+                    [(selectedIndex)]="selectedIndex"
                     (animationDone)="focusRequestedFields()"
-                    (selectedIndexChange)="selectOptionsPanel($event)"
                     color="accent"
                     class="mat-tab-fill-height flex-fill"
                 >
@@ -46,20 +46,14 @@
                         </ng-template>
                         <div class="scroll-tab-content">
                             <sp-chart-data-settings
-                                #dataSettingsPanel
-                                (dataLakeMeasureChange)="
-                                    dataLakeMeasure = $event
-                                "
                                 (datasetChanged)="datasetChanged.emit()"
-                                [dataConfig]="dataConfig"
                                 [currentlyConfiguredWidget]="
                                     currentlyConfiguredWidget
                                 "
-                                [newWidgetMode]="newWidgetMode"
-                                [widgetId]="currentlyConfiguredWidget.elementId"
-                                (createWidgetEmitter)="createNewWidget()"
-                            >
-                            </sp-chart-data-settings>
+                                (defaultWidgetCreated)="
+                                    defaultWidgetCreated.emit()
+                                "
+                            />
                         </div>
                     </mat-tab>
                     <mat-tab
@@ -103,46 +97,6 @@
                     </mat-tab>
                 </mat-tab-group>
             </div>
-            @if (newWidgetMode) {
-                <div
-                    class="new-widget-section flex-row justify-end items-center"
-                >
-                    @if (newWidgetMode && selectedIndex === 0) {
-                        <button
-                            mat-button
-                            mat-flat-button
-                            color="accent"
-                            data-cy="data-explorer-select-data-set-next-btn"
-                            [disabled]="!hasMeasure"
-                            (click)="selectedIndex = 1"
-                        >
-                            {{ 'Next' | translate }}
-                        </button>
-                    }
-                    @if (newWidgetMode && selectedIndex === 1) {
-                        <button
-                            mat-button
-                            mat-flat-button
-                            class="mat-basic mr-10"
-                            (click)="selectedIndex = 0"
-                            style="margin-right: 10px"
-                        >
-                            {{ 'Back' | translate }}
-                        </button>
-                    }
-                    @if (newWidgetMode && selectedIndex === 1) {
-                        <button
-                            mat-button
-                            mat-flat-button
-                            color="accent"
-                            data-cy="data-explorer-select-data-set-create-btn"
-                            (click)="createNewWidget()"
-                        >
-                            {{ 'Create' | translate }}
-                        </button>
-                    }
-                </div>
-            }
         </div>
     }
 </div>

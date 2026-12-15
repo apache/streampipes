@@ -30,6 +30,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslatePipe } from '@ngx-translate/core';
 
+import { ChartNumberDirective } from '../../../chart-config/chart-number.directive';
 import { ChartSettingsSectionComponent } from '../../../chart-config/settings-section.component';
 
 @Component({
@@ -37,6 +38,7 @@ import { ChartSettingsSectionComponent } from '../../../chart-config/settings-se
     templateUrl: './value-heatmap-chart-widget-config.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
+        ChartNumberDirective,
         SpVisualizationConfigOuterComponent,
         ChartSettingsSectionComponent,
         SelectSinglePropertyConfigComponent,
@@ -53,13 +55,6 @@ export class SpValueHeatmapWidgetConfigComponent extends BaseWidgetConfig<
     setSelectedProperty(field: DataExplorerField) {
         this.currentlyConfiguredWidget.visualizationConfig.selectedProperty =
             field;
-        this.triggerViewRefresh();
-    }
-
-    onResolutionChange(resolution: number): void {
-        if (!Number.isFinite(resolution) || resolution <= 0) return;
-        this.currentlyConfiguredWidget.visualizationConfig.resolution =
-            resolution;
         this.triggerViewRefresh();
     }
 

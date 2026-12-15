@@ -28,9 +28,6 @@ import {
 import {
     ChartService,
     DataExplorerWidgetModel,
-    DatasetMetadata,
-    EventPropertyUnion,
-    FieldConfig,
     LinkageData,
     PermissionsService,
     TimeSelectionConstants,
@@ -79,8 +76,6 @@ import { ResizeService } from '../../../chart-shared/services/resize.service';
 import { AssetDialogComponent } from '../../dialog/asset-dialog.component';
 import { AuthService } from '../../../services/auth.service';
 import { UserRole } from '../../../core/auth/user-role.enum';
-import { ChartFieldProviderService } from '../../../chart-shared/services/chart-field-provider.service';
-import { Tuple2 } from '../../../core-model/base/Tuple2';
 import { ChartViewToolbarComponent } from './toolbar/chart-view-toolbar.component';
 import {
     MatDrawer,
@@ -153,7 +148,6 @@ export class ChartViewComponent
     private dialogService = inject(DialogService);
     private currentUserService = inject(CurrentUserService);
     private authService = inject(AuthService);
-    private fieldProvider = inject(ChartFieldProviderService);
     private assetSaveService = inject(AssetSaveService);
     readonly pageHeaderAssetLinkType$ = inject(
         SpAssetBrowserService,
@@ -219,47 +213,18 @@ export class ChartViewComponent
         });
     }
 
-    onAddWidget(_event: Tuple2<DatasetMetadata, DataExplorerWidgetModel>) {
-        if (!this.originalDataView?.visualizationConfig) {
-            this.setDefaultValuesOnOriginalDataViewForNewCharts();
-        }
-    }
+    onDefaultWidgetCreated(): void {
+        if (this.originalDataView?.visualizationConfig) return;
 
-    setDefaultValuesOnOriginalDataViewForNewCharts() {
-        //Change original Data View if default Config does not exist
-
-        //Reset name as widget generation sets name to  datalakename - chart
+        // Snapshot the initial table so automatic defaults do not count as edits.
         this.dataView.baseAppearanceConfig.widgetTitle =
             this.translateService.instant('New chart');
         this.originalDataView = JSON.parse(JSON.stringify(this.dataView));
         this.originalDataView.elementId = undefined;
         this.originalDataView.rev = undefined;
         this.originalDataView.widgetId = undefined;
-        //Set default
         this.originalDataView.dataConfig.sourceConfigs[0].queryConfig.order ??=
             'DESC';
-        this.addAllFields();
-    }
-
-    addAllFields() {
-        this.originalDataView.dataConfig.sourceConfigs[0].measure.eventSchema.eventProperties.forEach(
-            property => {
-                if (this.fieldProvider.isDimensionProperty(property)) {
-                    this.addField(property);
-                }
-            },
-        );
-    }
-
-    addField(property: EventPropertyUnion) {
-        const selection: FieldConfig = {
-            runtimeName: property.runtimeName,
-            selected: false,
-            numeric: this.fieldProvider.isNumber(property),
-        };
-        this.originalDataView.dataConfig.sourceConfigs[0].queryConfig.groupBy.push(
-            selection,
-        );
     }
 
     loadDataView(dataViewId: string): void {

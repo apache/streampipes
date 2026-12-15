@@ -20,7 +20,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { DataType } from '@streampipes/platform-services';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChartRegistry } from '../../registry/chart-registry.service';
 import { ColorMappingOptionsConfigComponent } from '../chart-config/color-mapping-options-config/color-mapping-options-config.component';
 import { SpHistogramChartWidgetConfigComponent } from './histogram/config/histogram-chart-widget-config.component';
@@ -150,6 +150,25 @@ describe('Chart settings', () => {
             domainMin: -2.5,
             domainMax: 20.75,
         });
+    });
+
+    it('publishes the new numeric value before refreshing and skips invalid edits', () => {
+        const fixture = TestBed.createComponent(StatusWidgetConfigComponent);
+        fixture.componentRef.setInput('currentlyConfiguredWidget', widget());
+        fixture.detectChanges();
+        const status = fixture.componentInstance;
+        const config = status.currentlyConfiguredWidget.visualizationConfig;
+        const changes: number[] = [];
+        vi.spyOn(status, 'triggerViewRefresh').mockImplementation(() => {
+            changes.push(config.selectedInterval);
+        });
+        const input = fixture.nativeElement.querySelector('input[type=number]');
+        edit(input, '1.25');
+        edit(input, '-1');
+        edit(input, '');
+        expect(input.value).toBe('1.25');
+        edit(input, '0');
+        expect(changes).toEqual([1.25, 0]);
     });
 
     it('restores the last positive heatmap resolution after invalid edits', () => {

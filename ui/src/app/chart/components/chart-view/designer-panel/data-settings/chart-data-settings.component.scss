@@ -16,24 +16,6 @@
  *
  */
 
-.query-modes mat-button-toggle {
-    flex: 1 1 auto;
-}
-
 .raw-summary {
     color: var(--color-secondary-text);
-}
-.query-help {
-    color: var(--color-text-2);
-}
-
-.query-pagination {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-    gap: var(--space-sm);
-}
-
-.change-summary {
-    max-block-size: min(8rem, 24vh);
-    overflow-y: auto;
 }

@@ -105,7 +105,9 @@
                                 <sp-chart-designer-panel
                                     [currentlyConfiguredWidget]="dataView"
                                     (datasetChanged)="latestQueryResults = []"
-                                    (addWidgetEmitter)="onAddWidget($event)"
+                                    (defaultWidgetCreated)="
+                                        onDefaultWidgetCreated()
+                                    "
                                     class="flex-100"
                                 >
                                 </sp-chart-designer-panel>

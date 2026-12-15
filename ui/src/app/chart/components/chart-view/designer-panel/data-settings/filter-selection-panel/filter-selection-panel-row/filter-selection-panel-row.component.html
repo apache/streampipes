@@ -44,7 +44,7 @@
         class="field"
         [filter]="filter"
         [possibleFields]="possibleFields"
-        (update)="updateParentComponent()"
+        (update)="fieldChanged()"
     >
     </sp-filter-selection-panel-row-property-selection>
 
@@ -54,21 +54,38 @@
     >
     </sp-filter-selection-panel-row-operation-selection>
 
-    @if (!filter.field || !tagValues.has(filter.field.runtimeName)) {
-        <sp-filter-selection-panel-row-value-input
-            [tagValues]="tagValues"
-            [filter]="filter"
-            (update)="updateParentComponent()"
+    @let name = filter.field?.runtimeName;
+    <mat-form-field
+        color="accent"
+        appearance="outline"
+        class="w-100"
+        subscriptSizing="dynamic"
+    >
+        <input
+            matInput
+            type="text"
+            #value
+            [placeholder]="'Value' | translate"
+            [attr.aria-label]="'Value' | translate"
+            [value]="displayValue(filter.value)"
+            (focus)="suggestions.load(name)"
+            (change)="setValue(value.value)"
+            data-cy="design-panel-data-settings-filter-value"
+            [matAutocomplete]="auto"
+        />
+        <mat-autocomplete
+            #auto="matAutocomplete"
+            (optionSelected)="setValue($event.option.value)"
         >
-        </sp-filter-selection-panel-row-value-input>
-    } @else {
-        <sp-filter-selection-panel-row-value-autocomplete
-            [filter]="filter"
-            [tagValues]="tagValues"
-            (update)="updateParentComponent()"
-        >
-        </sp-filter-selection-panel-row-value-autocomplete>
-    }
+            @for (option of suggestions.get(name); track option) {
+                <mat-option
+                    [attr.data-cy]="'autocomplete-value-' + option"
+                    [value]="option"
+                    >{{ option }}</mat-option
+                >
+            }
+        </mat-autocomplete>
+    </mat-form-field>
 
     <button
         mat-icon-button

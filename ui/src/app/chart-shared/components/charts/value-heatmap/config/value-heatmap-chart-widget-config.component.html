@@ -49,13 +49,12 @@
                 appearance="outline"
             >
                 <input
-                    #resolution
                     matInput
                     type="number"
                     step="any"
-                    [value]="config.resolution"
-                    (input)="onResolutionChange(resolution.valueAsNumber)"
-                    (blur)="resolution.valueAsNumber = config.resolution"
+                    [(spChartNumber)]="config.resolution"
+                    (spChartNumberChange)="triggerViewRefresh()"
+                    strictlyPositive
                 />
             </mat-form-field>
         </sp-form-field>

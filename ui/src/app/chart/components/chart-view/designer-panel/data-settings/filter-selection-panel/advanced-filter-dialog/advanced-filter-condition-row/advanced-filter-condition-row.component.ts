@@ -16,6 +16,7 @@
  *
  */
 
+import { FilterSuggestions } from '../../filter-suggestions';
 import {
     Component,
     EventEmitter,
@@ -46,7 +47,7 @@ export class AdvancedFilterConditionRowComponent implements OnChanges {
     possibleFields: FieldConfig[] = [];
 
     @Input()
-    tagValues: Map<string, string[]> = new Map<string, string[]>();
+    suggestions: FilterSuggestions;
 
     @Output()
     update = new EventEmitter<void>();
