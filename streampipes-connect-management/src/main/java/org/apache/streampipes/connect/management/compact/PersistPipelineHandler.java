@@ -46,7 +46,7 @@ public class PersistPipelineHandler {
   }
 
   public DataSinkInvocation configure(AdapterDescription adapter, String datasetName,
-                                   String timestampField, CompactPipelineTemplate configuration) {
+                                   CompactPipelineTemplate configuration) {
     if (configuration == null || configuration.getPipeline().isEmpty()) {
       throw new IllegalArgumentException("Data Lake persistence template is missing");
     }
@@ -54,7 +54,7 @@ public class PersistPipelineHandler {
     var config = new ArrayList<>(template.configuration());
     config.addAll(List.of(
         Map.of(DATASET_MEASUREMENT_FIELD, datasetName == null || datasetName.isBlank() ? adapter.getName() : datasetName),
-        Map.of(DATASET_TIMESTAMP_FIELD, "s0::" + (timestampField == null ? getTimestampField(adapter) : timestampField)),
+        Map.of(DATASET_TIMESTAMP_FIELD, "s0::" + getTimestampField(adapter)),
         Map.of(DATASET_DIMENSIONS_FIELD, getDimensions(adapter))
     ));
     var element = new CompactPipelineElement("sink", template.ref(), template.id(),

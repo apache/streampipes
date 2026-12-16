@@ -68,7 +68,7 @@ public class AdapterResourceManager extends AbstractResourceManager<IAdapterStor
             adapter.getName(),
             adapter.getDescription(),
             adapter.isRunning(),
-            PipelineResourceManager.outputHealth(adapter, adapter.isRunning(),
+            PipelineResourceManager.outputHealth(adapter,
                 outputs.getOrDefault(adapter.managingResource(), List.of())),
             adapter.getCreatedAt(),
             adapter.getAppId(),

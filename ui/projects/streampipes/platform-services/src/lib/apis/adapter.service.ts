@@ -16,7 +16,6 @@
  *
  */
 
-import { AdapterOutputUpdate } from './managed-outputs.service';
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { map } from 'rxjs/operators';
@@ -29,12 +28,43 @@ import {
     DataSinkInvocation,
     EventSchema,
     Message,
+    PipelineHealthStatus,
     PipelineUpdateInfo,
 } from '../model/gen/streampipes-model';
 import {
     AdapterSummaryDto,
     ResourceSummaryDto,
 } from '../model/resource/resource-summary.model';
+
+export interface OutputSink {
+    id?: string;
+    configuration: DataSinkInvocation;
+    destination?: string;
+    running?: boolean;
+    healthStatus?: PipelineHealthStatus;
+    notifications?: string[];
+}
+
+export interface ManagedOutput {
+    target: {
+        key: string;
+        name: string;
+        streamId: string;
+    };
+    sinks: OutputSink[];
+}
+
+export interface ManagedOutputs {
+    revision: string;
+    running: boolean;
+    editable: boolean;
+    outputs: ManagedOutput[];
+}
+
+export interface AdapterOutputUpdate {
+    revision: string;
+    sinks: DataSinkInvocation[];
+}
 
 @Injectable({
     providedIn: 'root',
@@ -61,8 +91,21 @@ export class AdapterService {
         );
     }
 
-    outputsUrl(parentId: string): string {
-        return `${this.connectPath}/master/adapters/${encodeURIComponent(parentId)}/outputs`;
+    getOutputs(id: string): Observable<ManagedOutputs> {
+        const url = `${this.adapterMasterUrl}${encodeURIComponent(id)}/outputs`;
+        return this.http.get<ManagedOutputs>(url).pipe(
+            map(view => {
+                for (const output of view.outputs) {
+                    for (const sink of output.sinks) {
+                        sink.configuration = DataSinkInvocation.fromData(
+                            sink.configuration,
+                            new DataSinkInvocation(),
+                        );
+                    }
+                }
+                return view;
+            }),
+        );
     }
 
     getAdapter(id: string): Observable<AdapterDescription> {
@@ -143,27 +186,14 @@ export class AdapterService {
 
     addAdapter(
         adapter: AdapterDescription,
-        persistence?: { persistDatasetName: string; timestampField: string },
+        sinks: DataSinkInvocation[] = [],
     ): Observable<Message> {
+        const url = `${this.connectPath}/master/adapters`;
         return this.http
-            .post(`${this.connectPath}/master/adapters`, adapter, {
-                params: persistence,
-            })
-            .pipe(map(response => Message.fromData(response as any)));
-    }
-
-    addAdapterWithOutputs(
-        adapter: AdapterDescription,
-        sinks: DataSinkInvocation[],
-    ): Observable<Message> {
-        if (!sinks.length) {
-            return this.addAdapter(adapter);
-        }
-        return this.http
-            .post<Message>(`${this.connectPath}/master/adapters/with-outputs`, {
-                adapter,
-                sinks,
-            })
+            .post<Message>(
+                sinks.length ? `${url}/with-outputs` : url,
+                sinks.length ? { adapter, sinks } : adapter,
+            )
             .pipe(map(response => Message.fromData(response)));
     }
 

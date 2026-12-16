@@ -21,7 +21,6 @@ package org.apache.streampipes.rest.impl.connect;
 import org.apache.streampipes.audit.events.adapter.AdapterAuditRecorder;
 import org.apache.streampipes.commons.exceptions.connect.AdapterException;
 import org.apache.streampipes.commons.prometheus.adapter.AdapterMetricsManager;
-import org.apache.streampipes.connect.management.compact.PersistPipelineHandler;
 import org.apache.streampipes.connect.management.management.AdapterMasterManagement;
 import org.apache.streampipes.connect.management.management.AdapterUpdateManagement;
 import org.apache.streampipes.connect.management.management.CompactAdapterManagement;
@@ -36,7 +35,6 @@ import org.apache.streampipes.manager.pipeline.ManagedOutputs;
 import org.apache.streampipes.manager.pipeline.PipelineManager;
 import org.apache.streampipes.manager.pipeline.update.DataStreamDeletedEvent;
 import org.apache.streampipes.manager.pipeline.update.DataStreamUpdateManagement;
-import org.apache.streampipes.manager.template.instances.PersistDatasetPipelineTemplate;
 import org.apache.streampipes.manager.util.GroundingUtils;
 import org.apache.streampipes.model.SpDataStream;
 import org.apache.streampipes.model.client.user.DefaultPrivilege;
@@ -156,9 +154,8 @@ public class AdapterResource extends AbstractAdapterResource<AdapterMasterManage
 
   @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
   @PreAuthorize("this.hasWriteAuthority()")
-  public ResponseEntity<? extends Message> addAdapter(@RequestBody AdapterDescription adapterDescription,
-      @RequestParam(required = false) String persistDatasetName, @RequestParam(required = false) String timestampField) {
-    return createAdapter(adapterDescription, List.of(), persistDatasetName, timestampField);
+  public ResponseEntity<? extends Message> addAdapter(@RequestBody AdapterDescription adapterDescription) {
+    return createAdapter(adapterDescription, List.of());
   }
 
   public record CreateAdapterRequest(AdapterDescription adapter, List<DataSinkInvocation> sinks) {
@@ -171,25 +168,17 @@ public class AdapterResource extends AbstractAdapterResource<AdapterMasterManage
     if (request.adapter() == null || request.sinks() == null || request.sinks().stream().anyMatch(s -> s == null)) {
       return ResponseEntity.badRequest().build();
     }
-    return createAdapter(request.adapter(), request.sinks(), null, null);
+    return createAdapter(request.adapter(), request.sinks());
   }
 
   private ResponseEntity<? extends Message> createAdapter(AdapterDescription adapterDescription,
-      List<DataSinkInvocation> sinks, String persistDatasetName, String timestampField) {
-    if ((persistDatasetName != null || !sinks.isEmpty())
-        && !isAdminOrHasAnyAuthority(DefaultPrivilege.Constants.PRIVILEGE_WRITE_PIPELINE_VALUE)) {
-      return ResponseEntity.status(HttpStatus.SC_FORBIDDEN).build();
-    }
+      List<DataSinkInvocation> sinks) {
     var principalSid = getAuthenticatedUserSid();
     var username = getAuthenticatedUsername();
     String adapterId;
     LOG.info("User: {} starts adapter {}", username, adapterDescription.getElementId());
 
     try {
-      if (persistDatasetName != null) {
-        sinks = List.of(new PersistPipelineHandler(resourceManager.getPipelineElementDescriptionStorage())
-            .configure(adapterDescription, persistDatasetName, timestampField, new PersistDatasetPipelineTemplate().getTemplate()));
-      }
       adapterId = ElementIdGenerator.makeElementId(adapterDescription);
       managementService.addAdapter(adapterDescription, adapterId, principalSid, sinks);
     } catch (AdapterException e) {
@@ -308,26 +297,6 @@ public class AdapterResource extends AbstractAdapterResource<AdapterMasterManage
     boolean editable = hasWriteAuthority() && checkAdapterPermission(adapter, "WRITE")
         && isAdminOrHasAnyAuthority(DefaultPrivilege.Constants.PRIVILEGE_WRITE_PIPELINE_VALUE);
     return ok(managementService.describeOutputs(adapter, editable));
-  }
-
-  @PutMapping("/{id}/outputs")
-  @PreAuthorize("this.hasWriteAuthority() and " + AuthConstants.HAS_WRITE_PIPELINE_PRIVILEGE)
-  @Operation(summary = "Change one sink without restarting the adapter", tags = {"Adapters"})
-  public ResponseEntity<?> changeOutput(@PathVariable("id") String id, @RequestBody ManagedOutputs.Change change)
-      throws AdapterException {
-    var adapter = managementService.getAdapter(id);
-    if (!checkAdapterPermission(adapter, "WRITE")) {
-      return ResponseEntity.status(HttpStatus.SC_FORBIDDEN).build();
-    }
-    try {
-      managementService.changeOutput(adapter, change);
-      publishEvent(new AdapterSavedEvent(id));
-      return ResponseEntity.noContent().build();
-    } catch (StorageConflictException conflict) {
-      return ResponseEntity.status(HttpStatus.SC_CONFLICT).body(SpLogMessage.from(conflict));
-    } catch (IllegalArgumentException invalid) {
-      return ResponseEntity.badRequest().body(SpLogMessage.from(invalid));
-    }
   }
 
   @GetMapping("/{id}/outputs/{outputId}/status")

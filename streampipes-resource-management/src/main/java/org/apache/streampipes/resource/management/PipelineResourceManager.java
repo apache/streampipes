@@ -27,7 +27,6 @@ import org.apache.streampipes.storage.api.pipeline.IPipelineStorage;
 import org.springframework.security.core.Authentication;
 
 import java.util.List;
-import java.util.Optional;
 
 public class PipelineResourceManager extends CrudResourceManager<Pipeline, IPipelineStorage> {
 
@@ -42,23 +41,21 @@ public class PipelineResourceManager extends CrudResourceManager<Pipeline, IPipe
   }
 
   /** Only a direct one-stream, one-sink graph on this producer can be managed as an output. */
-  public static Optional<Pipeline> managedOutput(OutputProducer parent, Pipeline pipeline) {
-    return Optional.ofNullable(pipeline)
-        .filter(p -> !isIndependent(p) && p.getManagedBy().equals(parent.managingResource()))
-        .filter(p -> p.getActions() != null && p.getActions().size() == 1 && p.getActions().getFirst() != null)
-        .filter(p -> p.getSepas() != null && p.getSepas().isEmpty())
-        .filter(p -> p.getStreams() != null && p.getStreams().size() == 1 && p.getStreams().getFirst() != null)
-        .filter(p -> {
-          var source = p.getStreams().getFirst().getElementId();
-          return source != null && parent.outputStreamIds().contains(source);
-        });
+  public static boolean isManagedOutput(OutputProducer parent, Pipeline pipeline) {
+    if (pipeline == null || !parent.managingResource().equals(pipeline.getManagedBy())
+        || pipeline.getActions() == null || pipeline.getActions().size() != 1 || pipeline.getActions().getFirst() == null
+        || pipeline.getSepas() == null || !pipeline.getSepas().isEmpty()
+        || pipeline.getStreams() == null || pipeline.getStreams().size() != 1 || pipeline.getStreams().getFirst() == null) {
+      return false;
+    }
+    var source = pipeline.getStreams().getFirst().getElementId();
+    return source != null && parent.outputStreamIds().contains(source);
   }
 
-  public static PipelineHealthStatus outputHealth(OutputProducer producer, boolean running, List<Pipeline> outputs) {
-    if (outputs.stream().anyMatch(p -> managedOutput(producer, p).isEmpty())) {
-      return PipelineHealthStatus.FAILURE;
-    }
-    return Pipeline.outputHealth(outputs, running);
+  public static PipelineHealthStatus outputHealth(OutputProducer producer, List<Pipeline> outputs) {
+    return outputs.stream().anyMatch(p -> !isManagedOutput(producer, p)
+        || p.getHealthStatus() == PipelineHealthStatus.FAILURE)
+        ? PipelineHealthStatus.FAILURE : PipelineHealthStatus.OK;
   }
 
   public ResourceSummaryDto<PipelineSummaryDto> getSummary(Authentication auth) {

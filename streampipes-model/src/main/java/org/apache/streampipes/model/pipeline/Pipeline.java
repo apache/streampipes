@@ -248,11 +248,6 @@ public class Pipeline implements Storable {
     this.lastMigratedAt = lastMigratedAt;
   }
 
-  public static PipelineHealthStatus outputHealth(List<Pipeline> outputs, boolean parentRunning) {
-    return outputs.stream().anyMatch(p -> p == null || p.getHealthStatus() == PipelineHealthStatus.FAILURE)
-        ? PipelineHealthStatus.FAILURE : PipelineHealthStatus.OK;
-  }
-
   public Pipeline clone() {
     Pipeline pipeline = new Pipeline();
     pipeline.setManagedBy(managedBy);

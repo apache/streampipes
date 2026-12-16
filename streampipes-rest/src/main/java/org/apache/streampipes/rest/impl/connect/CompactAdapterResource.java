@@ -139,7 +139,7 @@ public class CompactAdapterResource extends AbstractAdapterResource<AdapterMaste
     List<DataSinkInvocation> sinks = List.of();
     if (isPersistRequested(compactAdapter)) {
       sinks = List.of(new PersistPipelineHandler(descriptionStorage)
-          .configure(adapterDescription, compactAdapter.createOptions().persistDatasetName(), null,
+          .configure(adapterDescription, compactAdapter.createOptions().persistDatasetName(),
               pipelineTemplateStorage.getElementById(PersistDatasetPipelineTemplate.DATASET_TEMPLATE_ID)));
     }
 

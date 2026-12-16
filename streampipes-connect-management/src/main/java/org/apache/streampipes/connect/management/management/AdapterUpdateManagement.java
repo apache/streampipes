@@ -77,7 +77,8 @@ public class AdapterUpdateManagement {
   private List<String> updateWithOutputs(AdapterDescription ad, String actor, OutputUpdate outputs)
       throws AdapterException {
     var warnings = new ArrayList<String>();
-    var previous = adapterResourceManager.getDb().getElementById(ad.getElementId());
+    var id = ad.getElementId();
+    var previous = adapterResourceManager.getDb().getElementById(id);
     if (ad.getRev() != null && !ad.getRev().equals(previous.getRev())) {
       throw new StorageConflictException("The adapter has changed since it was opened");
     }
@@ -92,10 +93,10 @@ public class AdapterUpdateManagement {
       var configured = adapterMasterManagement.configureOutputs(previous, updatedDataStream, children, outputs);
       boolean shouldRestart = previous.isRunning();
       if (shouldRestart) {
-        warnings.addAll(adapterMasterManagement.stopAdapter(previous, false, actor));
+        warnings.addAll(adapterMasterManagement.stopDuringEdit(previous, false, actor));
         stoppedForEdit = true;
         children = adapterMasterManagement.outputs(previous);
-        ad.setRev(adapterMasterManagement.getAdapter(ad.getElementId()).getRev());
+        ad.setRev(adapterMasterManagement.getAdapter(id).getRev());
       }
       ad.setRunning(false);
       if (!children.isEmpty() || !configured.isEmpty()) {
@@ -107,12 +108,13 @@ public class AdapterUpdateManagement {
       dataStreamUpdateManagement.updateDataStream(updatedDataStream);
 
       if (shouldRestart) {
-        warnings.addAll(adapterMasterManagement.startAdapter(ad.getElementId(), actor));
+        warnings.addAll(adapterMasterManagement.startDuringEdit(adapterMasterManagement.getAdapter(id), actor));
       }
     } catch (AdapterException | RuntimeException e) {
+      persisted |= e instanceof ManagedOutputService.OutputCleanupException;
       if (stoppedForEdit && !persisted) {
         try {
-          adapterMasterManagement.startAdapter(previous.getElementId(), actor);
+          adapterMasterManagement.startDuringEdit(adapterMasterManagement.getAdapter(id), actor);
         } catch (AdapterException | RuntimeException restartFailure) {
           e.addSuppressed(restartFailure);
         }

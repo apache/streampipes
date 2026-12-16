@@ -18,7 +18,7 @@
 
 <sp-basic-inner-panel [panelTitle]="title || ('Output sinks' | translate)">
     <div header class="flex-row flex-100 justify-end items-center">
-        @if (prepareSink && !shared) {
+        @if (prepareSink) {
             <button
                 type="button"
                 mat-flat-button
@@ -32,16 +32,7 @@
         }
     </div>
     <div class="sink-list flex-col mt-10">
-        @if (shared) {
-            <sp-alert-banner
-                type="info"
-                [title]="'Shared stream' | translate"
-                [description]="
-                    'Use an independent pipeline to store or forward events from this stream.'
-                        | translate
-                "
-            />
-        } @else if (!items.length) {
+        @if (!items.length) {
             <sp-alert-banner
                 type="info"
                 [title]="'No output sinks configured' | translate"
@@ -66,7 +57,7 @@
                     "
                 />
                 <div class="sink-actions flex-row items-center">
-                    @if (prepareSink && !shared) {
+                    @if (prepareSink) {
                         <button
                             type="button"
                             mat-icon-button
@@ -78,8 +69,6 @@
                         >
                             <mat-icon>settings</mat-icon>
                         </button>
-                    }
-                    @if (prepareSink) {
                         <button
                             type="button"
                             mat-icon-button

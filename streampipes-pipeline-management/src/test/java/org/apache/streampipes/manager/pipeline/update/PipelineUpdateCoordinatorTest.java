@@ -29,6 +29,7 @@ import org.apache.streampipes.model.connect.adapter.PipelineUpdateInfo;
 import org.apache.streampipes.model.graph.DataProcessorInvocation;
 import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.model.message.PipelineModificationMessage;
+import org.apache.streampipes.model.pipeline.ManagingResource;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.pipeline.PipelineElementValidationInfo;
 import org.apache.streampipes.model.pipeline.PipelineHealthStatus;
@@ -226,13 +227,14 @@ class PipelineUpdateCoordinatorTest {
   }
 
   @Test
-  void checkPipelineMigrations_ShouldUseUpdatedDataStreamValues() {
+  void preflightChecksManagedPipelinesWithUpdatedStreamButMigrationSkipsThem() {
     var requestManager = mock(ExtensionServiceRequestManager.class);
     var resourceManager = mock(SpResourceManager.class);
     var pipelineStorage = mock(IPipelineStorage.class);
     var coordinator = makeCoordinator(requestManager, resourceManager, pipelineStorage);
     var dataStream = makeDataStream("stream-1", "Updated stream");
     var pipeline = makePipeline("pipeline-1", "Pipeline", false, "stream-1", "Old stream");
+    pipeline.setManagedBy(new ManagingResource("adapter", "adapter-1"));
     var modificationMessage = new PipelineModificationMessage(List.of(validModification("sepa-1")));
     var verifiedPipelines = new ArrayList<Pipeline>();
     when(pipelineStorage.findAll()).thenReturn(List.of(pipeline));
@@ -253,6 +255,7 @@ class PipelineUpdateCoordinatorTest {
       assertTrue(result.get(0).isCanAutoMigrate());
       assertEquals(List.of(), result.get(0).getChartSchemaUpdateInfos());
 
+      coordinator.updatePipelines(dataStream);
       assertEquals(1, verificationHandlerConstruction.constructed().size());
       var updatedPipeline = verifiedPipelines.get(0);
       assertEquals("Updated stream", updatedPipeline.getStreams().get(0).getName());

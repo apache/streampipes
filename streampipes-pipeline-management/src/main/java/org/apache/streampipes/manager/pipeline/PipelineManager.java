@@ -199,7 +199,7 @@ public class PipelineManager {
    * @return all pipelines containing the element
    */
   public List<Pipeline> getPipelinesContainingElements(String elementId) {
-    return getIndependentPipelines()
+    return getAllPipelines()
                           .stream()
                           .filter(pipeline -> mergePipelineElement(pipeline)
                               .anyMatch(el -> el.getElementId()

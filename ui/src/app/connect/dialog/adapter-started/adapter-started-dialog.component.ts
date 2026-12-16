@@ -31,7 +31,6 @@ import {
     AdapterOutputUpdate,
     DataSinkInvocation,
     DatalakeRestService,
-    ManagedOutputsService,
     LinkageData,
     Message,
     Permission,
@@ -88,7 +87,6 @@ export class AdapterStartedDialog implements OnInit {
     @Input() adapter: AdapterDescription;
     @Input() outputs?: AdapterOutputUpdate;
     @Input() sinks: DataSinkInvocation[] = [];
-    private readonly managedOutputs = inject(ManagedOutputsService);
 
     /**
      * Assets selectedAsset to link the adapter tp
@@ -243,27 +241,25 @@ export class AdapterStartedDialog implements OnInit {
             },
         );
         this.loading = true;
-        this.adapterService
-            .addAdapterWithOutputs(this.adapter, this.sinks)
-            .subscribe(
-                status => {
-                    if (status.success) {
-                        const adapterElementId = status.notifications[0].title;
-                        this.adapterElementId = adapterElementId;
-                        this.startAdapter(adapterElementId, true, () =>
-                            this.addToAsset(),
-                        );
-                    } else {
-                        const errorMsg: SpLogMessage =
-                            this.getErrorLogMessage(status);
+        this.adapterService.addAdapter(this.adapter, this.sinks).subscribe(
+            status => {
+                if (status.success) {
+                    const adapterElementId = status.notifications[0].title;
+                    this.adapterElementId = adapterElementId;
+                    this.startAdapter(adapterElementId, true, () =>
+                        this.addToAsset(),
+                    );
+                } else {
+                    const errorMsg: SpLogMessage =
+                        this.getErrorLogMessage(status);
 
-                        this.onAdapterFailure(errorMsg);
-                    }
-                },
-                error => {
-                    this.onAdapterFailure(error.error);
-                },
-            );
+                    this.onAdapterFailure(errorMsg);
+                }
+            },
+            error => {
+                this.onAdapterFailure(error.error);
+            },
+        );
     }
 
     private getErrorLogMessage(status: Message): SpLogMessage {
@@ -421,9 +417,7 @@ export class AdapterStartedDialog implements OnInit {
         linkageData: LinkageData[],
     ): Promise<void> {
         const view = await firstValueFrom(
-            this.managedOutputs.read(
-                this.adapterService.outputsUrl(adapter.elementId),
-            ),
+            this.adapterService.getOutputs(adapter.elementId),
         );
         const datasetNames = new Set(
             view.outputs

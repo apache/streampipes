@@ -20,44 +20,15 @@ package org.apache.streampipes.manager.pipeline;
 
 import org.apache.streampipes.model.dataset.DatasetSinkBinding;
 import org.apache.streampipes.model.graph.DataSinkInvocation;
-import org.apache.streampipes.model.pipeline.OutputProducer;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.pipeline.PipelineHealthStatus;
-import org.apache.streampipes.model.staticproperty.FreeTextStaticProperty;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /** Producer-facing output contract. Graph structure and runtime identities stay on the server. */
 public record ManagedOutputs(String revision, boolean running, boolean editable, List<Output> outputs) {
 
-  public record Producer(OutputProducer parent, String revision, boolean running, String permissionId,
-                         List<Target> targets) {
-  }
-
-  public record Target(String key, String streamId, String name, boolean shared, boolean datasetRequired) {
-    void validateChange(List<Pipeline> current, Change change) {
-      // Allow existing sinks on shared streams to be detached one at a time.
-      if (shared && change.operation() == Operation.REMOVE) {
-        return;
-      }
-      var sinks = new ArrayList<DataSinkInvocation>();
-      current.stream().filter(p -> !p.getPipelineId().equals(change.id()))
-          .forEach(p -> sinks.add(p.getActions().getFirst()));
-      if (change.configuration() != null) {
-        sinks.add(change.configuration());
-      }
-      validate(sinks);
-    }
-
-    public void validate(List<DataSinkInvocation> sinks) {
-      if (shared && !sinks.isEmpty()) {
-        throw new IllegalArgumentException("Use an independent pipeline for a shared stream");
-      }
-      if (datasetRequired && sinks.stream().noneMatch(DatasetSinkBinding::isDatasetSink)) {
-        throw new IllegalArgumentException("Configure a Dataset sink for " + key);
-      }
-    }
+  public record Target(String key, String streamId, String name) {
   }
 
   public record Output(Target target, List<Sink> sinks) {
@@ -67,19 +38,9 @@ public record ManagedOutputs(String revision, boolean running, boolean editable,
                      PipelineHealthStatus healthStatus, List<String> notifications) {
     static Sink from(Pipeline pipeline) {
       var sink = pipeline.getActions().getFirst();
-      var destination = DatasetSinkBinding.getDatasetName(sink).orElseGet(() -> sink.getStaticProperties().stream()
-          .filter(p -> p instanceof FreeTextStaticProperty && "topic".equals(p.getInternalName()))
-          .map(p -> ((FreeTextStaticProperty) p).getValue()).filter(value -> value != null && !value.isBlank())
-          .findFirst().orElse(null));
+      var destination = DatasetSinkBinding.isDatasetSink(sink) ? DatasetSinkBinding.getDatasetName(sink).orElse(null) : null;
       return new Sink(pipeline.getPipelineId(), sink, destination,
           pipeline.isRunning(), pipeline.getHealthStatus(), pipeline.getPipelineNotifications());
     }
-  }
-
-  public enum Operation {
-    ADD, EDIT, REMOVE
-  }
-
-  public record Change(String revision, String key, Operation operation, String id, DataSinkInvocation configuration) {
   }
 }

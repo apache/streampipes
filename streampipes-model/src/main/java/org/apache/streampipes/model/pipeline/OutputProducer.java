@@ -23,6 +23,10 @@ import java.util.List;
 /** A producer whose output sinks are stored as ordinary pipelines. */
 public interface OutputProducer {
 
+  String getRev();
+
+  boolean isRunning();
+
   ManagingResource managingResource();
 
   List<String> outputStreamIds();

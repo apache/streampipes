@@ -66,7 +66,6 @@ export class OutputSinksComponent implements OnInit {
     @Input() sinkCatalog?: Observable<DataSinkInvocation[]>;
     @Input() items: OutputSink[] = [];
     @Input() title?: string;
-    @Input() shared = false;
     @Input() prepareSink?: PrepareOutputSink;
     @Output() itemsChange = new EventEmitter<OutputSink[]>();
 
@@ -88,7 +87,7 @@ export class OutputSinksComponent implements OnInit {
     }
 
     configure(child?: OutputSink): void {
-        if (!this.prepareSink || this.shared) return;
+        if (!this.prepareSink) return;
         const dialog = this.dialogs.open(OutputSinkDialogComponent, {
             panelType: PanelType.SLIDE_IN_PANEL,
             title: child

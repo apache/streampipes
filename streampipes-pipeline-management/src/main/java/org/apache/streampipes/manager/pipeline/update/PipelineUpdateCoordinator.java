@@ -92,7 +92,9 @@ public class PipelineUpdateCoordinator {
                                String updatedStreamName,
                                EventSchema updatedEventSchema,
                                String notificationType) {
-    var affectedPipelines = pipelineManager.getPipelinesContainingElements(affectedElementId);
+    // Producers rebuild their own sinks. Preflight still checks every affected pipeline.
+    var affectedPipelines = pipelineManager.getPipelinesContainingElements(affectedElementId).stream()
+        .filter(pipeline -> !pipeline.isManaged()).toList();
 
     affectedPipelines.forEach(pipeline -> {
       var shouldRestartPipeline = pipeline.isRunning();

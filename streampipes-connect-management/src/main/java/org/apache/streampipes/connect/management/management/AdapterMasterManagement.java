@@ -96,9 +96,9 @@ public class AdapterMasterManagement {
     boolean adapterPersisted = false;
     String streamId = null;
     boolean streamCreated;
-    try {
+    adapterDescription.setElementId(adapterId);
+    try (var edit = ManagedOutputService.beginEdit(adapterDescription)) {
       streamId = ElementIdGenerator.makeElementId(SpDataStream.class);
-      adapterDescription.setElementId(adapterId);
       adapterDescription.setCreatedAt(System.currentTimeMillis());
       adapterDescription.setCorrespondingDataStreamElementId(streamId);
       adapterDescription.setEventGrounding(GroundingUtils.createEventGrounding());
@@ -126,18 +126,10 @@ public class AdapterMasterManagement {
         streamCreated ? null : AdapterCreationReason.STREAM_CREATION_REJECTED);
   }
 
-  private ManagedOutputs.Producer producer(AdapterDescription adapter) {
-    var streamId = adapter.getCorrespondingDataStreamElementId();
-    var target = new ManagedOutputs.Target("output", streamId, adapter.getName(), false, false);
-    return new ManagedOutputs.Producer(adapter, adapter.getRev(), adapter.isRunning(), streamId, List.of(target));
-  }
-
   public ManagedOutputs describeOutputs(AdapterDescription adapter, boolean editable) {
-    return managedOutputs.describe(producer(adapter), editable);
-  }
-
-  public void changeOutput(AdapterDescription adapter, ManagedOutputs.Change change) {
-    managedOutputs.change(producer(adapter), change);
+    var streamId = adapter.getCorrespondingDataStreamElementId();
+    var target = new ManagedOutputs.Target("output", streamId, adapter.getName());
+    return managedOutputs.describe(adapter, List.of(target), editable);
   }
 
   public boolean hasOutput(AdapterDescription adapter, String id) {
@@ -158,7 +150,7 @@ public class AdapterMasterManagement {
 
   List<Pipeline> configureOutputs(AdapterDescription adapter, SpDataStream stream, List<Pipeline> previous,
                                   AdapterUpdateManagement.OutputUpdate update) {
-    if (update != null && !managedOutputs.revision(producer(adapter), previous).equals(update.revision())) {
+    if (update != null && !managedOutputs.revision(adapter, previous).equals(update.revision())) {
       throw new StorageConflictException("The adapter outputs have changed since they were opened");
     }
     var sinks = update == null
@@ -193,13 +185,14 @@ public class AdapterMasterManagement {
    * @throws AdapterException when adapter can not be stopped
    */
   public void deleteAdapter(String elementId) throws AdapterException {
+    var stored = getAdapter(elementId);
     LoadManager.tryLockForAdapter();
-    try (var edit = ManagedOutputService.beginEdit(getAdapter(elementId))) {
+    try (var edit = ManagedOutputService.beginEdit(stored)) {
       // Stop stream adapter
       try {
-        stopAdapter(elementId, true);
+        stopDuringEdit(stored, true, null);
       } catch (AdapterException e) {
-        if (!outputs(getAdapter(elementId)).isEmpty()) {
+        if (!outputs(stored).isEmpty()) {
           throw e;
         }
         LOG.info("Could not stop adapter: " + elementId, e);
@@ -238,6 +231,12 @@ public class AdapterMasterManagement {
   }
 
   public List<String> stopAdapter(AdapterDescription ad, boolean forceStop, String actor) throws AdapterException {
+    try (var edit = ManagedOutputService.beginEdit(ad)) {
+      return stopDuringEdit(ad, forceStop, actor);
+    }
+  }
+
+  List<String> stopDuringEdit(AdapterDescription ad, boolean forceStop, String actor) throws AdapterException {
     boolean stopped = false;
     LoadManager.tryLockForAdapter();
     try {
@@ -308,6 +307,12 @@ public class AdapterMasterManagement {
   }
 
   public List<String> startAdapter(AdapterDescription ad, String actor) throws AdapterException {
+    try (var edit = ManagedOutputService.beginEdit(ad)) {
+      return startDuringEdit(ad, actor);
+    }
+  }
+
+  List<String> startDuringEdit(AdapterDescription ad, String actor) throws AdapterException {
     List<String> warnings;
     boolean started = false;
     LoadManager.tryLockForAdapter();

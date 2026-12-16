@@ -27,7 +27,6 @@ import {
 import {
     AdapterDescription,
     AdapterService,
-    ManagedOutputsService,
     DataSinkInvocation,
     OutputSink,
     EventSchema,
@@ -162,7 +161,6 @@ export class StartAdapterConfigurationComponent implements OnInit {
     isAssetAdmin = false;
     canWritePipelines = false;
 
-    private readonly managedOutputs = inject(ManagedOutputsService);
     outputRevision?: string;
     outputsUnavailable = false;
     private outputsChanged = false;
@@ -183,12 +181,8 @@ export class StartAdapterConfigurationComponent implements OnInit {
             UserPrivilege.PRIVILEGE_WRITE_PIPELINE,
         );
         if (this.isEditMode && this.canWritePipelines) {
-            this.managedOutputs
-                .read(
-                    this.adapterService.outputsUrl(
-                        this.adapterDescription.elementId,
-                    ),
-                )
+            this.adapterService
+                .getOutputs(this.adapterDescription.elementId)
                 .subscribe({
                     next: view => {
                         const output = view.outputs.find(
