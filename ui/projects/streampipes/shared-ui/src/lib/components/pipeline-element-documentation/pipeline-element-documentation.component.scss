@@ -41,37 +41,37 @@
     }
 
     h1 {
-        margin: 1.4em 0 0.5em;
+        margin: var(--space-xl) 0 var(--space-sm);
         font-size: var(--font-size-xl);
     }
 
     h2 {
-        margin: 1.4em 0 0.5em;
+        margin: var(--space-xl) 0 var(--space-sm);
         font-size: var(--font-size-lg);
     }
 
     h3 {
-        margin: 1.2em 0 0.4em;
+        margin: var(--space-lg) 0 var(--space-xs);
         font-size: var(--font-size-md);
     }
 
     h4 {
-        margin: 1em 0 0.3em;
+        margin: var(--space-md) 0 var(--space-xs);
         font-size: var(--font-size-sm);
         font-weight: var(--font-weight-medium);
         line-height: var(--line-height-normal);
     }
 
     p {
-        margin: 0.55em 0;
+        margin: var(--space-sm) 0;
         font-size: inherit;
         line-height: inherit;
     }
 
     ul,
     ol {
-        margin: 0.5em 0;
-        padding-left: 1.5em;
+        margin: var(--space-sm) 0;
+        padding-left: var(--space-xl);
     }
 
     ul {
@@ -83,26 +83,26 @@
     }
 
     li {
-        margin: 0.25em 0;
+        margin: var(--space-2xs) 0;
     }
 
     li > ul,
     li > ol {
-        margin: 0.25em 0;
+        margin: var(--space-2xs) 0;
     }
 
     code {
-        padding: 0.1em 0.35em;
+        padding: var(--space-2xs) var(--space-xs);
         border: 1px solid var(--color-border-subtle);
         border-radius: var(--radius-xs);
         background: var(--color-bg-2);
         font-family: monospace;
-        font-size: 0.9em;
+        font-size: var(--font-size-xs);
     }
 
     pre {
-        margin: 0.75em 0;
-        padding: 0.75em 1em;
+        margin: var(--space-md) 0;
+        padding: var(--space-md) var(--space-lg);
         border: 1px solid var(--color-border-subtle);
         border-radius: var(--radius-sm);
         background: var(--color-bg-2);
@@ -116,14 +116,14 @@
     }
 
     blockquote {
-        margin: 0.75em 0;
-        padding: 0.1em 0 0.1em 1em;
-        border-left: 3px solid var(--color-border-subtle);
+        margin: var(--space-md) 0;
+        padding: var(--space-2xs) 0 var(--space-2xs) var(--space-lg);
+        border-left: 1px solid var(--color-border-subtle);
         color: var(--mat-sys-on-surface-variant);
     }
 
     hr {
-        margin: 1.5em 0;
+        margin: var(--space-xl) 0;
         border: none;
         border-top: 1px solid var(--color-border-subtle);
     }
@@ -139,20 +139,20 @@
     table {
         display: block;
         max-width: 100%;
-        margin: 0.75em 0;
+        margin: var(--space-md) 0;
         border-collapse: collapse;
         overflow-x: auto;
     }
 
     th,
     td {
-        padding: 0.35em 0.75em;
+        padding: var(--space-xs) var(--space-md);
         border: 1px solid var(--color-border-subtle);
         text-align: left;
     }
 
     th {
         background: var(--color-bg-2);
-        font-weight: 600;
+        font-weight: var(--font-weight-semibold);
     }
 }
