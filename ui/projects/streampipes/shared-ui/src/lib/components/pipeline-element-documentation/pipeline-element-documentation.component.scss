@@ -15,3 +15,132 @@
  * limitations under the License.
  *
  */
+
+// ngx-markdown renders the documentation via innerHTML, so the generated
+// elements do not carry Angular's encapsulation attributes. Style them
+// through ::ng-deep, but keep every rule scoped to the documentation
+// container so nothing leaks into the rest of the application.
+:host ::ng-deep .sp-markdown-documentation {
+    max-width: 75ch;
+    font-size: var(--font-size-sm);
+    line-height: 1.7;
+
+    > :first-child {
+        margin-top: 0;
+    }
+
+    > :last-child {
+        margin-bottom: 0;
+    }
+
+    h2,
+    h3,
+    h4 {
+        font-weight: 600;
+        line-height: 1.35;
+    }
+
+    h2 {
+        margin: 1.4em 0 0.5em;
+        font-size: 1.3rem;
+    }
+
+    h3 {
+        margin: 1.2em 0 0.4em;
+        font-size: 1.1rem;
+    }
+
+    h4 {
+        margin: 1em 0 0.3em;
+        font-size: 0.95rem;
+    }
+
+    p {
+        margin: 0.55em 0;
+    }
+
+    ul,
+    ol {
+        margin: 0.5em 0;
+        padding-left: 1.5em;
+    }
+
+    ul {
+        list-style: disc;
+    }
+
+    ol {
+        list-style: decimal;
+    }
+
+    li {
+        margin: 0.25em 0;
+    }
+
+    li > ul,
+    li > ol {
+        margin: 0.25em 0;
+    }
+
+    code {
+        padding: 0.1em 0.35em;
+        border: 1px solid var(--color-border-subtle);
+        border-radius: var(--radius-sm, 4px);
+        background: var(--color-bg-2);
+        font-family: monospace;
+        font-size: 0.9em;
+    }
+
+    pre {
+        margin: 0.75em 0;
+        padding: 0.75em 1em;
+        border: 1px solid var(--color-border-subtle);
+        border-radius: var(--radius-md, 6px);
+        background: var(--color-bg-2);
+        overflow-x: auto;
+
+        code {
+            padding: 0;
+            border: none;
+            background: none;
+        }
+    }
+
+    blockquote {
+        margin: 0.75em 0;
+        padding: 0.1em 0 0.1em 1em;
+        border-left: 3px solid var(--color-border-subtle);
+        color: var(--mat-sys-on-surface-variant);
+    }
+
+    hr {
+        margin: 1.5em 0;
+        border: none;
+        border-top: 1px solid var(--color-border-subtle);
+    }
+
+    a {
+        color: var(--color-primary);
+    }
+
+    img {
+        max-width: 100%;
+    }
+
+    table {
+        margin: 0.75em 0;
+        border-collapse: collapse;
+    }
+
+    th,
+    td {
+        padding: 0.35em 0.75em;
+        border: 1px solid var(--color-border-subtle);
+        text-align: left;
+    }
+
+    th {
+        background: var(--color-bg-2);
+        font-weight: 600;
+    }
+}
