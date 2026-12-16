@@ -21,6 +21,8 @@ package org.apache.streampipes.manager.pipeline;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestManager;
 import org.apache.streampipes.manager.matching.PipelineVerificationHandlerV2;
 import org.apache.streampipes.manager.pipeline.update.DatasetSinkRetargeting;
+import org.apache.streampipes.manager.pipeline.update.EventSchemaChangeDetector;
+import org.apache.streampipes.manager.pipeline.update.PipelineUpdateCoordinator;
 import org.apache.streampipes.manager.storage.PipelineStorageService;
 import org.apache.streampipes.model.SpDataStream;
 import org.apache.streampipes.model.graph.DataSinkInvocation;
@@ -35,41 +37,26 @@ import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.storage.api.exceptions.StorageConflictException;
 import org.apache.streampipes.storage.api.exceptions.StorageException;
 
+import org.springframework.util.function.SingletonSupplier;
+
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 public class ManagedOutputService {
 
-  private static final Set<ManagingResource> EDITING = ConcurrentHashMap.newKeySet();
-
-  /** Keep concurrent edits out while a producer stops, rebuilds its outputs and restarts. */
-  public static Edit beginEdit(OutputProducer producer) {
-    var managingResource = producer.managingResource();
-    if (!EDITING.add(managingResource)) {
-      throw new StorageConflictException("Outputs are being edited");
-    }
-    return () -> EDITING.remove(managingResource);
-  }
-
-  public interface Edit extends AutoCloseable {
-    @Override
-    void close();
-  }
-
   private final SpResourceManager resources;
+  private final SingletonSupplier<PipelineManager> pipelineManager;
   private final ExtensionServiceRequestManager requests;
 
   public ManagedOutputService(SpResourceManager resources, ExtensionServiceRequestManager requests) {
     this.resources = resources;
+    this.pipelineManager = SingletonSupplier.of(() -> new PipelineManager(resources));
     this.requests = requests;
   }
 
@@ -104,18 +91,22 @@ public class ManagedOutputService {
       }
     }
     for (var requested : sinks) {
-      var pipeline = build(output, requested, true);
       var original = existing.get(requested.getElementId());
-      if (original != null && original.getActions().getFirst().getAppId().equals(requested.getAppId())) {
+      boolean updating = original != null && original.getActions().getFirst().getAppId().equals(requested.getAppId());
+      boolean migrating = updating && EventSchemaChangeDetector.hasChanged(
+          original.getStreams().getFirst().getEventSchema(), output.getEventSchema());
+      var pipeline = build(output, requested, migrating ? Mode.MIGRATE : Mode.SAVE);
+      if (updating) {
         existing.remove(requested.getElementId());
+        if (pipeline.isValid()) {
+          pipeline.setHealthStatus(PipelineHealthStatus.OK);
+        }
         pipeline.setPipelineId(original.getPipelineId());
         pipeline.setRev(original.getRev());
         pipeline.setCreatedAt(original.getCreatedAt());
         pipeline.setCreatedByUser(original.getCreatedByUser());
         pipeline.getActions().getFirst().setElementId(requested.getElementId());
         DatasetSinkRetargeting.unbindRetargetedSinks(original, pipeline);
-      } else {
-        pipeline.setPipelineId(UUID.randomUUID().toString());
       }
       pipeline.setManagedBy(managingResource);
       result.add(pipeline);
@@ -124,10 +115,14 @@ public class ManagedOutputService {
   }
 
   public DataSinkInvocation prepareSink(SpDataStream output, DataSinkInvocation requested) {
-    return build(output, requested, false).getActions().getFirst();
+    return build(output, requested, Mode.PREVIEW).getActions().getFirst();
   }
 
-  private Pipeline build(SpDataStream output, DataSinkInvocation requested, boolean requireComplete) {
+  private enum Mode {
+    PREVIEW, SAVE, MIGRATE
+  }
+
+  private Pipeline build(SpDataStream output, DataSinkInvocation requested, Mode mode) {
     var description = resources.getPipelineElementDescriptionStorage().getDataSinkByAppId(requested.getAppId());
     if (description == null) {
       throw new IllegalArgumentException("Unknown output sink: " + requested.getAppId());
@@ -148,11 +143,13 @@ public class ManagedOutputService {
     pipeline.setName(output.getName() + " - " + sink.getName());
     pipeline.setStreams(List.of(stream));
     pipeline.setActions(List.of(sink));
-    pipeline.setHealthStatus(PipelineHealthStatus.OK);
     var verifier = new PipelineVerificationHandlerV2(resources.getServiceDiscovery(), pipeline, requests);
     var validation = verifier.verifyPipeline();
     var modified = verifier.makeModifiedPipeline(validation);
-    if (!validation.isPipelineValid() || (requireComplete && !modified.allPipelineElementsValid())) {
+    if (mode == Mode.MIGRATE && !PipelineUpdateCoordinator.applyMigrationStatus(pipeline, validation, "Data stream")) {
+      return pipeline;
+    }
+    if (!validation.isPipelineValid() || (mode != Mode.PREVIEW && !modified.allPipelineElementsValid())) {
       throw new IllegalArgumentException("Invalid output configuration for " + sink.getName());
     }
     return pipeline;
@@ -175,13 +172,7 @@ public class ManagedOutputService {
   }
 
   public Map<ManagingResource, List<Pipeline>> groupedOutputs(List<? extends OutputProducer> parents) {
-    var managingResources = parents.stream().map(OutputProducer::managingResource).toList();
-    return resources.managePipelines().getDb().findByManagingResources(managingResources).stream()
-        .collect(Collectors.groupingBy(Pipeline::getManagedBy));
-  }
-
-  public boolean hasOutput(OutputProducer parent, String id) {
-    return PipelineResourceManager.isManagedOutput(parent, resources.managePipelines().getDb().getElementById(id));
+    return PipelineResourceManager.groupedOutputs(resources.managePipelines().getDb(), parents);
   }
 
   private List<String> versions(List<Pipeline> pipelines) {
@@ -193,65 +184,91 @@ public class ManagedOutputService {
     void save() throws T;
   }
 
-  /** Roll back child changes if the associated producer operation fails. */
-  public <T extends Exception> void save(OutputProducer producer, List<Pipeline> previous, List<Pipeline> configured,
-                                         String actor, ParentWrite<T> parent) throws T {
+  /** Until the producer exists, any newly created sinks belong to this request alone. */
+  public <T extends Exception> void create(OutputProducer producer, List<Pipeline> configured,
+                                          String actor, ParentWrite<T> parent) throws T {
+    prepareUpdate(producer, List.of());
+    var created = new ArrayList<String>();
+    try {
+      for (var pipeline : configured) {
+        created.add(pipelineManager.obtain().addPipeline(actor, pipeline));
+      }
+      parent.save();
+    } catch (Exception failure) {
+      for (var id : created) {
+        try {
+          resources.managePipelines().delete(id);
+        } catch (RuntimeException cleanupFailure) {
+          failure.addSuppressed(cleanupFailure);
+        }
+      }
+      throw failure;
+    }
+  }
+
+  /** Check the snapshot before writing the producer. A sink can run even when its producer is stopped. */
+  public void prepareUpdate(OutputProducer producer, List<Pipeline> previous) {
     var db = resources.managePipelines().getDb();
     if (!versions(db.findByManagingResource(producer.managingResource())).equals(versions(previous))) {
       throw new StorageConflictException("Outputs changed. Refresh before editing.");
     }
-    var originals = previous.stream().collect(Collectors.toMap(Pipeline::getPipelineId, p -> p));
-    var undo = new ArrayList<Runnable>();
-    try {
-      for (var child : previous) {
-        if (child.isRunning()) {
-          execute(child, false, false);
-          undo.add(() -> execute(child, true, false));
-          child.setRev(db.getElementById(child.getPipelineId()).getRev());
-        }
+    for (var child : previous) {
+      if (child.isRunning()) {
+        execute(child, false, false);
+        child.setRev(db.getElementById(child.getPipelineId()).getRev());
       }
-      for (var pipeline : configured) {
-        var original = originals.remove(pipeline.getPipelineId());
-        if (pipeline.getRev() == null) {
-          new PipelineManager(resources).addPipeline(actor, pipeline);
-          undo.add(() -> resources.managePipelines().delete(pipeline.getPipelineId()));
-        } else {
-          pipeline.setRev(original.getRev());
-          new PipelineStorageService(db, pipeline).updatePipeline();
-          var revision = db.getElementById(pipeline.getPipelineId()).getRev();
-          undo.add(() -> {
-            original.setRev(revision);
-            db.updateElement(original);
-          });
-        }
-      }
-      parent.save();
-    } catch (Exception failure) {
-      rollback(undo, Runnable::run, failure);
-      throw failure;
-    }
-    // The parent is committed. A failed cleanup must not roll back its streams or restart old sinks.
-    OutputCleanupException cleanup = null;
-    for (var id : originals.keySet()) {
-      try {
-        resources.managePipelines().delete(id);
-      } catch (RuntimeException failure) {
-        if (cleanup == null) {
-          cleanup = new OutputCleanupException(id, failure);
-        } else {
-          cleanup.addSuppressed(failure);
-        }
-      }
-    }
-    if (cleanup != null) {
-      throw cleanup;
     }
   }
 
-  public static class OutputCleanupException extends StorageException {
-    private OutputCleanupException(String id, RuntimeException cause) {
-      super("Producer saved but could not remove output " + id, cause);
+  /** Migrate each sink independently after the producer and its streams have been saved. */
+  public List<String> migrate(List<Pipeline> previous, List<Pipeline> configured, String actor) {
+    var db = resources.managePipelines().getDb();
+    var obsolete = previous.stream().collect(Collectors.toMap(Pipeline::getPipelineId, p -> p));
+    var warnings = new ArrayList<String>();
+    var failures = new ArrayList<RuntimeException>();
+    for (var pipeline : configured) {
+      var original = obsolete.remove(pipeline.getPipelineId());
+      try {
+        if (original == null) {
+          pipelineManager.obtain().addPipeline(actor, pipeline);
+        } else {
+          pipeline.setRev(original.getRev());
+          new PipelineStorageService(db, pipeline).updatePipeline();
+          if (!pipeline.isValid()) {
+            warnings.addAll(pipeline.getPipelineNotifications());
+          }
+        }
+      } catch (RuntimeException failure) {
+        var message = "Could not migrate output " + pipeline.getName() + ": " + failure.getMessage();
+        warnings.add(message);
+        if (original != null) {
+          original.setValid(false);
+          original.setHealthStatus(PipelineHealthStatus.REQUIRES_ATTENTION);
+          original.setPipelineNotifications(List.of(message));
+          try {
+            db.updateElement(original);
+          } catch (RuntimeException statusFailure) {
+            failure.addSuppressed(statusFailure);
+            failures.add(failure);
+          }
+        }
+      }
     }
+    for (var id : obsolete.keySet()) {
+      try {
+        resources.managePipelines().delete(id);
+      } catch (RuntimeException failure) {
+        failures.add(new StorageException("Could not remove output " + id, failure));
+      }
+    }
+    // A stale sink could restart if its invalid state or removal was not persisted.
+    if (!failures.isEmpty()) {
+      var error = new StorageException("Could not safely finish output migration: " + failures.getFirst().getMessage(),
+          failures.getFirst());
+      failures.stream().skip(1).forEach(error::addSuppressed);
+      throw error;
+    }
+    return warnings;
   }
 
   @FunctionalInterface
@@ -265,7 +282,9 @@ public class ManagedOutputService {
     var started = new ArrayList<Pipeline>();
     var warnings = new ArrayList<String>();
     for (var pipeline : lifecycleOutputs(parent, warnings)) {
-      if (!pipeline.isRunning()) {
+      if (!pipeline.isValid()) {
+        warnings.add("Skipped invalid output " + pipeline.getName());
+      } else if (!pipeline.isRunning()) {
         try {
           execute(pipeline, true, false);
           started.add(pipeline);
@@ -277,7 +296,13 @@ public class ManagedOutputService {
     try {
       return new ProducerResult<>(producer.start(), warnings);
     } catch (Exception failure) {
-      rollback(started, pipeline -> execute(pipeline, false, false), failure);
+      for (var pipeline : started.reversed()) {
+        try {
+          execute(pipeline, false, false);
+        } catch (RuntimeException stopFailure) {
+          failure.addSuppressed(stopFailure);
+        }
+      }
       throw failure;
     }
   }
@@ -326,18 +351,8 @@ public class ManagedOutputService {
     }).toList();
   }
 
-  private <T> void rollback(List<T> changes, Consumer<T> revert, Exception failure) {
-    for (var change : changes.reversed()) {
-      try {
-        revert.accept(change);
-      } catch (RuntimeException rollbackFailure) {
-        failure.addSuppressed(rollbackFailure);
-      }
-    }
-  }
-
   private void execute(Pipeline pipeline, boolean start, boolean forceStop) {
-    var manager = new PipelineManager(resources);
+    var manager = pipelineManager.obtain();
     var id = pipeline.getPipelineId();
     try {
       var status = start ? manager.startPipeline(id, requests) : manager.stopPipeline(id, forceStop, requests);

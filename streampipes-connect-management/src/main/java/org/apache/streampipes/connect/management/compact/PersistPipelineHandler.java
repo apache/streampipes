@@ -19,12 +19,16 @@
 package org.apache.streampipes.connect.management.compact;
 
 import org.apache.streampipes.manager.pipeline.compact.generation.PipelineElementConfigurationStep;
+import org.apache.streampipes.manager.template.PipelineElementTemplateVisitor;
+import org.apache.streampipes.manager.template.instances.PersistDatasetPipelineTemplate;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
+import org.apache.streampipes.model.dataset.DatasetSinkBinding;
 import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.model.pipeline.compact.CompactPipelineElement;
 import org.apache.streampipes.model.schema.EventProperty;
 import org.apache.streampipes.model.schema.EventPropertyPrimitive;
 import org.apache.streampipes.model.schema.PropertyScope;
+import org.apache.streampipes.model.staticproperty.MappingPropertyUnary;
 import org.apache.streampipes.model.template.CompactPipelineTemplate;
 import org.apache.streampipes.storage.api.pipeline.IPipelineElementDescriptionStorage;
 import org.apache.streampipes.vocabulary.SO;
@@ -43,6 +47,22 @@ public class PersistPipelineHandler {
 
   public PersistPipelineHandler(IPipelineElementDescriptionStorage descriptions) {
     this.descriptions = descriptions;
+  }
+
+  /** The editor supplies the adapter name only for a newly selected sink. */
+  public static void applyDatasetDefaults(DataSinkInvocation sink, String adapterName) {
+    if (adapterName == null || !DatasetSinkBinding.isDatasetSink(sink)) {
+      return;
+    }
+    DatasetSinkBinding.setDatasetName(sink, adapterName);
+    var defaults = new PipelineElementTemplateVisitor(PersistDatasetPipelineTemplate.DEFAULT_SETTINGS);
+    for (var property : sink.getStaticProperties()) {
+      property.accept(defaults);
+      if (property instanceof MappingPropertyUnary timestamp && DATASET_TIMESTAMP_FIELD.equals(property.getInternalName())
+          && !timestamp.getMapsFromOptions().isEmpty()) {
+        timestamp.setSelectedProperty(timestamp.getMapsFromOptions().getFirst());
+      }
+    }
   }
 
   public DataSinkInvocation configure(AdapterDescription adapter, String datasetName,

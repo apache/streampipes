@@ -56,8 +56,6 @@ import {
     SpSplitButtonAction,
     SpSplitButtonComponent,
 } from '@streampipes/shared-ui';
-import { tap } from 'rxjs';
-import { setAdapterDatasetDefaults } from '../../../model/adapter-dataset-sink';
 import { ValidateName } from '../../../../core-ui/static-properties/input.validator';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { UserPrivilege } from '../../../../core/auth/user-privilege.enum';
@@ -218,14 +216,10 @@ export class StartAdapterConfigurationComponent implements OnInit {
     }
 
     readonly prepareOutputSink = (sink: DataSinkInvocation, editing: boolean) =>
-        this.adapterService.prepareOutputSink(this.eventSchema, sink).pipe(
-            tap(prepared => {
-                if (!editing)
-                    setAdapterDatasetDefaults(
-                        prepared,
-                        this.adapterDescription.name,
-                    );
-            }),
+        this.adapterService.prepareOutputSink(
+            this.eventSchema,
+            sink,
+            editing ? undefined : this.adapterDescription.name,
         );
 
     public editAdapter(startAdapterAfterUpdate = false) {

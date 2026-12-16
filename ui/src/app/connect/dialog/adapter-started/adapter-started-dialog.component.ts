@@ -39,7 +39,6 @@ import {
     SpAssetTreeNode,
     SpLogMessage,
 } from '@streampipes/platform-services';
-import { datasetNameProperty } from '../../model/adapter-dataset-sink';
 import {
     AssetSaveService,
     DialogRef,
@@ -421,9 +420,8 @@ export class AdapterStartedDialog implements OnInit {
         );
         const datasetNames = new Set(
             view.outputs
-                .flatMap(output => output.sinks.map(sink => sink.configuration))
-                .map(sink => datasetNameProperty(sink)?.value)
-                .filter(name => !!name),
+                .flatMap(output => output.sinks.map(sink => sink.datasetName))
+                .filter((name): name is string => !!name),
         );
         for (const name of datasetNames) {
             const dataset = await firstValueFrom(

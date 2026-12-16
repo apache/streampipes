@@ -95,7 +95,7 @@ class AdapterUpdateAuditTest {
       doThrow(new AdapterException("private")).when(adapters).encryptAndUpdate(after);
     }
     if (failRestart) {
-      doThrow(new AdapterException("private")).when(master).startDuringEdit(before, "user-1");
+      doThrow(new AdapterException("private")).when(master).startAdapter("adapter-1", "user-1");
     }
     try (var sources = mockStatic(SourcesManagement.class)) {
       sources.when(() -> SourcesManagement.updateDataStream(any(), any())).thenReturn(new SpDataStream());
@@ -113,8 +113,8 @@ class AdapterUpdateAuditTest {
         verifyNoMoreInteractions(audit);
       }
       if (!failPersistence) {
-        verify(master).stopDuringEdit(before, false, "user-1");
-        verify(master).startDuringEdit(before, "user-1");
+        verify(master).stopAdapter(before, false, "user-1");
+        verify(master).startAdapter("adapter-1", "user-1");
       }
     }
   }

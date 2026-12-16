@@ -106,25 +106,15 @@ public class PipelineUpdateCoordinator {
       try {
         var verificationHandler = new PipelineVerificationHandlerV2(resourceManager.getServiceDiscovery(), updatedPipeline, requestManager);
         var modificationMessage = verificationHandler.verifyPipeline();
-        var updateInfo = makeUpdateInfo(modificationMessage, updatedPipeline);
         var modifiedPipeline = verificationHandler.makeModifiedPipeline(modificationMessage).pipeline();
-        var canAutoMigrate = canAutoMigrate(modificationMessage);
-
         removeDeferredValidationNotifications(modifiedPipeline);
-
+        var canAutoMigrate = applyMigrationStatus(modifiedPipeline, modificationMessage, notificationType);
         if (!canAutoMigrate) {
-          modifiedPipeline.setHealthStatus(
-              requiresMeasurementUpdate(modificationMessage)
-                  ? PipelineHealthStatus.HANDLE_MEASUREMENT_UPDATE
-                  : PipelineHealthStatus.REQUIRES_ATTENTION
-          );
           PIPELINES_STATS.updatePipelineHealthState(
               modifiedPipeline.getElementId(),
               modifiedPipeline.getName(),
               modifiedPipeline.getHealthStatus().toString()
           );
-          modifiedPipeline.setPipelineNotifications(toNotification(updateInfo, notificationType));
-          modifiedPipeline.setValid(false);
         }
 
         if (shouldRestartPipeline) {
@@ -271,8 +261,19 @@ public class PipelineUpdateCoordinator {
     return pipeline;
   }
 
-  private PipelineUpdateInfo makeUpdateInfo(PipelineModificationMessage modificationMessage,
-                                            Pipeline pipeline) {
+  public static boolean applyMigrationStatus(Pipeline pipeline, PipelineModificationMessage message, String type) {
+    var info = makeUpdateInfo(message, pipeline);
+    if (!info.isCanAutoMigrate()) {
+      pipeline.setHealthStatus(requiresMeasurementUpdate(message)
+          ? PipelineHealthStatus.HANDLE_MEASUREMENT_UPDATE : PipelineHealthStatus.REQUIRES_ATTENTION);
+      pipeline.setPipelineNotifications(toNotification(info, type));
+      pipeline.setValid(false);
+    }
+    return info.isCanAutoMigrate();
+  }
+
+  private static PipelineUpdateInfo makeUpdateInfo(PipelineModificationMessage modificationMessage,
+                                                   Pipeline pipeline) {
     var updateInfo = new PipelineUpdateInfo();
     updateInfo.setPipelineId(pipeline.getPipelineId());
     updateInfo.setPipelineName(pipeline.getName());
@@ -281,7 +282,7 @@ public class PipelineUpdateCoordinator {
     return updateInfo;
   }
 
-  private boolean canAutoMigrate(PipelineModificationMessage modificationMessage) {
+  private static boolean canAutoMigrate(PipelineModificationMessage modificationMessage) {
     return modificationMessage
         .getPipelineModifications()
         .stream()
@@ -289,7 +290,7 @@ public class PipelineUpdateCoordinator {
             && modification.getValidationInfos().isEmpty());
   }
 
-  private boolean requiresMeasurementUpdate(PipelineModificationMessage modificationMessage) {
+  private static boolean requiresMeasurementUpdate(PipelineModificationMessage modificationMessage) {
     return modificationMessage
         .getPipelineModifications()
         .stream()
@@ -298,8 +299,8 @@ public class PipelineUpdateCoordinator {
             && validationInfo.getMessage().startsWith(MeasurementChangeValidationStep.MEASUREMENT_UPDATE_REQUIRED));
   }
 
-  private List<String> toNotification(PipelineUpdateInfo updateInfo,
-                                      String updateType) {
+  private static List<String> toNotification(PipelineUpdateInfo updateInfo,
+                                             String updateType) {
     var notifications = new ArrayList<String>();
     updateInfo.getValidationInfos().forEach((pipelineElementName, validationInfos) -> {
       var message = validationInfos
@@ -312,7 +313,7 @@ public class PipelineUpdateCoordinator {
     return notifications;
   }
 
-  private Map<String, List<PipelineElementValidationInfo>> extractModificationWarnings(
+  private static Map<String, List<PipelineElementValidationInfo>> extractModificationWarnings(
       Pipeline pipeline,
       PipelineModificationMessage modificationMessage) {
     var infos = new HashMap<String, List<PipelineElementValidationInfo>>();
@@ -328,8 +329,8 @@ public class PipelineUpdateCoordinator {
     return infos;
   }
 
-  private String getPipelineElementName(Pipeline pipeline,
-                                        String elementId) {
+  private static String getPipelineElementName(Pipeline pipeline,
+                                               String elementId) {
     return Stream
         .concat(pipeline.getSepas().stream(), pipeline.getActions().stream())
         .filter(pipelineElement -> pipelineElement.getElementId().equals(elementId))

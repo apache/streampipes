@@ -18,6 +18,7 @@
 
 package org.apache.streampipes.manager.pipeline;
 
+import org.apache.streampipes.manager.storage.PipelineStorageService;
 import org.apache.streampipes.manager.util.GroundingUtils;
 import org.apache.streampipes.model.SpDataStream;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
@@ -32,17 +33,18 @@ import org.apache.streampipes.model.staticproperty.FreeTextStaticProperty;
 import org.apache.streampipes.resource.management.PipelineResourceManager;
 import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.storage.api.exceptions.StorageConflictException;
+import org.apache.streampipes.storage.api.exceptions.StorageException;
 import org.apache.streampipes.storage.api.pipeline.IPipelineElementDescriptionStorage;
 import org.apache.streampipes.storage.api.pipeline.IPipelineStorage;
 
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
@@ -80,6 +82,8 @@ class ManagedOutputServiceTest {
     var children = management.configure(MANAGING_RESOURCE, output, List.of(preview), List.of());
     var child = children.getFirst();
     assertFalse(child.isRunning());
+    assertNull(child.getPipelineId());
+    child.setPipelineId("stored-id");
     assertEquals(MANAGING_RESOURCE, child.getManagedBy());
     var storedSink = child.getActions().getFirst();
     ((FreeTextStaticProperty) storedSink.getStaticProperties().getFirst()).setValue("second");
@@ -111,7 +115,6 @@ class ManagedOutputServiceTest {
     stream.setElementId("stream-A");
     output.setStreams(List.of(stream));
     output.setActions(List.of(new DataSinkInvocation()));
-    when(db.getElementById("sink")).thenReturn(output);
 
     var parent = mock(OutputProducer.class);
     when(parent.managingResource()).thenReturn(MANAGING_RESOURCE);
@@ -129,9 +132,8 @@ class ManagedOutputServiceTest {
     assertEquals(PipelineHealthStatus.FAILURE, PipelineResourceManager.outputHealth(parent, List.of(output, new Pipeline())));
     assertThrows(IllegalStateException.class, () -> management.resolve(parent));
     when(db.findByManagingResource(MANAGING_RESOURCE)).thenReturn(List.of(output));
-    assertFalse(management.hasOutput(parent, "unrelated"));
     output.setActions(List.of());
-    assertFalse(management.hasOutput(parent, "sink"));
+    assertThrows(IllegalStateException.class, () -> management.resolve(parent));
     output.setActions(List.of(new DataSinkInvocation()));
     when(parent.outputStreamIds()).thenReturn(List.of("stream-B", "stream-C"));
     assertThrows(IllegalStateException.class, () -> management.resolve(parent));
@@ -162,21 +164,7 @@ class ManagedOutputServiceTest {
     when(resources.managePipelines().getDb().findByManagingResource(MANAGING_RESOURCE)).thenReturn(List.of(current));
     assertNotEquals(service.revision(parent, List.of(previous)), service.revision(parent, List.of(current)));
     assertThrows(StorageConflictException.class,
-        () -> service.save(parent, List.of(previous), List.of(), "user", () -> { }));
-  }
-
-  @Test
-  void rejectsNestedAndConcurrentEditsAndReleasesGuard() {
-    var adapter = new AdapterDescription();
-    adapter.setElementId("adapter-1");
-    try (var outer = ManagedOutputService.beginEdit(adapter)) {
-      assertThrows(StorageConflictException.class, () -> ManagedOutputService.beginEdit(adapter));
-      CompletableFuture.runAsync(() -> assertThrows(StorageConflictException.class,
-          () -> ManagedOutputService.beginEdit(adapter))).join();
-    }
-    try (var next = ManagedOutputService.beginEdit(adapter)) {
-      assertEquals(MANAGING_RESOURCE, adapter.managingResource());
-    }
+        () -> service.prepareUpdate(parent, List.of(previous)));
   }
 
   @Test
@@ -187,17 +175,16 @@ class ManagedOutputServiceTest {
     adapter.setElementId("adapter-1");
     var child = new Pipeline();
     child.setManagedBy(MANAGING_RESOURCE);
-    child.setPipelineId("child");
     var db = resources.managePipelines().getDb();
     when(db.findByManagingResource(MANAGING_RESOURCE)).thenReturn(List.of());
-    try (var managers = mockConstruction(PipelineManager.class)) {
+    try (var managers = mockConstruction(PipelineManager.class, (manager, context) ->
+        when(manager.addPipeline("user", child)).thenReturn("child"))) {
       assertThrows(StorageConflictException.class,
-          () -> service.save(adapter, List.of(), List.of(child), "user", () -> {
+          () -> service.create(adapter, List.of(child), "user", () -> {
             throw new StorageConflictException("parent changed");
           }));
       verify(managers.constructed().getFirst()).addPipeline("user", child);
       verify(resources.managePipelines()).delete("child");
-      service.save(adapter, List.of(), List.of(), "user", () -> { });
     }
   }
 
@@ -205,15 +192,10 @@ class ManagedOutputServiceTest {
   void cleanupFailureAfterCommitStillAttemptsEveryRemoval() {
     var resources = mock(SpResourceManager.class, RETURNS_DEEP_STUBS);
     var service = new ManagedOutputService(resources, null);
-    var adapter = new AdapterDescription();
-    adapter.setElementId("adapter-1");
     var previous = List.of(output("first"), output("second"));
-    when(resources.managePipelines().getDb().findByManagingResource(MANAGING_RESOURCE)).thenReturn(previous);
     var pipelines = resources.managePipelines();
     doThrow(new StorageConflictException("changed")).when(pipelines).delete("first");
-    assertThrows(ManagedOutputService.OutputCleanupException.class,
-        () -> service.save(adapter, previous, List.of(), "user", () -> adapter.setRev("saved")));
-    assertEquals("saved", adapter.getRev());
+    assertThrows(StorageException.class, () -> service.migrate(previous, List.of(), null));
     verify(resources.managePipelines()).delete("second");
   }
 
@@ -299,7 +281,7 @@ class ManagedOutputServiceTest {
       assertThrows(IllegalStateException.class, () -> outputs.startProducer(adapter, () -> {
         throw new IllegalStateException("Producer failed");
       }));
-      assertEquals(2, executions.constructed().size());
+      assertEquals(1, executions.constructed().size());
       verify(executions.constructed().getLast()).stopPipeline("idle", false, null);
       assertTrue(running.isRunning());
       assertFalse(idle.isRunning());
@@ -307,37 +289,44 @@ class ManagedOutputServiceTest {
   }
 
   @Test
-  void failedSecondStopRestartsTheFirstSinkBeforeLeavingTheProducerUnchanged() {
+  void failedMigrationMarksOnlyTheAffectedSinkAndContinuesWithSiblings() throws Exception {
+    var resources = mock(SpResourceManager.class, RETURNS_DEEP_STUBS);
+    var service = new ManagedOutputService(resources, null);
     var adapter = new AdapterDescription();
     adapter.setElementId("adapter-1");
-    var first = output("first");
-    var second = output("second");
-    first.setRunning(true);
-    second.setRunning(true);
-    var previous = List.of(first, second);
-    var success = new PipelineOperationStatus();
-    success.setSuccess(true);
-    var failure = new PipelineOperationStatus();
-    failure.setTitle("Extension unavailable");
-    var resources = mock(SpResourceManager.class, RETURNS_DEEP_STUBS);
+    adapter.setCorrespondingDataStreamElementId("source");
+    var previous = List.of(output("first"), output("second"), output("third"));
+    var configured = List.of(output("first"), output("second"), output("third"));
     var db = resources.managePipelines().getDb();
     when(db.findByManagingResource(MANAGING_RESOURCE)).thenReturn(previous);
-    when(db.getElementById("first")).thenReturn(first);
-    var outputs = new ManagedOutputService(resources, null);
-    try (var executions = mockConstruction(PipelineManager.class, (manager, context) -> {
-      when(manager.startPipeline("first", null)).thenReturn(success);
-      when(manager.stopPipeline("second", false, null)).thenReturn(failure);
-      when(manager.getPipeline("second")).thenReturn(second);
-      when(manager.stopPipeline("first", false, null)).thenReturn(success);
+    try (var writes = mockConstruction(PipelineStorageService.class, (storage, context) -> {
+      if (context.arguments().get(1) == configured.get(1)) {
+        doThrow(new StorageException("migration failed")).when(storage).updatePipeline();
+      }
     })) {
-      assertThrows(IllegalStateException.class,
-          () -> outputs.save(adapter, previous, List.of(), "user", () -> {
-            throw new AssertionError("Producer must not be written after a failed stop");
-          }));
-      verify(executions.constructed().getLast()).startPipeline("first", null);
-      assertTrue(first.isRunning());
-      assertTrue(second.isRunning());
-      assertEquals(PipelineHealthStatus.FAILURE, second.getHealthStatus());
+      var warnings = service.migrate(previous, configured, null);
+      assertEquals(1, warnings.size());
+      var failed = previous.get(1);
+      assertEquals(warnings, failed.getPipelineNotifications());
+      assertFalse(failed.isValid());
+      assertEquals(PipelineHealthStatus.REQUIRES_ATTENTION, failed.getHealthStatus());
+      verify(db).updateElement(failed);
+      assertEquals(3, writes.constructed().size());
+      writes.constructed().forEach(storage -> verify(storage).updatePipeline());
+    }
+
+    var success = new PipelineOperationStatus();
+    success.setSuccess(true);
+    try (var starts = mockConstruction(PipelineManager.class, (manager, context) -> {
+      when(manager.startPipeline("first", null)).thenReturn(success);
+      when(manager.startPipeline("third", null)).thenReturn(success);
+    })) {
+      var result = service.startProducer(adapter, () -> true);
+      assertTrue(result.result());
+      assertEquals(1, starts.constructed().size());
+      assertTrue(previous.getFirst().isRunning());
+      assertFalse(previous.get(1).isRunning());
+      assertTrue(previous.getLast().isRunning());
     }
   }
 }

@@ -34,12 +34,13 @@ public record ManagedOutputs(String revision, boolean running, boolean editable,
   public record Output(Target target, List<Sink> sinks) {
   }
 
-  public record Sink(String id, DataSinkInvocation configuration, String destination, boolean running,
+  public record Sink(String id, DataSinkInvocation configuration, String datasetName, boolean running,
                      PipelineHealthStatus healthStatus, List<String> notifications) {
     static Sink from(Pipeline pipeline) {
       var sink = pipeline.getActions().getFirst();
-      var destination = DatasetSinkBinding.isDatasetSink(sink) ? DatasetSinkBinding.getDatasetName(sink).orElse(null) : null;
-      return new Sink(pipeline.getPipelineId(), sink, destination,
+      var datasetName = DatasetSinkBinding.isDatasetSink(sink)
+          ? DatasetSinkBinding.getDatasetName(sink).orElse(null) : null;
+      return new Sink(pipeline.getPipelineId(), sink, datasetName,
           pipeline.isRunning(), pipeline.getHealthStatus(), pipeline.getPipelineNotifications());
     }
   }

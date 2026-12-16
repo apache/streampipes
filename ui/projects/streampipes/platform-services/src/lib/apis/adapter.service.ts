@@ -39,7 +39,7 @@ import {
 export interface OutputSink {
     id?: string;
     configuration: DataSinkInvocation;
-    destination?: string;
+    datasetName?: string;
     running?: boolean;
     healthStatus?: PipelineHealthStatus;
     notifications?: string[];
@@ -168,11 +168,12 @@ export class AdapterService {
     prepareOutputSink(
         schema: EventSchema,
         sink: DataSinkInvocation,
+        adapterName?: string,
     ): Observable<DataSinkInvocation> {
         return this.http
             .post<DataSinkInvocation>(
                 `${this.connectPath}/master/adapters/prepare-output-sink`,
-                { schema, sink },
+                { schema, sink, adapterName },
             )
             .pipe(
                 map(result =>

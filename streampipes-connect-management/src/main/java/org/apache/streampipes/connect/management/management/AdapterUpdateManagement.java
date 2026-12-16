@@ -22,7 +22,6 @@ import org.apache.streampipes.audit.api.AuditOutcome;
 import org.apache.streampipes.audit.events.adapter.AdapterAuditRecorder;
 import org.apache.streampipes.audit.events.adapter.AdapterEditedDetails;
 import org.apache.streampipes.commons.exceptions.connect.AdapterException;
-import org.apache.streampipes.manager.pipeline.ManagedOutputService;
 import org.apache.streampipes.manager.pipeline.update.DataStreamUpdateManagement;
 import org.apache.streampipes.model.SpDataStream;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
@@ -69,13 +68,6 @@ public class AdapterUpdateManagement {
 
   public List<String> updateAdapter(AdapterDescription ad, String actor, OutputUpdate outputs)
       throws AdapterException {
-    try (var edit = ManagedOutputService.beginEdit(ad)) {
-      return updateWithOutputs(ad, actor, outputs);
-    }
-  }
-
-  private List<String> updateWithOutputs(AdapterDescription ad, String actor, OutputUpdate outputs)
-      throws AdapterException {
     var warnings = new ArrayList<String>();
     var id = ad.getElementId();
     var previous = adapterResourceManager.getDb().getElementById(id);
@@ -93,28 +85,25 @@ public class AdapterUpdateManagement {
       var configured = adapterMasterManagement.configureOutputs(previous, updatedDataStream, children, outputs);
       boolean shouldRestart = previous.isRunning();
       if (shouldRestart) {
-        warnings.addAll(adapterMasterManagement.stopDuringEdit(previous, false, actor));
+        warnings.addAll(adapterMasterManagement.stopAdapter(previous, false, actor));
         stoppedForEdit = true;
         children = adapterMasterManagement.outputs(previous);
         ad.setRev(adapterMasterManagement.getAdapter(id).getRev());
       }
       ad.setRunning(false);
-      if (!children.isEmpty() || !configured.isEmpty()) {
-        adapterMasterManagement.updateOutputs(ad, configured, children);
-      } else {
-        this.adapterResourceManager.encryptAndUpdate(ad);
-      }
+      var owner = adapterMasterManagement.prepareOutputUpdate(ad, configured, children);
+      adapterResourceManager.encryptAndUpdate(ad);
       persisted = true;
       dataStreamUpdateManagement.updateDataStream(updatedDataStream);
+      warnings.addAll(adapterMasterManagement.migrateOutputs(children, configured, owner));
 
       if (shouldRestart) {
-        warnings.addAll(adapterMasterManagement.startDuringEdit(adapterMasterManagement.getAdapter(id), actor));
+        warnings.addAll(adapterMasterManagement.startAdapter(id, actor));
       }
     } catch (AdapterException | RuntimeException e) {
-      persisted |= e instanceof ManagedOutputService.OutputCleanupException;
       if (stoppedForEdit && !persisted) {
         try {
-          adapterMasterManagement.startDuringEdit(adapterMasterManagement.getAdapter(id), actor);
+          adapterMasterManagement.startAdapter(id, actor);
         } catch (AdapterException | RuntimeException restartFailure) {
           e.addSuppressed(restartFailure);
         }

@@ -24,9 +24,11 @@ import org.apache.streampipes.manager.execution.PipelineExecutor;
 import org.apache.streampipes.manager.matching.PipelineVerificationHandlerV2;
 import org.apache.streampipes.manager.matching.output.OutputSchemaUnavailableException;
 import org.apache.streampipes.manager.matching.v2.pipeline.MeasurementChangeValidationStep;
+import org.apache.streampipes.manager.pipeline.ManagedOutputService;
 import org.apache.streampipes.model.SpDataStream;
 import org.apache.streampipes.model.connect.adapter.PipelineUpdateInfo;
 import org.apache.streampipes.model.graph.DataProcessorInvocation;
+import org.apache.streampipes.model.graph.DataSinkDescription;
 import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.model.message.PipelineModificationMessage;
 import org.apache.streampipes.model.pipeline.ManagingResource;
@@ -44,6 +46,7 @@ import org.apache.streampipes.resource.management.PipelineResourceManager;
 import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.storage.api.explorer.IChartStorage;
 import org.apache.streampipes.storage.api.explorer.IDatasetMetadataStorage;
+import org.apache.streampipes.storage.api.pipeline.IPipelineElementDescriptionStorage;
 import org.apache.streampipes.storage.api.pipeline.IPipelineStorage;
 import org.apache.streampipes.vocabulary.XSD;
 
@@ -149,6 +152,41 @@ class PipelineUpdateCoordinatorTest {
       assertFalse(pipelineCaptor.getValue().isValid());
       assertEquals(List.of("Data stream modification: Processor: [Schema mismatch]"),
           pipelineCaptor.getValue().getPipelineNotifications());
+    }
+  }
+
+  @Test
+  void managedSinkUsesMeasurementMigrationStatusWhenItsSchemaChanges() {
+    var resources = mock(SpResourceManager.class);
+    var catalog = mock(IPipelineElementDescriptionStorage.class);
+    when(resources.getPipelineElementDescriptionStorage()).thenReturn(catalog);
+    var description = new DataSinkDescription();
+    description.setAppId(DATASET_SINK_APP_ID);
+    description.setName("Dataset");
+    description.setSpDataStreams(List.of(new SpDataStream()));
+    when(catalog.getDataSinkByAppId(DATASET_SINK_APP_ID)).thenReturn(description);
+    var owner = new ManagingResource("adapter", "adapter-1");
+    var previous = makePipeline("pipeline-1", "Pipeline", false, "stream-1", "Stream");
+    var sink = makeDatasetSink();
+    sink.setElementId("sink");
+    previous.setManagedBy(owner);
+    previous.setSepas(List.of());
+    previous.setActions(List.of(sink));
+    var stream = makeDataStream("stream-1", "Stream");
+    stream.setEventSchema(makeSchema(makeMeasurementProperty("temperature", XSD.STRING)));
+    var warning = PipelineElementValidationInfo.info(measurementUpdateRequiredMessage());
+    var message = new PipelineModificationMessage(List.of(validModification("sink", warning)));
+    message.setPipelineValid(true);
+    try (var verification = mockConstruction(PipelineVerificationHandlerV2.class, (handler, context) -> {
+      when(handler.verifyPipeline()).thenReturn(message);
+      when(handler.makeModifiedPipeline(message))
+          .thenReturn(new PipelineModificationResult((Pipeline) context.arguments().get(1), List.of()));
+    })) {
+      var service = new ManagedOutputService(resources, null);
+      var migrated = service.configure(owner, stream, List.of(sink), List.of(previous)).getFirst();
+      assertFalse(migrated.isValid());
+      assertEquals(PipelineHealthStatus.HANDLE_MEASUREMENT_UPDATE, migrated.getHealthStatus());
+      assertTrue(migrated.getPipelineNotifications().getFirst().contains(measurementUpdateRequiredMessage()));
     }
   }
 

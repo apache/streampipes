@@ -23,6 +23,7 @@ import org.apache.streampipes.audit.events.adapter.AdapterCreationReason;
 import org.apache.streampipes.commons.exceptions.NoServiceEndpointsAvailableException;
 import org.apache.streampipes.commons.exceptions.connect.AdapterException;
 import org.apache.streampipes.commons.prometheus.adapter.AdapterMetrics;
+import org.apache.streampipes.connect.management.compact.PersistPipelineHandler;
 import org.apache.streampipes.loadbalance.LoadManager;
 import org.apache.streampipes.loadbalance.pipeline.ExtensionsLogProvider;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestManager;
@@ -97,24 +98,26 @@ public class AdapterMasterManagement {
     String streamId = null;
     boolean streamCreated;
     adapterDescription.setElementId(adapterId);
-    try (var edit = ManagedOutputService.beginEdit(adapterDescription)) {
+    try {
       streamId = ElementIdGenerator.makeElementId(SpDataStream.class);
       adapterDescription.setCreatedAt(System.currentTimeMillis());
       adapterDescription.setCorrespondingDataStreamElementId(streamId);
       adapterDescription.setEventGrounding(GroundingUtils.createEventGrounding());
       AdapterTransformationConfigDefaults.applyTo(adapterDescription);
       adapterDescription.setRunning(false);
-      if (!sinks.isEmpty()) {
-        var stream = new SourcesManagement().createAdapterDataStream(adapterDescription, streamId);
-        var configured = managedOutputs.configure(adapterDescription.managingResource(), stream, sinks, List.of());
-        managedOutputs.save(adapterDescription, List.of(), configured, principalSid,
-            () -> adapterResourceManager.encryptAndCreate(adapterDescription));
-      } else {
+      if (sinks.isEmpty()) {
         adapterResourceManager.encryptAndCreate(adapterDescription);
+        adapterPersisted = true;
       }
-      adapterPersisted = true;
+      var stream = new SourcesManagement().createAdapterDataStream(adapterDescription, streamId);
+      if (!sinks.isEmpty()) {
+        var configured = managedOutputs.configure(adapterDescription.managingResource(), stream, sinks, List.of());
+        managedOutputs.create(adapterDescription, configured, principalSid,
+            () -> adapterResourceManager.encryptAndCreate(adapterDescription));
+        adapterPersisted = true;
+      }
 
-      streamCreated = createDataStreamForAdapter(adapterDescription, adapterId, streamId, principalSid);
+      streamCreated = installDataSource(stream, principalSid);
     } catch (AdapterException | RuntimeException e) {
       adapterAudit.created(principalSid, adapterId, streamId,
           adapterPersisted ? AuditOutcome.PARTIAL : AuditOutcome.FAILED,
@@ -126,26 +129,31 @@ public class AdapterMasterManagement {
         streamCreated ? null : AdapterCreationReason.STREAM_CREATION_REJECTED);
   }
 
+  public DataSinkInvocation prepareOutputSink(SpDataStream stream, DataSinkInvocation requested, String adapterName) {
+    var sink = managedOutputs.prepareSink(stream, requested);
+    PersistPipelineHandler.applyDatasetDefaults(sink, adapterName);
+    return sink;
+  }
+
   public ManagedOutputs describeOutputs(AdapterDescription adapter, boolean editable) {
     var streamId = adapter.getCorrespondingDataStreamElementId();
     var target = new ManagedOutputs.Target("output", streamId, adapter.getName());
     return managedOutputs.describe(adapter, List.of(target), editable);
   }
 
-  public boolean hasOutput(AdapterDescription adapter, String id) {
-    return managedOutputs.hasOutput(adapter, id);
-  }
-
   public List<Pipeline> outputs(AdapterDescription adapter) {
     return managedOutputs.resolve(adapter);
   }
 
-  void updateOutputs(AdapterDescription adapter, List<Pipeline> configured, List<Pipeline> previous)
-      throws AdapterException {
-    var owner = configured.stream().anyMatch(p -> p.getRev() == null)
+  String prepareOutputUpdate(AdapterDescription adapter, List<Pipeline> configured, List<Pipeline> previous) {
+    managedOutputs.prepareUpdate(adapter, previous);
+    return configured.stream().anyMatch(p -> p.getRev() == null)
         ? resourceManager.managePermissions().findForObjectId(adapter.getCorrespondingDataStreamElementId())
             .stream().findFirst().orElseThrow().getOwnerSid() : null;
-    managedOutputs.save(adapter, previous, configured, owner, () -> adapterResourceManager.encryptAndUpdate(adapter));
+  }
+
+  List<String> migrateOutputs(List<Pipeline> previous, List<Pipeline> configured, String owner) {
+    return managedOutputs.migrate(previous, configured, owner);
   }
 
   List<Pipeline> configureOutputs(AdapterDescription adapter, SpDataStream stream, List<Pipeline> previous,
@@ -157,17 +165,6 @@ public class AdapterMasterManagement {
         ? previous.stream().map(child -> child.getActions().getFirst()).toList()
         : update.sinks();
     return managedOutputs.configure(adapter.managingResource(), stream, sinks, previous);
-  }
-
-  boolean createDataStreamForAdapter(AdapterDescription adapterDescription, String adapterId,
-                                          String streamId, String principalSid)
-      throws AdapterException {
-    var storedDescription =
-        new SourcesManagement().createAdapterDataStream(adapterDescription, streamId);
-    storedDescription.setCorrespondingAdapterId(adapterId);
-    boolean success = installDataSource(storedDescription, principalSid);
-    LOG.info("Install source (source URL: {} in backend", adapterDescription.getElementId());
-    return success;
   }
 
   public AdapterDescription getAdapter(String elementId) throws AdapterException {
@@ -187,10 +184,10 @@ public class AdapterMasterManagement {
   public void deleteAdapter(String elementId) throws AdapterException {
     var stored = getAdapter(elementId);
     LoadManager.tryLockForAdapter();
-    try (var edit = ManagedOutputService.beginEdit(stored)) {
+    try {
       // Stop stream adapter
       try {
-        stopDuringEdit(stored, true, null);
+        stopAdapter(stored, true);
       } catch (AdapterException e) {
         if (!outputs(stored).isEmpty()) {
           throw e;
@@ -201,7 +198,9 @@ public class AdapterMasterManagement {
       AdapterDescription adapter = adapterResourceManager.getDb().getElementById(elementId);
       // Delete adapter
       var children = outputs(adapter);
-      managedOutputs.save(adapter, children, List.of(), null, () -> adapterResourceManager.delete(elementId));
+      managedOutputs.prepareUpdate(adapter, children);
+      adapterResourceManager.delete(elementId);
+      managedOutputs.migrate(children, List.of(), null);
       ExtensionsLogProvider.INSTANCE.remove(elementId);
       LOG.info("Successfully deleted adapter: " + elementId);
 
@@ -231,12 +230,6 @@ public class AdapterMasterManagement {
   }
 
   public List<String> stopAdapter(AdapterDescription ad, boolean forceStop, String actor) throws AdapterException {
-    try (var edit = ManagedOutputService.beginEdit(ad)) {
-      return stopDuringEdit(ad, forceStop, actor);
-    }
-  }
-
-  List<String> stopDuringEdit(AdapterDescription ad, boolean forceStop, String actor) throws AdapterException {
     boolean stopped = false;
     LoadManager.tryLockForAdapter();
     try {
@@ -307,12 +300,6 @@ public class AdapterMasterManagement {
   }
 
   public List<String> startAdapter(AdapterDescription ad, String actor) throws AdapterException {
-    try (var edit = ManagedOutputService.beginEdit(ad)) {
-      return startDuringEdit(ad, actor);
-    }
-  }
-
-  List<String> startDuringEdit(AdapterDescription ad, String actor) throws AdapterException {
     List<String> warnings;
     boolean started = false;
     LoadManager.tryLockForAdapter();
@@ -358,7 +345,7 @@ public class AdapterMasterManagement {
     }
   }
 
-  private boolean installDataSource(SpDataStream stream, String principalSid) throws AdapterException {
+  boolean installDataSource(SpDataStream stream, String principalSid) throws AdapterException {
     var storageApi = resourceManager.getPipelineElementDescriptionStorage();
     var verifier = new TypedElementVerifier<>(
         stream,

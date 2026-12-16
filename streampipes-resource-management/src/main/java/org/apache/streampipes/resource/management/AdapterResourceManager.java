@@ -20,7 +20,6 @@ package org.apache.streampipes.resource.management;
 import org.apache.streampipes.commons.exceptions.connect.AdapterException;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
 import org.apache.streampipes.model.connect.adapter.AdapterSummaryDto;
-import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.resource.ResourceSummaryDto;
 import org.apache.streampipes.model.util.Cloner;
 import org.apache.streampipes.resource.management.permission.SpPermissionEvaluator;
@@ -35,7 +34,6 @@ import org.springframework.security.core.Authentication;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
-import java.util.stream.Collectors;
 
 public class AdapterResourceManager extends AbstractResourceManager<IAdapterStorage> {
 
@@ -58,9 +56,7 @@ public class AdapterResourceManager extends AbstractResourceManager<IAdapterStor
 
   public ResourceSummaryDto<AdapterSummaryDto> getSummary(Authentication auth) {
     var readable = db.findAll().stream().filter(adapter -> canReadAdapter(auth, adapter)).toList();
-    var managingResources = readable.stream().map(AdapterDescription::managingResource).toList();
-    var outputs = pipelineStorage.findByManagingResources(managingResources).stream()
-        .collect(Collectors.groupingBy(Pipeline::getManagedBy));
+    var outputs = PipelineResourceManager.groupedOutputs(pipelineStorage, readable);
     var adapters = readable.stream()
         .map(adapter -> new AdapterSummaryDto(
             adapter.getElementId(),

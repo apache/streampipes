@@ -29,8 +29,6 @@ import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestMana
 import org.apache.streampipes.manager.event.AdapterDeletedEvent;
 import org.apache.streampipes.manager.event.AdapterSavedEvent;
 import org.apache.streampipes.manager.event.PipelineDeletedEvent;
-import org.apache.streampipes.manager.execution.status.PipelineStatusManager;
-import org.apache.streampipes.manager.pipeline.ManagedOutputService;
 import org.apache.streampipes.manager.pipeline.ManagedOutputs;
 import org.apache.streampipes.manager.pipeline.PipelineManager;
 import org.apache.streampipes.manager.pipeline.update.DataStreamDeletedEvent;
@@ -48,7 +46,6 @@ import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.model.message.Message;
 import org.apache.streampipes.model.message.Notification;
 import org.apache.streampipes.model.message.Notifications;
-import org.apache.streampipes.model.message.PipelineStatusMessage;
 import org.apache.streampipes.model.message.SuccessMessage;
 import org.apache.streampipes.model.monitoring.SpLogMessage;
 import org.apache.streampipes.model.resource.ResourceSummaryDto;
@@ -133,7 +130,7 @@ public class AdapterResource extends AbstractAdapterResource<AdapterMasterManage
     );
   }
 
-  public record SinkPreview(EventSchema schema, DataSinkInvocation sink) {
+  public record SinkPreview(EventSchema schema, DataSinkInvocation sink, String adapterName) {
   }
 
   @PostMapping(path = "prepare-output-sink", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -146,7 +143,7 @@ public class AdapterResource extends AbstractAdapterResource<AdapterMasterManage
     stream.setEventSchema(preview.schema());
     stream.setEventGrounding(GroundingUtils.createEventGrounding());
     try {
-      return ok(new ManagedOutputService(resourceManager, requestManager).prepareSink(stream, preview.sink()));
+      return ok(managementService.prepareOutputSink(stream, preview.sink(), preview.adapterName()));
     } catch (IllegalArgumentException invalid) {
       return ResponseEntity.badRequest().build();
     }
@@ -297,17 +294,6 @@ public class AdapterResource extends AbstractAdapterResource<AdapterMasterManage
     boolean editable = hasWriteAuthority() && checkAdapterPermission(adapter, "WRITE")
         && isAdminOrHasAnyAuthority(DefaultPrivilege.Constants.PRIVILEGE_WRITE_PIPELINE_VALUE);
     return ok(managementService.describeOutputs(adapter, editable));
-  }
-
-  @GetMapping("/{id}/outputs/{outputId}/status")
-  @PreAuthorize("this.hasReadAuthority()")
-  public ResponseEntity<List<PipelineStatusMessage>> getOutputStatus(@PathVariable("id") String id,
-                                                                      @PathVariable("outputId") String outputId) throws AdapterException {
-    var adapter = managementService.getAdapter(id);
-    if (!checkAdapterPermission(adapter, "READ") || !managementService.hasOutput(adapter, outputId)) {
-      return ResponseEntity.notFound().build();
-    }
-    return ResponseEntity.ok(PipelineStatusManager.getPipelineStatus(outputId, 5));
   }
 
   @GetMapping(path = "/{id}", produces = {MediaType.APPLICATION_JSON_VALUE, SpMediaType.YAML, SpMediaType.YML})

@@ -18,12 +18,12 @@
 
 package org.apache.streampipes.model.pipeline;
 
+import org.apache.streampipes.model.shared.api.Storable;
+
 import java.util.List;
 
 /** A producer whose output sinks are stored as ordinary pipelines. */
-public interface OutputProducer {
-
-  String getRev();
+public interface OutputProducer extends Storable {
 
   boolean isRunning();
 
