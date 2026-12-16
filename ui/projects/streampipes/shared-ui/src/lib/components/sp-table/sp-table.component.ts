@@ -21,6 +21,7 @@ import {
     AfterViewInit,
     ChangeDetectorRef,
     Component,
+    computed,
     ContentChild,
     ContentChildren,
     EventEmitter,
@@ -36,8 +37,13 @@ import {
     TemplateRef,
     ViewChild,
     ChangeDetectionStrategy,
+    afterNextRender,
+    ElementRef,
+    Injector,
 } from '@angular/core';
 import { SelectionModel } from '@angular/cdk/collections';
+import { CdkConnectedOverlay, ConnectedPosition } from '@angular/cdk/overlay';
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import {
     MatCell,
     MatCellDef,
@@ -68,7 +74,7 @@ import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatTooltip } from '@angular/material/tooltip';
 import { MatIcon } from '@angular/material/icon';
 import { NgTemplateOutlet } from '@angular/common';
-import { TranslatePipe } from '@ngx-translate/core';
+import { _, TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MatCheckbox } from '@angular/material/checkbox';
 import {
     MatFormField,
@@ -92,12 +98,28 @@ import {
 } from '@angular/material/button-toggle';
 import {
     SpTableAssetContextConfig,
+    SpTableColumnFilter,
+    SpTableColumnFilterConfig,
+    SpTableColumnFilterOption,
+    SpTableColumnFilterValue,
     SpTableMultiActionExecuteEvent,
     SpTableMultiActionOption,
     SpTableNameSearchConfig,
     SpTableResolvedAssetContext,
 } from './sp-table.model';
 import { SpTableAssetContextService } from './sp-asset-context/sp-table-asset-context.service';
+import {
+    SpTableColumnFilterService,
+    SpTableOpenColumnFilter,
+    SpTableResolvedColumnFilterConfig,
+} from './sp-column-filter/sp-table-column-filter.service';
+import { SpTableColumnFilterPanelComponent } from './sp-column-filter/sp-table-column-filter-panel.component';
+import { SpTableColumnFilterComponent } from './sp-column-filter/sp-table-column-filter.component';
+import { SpSecondaryToolbarComponent } from '../secondary-toolbar/secondary-toolbar.component';
+import {
+    sanitizeColumnFilter,
+    toValueList,
+} from './sp-column-filter/sp-table-column-filter.util';
 
 import { SpRangeSelectionDirective } from '../../range-selection/range-selection.directive';
 
@@ -140,12 +162,43 @@ interface SpTableCardAssetContextItem {
 }
 
 const CARD_ASSET_CONTEXT_LIMIT = 2;
+const COLUMN_FILTER_STORAGE_KEY_PREFIX = 'table-column-filters-';
+// Separates the search term from the other parts of the filter string.
+const FILTER_KEY_SEPARATOR = '\u0000';
+
+// Below the chip or button that opened the panel.
+const BELOW_TRIGGER_POSITIONS: ConnectedPosition[] = [
+    {
+        originX: 'start',
+        originY: 'bottom',
+        overlayX: 'start',
+        overlayY: 'top',
+        offsetY: 4,
+    },
+    {
+        originX: 'end',
+        originY: 'bottom',
+        overlayX: 'end',
+        overlayY: 'top',
+        offsetY: 4,
+    },
+    {
+        originX: 'start',
+        originY: 'top',
+        overlayX: 'start',
+        overlayY: 'bottom',
+        offsetY: -4,
+    },
+];
+
+const COLUMN_FILTER_PANEL_GAP = 4;
 
 @Component({
     selector: 'sp-table',
     templateUrl: './sp-table.component.html',
     styleUrls: ['./sp-table.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
+    providers: [SpTableColumnFilterService],
     imports: [
         SpRangeSelectionDirective,
         MatTable,
@@ -180,6 +233,10 @@ const CARD_ASSET_CONTEXT_LIMIT = 2;
         TranslatePipe,
         SpLabelComponent,
         SpOverviewCardGridComponent,
+        CdkConnectedOverlay,
+        SpTableColumnFilterPanelComponent,
+        SpTableColumnFilterComponent,
+        SpSecondaryToolbarComponent,
     ],
 })
 export class SpTableComponent<T>
@@ -228,6 +285,13 @@ export class SpTableComponent<T>
     @Input() favoriteIds?: ReadonlySet<string>;
     @Input() groupLabel?: string;
     @Input() groupForRow?: (row: T) => { id: string; title: string };
+    /**
+     * Columns that get a filter. Each header passes the column id to an
+     * `sp-table-column-filter` button.
+     */
+    @Input() columnFilters?: SpTableColumnFilterConfig<T>[];
+    /** Remembers the column filters of this table in local storage under this id. */
+    @Input() tableId?: string;
 
     @Input() dataSource: MatTableDataSource<T>;
 
@@ -279,11 +343,22 @@ export class SpTableComponent<T>
 
     readonly selection = new SelectionModel<T>(true, []);
 
+    readonly columnFilterService: SpTableColumnFilterService<T> = inject(
+        SpTableColumnFilterService,
+    );
+
     private changeDetectorRef = inject(ChangeDetectorRef);
     private localStorageService = inject(LocalStorageService);
     private featureCardService = inject(FeatureCardService);
     private assetBrowserService = inject(SpAssetBrowserService);
     private assetContextService = inject(SpTableAssetContextService);
+    private liveAnnouncer = inject(LiveAnnouncer);
+    private translateService = inject(TranslateService);
+    private hostElement = inject<ElementRef<HTMLElement>>(ElementRef);
+    private injector = inject(Injector);
+    private columnFilterSubscription?: Subscription;
+    private appliedNameSearch = '';
+    private restoredColumnFilterTableId?: string;
     private renderedDataSubscription?: Subscription;
     private connectedDataSource?: MatTableDataSource<T>;
     private assetDataSubscription?: Subscription;
@@ -320,10 +395,20 @@ export class SpTableComponent<T>
                     this.assetContextService.buildAssetContextIndex(assetData);
                 this.applyAssetContextSortingAccessor();
                 this.refreshRenderedRows();
+                this.onAssetContextLoaded();
             });
         this.nameSearchSubscription = this.nameSearchInput$
             .pipe(debounceTime(150), distinctUntilChanged())
             .subscribe(value => this.applyNameSearchFilter(value));
+        this.columnFilterService.connect(
+            () => this.dataSource?.data ?? [],
+            row => this.matchesFavorites(row) && this.matchesNameSearch(row),
+            () => this.filteredRowCount,
+        );
+        this.columnFilterSubscription =
+            this.columnFilterService.filtersChanged$.subscribe(() =>
+                this.onColumnFiltersChanged(),
+            );
         this.updateCompactLayout();
     }
 
@@ -349,10 +434,18 @@ export class SpTableComponent<T>
     }
 
     ngOnChanges(changes: SimpleChanges) {
+        if (
+            changes['columnFilters'] ||
+            changes['tableId'] ||
+            changes['assetContextConfig']
+        ) {
+            this.configureColumnFilters();
+        }
+
         if (changes['dataSource']) {
             this.visiblePageRows = [];
             this.applyAssetContextSortingAccessor();
-            this.configureNameSearch();
+            this.configureFiltering();
             if (this.viewInitialized) {
                 this.bindDataSource();
             }
@@ -377,14 +470,17 @@ export class SpTableComponent<T>
             this.refreshRenderedRows();
         }
 
-        if (changes['nameSearchConfig'] && !changes['dataSource']) {
-            this.configureNameSearch();
+        if (
+            !changes['dataSource'] &&
+            (changes['nameSearchConfig'] || changes['columnFilters'])
+        ) {
+            this.configureFiltering();
         }
         if (changes['favoriteIds']) {
             if (!this.favoriteIds) {
                 this.favoritesOnly = false;
             }
-            this.configureNameSearch();
+            this.configureFiltering();
             if (this.dataSource) {
                 this.dataSource.data = [...this.dataSource.data];
             }
@@ -400,6 +496,7 @@ export class SpTableComponent<T>
         this.assetDataSubscription?.unsubscribe();
         this.nameSearchSubscription?.unsubscribe();
         this.columnDefsSubscription?.unsubscribe();
+        this.columnFilterSubscription?.unsubscribe();
     }
 
     @HostListener('window:resize')
@@ -450,6 +547,97 @@ export class SpTableComponent<T>
 
     get shouldShowNameSearch(): boolean {
         return !!this.nameSearchConfig?.enabled;
+    }
+
+    get hasColumnFilters(): boolean {
+        return this.columnFilterService.configs().length > 0;
+    }
+
+    /** Shows the chip bar only while filters are active, or in views without headers. */
+    get showColumnFilterBar(): boolean {
+        return (
+            this.hasColumnFilters &&
+            (this.columnFilterService.hasActiveFilters() ||
+                this.showAddColumnFilter)
+        );
+    }
+
+    /** Offers the column list when a filterable column has no visible header. */
+    get showAddColumnFilter(): boolean {
+        const renderedColumns = this.renderedColumns;
+        return (
+            this.showCardView ||
+            this.columnFilterService
+                .configs()
+                .some(config => !renderedColumns.includes(config.columnId))
+        );
+    }
+
+    /** Anchors a panel opened from a header to the whole column. */
+    get columnFilterOrigin(): HTMLElement {
+        return (
+            this.openColumnFilterHeader() ??
+            this.columnFilterService.openFilter()?.origin ??
+            this.hostElement.nativeElement
+        );
+    }
+
+    /**
+     * Opens a panel from a header right beside the filter button. Without room
+     * on the right, it opens left of the column, so the values stay visible.
+     */
+    readonly columnFilterPositions = computed<ConnectedPosition[]>(() => {
+        const header = this.openColumnFilterHeader();
+        const button = this.columnFilterService.openFilter()?.origin;
+        if (!header || !button) {
+            return BELOW_TRIGGER_POSITIONS;
+        }
+        const headerLeft = header.getBoundingClientRect().left;
+        const buttonRight = button.getBoundingClientRect().right;
+        return [
+            {
+                originX: 'start',
+                originY: 'top',
+                overlayX: 'start',
+                overlayY: 'top',
+                offsetX: buttonRight - headerLeft + COLUMN_FILTER_PANEL_GAP,
+            },
+            {
+                originX: 'start',
+                originY: 'top',
+                overlayX: 'end',
+                overlayY: 'top',
+                offsetX: -COLUMN_FILTER_PANEL_GAP,
+            },
+            ...BELOW_TRIGGER_POSITIONS,
+        ];
+    });
+
+    get filteredRowCount(): number {
+        return this.dataSource?.filteredData?.length ?? 0;
+    }
+
+    get totalRowCount(): number {
+        return this.dataSource?.data?.length ?? 0;
+    }
+
+    get hasActiveNameSearch(): boolean {
+        return this.shouldShowNameSearch && this.appliedNameSearch !== '';
+    }
+
+    /** Explains an empty table, so filtered and really empty tables differ. */
+    get emptyStateMessage(): string {
+        const filtered = this.columnFilterService.hasActiveFilters();
+        if (filtered && this.hasActiveNameSearch) {
+            return _('No entries match the current filters and search.');
+        }
+        if (filtered) {
+            return _('No entries match the current filters.');
+        }
+        if (this.hasActiveNameSearch) {
+            return _('No entries match the current search.');
+        }
+        return _('No entries available.');
     }
 
     get nameSearchKeys(): Array<keyof T | 'name'> {
@@ -701,24 +889,20 @@ export class SpTableComponent<T>
             return;
         }
 
-        if (!this.shouldShowNameSearch && !this.favoritesOnly) {
-            this.dataSource.filter = '';
+        if (!this.shouldShowNameSearch) {
+            this.appliedNameSearch = '';
+            this.dataSource.filter = this.buildFilterKey();
             return;
         }
 
-        const normalizedSearch = value.trim().toLocaleLowerCase();
-        const normalizedFilter = this.favoritesOnly
-            ? JSON.stringify({ favoritesOnly: true, search: normalizedSearch })
-            : normalizedSearch;
-        if (this.dataSource.filter === normalizedFilter) {
+        this.appliedNameSearch = value.trim().toLocaleLowerCase();
+        const filterKey = this.buildFilterKey();
+        if (this.dataSource.filter === filterKey) {
             return;
         }
 
-        if (this.paginator && this.paginator.pageIndex !== 0) {
-            this.paginator.pageIndex = 0;
-        }
-
-        this.dataSource.filter = normalizedFilter;
+        this.resetPageIndex();
+        this.dataSource.filter = filterKey;
     }
 
     clearNameSearch() {
@@ -730,7 +914,58 @@ export class SpTableComponent<T>
         if (this.paginator) {
             this.paginator.pageIndex = 0;
         }
-        this.configureNameSearch();
+        this.configureFiltering();
+    }
+
+    /** Clears the search right away, without the typing delay. */
+    clearNameSearchNow() {
+        this.nameSearchTerm = '';
+        this.nameSearchInput$.next('');
+        this.applyNameSearchFilter('');
+    }
+
+    openColumnFilter(columnId: string | undefined, origin: HTMLElement) {
+        this.columnFilterService.open(columnId, origin);
+    }
+
+    closeColumnFilter() {
+        const openFilter = this.columnFilterService.openFilter();
+        if (!openFilter) {
+            return;
+        }
+        this.columnFilterService.close();
+        afterNextRender(() => this.restoreColumnFilterFocus(openFilter), {
+            injector: this.injector,
+        });
+    }
+
+    clearColumnFilter(columnId: string) {
+        this.columnFilterService.clearFilter(columnId);
+        afterNextRender(
+            () =>
+                this.focusColumnFilterButton(columnId) ||
+                this.hostElement.nativeElement
+                    .querySelector<HTMLElement>(
+                        '[data-cy="sp-table-filter-bar"] button',
+                    )
+                    ?.focus(),
+            { injector: this.injector },
+        );
+    }
+
+    clearAllColumnFilters() {
+        this.columnFilterService.clearAll();
+    }
+
+    /**
+     * Filters the rows again after column values changed without a new data
+     * array, e.g. values that a page loads later.
+     */
+    refreshColumnFilters() {
+        this.columnFilterService.dataVersion.update(version => version + 1);
+        if (this.columnFilterService.hasActiveFilters()) {
+            this.configureFiltering();
+        }
     }
 
     private isFavorite(row: T): boolean {
@@ -763,7 +998,7 @@ export class SpTableComponent<T>
             return;
         }
 
-        this.configureNameSearch();
+        this.configureFiltering();
         this.applyAssetContextSortingAccessor();
         this.dataSource.paginator = this.showPaginator ? this.paginator : null;
 
@@ -771,7 +1006,12 @@ export class SpTableComponent<T>
         // the connection to the MatTableDataSource (paging, sorting, filter).
         this.connectedDataSource = this.dataSource;
         this.renderedDataSubscription = this.dataSource.connect().subscribe({
-            next: rows => this.updateRenderedState(rows ?? []),
+            next: rows => {
+                this.columnFilterService.dataVersion.update(
+                    version => version + 1,
+                );
+                this.updateRenderedState(rows ?? []);
+            },
         });
     }
 
@@ -797,7 +1037,12 @@ export class SpTableComponent<T>
         this.updateRenderedState(this.visiblePageRows, false);
     }
 
-    private configureNameSearch() {
+    /**
+     * Combines favourites, the name search and the column filters in one
+     * filter predicate. The filter string only changes to make the data
+     * source filter again. The predicate reads the current state itself.
+     */
+    private configureFiltering() {
         if (!this.dataSource) {
             return;
         }
@@ -813,38 +1058,255 @@ export class SpTableComponent<T>
             this.defaultFilterPredicates.get(this.dataSource) ??
             this.dataSource.filterPredicate;
 
-        if (!this.shouldShowNameSearch && !this.favoritesOnly) {
+        if (!this.shouldShowNameSearch) {
             this.nameSearchTerm = '';
+        }
+        this.appliedNameSearch = this.nameSearchTerm.trim().toLocaleLowerCase();
+
+        if (
+            !this.shouldShowNameSearch &&
+            !this.favoritesOnly &&
+            !this.hasColumnFilters
+        ) {
             this.dataSource.filterPredicate = defaultFilterPredicate;
             this.dataSource.filter = '';
             return;
         }
 
         this.dataSource.filterPredicate = (row, filter) => {
-            if (this.favoritesOnly && !this.isFavorite(row)) {
+            if (
+                !this.matchesFavorites(row) ||
+                !this.columnFilterService.matches(row)
+            ) {
                 return false;
             }
-            const normalizedFilter = this.favoritesOnly
-                ? (JSON.parse(filter).search as string)
-                : filter.trim().toLocaleLowerCase();
-            if (!normalizedFilter) {
+            // The search term is the first part of the filter string, so a
+            // filter set from outside still works as a search.
+            const search = filter
+                .split(FILTER_KEY_SEPARATOR)[0]
+                .trim()
+                .toLocaleLowerCase();
+            if (!search) {
                 return true;
             }
-
             if (!this.shouldShowNameSearch) {
-                return defaultFilterPredicate(row, normalizedFilter);
+                return defaultFilterPredicate(row, search);
             }
-
-            return this.nameSearchKeys.some(searchKey => {
-                const searchValue = (row as Record<string, unknown>)[
-                    searchKey as string
-                ];
-                return String(searchValue ?? '')
-                    .toLocaleLowerCase()
-                    .includes(normalizedFilter);
-            });
+            return this.matchesSearchTerm(row, search);
         };
-        this.applyNameSearchFilter(this.nameSearchTerm);
+        this.dataSource.filter = this.buildFilterKey();
+    }
+
+    private matchesFavorites(row: T): boolean {
+        return !this.favoritesOnly || this.isFavorite(row);
+    }
+
+    private matchesNameSearch(row: T): boolean {
+        const search = this.appliedNameSearch;
+        if (!this.shouldShowNameSearch || !search) {
+            return true;
+        }
+        return this.matchesSearchTerm(row, search);
+    }
+
+    private matchesSearchTerm(row: T, search: string): boolean {
+        return this.nameSearchKeys.some(searchKey => {
+            const searchValue = (row as Record<string, unknown>)[
+                searchKey as string
+            ];
+            return String(searchValue ?? '')
+                .toLocaleLowerCase()
+                .includes(search);
+        });
+    }
+
+    /**
+     * Builds the filter string of the data source. Without favourites and
+     * column filters it is the plain search term.
+     */
+    private buildFilterKey(): string {
+        if (
+            !this.favoritesOnly &&
+            !this.columnFilterService.hasActiveFilters()
+        ) {
+            return this.appliedNameSearch;
+        }
+
+        return [
+            this.appliedNameSearch,
+            this.favoritesOnly ? 'favorites' : '',
+            JSON.stringify(this.columnFilterService.filters()),
+        ].join(FILTER_KEY_SEPARATOR);
+    }
+
+    private resetPageIndex() {
+        if (this.paginator && this.paginator.pageIndex !== 0) {
+            this.paginator.pageIndex = 0;
+        }
+    }
+
+    private configureColumnFilters() {
+        const configs: SpTableResolvedColumnFilterConfig<T>[] = (
+            this.columnFilters ?? []
+        ).map(config => this.resolveColumnFilter(config));
+        if (this.columnFilters && this.assetContextConfig) {
+            configs.push(this.resolveColumnFilter(this.assetContextFilter()));
+        }
+        this.columnFilterService.configs.set(this.inColumnOrder(configs));
+
+        // Stored filters are read once per table id, later only cleaned up.
+        const readStored =
+            !!this.tableId && this.restoredColumnFilterTableId !== this.tableId;
+        const source: Record<string, unknown> = readStored
+            ? (this.localStorageService.get<Record<string, unknown>>(
+                  this.columnFilterStorageKey(),
+                  {},
+              ) ?? {})
+            : this.columnFilterService.filters();
+        this.restoredColumnFilterTableId = this.tableId;
+
+        const filters: Record<string, SpTableColumnFilter> = {};
+        configs.forEach(config => {
+            const filter = sanitizeColumnFilter(
+                config,
+                source[config.columnId],
+            );
+            if (filter) {
+                filters[config.columnId] = filter;
+            }
+        });
+        this.columnFilterService.restore(filters);
+    }
+
+    /** Filters by the sites, assets and labels shown in the asset context column. */
+    private assetContextFilter(): SpTableColumnFilterConfig<T> {
+        return {
+            columnId: this.assetContextColumnId,
+            label: _('Asset Context'),
+            type: 'enum',
+            value: row => {
+                const assetContext = this.getAssetContext(row);
+                return assetContext
+                    ? [
+                          ...assetContext.sites,
+                          ...assetContext.assets,
+                          ...assetContext.labels,
+                      ].map(item => item.label)
+                    : [];
+            },
+        };
+    }
+
+    /** Sorts the filters like the table columns, so menus match the header. */
+    private inColumnOrder(
+        configs: SpTableResolvedColumnFilterConfig<T>[],
+    ): SpTableResolvedColumnFilterConfig<T>[] {
+        const position = (columnId: string) => {
+            const index = this.columns?.indexOf(columnId) ?? -1;
+            return index === -1 ? Number.MAX_SAFE_INTEGER : index;
+        };
+        return [...configs].sort(
+            (left, right) => position(left.columnId) - position(right.columnId),
+        );
+    }
+
+    /**
+     * Filters again once the asset data has loaded, because the asset context
+     * filter needs it and stored filters may already use it.
+     */
+    private onAssetContextLoaded() {
+        if (this.columnFilterService.isActive(this.assetContextColumnId)) {
+            this.refreshColumnFilters();
+        } else {
+            this.columnFilterService.dataVersion.update(version => version + 1);
+        }
+    }
+
+    private resolveColumnFilter(
+        config: SpTableColumnFilterConfig<T>,
+    ): SpTableResolvedColumnFilterConfig<T> {
+        const value: (row: T) => SpTableColumnFilterValue =
+            config.value ??
+            (row => this.dataSource?.sortingDataAccessor(row, config.columnId));
+        return {
+            columnId: config.columnId,
+            label: config.label,
+            type: config.type,
+            value,
+            options: () =>
+                config.options ??
+                this.collectColumnFilterOptions(config, value),
+            allowEmpty: config.allowEmpty,
+        };
+    }
+
+    /** Lists the distinct values of a column, sorted by their label. */
+    private collectColumnFilterOptions(
+        config: SpTableColumnFilterConfig<T>,
+        value: (row: T) => SpTableColumnFilterValue,
+    ): SpTableColumnFilterOption[] {
+        const values = new Set(
+            (this.dataSource?.data ?? []).flatMap(row =>
+                toValueList(value(row)),
+            ),
+        );
+        return Array.from(values)
+            .map(item => ({
+                value: item,
+                label: config.optionLabel?.(item) ?? item,
+            }))
+            .sort((left, right) => left.label.localeCompare(right.label));
+    }
+
+    private onColumnFiltersChanged() {
+        this.storeColumnFilters();
+        this.resetPageIndex();
+        this.configureFiltering();
+        this.liveAnnouncer.announce(
+            `${this.translateService.instant('Entries shown')}: ` +
+                `${this.filteredRowCount} ` +
+                `${this.translateService.instant('of')} ${this.totalRowCount}`,
+        );
+    }
+
+    private storeColumnFilters() {
+        if (this.tableId) {
+            this.localStorageService.set(
+                this.columnFilterStorageKey(),
+                this.columnFilterService.filters(),
+            );
+        }
+    }
+
+    private openColumnFilterHeader(): HTMLElement | undefined {
+        return (
+            this.columnFilterService
+                .openFilter()
+                ?.origin.closest<HTMLElement>('th') ?? undefined
+        );
+    }
+
+    private columnFilterStorageKey(): string {
+        return COLUMN_FILTER_STORAGE_KEY_PREFIX + this.tableId;
+    }
+
+    private restoreColumnFilterFocus(openFilter: SpTableOpenColumnFilter) {
+        if (openFilter.origin.isConnected) {
+            openFilter.origin.focus();
+            return;
+        }
+        if (openFilter.columnId) {
+            this.focusColumnFilterButton(openFilter.columnId);
+        }
+    }
+
+    private focusColumnFilterButton(columnId: string): boolean {
+        const button =
+            this.hostElement.nativeElement.querySelector<HTMLElement>(
+                `[data-cy="sp-table-column-filter-${columnId}"]`,
+            );
+        button?.focus();
+        return !!button;
     }
 
     private updateRenderedState(rows: T[], reconcileSelection = true) {

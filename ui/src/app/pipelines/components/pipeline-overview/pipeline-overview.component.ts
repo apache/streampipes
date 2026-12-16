@@ -51,6 +51,8 @@ import {
     SpTableActionsDirective,
     SpTableAssetContextConfig,
     SpTableCardDirective,
+    SpTableColumnFilterComponent,
+    SpTableColumnFilterConfig,
     SpTableComponent,
     SpTableMultiActionExecuteEvent,
     SpTableMultiActionOption,
@@ -61,7 +63,7 @@ import { MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatMenuItem } from '@angular/material/menu';
 import { AsyncPipe, DatePipe, NgTemplateOutlet } from '@angular/common';
-import { TranslatePipe } from '@ngx-translate/core';
+import { _, TranslatePipe } from '@ngx-translate/core';
 import { PipelineOverviewCardComponent } from './pipeline-overview-card/pipeline-overview-card.component';
 import { getPipelineStatus, PipelineStatus } from './pipeline-status';
 
@@ -76,6 +78,7 @@ import { FavoritesStore } from '../../../favorites/favorites.store';
     imports: [
         FavoriteToggleComponent,
         SpTableComponent,
+        SpTableColumnFilterComponent,
         MatSort,
         MatColumnDef,
         MatHeaderCellDef,
@@ -125,6 +128,10 @@ export class PipelineOverviewComponent implements OnInit, OnDestroy {
         resourceLinkType: 'pipeline',
         resourceIdKey: 'elementId',
     };
+    readonly columnFilters: SpTableColumnFilterConfig<PipelineSummaryDto>[] = [
+        { columnId: 'name', label: _('Name'), type: 'text' },
+        { columnId: 'lastModified', label: _('Last modified'), type: 'date' },
+    ];
     readonly bulkPipelineActionOptions: SpTableMultiActionOption[] = [
         { value: 'start', label: 'Start selected', icon: 'play_arrow' },
         { value: 'stop', label: 'Stop selected', icon: 'stop' },
