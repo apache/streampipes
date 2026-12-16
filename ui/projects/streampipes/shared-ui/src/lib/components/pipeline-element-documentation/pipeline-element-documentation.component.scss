@@ -22,7 +22,6 @@
 // container so nothing leaks into the rest of the application.
 :host ::ng-deep .sp-markdown-documentation {
     display: block;
-    max-width: 75ch;
     font-size: var(--font-size-sm);
     line-height: var(--line-height-relaxed);
 
