@@ -96,8 +96,16 @@ export class StaticSecretInputComponent
     onStatusChange(_status: any) {}
 
     onValueChange(value: any) {
+        if (this.staticProperty.encrypted) {
+            // The stored value is encrypted and cannot be edited partially.
+            // Clear it so the user enters a new secret from scratch.
+            this.staticProperty.encrypted = false;
+            value = '';
+            this.parentForm.controls[this.fieldName].setValue(value, {
+                emitEvent: false,
+            });
+        }
         this.staticProperty.value = value;
-        this.staticProperty.encrypted = false;
         this.emitUpdate();
     }
 }

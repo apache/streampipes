@@ -65,7 +65,24 @@ describe('StaticSecretInputComponent', () => {
         expect(component.staticProperty.encrypted).toBe(true);
     });
 
+    it('clears the encrypted value on first edit and shows the toggle', () => {
+        // Simulate a single keystroke on the ciphertext, e.g. deleting a char
+        component.parentForm.get('apiKey')?.setValue('secret-valu');
+        fixture.detectChanges();
+
+        expect(component.staticProperty.encrypted).toBe(false);
+        expect(component.parentForm.get('apiKey')?.value).toBe('');
+        expect(component.staticProperty.value).toBe('');
+        expect(input.value).toBe('');
+
+        toggleButton = fixture.nativeElement.querySelector(
+            '[data-cy="toggle-secret-visibility-apiKey"]',
+        );
+        expect(toggleButton).not.toBeNull();
+    });
+
     it('shows the toggle after entering a new value and keeps the value unchanged', () => {
+        component.parentForm.get('apiKey')?.setValue('secret-valu');
         component.parentForm.get('apiKey')?.setValue('new-secret');
         fixture.detectChanges();
 
