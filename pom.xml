@@ -56,7 +56,7 @@
         <commons-io.version>2.22.0</commons-io.version>
         <commons-jexl.version>3.7.1</commons-jexl.version>
         <commons-text.version>1.15.0</commons-text.version>
-        <disruptor.version>3.4.2</disruptor.version>
+        <disruptor.version>4.0.0</disruptor.version>
         <ditto-client.version>3.9.0</ditto-client.version>
         <error-prone.version>2.53.0</error-prone.version>
         <google-maps-services.version>2.2.0</google-maps-services.version>
