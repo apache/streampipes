@@ -58,9 +58,24 @@ describe('StaticSecretInputComponent', () => {
         );
     });
 
-    it('toggles visibility without changing the secret value', () => {
+    it('hides the visibility toggle while the stored value is encrypted', () => {
         expect(input.type).toBe('password');
         expect(input.value).toBe('secret-value');
+        expect(toggleButton).toBeNull();
+        expect(component.staticProperty.encrypted).toBe(true);
+    });
+
+    it('shows the toggle after entering a new value and keeps the value unchanged', () => {
+        component.parentForm.get('apiKey')?.setValue('new-secret');
+        fixture.detectChanges();
+
+        toggleButton = fixture.nativeElement.querySelector(
+            '[data-cy="toggle-secret-visibility-apiKey"]',
+        );
+
+        expect(component.staticProperty.encrypted).toBe(false);
+        expect(toggleButton).not.toBeNull();
+        expect(input.type).toBe('password');
         expect(toggleButton.type).toBe('button');
         expect(toggleButton.getAttribute('aria-label')).toBe('Show secret');
 
@@ -69,17 +84,15 @@ describe('StaticSecretInputComponent', () => {
 
         expect(input.type).toBe('text');
         expect(toggleButton.getAttribute('aria-label')).toBe('Hide secret');
-        expect(component.parentForm.get('apiKey')?.value).toBe('secret-value');
-        expect(component.staticProperty.value).toBe('secret-value');
-        expect(component.staticProperty.encrypted).toBe(true);
+        expect(component.parentForm.get('apiKey')?.value).toBe('new-secret');
+        expect(component.staticProperty.value).toBe('new-secret');
 
         toggleButton.click();
         fixture.detectChanges();
 
         expect(input.type).toBe('password');
         expect(toggleButton.getAttribute('aria-label')).toBe('Show secret');
-        expect(component.parentForm.get('apiKey')?.value).toBe('secret-value');
-        expect(component.staticProperty.value).toBe('secret-value');
-        expect(component.staticProperty.encrypted).toBe(true);
+        expect(component.parentForm.get('apiKey')?.value).toBe('new-secret');
+        expect(component.staticProperty.value).toBe('new-secret');
     });
 });
