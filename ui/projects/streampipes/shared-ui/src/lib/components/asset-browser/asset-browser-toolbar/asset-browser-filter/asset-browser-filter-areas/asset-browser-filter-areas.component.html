@@ -35,27 +35,20 @@
             [(ngModel)]="activeFilters.selectedAreas"
             data-cy="filters-areas-select"
         >
-            @for (site of sites; track site._id) {
-                @if (site.areas?.length) {
-                    <mat-optgroup [label]="site.label">
-                        @for (area of areas; track area) {
-                            @if (area.siteId === site._id) {
-                                <mat-option
-                                    [value]="area"
-                                    [attr.data-cy]="
-                                        'area-option-' +
-                                        site._id +
-                                        '-' +
-                                        area.area
-                                    "
-                                    class="smaller-font-size"
-                                >
-                                    {{ area.area }}
-                                </mat-option>
-                            }
-                        }
-                    </mat-optgroup>
-                }
+            @for (group of areaGroups; track group.site._id) {
+                <mat-optgroup [label]="group.site.label">
+                    @for (area of group.areas; track area.area) {
+                        <mat-option
+                            [value]="area"
+                            [attr.data-cy]="
+                                'area-option-' + area.siteId + '-' + area.area
+                            "
+                            class="smaller-font-size"
+                        >
+                            {{ area.area }}
+                        </mat-option>
+                    }
+                </mat-optgroup>
             }
         </mat-select>
     </mat-form-field>

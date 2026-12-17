@@ -20,9 +20,10 @@ import {
     Component,
     Input,
     OnChanges,
+    SimpleChanges,
     ChangeDetectionStrategy,
 } from '@angular/core';
-import { AssetSiteDesc } from '@streampipes/platform-services';
+import { AssetSiteDesc, SpAsset } from '@streampipes/platform-services';
 import {
     AssetAreaFilter,
     AssetFilter,
@@ -54,13 +55,37 @@ export class AssetBrowserFilterAreasComponent implements OnChanges {
     sites: AssetSiteDesc[] = [];
 
     @Input()
+    assets: SpAsset[] = [];
+
+    @Input()
     activeFilters: AssetFilter;
 
     areas: AssetAreaFilter[] = [];
 
-    ngOnChanges(): void {
-        this.areas = getAssetAreas(this.sites);
-        this.activeFilters.selectedAreas ??= [...this.areas];
+    areaGroups: { site: AssetSiteDesc; areas: AssetAreaFilter[] }[] = [];
+
+    ngOnChanges(changes: SimpleChanges): void {
+        const selectedAreas = this.activeFilters.selectedAreas;
+        const allPreviouslySelected =
+            !changes.activeFilters &&
+            this.areas.every(area =>
+                selectedAreas?.some(selected => this.compare(area, selected)),
+            );
+        this.areas = getAssetAreas(this.sites, this.assets);
+        this.activeFilters.selectedAreas =
+            selectedAreas === undefined || allPreviouslySelected
+                ? [...this.areas]
+                : this.areas.filter(area =>
+                      selectedAreas.some(selected =>
+                          this.compare(area, selected),
+                      ),
+                  );
+        this.areaGroups = this.sites
+            .map(site => ({
+                site,
+                areas: this.areas.filter(area => area.siteId === site._id),
+            }))
+            .filter(group => group.areas.length > 0);
     }
 
     selectAll(): void {

@@ -36,9 +36,20 @@ export interface AssetAreaFilter {
     area: string;
 }
 
-export function getAssetAreas(sites: AssetSiteDesc[]): AssetAreaFilter[] {
+export function getAssetAreas(
+    sites: AssetSiteDesc[],
+    assets: SpAsset[],
+): AssetAreaFilter[] {
     return sites.flatMap(site =>
-        (site.areas ?? []).map(area => ({ siteId: site._id, area })),
+        (site.areas ?? [])
+            .filter(area =>
+                assets.some(
+                    asset =>
+                        asset.assetSite?.siteId === site._id &&
+                        asset.assetSite?.area === area,
+                ),
+            )
+            .map(area => ({ siteId: site._id, area })),
     );
 }
 

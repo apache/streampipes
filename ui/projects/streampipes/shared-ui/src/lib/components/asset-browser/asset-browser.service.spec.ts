@@ -67,7 +67,7 @@ describe('SpAssetBrowserService area filters', () => {
         };
         const filters: AssetFilter = {
             selectedSites: [...sites],
-            selectedAreas: getAssetAreas(sites),
+            selectedAreas: getAssetAreas(sites, data.assets),
             selectedAssetModels: [...data.assets],
             selectedTypes: [],
             selectedLabels: [],
@@ -137,14 +137,14 @@ describe('SpAssetBrowserService area filters', () => {
     });
 
     it('returns no resources for None and resets to all resources including unassigned assets', () => {
-        const { service, filters } = setup();
+        const { service, filters, data } = setup();
         filters.selectedAreas = [];
         service.applyFilters(filters);
         expect(service.currentAssetFilter$.value.selectedAssets).toEqual([]);
         expect(service.currentAssetFilter$.value.filterActive).toBe(true);
         service.resetFilters();
         expect(service.filter$.value.selectedAreas).toEqual(
-            getAssetAreas(sites),
+            getAssetAreas(sites, data.assets),
         );
         expect(service.currentAssetFilter$.value.filterActive).toBe(false);
         expect(service.currentAssetFilter$.value.selectedAssets).toHaveLength(
@@ -171,12 +171,51 @@ describe('SpAssetBrowserService area filters', () => {
     });
 
     it('selects new areas on refresh when all areas were selected', () => {
-        const { service, refresh } = setup();
+        const { service, refresh, data } = setup();
+        data.assets = [...data.assets, asset('new', 'north', 'New area')];
         refresh([
             { ...sites[0], areas: ['Hall', 'Warehouse', 'New area'] },
             sites[1],
         ]);
         expect(service.filter$.value.selectedAreas).toHaveLength(4);
+    });
+
+    it('does not offer unused configured areas after refresh', () => {
+        const { service, refresh } = setup();
+        refresh([
+            { ...sites[0], areas: ['Hall', 'Warehouse', 'Empty Hall'] },
+            sites[1],
+        ]);
+        expect(service.filter$.value.selectedAreas).toHaveLength(3);
+        expect(service.currentAssetFilter$.value.filterActive).toBe(false);
+    });
+
+    it('treats All as all used areas within the selected sites, including unassigned assets', () => {
+        const { service, filters } = setup();
+        filters.selectedSites = [sites[0]];
+        filters.selectedAreas = [
+            { siteId: 'north', area: 'Hall' },
+            { siteId: 'north', area: 'Warehouse' },
+        ];
+        service.applyFilters(filters);
+        expect(
+            service.currentAssetFilter$.value.selectedAssets.map(
+                a => a.assetId,
+            ),
+        ).toEqual(['north-hall', 'warehouse', 'no-area']);
+    });
+
+    it('refreshes area selections within the selected sites only', () => {
+        const { service, filters, refresh } = setup();
+        filters.selectedSites = [sites[0]];
+        filters.selectedAreas = [
+            { siteId: 'north', area: 'Hall' },
+            { siteId: 'north', area: 'Warehouse' },
+        ];
+        refresh(sites);
+        expect(service.filter$.value.selectedAreas).toEqual(
+            filters.selectedAreas,
+        );
     });
 
     it('keeps filtering usable for sites without configured areas', () => {

@@ -152,7 +152,7 @@ export class SpAssetBrowserService {
                 selectedSites: [...data.sites].sort((a, b) =>
                     a.label.localeCompare(b.label),
                 ),
-                selectedAreas: getAssetAreas(data.sites),
+                selectedAreas: getAssetAreas(data.sites, data.assets),
                 selectedLabels: [...data.labels],
                 selectedTypes: [...this.typeService.getTypeDescriptions()],
                 selectedAssetModels: [...data.assets],
@@ -195,9 +195,15 @@ export class SpAssetBrowserService {
         );
         const allAreasSelected =
             filter.selectedAreas === undefined ||
-            this.allSelected(
-                getAssetAreas(clonedLoadedAssetData.sites),
-                filter.selectedAreas,
+            getAssetAreas(
+                filter.selectedSites,
+                clonedLoadedAssetData.assets,
+            ).every(area =>
+                filter.selectedAreas.some(
+                    selected =>
+                        selected.siteId === area.siteId &&
+                        selected.area === area.area,
+                ),
             );
         const allLabelsSelected = this.allSelected(
             clonedLoadedAssetData.labels,
@@ -286,19 +292,27 @@ export class SpAssetBrowserService {
         const previousTypes = this.typeService.getTypeDescriptions();
         const currentTypes = this.typeService.getTypeDescriptions();
 
+        const selectedSites = this.refreshSelectedItems(
+            previousAssetData?.sites ?? [],
+            this.loadedAssetData.sites,
+            activeFilters.selectedSites,
+            site => site._id,
+        );
+
         return {
-            selectedSites: this.refreshSelectedItems(
-                previousAssetData?.sites ?? [],
-                this.loadedAssetData.sites,
-                activeFilters.selectedSites,
-                site => site._id,
-            ),
+            selectedSites,
             selectedAreas:
                 activeFilters.selectedAreas === undefined
-                    ? getAssetAreas(this.loadedAssetData.sites)
+                    ? getAssetAreas(selectedSites, this.loadedAssetData.assets)
                     : this.refreshSelectedItems(
-                          getAssetAreas(previousAssetData?.sites ?? []),
-                          getAssetAreas(this.loadedAssetData.sites),
+                          getAssetAreas(
+                              activeFilters.selectedSites,
+                              previousAssetData?.assets ?? [],
+                          ),
+                          getAssetAreas(
+                              selectedSites,
+                              this.loadedAssetData.assets,
+                          ),
                           activeFilters.selectedAreas,
                           area => JSON.stringify([area.siteId, area.area]),
                       ),
