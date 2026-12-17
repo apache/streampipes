@@ -18,15 +18,12 @@
 
 package org.apache.streampipes.storage.api.pipeline;
 
-import org.apache.streampipes.model.pipeline.ManagingResource;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.storage.api.core.CRUDStorage;
 
 import java.util.List;
 
 public interface IPipelineStorage extends CRUDStorage<Pipeline> {
-
-  List<Pipeline> findByManagingResource(ManagingResource managingResource);
 
   List<String> getPipelinesUsingAdapter(String adapterId);
 }

@@ -18,15 +18,12 @@
 
 package org.apache.streampipes.storage.couchdb.impl.pipeline;
 
-import org.apache.streampipes.couchdb.client.design.DesignDocument;
-import org.apache.streampipes.model.pipeline.ManagingResource;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.storage.api.pipeline.IPipelineStorage;
 import org.apache.streampipes.storage.couchdb.CouchDbStores;
 import org.apache.streampipes.storage.couchdb.impl.core.DefaultCrudStorage;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 
 public class PipelineStorageImpl extends DefaultCrudStorage<Pipeline> implements IPipelineStorage {
@@ -34,32 +31,8 @@ public class PipelineStorageImpl extends DefaultCrudStorage<Pipeline> implements
   private static final String ADAPTER_VIEW = "adapters/used-adapters";
   private static final String ALL_PIPELINES_VIEW = "pipelines/all";
 
-  // Keep the existing CouchDB view name and map function for installed databases.
-  private static final String BY_MANAGING_RESOURCE = "by-owner";
-  private static final DesignDocument MANAGED_OUTPUTS = DesignDocument.named("managed-outputs")
-      .withView(BY_MANAGING_RESOURCE,
-      "function(doc) { var owner = doc.managedBy;"
-          + " if (owner && owner.resourceType) emit([owner.resourceType, owner.resourceId], null); }");
-
   public PipelineStorageImpl(CouchDbStores stores) {
     super(stores.gson("pipeline"), Pipeline.class);
-  }
-
-  public static boolean isManagingResourceViewCurrent(CouchDbStores stores) {
-    return stores.database("pipeline").design().get(MANAGED_OUTPUTS.name())
-        .filter(MANAGED_OUTPUTS::sameDefinitionAs).isPresent();
-  }
-
-  public static void installManagingResourceView(CouchDbStores stores) {
-    stores.database("pipeline").design().sync(MANAGED_OUTPUTS);
-  }
-
-  @Override
-  public List<Pipeline> findByManagingResource(ManagingResource owner) {
-    return view(MANAGED_OUTPUTS.name() + "/" + BY_MANAGING_RESOURCE, Pipeline.class)
-        .key(List.of(owner.resourceType(), owner.resourceId())).docs().stream()
-        .sorted(Comparator.comparingLong(Pipeline::getCreatedAt).thenComparing(Pipeline::getPipelineId))
-        .toList();
   }
 
   @Override

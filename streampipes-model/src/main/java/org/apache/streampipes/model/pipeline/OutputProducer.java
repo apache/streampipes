@@ -30,4 +30,8 @@ public interface OutputProducer extends Storable {
   ManagingResource managingResource();
 
   List<String> outputStreamIds();
+
+  List<String> getManagedPipelineIds();
+
+  void setManagedPipelineIds(List<String> ids);
 }

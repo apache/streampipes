@@ -59,7 +59,7 @@ public class ManagedOutputService {
   }
 
   public ManagedOutputs describe(OutputProducer producer, List<ManagedOutputs.Target> targets, boolean editable) {
-    var pipelines = resources.managePipelines().getDb().findByManagingResource(producer.managingResource());
+    var pipelines = load(producer);
     var valid = pipelines.stream().filter(p -> isManagedOutput(producer, p)).toList();
     var outputs = targets.stream().map(target -> new ManagedOutputs.Output(target, valid.stream()
         .filter(p -> target.streamId().equals(p.getStreams().getFirst().getElementId()))
@@ -154,8 +154,15 @@ public class ManagedOutputService {
     return UUID.nameUUIDFromBytes(snapshot.getBytes(StandardCharsets.UTF_8)).toString();
   }
 
+  private List<Pipeline> load(OutputProducer producer) {
+    // A deleted pipeline (for example during reset) is dropped on the next save.
+    return producer.getManagedPipelineIds().stream().distinct()
+        .map(id -> resources.managePipelines().getDb().getElementById(id))
+        .filter(Objects::nonNull).toList();
+  }
+
   public List<Pipeline> resolve(OutputProducer parent) {
-    var children = resources.managePipelines().getDb().findByManagingResource(parent.managingResource());
+    var children = load(parent);
     for (var child : children) {
       if (!isManagedOutput(parent, child)) {
         throw new IllegalStateException("Invalid output pipeline " + child.getPipelineId());
@@ -190,14 +197,21 @@ public class ManagedOutputService {
                                         String actor, ParentWrite<T> parent) throws T {
     prepareUpdate(producer, previous);
     var created = new ArrayList<String>();
+    var ids = new ArrayList<String>();
     try {
       for (var pipeline : configured) {
         if (pipeline.getRev() == null) {
-          created.add(pipelineManager.obtain().addPipeline(actor, pipeline));
+          var id = pipelineManager.obtain().addPipeline(actor, pipeline);
+          created.add(id);
+          ids.add(id);
+        } else {
+          ids.add(pipeline.getPipelineId());
         }
       }
+      producer.setManagedPipelineIds(ids);
       parent.save();
     } catch (Exception failure) {
+      producer.setManagedPipelineIds(previous.stream().map(Pipeline::getPipelineId).toList());
       for (var id : created) {
         try {
           resources.managePipelines().delete(id);
@@ -212,8 +226,13 @@ public class ManagedOutputService {
   /** Check the snapshot before writing the producer. A sink can run even when its producer is stopped. */
   public void prepareUpdate(OutputProducer producer, List<Pipeline> previous) {
     var db = resources.managePipelines().getDb();
-    if (!versions(db.findByManagingResource(producer.managingResource())).equals(versions(previous))) {
-      throw new StorageConflictException("Outputs changed. Refresh before editing.");
+    // Check only the stored snapshot. The incoming producer can contain client-supplied IDs.
+    for (var child : previous) {
+      var current = db.getElementById(child.getPipelineId());
+      if (current == null || !producer.managingResource().equals(current.getManagedBy())
+          || !Objects.equals(current.getRev(), child.getRev())) {
+        throw new StorageConflictException("Outputs changed. Refresh before editing.");
+      }
     }
     for (var child : previous) {
       if (child.isRunning()) {
@@ -335,20 +354,20 @@ public class ManagedOutputService {
 
   // A malformed output must not prevent operations on valid siblings. Edits still require strict resolution.
   private List<Pipeline> lifecycleOutputs(OutputProducer parent, List<String> warnings) {
-    List<Pipeline> children;
-    try {
-      children = resources.managePipelines().getDb().findByManagingResource(parent.managingResource());
-    } catch (StorageException failure) {
-      warnings.add("Could not load managed outputs: " + failure.getMessage());
-      return List.of();
-    }
-    return children.stream().filter(child -> {
-      if (isManagedOutput(parent, child)) {
-        return true;
+    var children = new ArrayList<Pipeline>();
+    for (var id : parent.getManagedPipelineIds().stream().distinct().toList()) {
+      try {
+        var child = resources.managePipelines().getDb().getElementById(id);
+        if (isManagedOutput(parent, child)) {
+          children.add(child);
+        } else {
+          warnings.add("Invalid output pipeline " + id);
+        }
+      } catch (StorageException failure) {
+        warnings.add("Could not load output " + id + ": " + failure.getMessage());
       }
-      warnings.add("Invalid output pipeline " + (child == null ? "(missing)" : child.getPipelineId()));
-      return false;
-    }).toList();
+    }
+    return children;
   }
 
   private void execute(Pipeline pipeline, boolean start, boolean forceStop) {

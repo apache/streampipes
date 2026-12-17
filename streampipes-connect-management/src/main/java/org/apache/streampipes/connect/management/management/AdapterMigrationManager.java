@@ -98,6 +98,7 @@ public class AdapterMigrationManager extends AbstractMigrationManager implements
                 "Migration was performed by extensions service '{}'",
                 service.getServiceUrl());
 
+            migrationResult.element().setManagedPipelineIds(adapterDescription.getManagedPipelineIds());
             adapterStorage.updateElement(migrationResult.element());
             LOG.info("Adapter description is updated - Migration successfully completed at Core.");
           } else {

@@ -17,7 +17,7 @@
  * under the License.
  */
 // @ts-nocheck
-// Generated using typescript-generator version 3.2.1263 on 2026-12-15 16:40:32.
+// Generated using typescript-generator version 3.2.1263 on 2026-12-17 16:13:52.
 
 export class NamedStreamPipesEntity implements Storable {
     '@class':
@@ -107,6 +107,7 @@ export class AdapterDescription
     'eventGrounding': EventGrounding;
     'eventSchema': EventSchema;
     'icon': string;
+    'managedPipelineIds': string[];
     'rules': TransformationRuleDescriptionUnion[];
     'running': boolean;
     'selectedEndpointUrl': string;
@@ -136,6 +137,9 @@ export class AdapterDescription
         instance.eventGrounding = EventGrounding.fromData(data.eventGrounding);
         instance.eventSchema = EventSchema.fromData(data.eventSchema);
         instance.icon = data.icon;
+        instance.managedPipelineIds = __getCopyArrayFn(__identity<string>())(
+            data.managedPipelineIds,
+        );
         instance.rules = __getCopyArrayFn(
             TransformationRuleDescription.fromDataUnion,
         )(data.rules);
@@ -2850,7 +2854,10 @@ export class OutputConfiguration {
     }
 }
 
-export interface OutputProducer {}
+export interface OutputProducer extends Storable {
+    managedPipelineIds: string[];
+    running: boolean;
+}
 
 export class Pipeline implements Storable {
     _id: string;

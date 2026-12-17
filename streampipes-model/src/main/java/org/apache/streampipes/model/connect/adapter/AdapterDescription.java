@@ -64,6 +64,7 @@ public class AdapterDescription extends VersionedNamedStreamPipesEntity implemen
   private String correspondingDataStreamElementId;
 
   private TransformationConfig transformationConfig;
+  private List<String> managedPipelineIds = List.of();
 
   public AdapterDescription() {
     super();
@@ -88,6 +89,7 @@ public class AdapterDescription extends VersionedNamedStreamPipesEntity implemen
 
   public AdapterDescription(AdapterDescription other) {
     super(other);
+    setManagedPipelineIds(other.getManagedPipelineIds());
     this.config = new Cloner().staticProperties(other.getConfig());
     this.rules = other.getRules();
     this.icon = other.getIcon();
@@ -104,6 +106,16 @@ public class AdapterDescription extends VersionedNamedStreamPipesEntity implemen
     this.running = other.isRunning();
     this.deploymentConfiguration = other.getDeploymentConfiguration();
     this.transformationConfig = other.getTransformationConfig();
+  }
+
+  @Override
+  public List<String> getManagedPipelineIds() {
+    return managedPipelineIds == null ? List.of() : managedPipelineIds;
+  }
+
+  @Override
+  public void setManagedPipelineIds(List<String> ids) {
+    managedPipelineIds = ids == null ? List.of() : List.copyOf(ids);
   }
 
   @Override

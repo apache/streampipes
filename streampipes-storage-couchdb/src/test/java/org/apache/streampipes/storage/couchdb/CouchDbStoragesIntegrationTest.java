@@ -29,7 +29,6 @@ import org.apache.streampipes.model.client.user.UserAccount;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
 import org.apache.streampipes.model.dataset.DatasetMetadata;
 import org.apache.streampipes.model.file.FileMetadata;
-import org.apache.streampipes.model.pipeline.ManagingResource;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.schema.EventSchema;
 import org.apache.streampipes.model.topology.endpoint.EndpointResolutionResult;
@@ -213,12 +212,11 @@ public class CouchDbStoragesIntegrationTest {
   }
 
   @Test
-  void storesManagingResourceOnlyOnThePipeline() {
+  void storesManagedPipelineIdsOnTheAdapter() {
     var pipelines = new PipelineStorageImpl(stores);
     var independent = new Pipeline();
     independent.setPipelineId("independent");
     pipelines.persist(independent);
-    PipelineStorageImpl.installManagingResourceView(stores);
     var existing = pipelines.getElementById("independent");
     assertFalse(existing.isManaged());
     var adapters = new AdapterInstanceStorageImpl(stores);
@@ -228,11 +226,12 @@ public class CouchDbStoragesIntegrationTest {
     adapter.setElementId("managed-adapter");
     output.setManagedBy(adapter.managingResource());
     pipelines.persist(output);
+    adapter.setManagedPipelineIds(List.of(output.getPipelineId()));
     adapters.persist(adapter);
 
-    var properties = (Map<?, ?>) stores.database("adapterinstance").raw().get(adapter.getElementId()).get("properties");
-    assertFalse(properties.containsKey("persistPipelines"));
-    assertFalse(properties.containsKey("persistPipelineIds"));
+    var stored = adapters.getElementById(adapter.getElementId());
+    assertEquals(List.of("managed-sink"), stored.getManagedPipelineIds());
+    assertEquals(stored.getManagedPipelineIds(), new AdapterDescription(stored).getManagedPipelineIds());
     var row = stores.database("pipeline").raw().get("managed-sink");
     assertEquals(Map.of("resourceId", adapter.getElementId(), "resourceType", "adapter"), row.get("managedBy"));
     assertTrue(row.containsKey("actions"));
@@ -240,18 +239,9 @@ public class CouchDbStoragesIntegrationTest {
     assertEquals(adapter.managingResource(), read.getManagedBy());
     read.setRunning(true);
     assertTrue(pipelines.updateElement(read).isRunning());
-    var other = new Pipeline();
-    other.setPipelineId("other-sink");
-    other.setManagedBy(new ManagingResource("other-producer", adapter.getElementId()));
-    pipelines.persist(other);
-    assertEquals(List.of("managed-sink"), pipelines.findByManagingResource(adapter.managingResource()).stream()
-        .map(Pipeline::getPipelineId).toList());
-    assertEquals(List.of("other-sink"), pipelines.findByManagingResource(other.getManagedBy()).stream()
-        .map(Pipeline::getPipelineId).toList());
     pipelines.deleteElement(existing);
-    pipelines.deleteElement(pipelines.getElementById("other-sink"));
     pipelines.deleteElement(read);
-    adapters.deleteElement(adapter);
+    adapters.deleteElement(stored);
   }
 
   @Test

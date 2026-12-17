@@ -98,6 +98,7 @@ public class AdapterMasterManagement {
     String streamId = null;
     boolean streamCreated;
     adapterDescription.setElementId(adapterId);
+    adapterDescription.setManagedPipelineIds(List.of());
     try {
       streamId = ElementIdGenerator.makeElementId(SpDataStream.class);
       adapterDescription.setCreatedAt(System.currentTimeMillis());

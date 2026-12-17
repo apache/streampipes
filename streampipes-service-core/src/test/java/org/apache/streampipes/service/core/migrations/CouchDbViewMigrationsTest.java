@@ -26,7 +26,6 @@ import org.apache.streampipes.service.core.migrations.v099.AddAssetManagementVie
 import org.apache.streampipes.service.core.migrations.v099.AddFunctionStateViewMigration;
 import org.apache.streampipes.service.core.migrations.v099.AddRefreshTokenViewsMigration;
 import org.apache.streampipes.service.core.migrations.v099.AddScriptTemplateViewMigration;
-import org.apache.streampipes.service.core.migrations.v100.AddManagedOutputsViewMigration;
 import org.apache.streampipes.storage.couchdb.CouchDbStores;
 
 import org.junit.jupiter.api.Test;
@@ -42,22 +41,6 @@ class CouchDbViewMigrationsTest {
 
   private final InMemoryCouchTransport couch = new InMemoryCouchTransport();
   private final CouchDbStores stores = couch.stores();
-
-  @Test
-  void managedOutputsMigrationOnlyInstallsTheView() {
-    var migration = new AddManagedOutputsViewMigration(stores);
-    assertTrue(migration.shouldExecute());
-    couch.store("pipeline", """
-        {"_id":"existing","streams":[{"correspondingAdapterId":"adapter"}],"actions":[{}]}
-        """);
-    var original = couch.document("pipeline", "existing").toString();
-
-    migration.executeMigration();
-
-    assertFalse(migration.shouldExecute());
-    assertTrue(couch.document("pipeline", "_design/managed-outputs").path("views").has("by-owner"));
-    assertEquals(original, couch.document("pipeline", "existing").toString());
-  }
 
   @Test
   void datasetViewMigrationRunsUntilTheViewIsCurrent() throws IOException {

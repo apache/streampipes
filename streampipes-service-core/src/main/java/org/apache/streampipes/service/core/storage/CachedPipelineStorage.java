@@ -17,7 +17,6 @@
  */
 package org.apache.streampipes.service.core.storage;
 
-import org.apache.streampipes.model.pipeline.ManagingResource;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.serializers.json.JacksonSerializer;
 import org.apache.streampipes.storage.api.pipeline.IPipelineStorage;
@@ -44,11 +43,6 @@ public class CachedPipelineStorage
                         CacheManager cacheManager,
                         ObjectMapper objectMapper) {
     super(delegate, cacheManager, CACHE_NAME, objectMapper, Pipeline.class);
-  }
-
-  @Override
-  public List<Pipeline> findByManagingResource(ManagingResource managingResource) {
-    return delegate.findByManagingResource(managingResource);
   }
 
   @Override
