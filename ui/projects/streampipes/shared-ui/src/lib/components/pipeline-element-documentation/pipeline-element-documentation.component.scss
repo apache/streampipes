@@ -15,3 +15,144 @@
  * limitations under the License.
  *
  */
+
+// ngx-markdown renders the documentation via innerHTML, so the generated
+// elements do not carry Angular's encapsulation attributes. Style them
+// through ::ng-deep, but keep every rule scoped to the documentation
+// container so nothing leaks into the rest of the application.
+:host ::ng-deep .sp-markdown-documentation {
+    display: block;
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-relaxed);
+
+    > :first-child {
+        margin-top: 0;
+    }
+
+    > :last-child {
+        margin-bottom: 0;
+    }
+
+    h1,
+    h2,
+    h3 {
+        font-weight: var(--font-weight-semibold);
+        line-height: var(--line-height-tight);
+    }
+
+    h1 {
+        margin: var(--space-xl) 0 var(--space-sm);
+        font-size: var(--font-size-xl);
+    }
+
+    h2 {
+        margin: var(--space-xl) 0 var(--space-sm);
+        font-size: var(--font-size-lg);
+    }
+
+    h3 {
+        margin: var(--space-lg) 0 var(--space-xs);
+        font-size: var(--font-size-md);
+    }
+
+    h4 {
+        margin: var(--space-md) 0 var(--space-xs);
+        font-size: var(--font-size-sm);
+        font-weight: var(--font-weight-medium);
+        line-height: var(--line-height-normal);
+    }
+
+    p {
+        margin: var(--space-sm) 0;
+        font-size: inherit;
+        line-height: inherit;
+    }
+
+    ul,
+    ol {
+        margin: var(--space-sm) 0;
+        padding-left: var(--space-xl);
+    }
+
+    ul {
+        list-style: disc;
+    }
+
+    ol {
+        list-style: decimal;
+    }
+
+    li {
+        margin: var(--space-2xs) 0;
+    }
+
+    li > ul,
+    li > ol {
+        margin: var(--space-2xs) 0;
+    }
+
+    code {
+        padding: var(--space-2xs) var(--space-xs);
+        border: 1px solid var(--color-border-subtle);
+        border-radius: var(--radius-xs);
+        background: var(--color-bg-2);
+        font-family: monospace;
+        font-size: var(--font-size-xs);
+    }
+
+    pre {
+        margin: var(--space-md) 0;
+        padding: var(--space-md) var(--space-lg);
+        border: 1px solid var(--color-border-subtle);
+        border-radius: var(--radius-sm);
+        background: var(--color-bg-2);
+        overflow-x: auto;
+
+        code {
+            padding: 0;
+            border: none;
+            background: none;
+        }
+    }
+
+    blockquote {
+        margin: var(--space-md) 0;
+        padding: var(--space-2xs) 0 var(--space-2xs) var(--space-lg);
+        border-left: 1px solid var(--color-border-subtle);
+        color: var(--mat-sys-on-surface-variant);
+    }
+
+    hr {
+        margin: var(--space-xl) 0;
+        border: none;
+        border-top: 1px solid var(--color-border-subtle);
+    }
+
+    a {
+        color: var(--color-primary);
+    }
+
+    img {
+        max-width: 100%;
+    }
+
+    table {
+        display: block;
+        max-width: 100%;
+        margin: var(--space-md) 0;
+        border-collapse: collapse;
+        overflow-x: auto;
+    }
+
+    th,
+    td {
+        padding: var(--space-xs) var(--space-md);
+        border: 1px solid var(--color-border-subtle);
+        text-align: left;
+    }
+
+    th {
+        background: var(--color-bg-2);
+        font-weight: var(--font-weight-semibold);
+    }
+}
