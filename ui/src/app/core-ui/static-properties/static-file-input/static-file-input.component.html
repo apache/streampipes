@@ -72,61 +72,36 @@
             </div>
         }
         @if (!chooseExistingFileControl.value) {
-            <div>
-                @if (!chooseExistingFileControl.value) {
-                    <mat-form-field
-                        style="width: 95%"
-                        (click)="fileInput.click()"
-                    >
-                        <input
-                            matInput
-                            placeholder="{{ staticProperty.label }}"
-                            disabled
-                            (value)="(fileName)"
-                        />
-                        <input
-                            #fileInput
-                            type="file"
-                            style="display: none"
-                            (change)="handleFileInput($event.target.files)"
-                        />
-                        <div>
-                            {{ fileName }}
-                            @if (uploadStatus > 0) {
-                                <mat-progress-bar
-                                    mode="determinate"
-                                    value="{{ uploadStatus }}"
-                                ></mat-progress-bar>
-                            }
-                        </div>
-                        <button
-                            color="accent"
-                            matSuffix
-                            mat-button
-                            style="min-width: 0px"
-                        >
-                            @if (uploadStatus < 99) {
-                                <mat-icon>insert_drive_file</mat-icon>
-                            }
-                            @if (uploadStatus === 100) {
-                                <mat-icon class="green-icon"
-                                    >check_circle</mat-icon
-                                >
-                            }
-                        </button>
-                        @if (!hasInput) {
-                            <mat-error>
-                                {{ errorMessage }}
-                            </mat-error>
-                        }
-                    </mat-form-field>
+            <div class="mt-10 flex-col gap-md">
+                <sp-file-drop
+                    [accept]="acceptedFileTypes"
+                    [label]="'Drag and drop a file here' | translate"
+                    [description]="
+                        acceptedFileTypes
+                            ? ('Supported file types: {{types}}'
+                              | translate: { types: acceptedFileTypes })
+                            : ''
+                    "
+                    [browseLabel]="'Browse files' | translate"
+                    [fileNames]="fileName ? [fileName] : []"
+                    fileInputDataCy="static-file-upload-input"
+                    (filesSelected)="handleFileInput($event)"
+                    data-cy="static-file-drop-zone"
+                ></sp-file-drop>
+                @if (uploadStatus > 0) {
+                    <mat-progress-bar
+                        mode="determinate"
+                        [value]="uploadStatus"
+                    ></mat-progress-bar>
                 }
                 <div>
                     <button
+                        type="button"
                         color="accent"
                         mat-flat-button
                         (click)="upload()"
                         [disabled]="!fileName"
+                        data-cy="static-file-upload-button"
                     >
                         {{ 'Upload' | translate }}
                     </button>
