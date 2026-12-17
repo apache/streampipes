@@ -19,6 +19,7 @@
 import {
     ChangeDetectionStrategy,
     Component,
+    computed,
     input,
     output,
     signal,
@@ -52,15 +53,29 @@ export class FileDropComponent {
     readonly filesDropped = output<FileList>();
     readonly dragActive = signal(false);
 
+    private readonly acceptedTypes = computed(() =>
+        this.accept()
+            .toLowerCase()
+            .split(',')
+            .map(type => type.trim())
+            .filter(Boolean),
+    );
+
     onFileSelected(input: HTMLInputElement): void {
         if (input.files?.length) {
-            this.filesSelected.emit(input.files);
+            const selection = new DataTransfer();
+            Array.from(input.files).forEach(file => selection.items.add(file));
+            input.value = '';
+            this.filesSelected.emit(selection.files);
         }
     }
 
     onDragOver(event: DragEvent): void {
-        event.preventDefault();
-        this.dragActive.set(true);
+        const canDrop = this.canDrop(event.dataTransfer);
+        this.dragActive.set(canDrop);
+        if (canDrop) {
+            event.preventDefault();
+        }
     }
 
     onDragLeave(event: DragEvent): void {
@@ -71,35 +86,64 @@ export class FileDropComponent {
     }
 
     onDrop(event: DragEvent): void {
-        event.preventDefault();
-        event.stopPropagation();
         this.dragActive.set(false);
         const files = event.dataTransfer?.files;
         if (!files?.length) {
             return;
         }
 
-        const acceptedTypes = this.accept()
-            .toLowerCase()
-            .split(',')
-            .map(type => type.trim())
-            .filter(Boolean);
+        event.preventDefault();
+        event.stopPropagation();
+        if (!this.multiple() && files.length > 1) {
+            return;
+        }
+
+        const acceptedTypes = this.acceptedTypes();
         if (
             acceptedTypes.length === 0 ||
             Array.from(files).every(file =>
                 acceptedTypes.some(type =>
                     type.startsWith('.')
                         ? file.name.toLowerCase().endsWith(type)
-                        : type.endsWith('/*')
-                          ? file.type
-                                .toLowerCase()
-                                .startsWith(type.slice(0, -1))
-                          : file.type.toLowerCase() === type,
+                        : this.matchesMimeType(file.type, type),
                 ),
             )
         ) {
             this.filesDropped.emit(files);
             this.filesSelected.emit(files);
         }
+    }
+
+    private canDrop(dataTransfer: DataTransfer | null): boolean {
+        if (!dataTransfer?.types.includes('Files')) {
+            return false;
+        }
+
+        const items = Array.from(dataTransfer.items).filter(
+            item => item.kind === 'file',
+        );
+        if (!this.multiple() && items.length > 1) {
+            return false;
+        }
+
+        const acceptedTypes = this.acceptedTypes();
+        return items.every(
+            item =>
+                acceptedTypes.length === 0 ||
+                !item.type ||
+                // Filenames are protected during drag-over; check extensions on drop.
+                acceptedTypes.some(
+                    type =>
+                        type.startsWith('.') ||
+                        this.matchesMimeType(item.type, type),
+                ),
+        );
+    }
+
+    private matchesMimeType(mimeType: string, acceptedType: string): boolean {
+        const type = mimeType.toLowerCase();
+        return acceptedType.endsWith('/*')
+            ? type.startsWith(acceptedType.slice(0, -1))
+            : type === acceptedType;
     }
 }
