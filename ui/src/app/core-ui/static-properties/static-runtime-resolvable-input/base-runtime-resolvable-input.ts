@@ -77,6 +77,8 @@ export abstract class BaseRuntimeResolvableInput<
                 this.pipelineElement.appId;
             resolvableOptionsParameterRequest.belongsTo =
                 this.pipelineElement.belongsTo;
+            resolvableOptionsParameterRequest.deploymentConfiguration =
+                this.pipelineElement.deploymentConfiguration;
         } else {
             resolvableOptionsParameterRequest.deploymentConfiguration =
                 this.deploymentConfiguration;

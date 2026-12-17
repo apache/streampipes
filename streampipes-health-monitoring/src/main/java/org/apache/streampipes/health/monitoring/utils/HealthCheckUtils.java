@@ -35,8 +35,22 @@ public class HealthCheckUtils {
 
   public static void addFailedAttemptNotification(List<String> pipelineNotifications,
                                                   InvocableStreamPipesEntity pipelineElement) {
-    pipelineNotifications.add(getCurrentDatetime() + "Pipeline element '" + pipelineElement.getName()
-        + "' was not available and could not be restored.");
+    addFailedAttemptNotification(pipelineNotifications, pipelineElement, null);
+  }
+
+  /**
+   * @param reason why the element could not be restored, e.g. that no active service has the
+   *               service tags it is restricted to; {@code null} if unknown
+   */
+  public static void addFailedAttemptNotification(List<String> pipelineNotifications,
+                                                  InvocableStreamPipesEntity pipelineElement,
+                                                  String reason) {
+    var message = getCurrentDatetime() + "Pipeline element '" + pipelineElement.getName()
+        + "' was not available and could not be restored.";
+    if (reason != null && !reason.isBlank()) {
+      message += " " + reason + (reason.matches(".*[.?!]$") ? "" : ".");
+    }
+    pipelineNotifications.add(message);
   }
 
   public static void addPendingRecoveryNotification(List<String> pipelineNotifications,

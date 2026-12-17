@@ -254,7 +254,8 @@ public class EndpointResolutionManager {
     result.setCheckedAt(now);
 
     try {
-      var service = serviceSelector.selectService(target.appId(), target.serviceUrlProvider(), Set.of());
+      var service = serviceSelector.selectService(
+          target.appId(), target.serviceUrlProvider(), target.desiredServiceTags());
       var response = client.resolve(service, new EndpointResolutionRequest(
           target.type(), target.appId(), target.staticProperties()));
 

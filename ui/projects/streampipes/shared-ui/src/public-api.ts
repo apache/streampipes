@@ -49,6 +49,7 @@ export * from './lib/components/workspace-container/workspace-container.componen
 export * from './lib/components/page-nav-tabs/page-nav-tabs.component';
 export * from './lib/components/date-input/date-input.component';
 export * from './lib/components/element-id/element-id.component';
+export * from './lib/components/deployment-settings/deployment-settings.component';
 export * from './lib/components/form-field/form-field.component';
 export * from './lib/components/form-label/form-label.component';
 export * from './lib/components/property-scope-badge/property-scope-badge.component';
