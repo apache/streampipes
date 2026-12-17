@@ -77,7 +77,7 @@
         <jts-core.version>1.20.0</jts-core.version>
         <milvus-sdk-java.version>2.5.10</milvus-sdk-java.version>
         <mqtt-client.version>1.4.2</mqtt-client.version>
-        <nats.version>2.25.2</nats.version>
+        <nats.version>2.27.0</nats.version>
         <okhttp.version>4.12.0</okhttp.version>
         <opennlp.version>3.0.0</opennlp.version>
         <parquet.version>1.18.2</parquet.version>
@@ -88,7 +88,7 @@
 
         <rocketmq.version>5.2.0</rocketmq.version>
         <jsrosbridge.version>0.2.0</jsrosbridge.version>
-        <s3.version>2.57.8</s3.version>
+        <s3.version>2.60.2</s3.version>
         <siddhi.version>5.1.27</siddhi.version>
         <simple-java-mail.version>9.3.2</simple-java-mail.version>
         <slack-api.version>1.4.0</slack-api.version>

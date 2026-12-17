@@ -16,9 +16,17 @@
  *
  */
 
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+import {
+    DestroyRef,
+    Component,
+    inject,
+    Input,
+    ChangeDetectionStrategy,
+} from '@angular/core';
 import { AdapterDescription } from '@streampipes/platform-services';
 import {
+    CurrentUserService,
+    KeyboardShortcutService,
     SpBasicViewComponent,
     SpElementIdComponent,
     SpLabelComponent,
@@ -28,6 +36,8 @@ import {
     SpSpinnerComponent,
 } from '@streampipes/shared-ui';
 import { TranslatePipe } from '@ngx-translate/core';
+import { Router } from '@angular/router';
+import { UserPrivilege } from '../../../../core/auth/user-privilege.enum';
 
 @Component({
     selector: 'sp-adapter-details-layout',
@@ -45,6 +55,29 @@ import { TranslatePipe } from '@ngx-translate/core';
     ],
 })
 export class SpAdapterDetailsLayoutComponent {
+    private shortcutService = inject(KeyboardShortcutService);
+    private currentUserService = inject(CurrentUserService);
+    private router = inject(Router);
+
+    constructor() {
+        const shortcutReg = this.shortcutService.register('adapter-details', [
+            { key: 'e', action: () => this.onShortcutEdit() },
+        ]);
+        inject(DestroyRef).onDestroy(() => shortcutReg.unregister());
+    }
+
+    private onShortcutEdit(): void {
+        if (
+            this.adapter?.elementId &&
+            !this.adapterNotFound &&
+            this.currentUserService.hasRole(
+                UserPrivilege.PRIVILEGE_WRITE_ADAPTER,
+            )
+        ) {
+            this.router.navigate(['connect', 'edit', this.adapter.elementId]);
+        }
+    }
+
     @Input()
     adapter: AdapterDescription;
 

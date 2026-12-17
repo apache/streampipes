@@ -5,7 +5,7 @@
   "'Ctrl/Cmd + F' in table widget filter dropdown (charts type -> table)": "'Ctrl/Cmd + F' na liście filtrów widżetu tabeli (typ wykresu -> tabela)",
   "'Ctrl/Cmd + S' in chart/dashboard/pipeline edit view or asset link dialog": "'Ctrl/Cmd + S' w widoku edycji wykresu, pulpitu lub strumienia albo w oknie dialogowym łącza zasobu",
   "'Delete/Backspace' in pipeline editor": "'Delete/Backspace' w edytorze strumienia",
-  "'E' in dashboard/pipeline panel": "'E' w panelu pulpitu lub strumienia",
+  "'E' in pipeline/dashboard/chart/adapter/asset view": "'E' w widoku strumienia/pulpitu/wykresu/adaptera/zasobu",
   "'Esc' Dialog keyboard behavior": "'Esc' przy otwartych oknach dialogowych",
   "(This might crash the browser)": "(Może to spowodować awarię przeglądarki)",
   "(dynamic options cannot be saved and are hidden)": "(opcje dynamiczne nie mogą być zapisane i są ukryte)",
