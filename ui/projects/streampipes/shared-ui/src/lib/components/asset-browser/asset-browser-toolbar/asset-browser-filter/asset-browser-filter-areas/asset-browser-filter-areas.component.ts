@@ -68,6 +68,7 @@ export class AssetBrowserFilterAreasComponent implements OnChanges {
         const selectedAreas = this.activeFilters.selectedAreas;
         const allPreviouslySelected =
             !changes.activeFilters &&
+            this.areas.length > 0 &&
             this.areas.every(area =>
                 selectedAreas?.some(selected => this.compare(area, selected)),
             );
