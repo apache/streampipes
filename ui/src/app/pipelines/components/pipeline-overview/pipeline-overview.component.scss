@@ -16,10 +16,6 @@
  *
  */
 
-.mat-mdc-header-cell {
-    font-weight: bold;
-}
-
 .pipeline-status-content {
     display: flex;
     align-items: center;
@@ -78,29 +74,9 @@
     font-size: 1.25rem;
 }
 
-/* Lets the name column take the remaining width and truncate the description,
-   because a table column otherwise grows to fit text that does not wrap. */
-.pipeline-name-cell {
-    width: 100%;
-    min-width: 12rem;
-    max-width: 0;
-}
-
-.pipeline-name-cell small {
-    max-width: 100%;
-}
-
-.pipeline-start-content,
-.pipeline-name-content {
+.pipeline-start-content {
     display: flex;
     align-items: flex-start;
-    box-sizing: border-box;
-}
-
-.pipeline-start-content {
     justify-content: center;
-}
-
-.pipeline-name-content {
-    flex-direction: column;
+    box-sizing: border-box;
 }

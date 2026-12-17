@@ -5,7 +5,7 @@
   "'Ctrl/Cmd + F' in table widget filter dropdown (charts type -> table)": "'Strg/Cmd + F' im Filter-Dropdown des Tabellen-Widgets (Diagrammtyp -> Tabelle)",
   "'Ctrl/Cmd + S' in chart/dashboard/pipeline edit view or asset link dialog": "'Strg/Cmd + S' in der Bearbeitungsansicht für Diagramme, Dashboards und Pipelines oder im Dialog für Asset-Verknüpfungen",
   "'Delete/Backspace' in pipeline editor": "'Entf/Rücktaste' im Pipeline-Editor",
-  "'E' in dashboard/pipeline panel": "'E' im Dashboard- oder Pipeline-Panel",
+  "'E' in pipeline/dashboard/chart/adapter/asset view": "'E' in der Pipeline-/Dashboard-/Diagramm-/Adapter-/Anlagenansicht",
   "'Esc' Dialog keyboard behavior": "'Esc' bei geöffneten Dialogen",
   "(This might crash the browser)": "(Dies kann zum Absturz des Browsers führen)",
   "(dynamic options cannot be saved and are hidden)": "(dynamische Optionen können nicht gespeichert werden und sind ausgeblendet)",

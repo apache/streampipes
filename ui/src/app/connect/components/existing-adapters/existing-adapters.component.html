@@ -188,19 +188,15 @@
                     </th>
                     <td
                         mat-cell
-                        class="adapter-name-cell"
+                        class="sp-table-name-column"
                         *matCellDef="let adapter"
                     >
-                        <div class="adapter-name-content">
-                            <span data-cy="adapter-name">{{
-                                adapter.name
-                            }}</span>
-                            <small
-                                class="truncate"
-                                [matTooltip]="adapter.description"
-                                >{{ adapter.description }}</small
-                            >
-                        </div>
+                        <span data-cy="adapter-name">{{ adapter.name }}</span>
+                        <small
+                            class="truncate"
+                            [matTooltip]="adapter.description"
+                            >{{ adapter.description }}</small
+                        >
                     </td>
                 </ng-container>
                 <ng-container matColumnDef="adapterBase">

@@ -189,22 +189,18 @@
         <th mat-header-cell mat-sort-header *matHeaderCellDef>
             {{ 'Name' | translate }}
         </th>
-        <td mat-cell class="pipeline-name-cell" *matCellDef="let pipeline">
-            <div class="pipeline-name-content">
-                <div class="flex-row items-center">
-                    <span class="text-sm" data-cy="pipeline-name-cell">{{
-                        pipeline.name
-                    }}</span>
-                    @if (pipeline.managedBy; as managingResource) {
-                        <sp-managing-resource-link
-                            [managingResource]="managingResource"
-                        />
-                    }
-                </div>
-                <small class="truncate" [matTooltip]="pipeline.description">{{
-                    pipeline.description
-                }}</small>
+        <td mat-cell class="sp-table-name-column" *matCellDef="let pipeline">
+            <div class="flex-row items-center">
+                <span data-cy="pipeline-name-cell">{{ pipeline.name }}</span>
+                @if (pipeline.managedBy; as managingResource) {
+                    <sp-managing-resource-link
+                        [managingResource]="managingResource"
+                    />
+                }
             </div>
+            <small class="truncate" [matTooltip]="pipeline.description">{{
+                pipeline.description
+            }}</small>
         </td>
     </ng-container>
 
