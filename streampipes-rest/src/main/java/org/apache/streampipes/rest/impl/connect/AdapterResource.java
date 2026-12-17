@@ -344,7 +344,7 @@ public class AdapterResource extends AbstractAdapterResource<AdapterMasterManage
 
   static SuccessMessage operationResult(String title, List<String> warnings) {
     return warnings.isEmpty() ? Notifications.success(title)
-        : new SuccessMessage(new Notification(title, "", String.join("\n", warnings)));
+        : new SuccessMessage(new Notification(title, "Output warning", String.join("\n", warnings)));
   }
 
   @PostMapping(path = "/{id}/stop", produces = MediaType.APPLICATION_JSON_VALUE)

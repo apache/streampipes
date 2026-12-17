@@ -35,7 +35,6 @@ export interface DashboardSummaryDto {
 }
 
 export interface AdapterSummaryDto {
-    outputHealth?: PipelineHealthStatus;
     elementId: string;
     correspondingDataStreamElementId: string;
     name: string;

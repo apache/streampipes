@@ -45,6 +45,14 @@ import static org.mockito.Mockito.when;
 class AdapterResourceUpdateTest {
 
   @Test
+  void partialSuccessIdentifiesOutputWarnings() {
+    var result = AdapterResource.operationResult("Adapter started", List.of("First", "Second"));
+    var notification = result.getNotifications().getFirst();
+    assertEquals("Output warning", notification.getDescription());
+    assertEquals("First\nSecond", notification.getAdditionalInformation());
+  }
+
+  @Test
   void sinkConfigurationRoundTripsOutsideTheAdapter() throws Exception {
     var mapper = JacksonSerializer.getObjectMapper();
     var sink = new DataSinkInvocation();

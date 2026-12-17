@@ -32,7 +32,6 @@ import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.pipeline.PipelineElementStatus;
 import org.apache.streampipes.model.pipeline.PipelineHealthStatus;
 import org.apache.streampipes.model.util.Cloner;
-import org.apache.streampipes.resource.management.PipelineResourceManager;
 import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.storage.api.exceptions.StorageConflictException;
 import org.apache.streampipes.storage.api.exceptions.StorageException;
@@ -43,7 +42,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -62,12 +60,7 @@ public class ManagedOutputService {
 
   public ManagedOutputs describe(OutputProducer producer, List<ManagedOutputs.Target> targets, boolean editable) {
     var pipelines = resources.managePipelines().getDb().findByManagingResource(producer.managingResource());
-    return describe(producer, targets, editable, pipelines);
-  }
-
-  public ManagedOutputs describe(OutputProducer producer, List<ManagedOutputs.Target> targets, boolean editable,
-                                 List<Pipeline> pipelines) {
-    var valid = pipelines.stream().filter(p -> PipelineResourceManager.isManagedOutput(producer, p)).toList();
+    var valid = pipelines.stream().filter(p -> isManagedOutput(producer, p)).toList();
     var outputs = targets.stream().map(target -> new ManagedOutputs.Output(target, valid.stream()
         .filter(p -> target.streamId().equals(p.getStreams().getFirst().getElementId()))
         .map(ManagedOutputs.Sink::from).toList())).toList();
@@ -164,15 +157,23 @@ public class ManagedOutputService {
   public List<Pipeline> resolve(OutputProducer parent) {
     var children = resources.managePipelines().getDb().findByManagingResource(parent.managingResource());
     for (var child : children) {
-      if (!PipelineResourceManager.isManagedOutput(parent, child)) {
+      if (!isManagedOutput(parent, child)) {
         throw new IllegalStateException("Invalid output pipeline " + child.getPipelineId());
       }
     }
     return children;
   }
 
-  public Map<ManagingResource, List<Pipeline>> groupedOutputs(List<? extends OutputProducer> parents) {
-    return PipelineResourceManager.groupedOutputs(resources.managePipelines().getDb(), parents);
+  /** Only a direct one-stream, one-sink graph on this producer can be managed as an output. */
+  private static boolean isManagedOutput(OutputProducer parent, Pipeline pipeline) {
+    if (pipeline == null || !parent.managingResource().equals(pipeline.getManagedBy())
+        || pipeline.getActions() == null || pipeline.getActions().size() != 1 || pipeline.getActions().getFirst() == null
+        || pipeline.getSepas() == null || !pipeline.getSepas().isEmpty()
+        || pipeline.getStreams() == null || pipeline.getStreams().size() != 1 || pipeline.getStreams().getFirst() == null) {
+      return false;
+    }
+    var source = pipeline.getStreams().getFirst().getElementId();
+    return source != null && parent.outputStreamIds().contains(source);
   }
 
   private List<String> versions(List<Pipeline> pipelines) {
@@ -184,14 +185,16 @@ public class ManagedOutputService {
     void save() throws T;
   }
 
-  /** Until the producer exists, any newly created sinks belong to this request alone. */
-  public <T extends Exception> void create(OutputProducer producer, List<Pipeline> configured,
-                                          String actor, ParentWrite<T> parent) throws T {
-    prepareUpdate(producer, List.of());
+  /** Stage new sinks before committing the parent so a failed addition cannot discard existing bindings. */
+  public <T extends Exception> void save(OutputProducer producer, List<Pipeline> previous, List<Pipeline> configured,
+                                        String actor, ParentWrite<T> parent) throws T {
+    prepareUpdate(producer, previous);
     var created = new ArrayList<String>();
     try {
       for (var pipeline : configured) {
-        created.add(pipelineManager.obtain().addPipeline(actor, pipeline));
+        if (pipeline.getRev() == null) {
+          created.add(pipelineManager.obtain().addPipeline(actor, pipeline));
+        }
       }
       parent.save();
     } catch (Exception failure) {
@@ -221,36 +224,33 @@ public class ManagedOutputService {
   }
 
   /** Migrate each sink independently after the producer and its streams have been saved. */
-  public List<String> migrate(List<Pipeline> previous, List<Pipeline> configured, String actor) {
+  public List<String> migrate(List<Pipeline> previous, List<Pipeline> configured) {
     var db = resources.managePipelines().getDb();
     var obsolete = previous.stream().collect(Collectors.toMap(Pipeline::getPipelineId, p -> p));
     var warnings = new ArrayList<String>();
     var failures = new ArrayList<RuntimeException>();
     for (var pipeline : configured) {
       var original = obsolete.remove(pipeline.getPipelineId());
+      if (original == null) {
+        continue;
+      }
       try {
-        if (original == null) {
-          pipelineManager.obtain().addPipeline(actor, pipeline);
-        } else {
-          pipeline.setRev(original.getRev());
-          new PipelineStorageService(db, pipeline).updatePipeline();
-          if (!pipeline.isValid()) {
-            warnings.addAll(pipeline.getPipelineNotifications());
-          }
+        pipeline.setRev(original.getRev());
+        new PipelineStorageService(db, pipeline).updatePipeline();
+        if (!pipeline.isValid()) {
+          warnings.addAll(pipeline.getPipelineNotifications());
         }
       } catch (RuntimeException failure) {
         var message = "Could not migrate output " + pipeline.getName() + ": " + failure.getMessage();
         warnings.add(message);
-        if (original != null) {
-          original.setValid(false);
-          original.setHealthStatus(PipelineHealthStatus.REQUIRES_ATTENTION);
-          original.setPipelineNotifications(List.of(message));
-          try {
-            db.updateElement(original);
-          } catch (RuntimeException statusFailure) {
-            failure.addSuppressed(statusFailure);
-            failures.add(failure);
-          }
+        original.setValid(false);
+        original.setHealthStatus(PipelineHealthStatus.REQUIRES_ATTENTION);
+        original.setPipelineNotifications(List.of(message));
+        try {
+          db.updateElement(original);
+        } catch (RuntimeException statusFailure) {
+          failure.addSuppressed(statusFailure);
+          failures.add(failure);
         }
       }
     }
@@ -343,7 +343,7 @@ public class ManagedOutputService {
       return List.of();
     }
     return children.stream().filter(child -> {
-      if (PipelineResourceManager.isManagedOutput(parent, child)) {
+      if (isManagedOutput(parent, child)) {
         return true;
       }
       warnings.add("Invalid output pipeline " + (child == null ? "(missing)" : child.getPipelineId()));

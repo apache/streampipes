@@ -26,7 +26,6 @@ import org.apache.streampipes.storage.couchdb.CouchDbStores;
 import org.apache.streampipes.storage.couchdb.impl.core.DefaultCrudStorage;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 
@@ -56,12 +55,9 @@ public class PipelineStorageImpl extends DefaultCrudStorage<Pipeline> implements
   }
 
   @Override
-  public List<Pipeline> findByManagingResources(Collection<ManagingResource> managingResources) {
-    if (managingResources.isEmpty()) {
-      return List.of();
-    }
-    var keys = managingResources.stream().distinct().map(o -> List.of(o.resourceType(), o.resourceId())).toList();
-    return view(MANAGED_OUTPUTS.name() + "/" + BY_MANAGING_RESOURCE, Pipeline.class).keys(keys).docs().stream()
+  public List<Pipeline> findByManagingResource(ManagingResource owner) {
+    return view(MANAGED_OUTPUTS.name() + "/" + BY_MANAGING_RESOURCE, Pipeline.class)
+        .key(List.of(owner.resourceType(), owner.resourceId())).docs().stream()
         .sorted(Comparator.comparingLong(Pipeline::getCreatedAt).thenComparing(Pipeline::getPipelineId))
         .toList();
   }

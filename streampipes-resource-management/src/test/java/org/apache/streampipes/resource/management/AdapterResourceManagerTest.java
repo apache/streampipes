@@ -23,7 +23,6 @@ import org.apache.streampipes.model.Tuple2;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
 import org.apache.streampipes.storage.api.connect.IAdapterStorage;
 import org.apache.streampipes.storage.api.exceptions.StorageConflictException;
-import org.apache.streampipes.storage.api.pipeline.IPipelineStorage;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -46,8 +45,7 @@ public class AdapterResourceManagerTest {
   void setUp() {
     storage = mock(IAdapterStorage.class);
     PermissionResourceManager permissionResourceManager = mock(PermissionResourceManager.class);
-    adapterResourceManager = new AdapterResourceManager(storage, null, permissionResourceManager,
-        mock(ResourceDeletionManager.class), mock(IPipelineStorage.class));
+    adapterResourceManager = new AdapterResourceManager(storage, null, permissionResourceManager, mock(ResourceDeletionManager.class));
   }
 
   @Test

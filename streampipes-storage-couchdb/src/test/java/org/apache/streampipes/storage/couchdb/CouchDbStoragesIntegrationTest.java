@@ -246,8 +246,8 @@ public class CouchDbStoragesIntegrationTest {
     pipelines.persist(other);
     assertEquals(List.of("managed-sink"), pipelines.findByManagingResource(adapter.managingResource()).stream()
         .map(Pipeline::getPipelineId).toList());
-    var both = pipelines.findByManagingResources(List.of(adapter.managingResource(), other.getManagedBy()));
-    assertEquals(List.of("managed-sink", "other-sink"), both.stream().map(Pipeline::getPipelineId).sorted().toList());
+    assertEquals(List.of("other-sink"), pipelines.findByManagingResource(other.getManagedBy()).stream()
+        .map(Pipeline::getPipelineId).toList());
     pipelines.deleteElement(existing);
     pipelines.deleteElement(pipelines.getElementById("other-sink"));
     pipelines.deleteElement(read);

@@ -25,7 +25,6 @@ import org.apache.streampipes.storage.api.pipeline.IPipelineStorage;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.cache.CacheManager;
 
-import java.util.Collection;
 import java.util.List;
 
 public class CachedPipelineStorage
@@ -48,8 +47,8 @@ public class CachedPipelineStorage
   }
 
   @Override
-  public List<Pipeline> findByManagingResources(Collection<ManagingResource> managingResources) {
-    return delegate.findByManagingResources(managingResources);
+  public List<Pipeline> findByManagingResource(ManagingResource managingResource) {
+    return delegate.findByManagingResource(managingResource);
   }
 
   @Override

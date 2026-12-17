@@ -219,7 +219,7 @@ public class SpResourceManager {
   }
 
   public AdapterResourceManager manageAdapters() {
-    return new AdapterResourceManager(adapterStorage, certificateStorage, managePermissions(), resourceDeletionManager, managePipelines().getDb());
+    return new AdapterResourceManager(adapterStorage, certificateStorage, managePermissions(), resourceDeletionManager);
   }
 
   public DatasetMetadataResourceManager manageDataLakeMeasures() {

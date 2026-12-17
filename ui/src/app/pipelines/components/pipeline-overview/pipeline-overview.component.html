@@ -131,7 +131,7 @@
                         data-cy="start-pipeline-button"
                         (click)="
                             pipelineOperationsService.startPipeline(
-                                pipeline,
+                                pipeline.elementId,
                                 refreshPipelinesEmitter,
                                 toggleRunningOperation
                             );
@@ -153,7 +153,7 @@
                         data-cy="stop-pipeline-button"
                         (click)="
                             pipelineOperationsService.stopPipeline(
-                                pipeline,
+                                pipeline.elementId,
                                 refreshPipelinesEmitter,
                                 toggleRunningOperation
                             );
@@ -230,14 +230,14 @@
             [operationInProgress]="starting || stopping"
             (startPipeline)="
                 pipelineOperationsService.startPipeline(
-                    pipeline,
+                    pipeline.elementId,
                     refreshPipelinesEmitter,
                     toggleRunningOperation
                 )
             "
             (stopPipeline)="
                 pipelineOperationsService.stopPipeline(
-                    pipeline,
+                    pipeline.elementId,
                     refreshPipelinesEmitter,
                     toggleRunningOperation
                 )

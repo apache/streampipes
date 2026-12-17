@@ -47,10 +47,12 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -125,11 +127,7 @@ class ManagedOutputServiceTest {
     assertThrows(IllegalStateException.class, () -> management.resolve(parent));
     output.setManagedBy(MANAGING_RESOURCE);
     assertEquals(List.of(output), management.resolve(parent));
-    assertEquals(PipelineHealthStatus.OK, PipelineResourceManager.outputHealth(parent, List.of(output)));
-    output.setRunning(true);
-    assertEquals(PipelineHealthStatus.OK, PipelineResourceManager.outputHealth(parent, List.of(output)));
     when(db.findByManagingResource(MANAGING_RESOURCE)).thenReturn(List.of(output, new Pipeline()));
-    assertEquals(PipelineHealthStatus.FAILURE, PipelineResourceManager.outputHealth(parent, List.of(output, new Pipeline())));
     assertThrows(IllegalStateException.class, () -> management.resolve(parent));
     when(db.findByManagingResource(MANAGING_RESOURCE)).thenReturn(List.of(output));
     output.setActions(List.of());
@@ -180,11 +178,32 @@ class ManagedOutputServiceTest {
     try (var managers = mockConstruction(PipelineManager.class, (manager, context) ->
         when(manager.addPipeline("user", child)).thenReturn("child"))) {
       assertThrows(StorageConflictException.class,
-          () -> service.create(adapter, List.of(child), "user", () -> {
+          () -> service.save(adapter, List.of(), List.of(child), "user", () -> {
             throw new StorageConflictException("parent changed");
           }));
       verify(managers.constructed().getFirst()).addPipeline("user", child);
       verify(resources.managePipelines()).delete("child");
+    }
+  }
+
+  @Test
+  void failedAdditionPreservesPreviousSinksAndSkipsParentWrite() {
+    var resources = mock(SpResourceManager.class, RETURNS_DEEP_STUBS);
+    var service = new ManagedOutputService(resources, null);
+    var parent = new AdapterDescription();
+    parent.setElementId("adapter-1");
+    var previous = List.of(output("old"));
+    when(resources.managePipelines().getDb().findByManagingResource(MANAGING_RESOURCE)).thenReturn(previous);
+    var first = output("first");
+    var second = output("second");
+    try (var managers = mockConstruction(PipelineManager.class, (manager, context) -> {
+      when(manager.addPipeline("user", first)).thenReturn("first");
+      when(manager.addPipeline("user", second)).thenThrow(new StorageException("failed"));
+    })) {
+      assertThrows(StorageException.class, () -> service.save(parent, previous, List.of(first, second),
+          "user", () -> fail("Parent must remain unchanged")));
+      verify(resources.managePipelines()).delete("first");
+      verify(resources.managePipelines(), never()).delete("old");
     }
   }
 
@@ -195,7 +214,7 @@ class ManagedOutputServiceTest {
     var previous = List.of(output("first"), output("second"));
     var pipelines = resources.managePipelines();
     doThrow(new StorageConflictException("changed")).when(pipelines).delete("first");
-    assertThrows(StorageException.class, () -> service.migrate(previous, List.of(), null));
+    assertThrows(StorageException.class, () -> service.migrate(previous, List.of()));
     verify(resources.managePipelines()).delete("second");
   }
 
@@ -304,7 +323,7 @@ class ManagedOutputServiceTest {
         doThrow(new StorageException("migration failed")).when(storage).updatePipeline();
       }
     })) {
-      var warnings = service.migrate(previous, configured, null);
+      var warnings = service.migrate(previous, configured);
       assertEquals(1, warnings.size());
       var failed = previous.get(1);
       assertEquals(warnings, failed.getPipelineNotifications());

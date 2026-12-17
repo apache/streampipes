@@ -91,11 +91,10 @@ public class AdapterUpdateManagement {
         ad.setRev(adapterMasterManagement.getAdapter(id).getRev());
       }
       ad.setRunning(false);
-      var owner = adapterMasterManagement.prepareOutputUpdate(ad, configured, children);
-      adapterResourceManager.encryptAndUpdate(ad);
+      adapterMasterManagement.saveWithOutputs(ad, configured, children);
       persisted = true;
       dataStreamUpdateManagement.updateDataStream(updatedDataStream);
-      warnings.addAll(adapterMasterManagement.migrateOutputs(children, configured, owner));
+      warnings.addAll(adapterMasterManagement.migrateOutputs(children, configured));
 
       if (shouldRestart) {
         warnings.addAll(adapterMasterManagement.startAdapter(id, actor));

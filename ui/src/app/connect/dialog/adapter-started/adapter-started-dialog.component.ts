@@ -16,6 +16,7 @@
  *
  */
 
+import { adapterOutputWarning } from '../../services/adapter-output-warning';
 import {
     Component,
     EventEmitter,
@@ -180,8 +181,7 @@ export class AdapterStartedDialog implements OnInit {
             .subscribe({
                 next: async status => {
                     if (status.success) {
-                        this.outputWarning =
-                            status.notifications?.[0]?.additionalInformation;
+                        this.outputWarning = adapterOutputWarning(status);
                         try {
                             await this.persistManageMetadata();
                             this.finishAdapterUpdate();
@@ -218,8 +218,7 @@ export class AdapterStartedDialog implements OnInit {
             .startAdapterByElementId(this.adapter.elementId)
             .subscribe({
                 next: result => {
-                    this.outputWarning =
-                        result.notifications?.[0]?.additionalInformation;
+                    this.outputWarning = adapterOutputWarning(result);
                     this.onAdapterReady(successMessage);
                 },
                 error: error => this.onAdapterFailure(error.error),
@@ -301,8 +300,7 @@ export class AdapterStartedDialog implements OnInit {
                 .startAdapterByElementId(adapterElementId)
                 .subscribe({
                     next: result => {
-                        this.outputWarning =
-                            result.notifications?.[0]?.additionalInformation;
+                        this.outputWarning = adapterOutputWarning(result);
                         void this.finishAdapterStart(
                             successMessage,
                             showPreview,

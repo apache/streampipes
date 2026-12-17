@@ -18,8 +18,6 @@
 
 package org.apache.streampipes.model.connect.adapter;
 
-import org.apache.streampipes.model.pipeline.PipelineHealthStatus;
-
 import java.util.List;
 
 public record AdapterSummaryDto(String elementId,
@@ -27,7 +25,6 @@ public record AdapterSummaryDto(String elementId,
                                 String name,
                                 String description,
                                 boolean running,
-                                PipelineHealthStatus outputHealth,
                                 long createdAt,
                                 String appId,
                                 List<String> includedAssets,

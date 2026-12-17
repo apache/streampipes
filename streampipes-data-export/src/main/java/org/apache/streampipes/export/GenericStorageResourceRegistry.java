@@ -43,7 +43,15 @@ public class GenericStorageResourceRegistry {
 
   public boolean hasOutputProducers() {
     return registrations.values().stream()
-        .anyMatch(entry -> OutputProducer.class.isAssignableFrom(entry.permissions().resourceClass()));
+        .anyMatch(this::isOutputProducer);
+  }
+
+  public boolean requiresManagementApi(String appDocType) {
+    return find(appDocType).filter(this::isOutputProducer).isPresent();
+  }
+
+  private boolean isOutputProducer(ResourceRegistration<?> entry) {
+    return OutputProducer.class.isAssignableFrom(entry.permissions().resourceClass());
   }
 
   public Optional<ResourceRegistration<?>> find(String appDocType) {

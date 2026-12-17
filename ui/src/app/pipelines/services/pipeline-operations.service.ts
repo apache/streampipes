@@ -54,7 +54,7 @@ export class PipelineOperationsService {
     stopping: any;
 
     startPipeline(
-        pipeline: Pipeline | PipelineSummaryDto,
+        pipelineId: string,
         refreshPipelinesEmitter: EventEmitter<boolean>,
         toggleRunningOperation?,
     ) {
@@ -62,7 +62,7 @@ export class PipelineOperationsService {
             toggleRunningOperation('starting');
         }
         const dialogRef = this.showPipelineOperationsDialog(
-            this.pipelineId(pipeline),
+            pipelineId,
             PipelineAction.Start,
         );
         this.afterPipelineOperationsDialogClosed(
@@ -74,7 +74,7 @@ export class PipelineOperationsService {
     }
 
     stopPipeline(
-        pipeline: Pipeline | PipelineSummaryDto,
+        pipelineId: string,
         refreshPipelinesEmitter: EventEmitter<boolean>,
         toggleRunningOperation?,
     ) {
@@ -82,7 +82,7 @@ export class PipelineOperationsService {
             toggleRunningOperation('stopping');
         }
         const dialogRef = this.showPipelineOperationsDialog(
-            this.pipelineId(pipeline),
+            pipelineId,
             PipelineAction.Stop,
         );
         this.afterPipelineOperationsDialogClosed(

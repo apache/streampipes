@@ -26,7 +26,6 @@ import org.apache.streampipes.resource.management.permission.SpPermissionEvaluat
 import org.apache.streampipes.resource.management.secret.SecretProvider;
 import org.apache.streampipes.storage.api.connect.IAdapterStorage;
 import org.apache.streampipes.storage.api.exceptions.StorageConflictException;
-import org.apache.streampipes.storage.api.pipeline.IPipelineStorage;
 import org.apache.streampipes.storage.api.system.ICertificateStorage;
 
 import org.springframework.security.core.Authentication;
@@ -37,17 +36,16 @@ import java.util.List;
 
 public class AdapterResourceManager extends AbstractResourceManager<IAdapterStorage> {
 
-  private final IPipelineStorage pipelineStorage;
   private final ICertificateStorage certificateStorage;
   private final ResourceDeletionManager resourceDeletionManager;
   private final SpPermissionEvaluator permissionEvaluator;
   private final PermissionResourceManager permissionResourceManager;
 
-  public AdapterResourceManager(IAdapterStorage adapterStorage, ICertificateStorage certificateStorage,
+  public AdapterResourceManager(IAdapterStorage adapterStorage,
+                                ICertificateStorage certificateStorage,
                                 PermissionResourceManager permissionResourceManager,
-                                ResourceDeletionManager resourceDeletionManager, IPipelineStorage pipelineStorage) {
+                                ResourceDeletionManager resourceDeletionManager) {
     super(adapterStorage);
-    this.pipelineStorage = pipelineStorage;
     this.certificateStorage = certificateStorage;
     this.resourceDeletionManager = resourceDeletionManager;
     this.permissionResourceManager = permissionResourceManager;
@@ -55,17 +53,14 @@ public class AdapterResourceManager extends AbstractResourceManager<IAdapterStor
   }
 
   public ResourceSummaryDto<AdapterSummaryDto> getSummary(Authentication auth) {
-    var readable = db.findAll().stream().filter(adapter -> canReadAdapter(auth, adapter)).toList();
-    var outputs = PipelineResourceManager.groupedOutputs(pipelineStorage, readable);
-    var adapters = readable.stream()
+    var adapters = db.findAll().stream()
+        .filter(adapter -> canReadAdapter(auth, adapter))
         .map(adapter -> new AdapterSummaryDto(
             adapter.getElementId(),
             adapter.getCorrespondingDataStreamElementId(),
             adapter.getName(),
             adapter.getDescription(),
             adapter.isRunning(),
-            PipelineResourceManager.outputHealth(adapter,
-                outputs.getOrDefault(adapter.managingResource(), List.of())),
             adapter.getCreatedAt(),
             adapter.getAppId(),
             adapter.getIncludedAssets(),

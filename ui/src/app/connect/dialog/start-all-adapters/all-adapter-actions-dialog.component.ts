@@ -16,6 +16,7 @@
  *
  */
 
+import { adapterOutputWarning } from '../../services/adapter-output-warning';
 import {
     Component,
     Input,
@@ -58,8 +59,6 @@ export class AllAdapterActionsComponent implements OnInit {
     @Input()
     action: boolean;
 
-    @Input() forceStop = false;
-
     constructor() {
         this.adaptersToModify = [];
         this.actionStatus = [];
@@ -92,7 +91,7 @@ export class AllAdapterActionsComponent implements OnInit {
 
     getAdaptersToModify() {
         this.adapters.forEach(adapter => {
-            if (this.forceStop || adapter.running !== this.action) {
+            if (adapter.running != this.action) {
                 this.adaptersToModify.push(adapter);
             }
         });
@@ -111,13 +110,10 @@ export class AllAdapterActionsComponent implements OnInit {
     runAdapterAction(adapter: AdapterDescription | AdapterSummaryDto, index) {
         const observable = this.action
             ? this.adapterService.startAdapterByElementId(adapter.elementId)
-            : this.adapterService.stopAdapterByElementId(
-                  adapter.elementId,
-                  this.forceStop,
-              );
+            : this.adapterService.stopAdapterByElementId(adapter.elementId);
         observable
             .subscribe(data => {
-                const warning = data.notifications?.[0]?.additionalInformation;
+                const warning = adapterOutputWarning(data);
                 this.actionStatus[index].status = warning
                     ? this.translate.instant('Warning') + ' — ' + warning
                     : data.success

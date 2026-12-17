@@ -112,7 +112,7 @@ public class AdapterMasterManagement {
       var stream = new SourcesManagement().createAdapterDataStream(adapterDescription, streamId);
       if (!sinks.isEmpty()) {
         var configured = managedOutputs.configure(adapterDescription.managingResource(), stream, sinks, List.of());
-        managedOutputs.create(adapterDescription, configured, principalSid,
+        managedOutputs.save(adapterDescription, List.of(), configured, principalSid,
             () -> adapterResourceManager.encryptAndCreate(adapterDescription));
         adapterPersisted = true;
       }
@@ -145,15 +145,16 @@ public class AdapterMasterManagement {
     return managedOutputs.resolve(adapter);
   }
 
-  String prepareOutputUpdate(AdapterDescription adapter, List<Pipeline> configured, List<Pipeline> previous) {
-    managedOutputs.prepareUpdate(adapter, previous);
-    return configured.stream().anyMatch(p -> p.getRev() == null)
+  void saveWithOutputs(AdapterDescription adapter, List<Pipeline> configured, List<Pipeline> previous)
+      throws AdapterException {
+    var owner = configured.stream().anyMatch(p -> p.getRev() == null)
         ? resourceManager.managePermissions().findForObjectId(adapter.getCorrespondingDataStreamElementId())
             .stream().findFirst().orElseThrow().getOwnerSid() : null;
+    managedOutputs.save(adapter, previous, configured, owner, () -> adapterResourceManager.encryptAndUpdate(adapter));
   }
 
-  List<String> migrateOutputs(List<Pipeline> previous, List<Pipeline> configured, String owner) {
-    return managedOutputs.migrate(previous, configured, owner);
+  List<String> migrateOutputs(List<Pipeline> previous, List<Pipeline> configured) {
+    return managedOutputs.migrate(previous, configured);
   }
 
   List<Pipeline> configureOutputs(AdapterDescription adapter, SpDataStream stream, List<Pipeline> previous,
@@ -200,7 +201,7 @@ public class AdapterMasterManagement {
       var children = outputs(adapter);
       managedOutputs.prepareUpdate(adapter, children);
       adapterResourceManager.delete(elementId);
-      managedOutputs.migrate(children, List.of(), null);
+      managedOutputs.migrate(children, List.of());
       ExtensionsLogProvider.INSTANCE.remove(elementId);
       LOG.info("Successfully deleted adapter: " + elementId);
 

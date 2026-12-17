@@ -48,13 +48,6 @@
             <mat-icon aria-hidden="true">refresh</mat-icon>
         </button>
     </sp-page-header>
-    @if (outputWarning()) {
-        <sp-alert-banner
-            type="warning"
-            [title]="'Warning' | translate"
-            [description]="outputWarning()"
-        ></sp-alert-banner>
-    }
     <div class="flex-col flex-100">
         <div class="flex-row justify-center items-start flex-100">
             <sp-table

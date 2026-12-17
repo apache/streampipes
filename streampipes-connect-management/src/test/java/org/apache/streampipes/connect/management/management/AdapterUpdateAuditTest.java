@@ -92,7 +92,7 @@ class AdapterUpdateAuditTest {
     after.setRunning(true);
     when(storage.getElementById("adapter-1")).thenReturn(before);
     if (failPersistence) {
-      doThrow(new AdapterException("private")).when(adapters).encryptAndUpdate(after);
+      doThrow(new AdapterException("private")).when(master).saveWithOutputs(after, java.util.List.of(), java.util.List.of());
     }
     if (failRestart) {
       doThrow(new AdapterException("private")).when(master).startAdapter("adapter-1", "user-1");
