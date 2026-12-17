@@ -23,52 +23,28 @@
                 [level]="3"
                 [title]="'Upload application package file' | translate"
             >
-                <mat-form-field (click)="fileInput.click()" color="accent">
-                    <input
-                        matInput
-                        [placeholder]="'File' | translate"
-                        disabled
-                        (value)="(fileName)"
-                    />
-                    <input
-                        #fileInput
-                        type="file"
-                        style="display: none"
-                        (change)="handleFileInput($event.target.files)"
-                    />
-                    <div>
-                        {{ fileName }}
-                        @if (uploadStatus > 0) {
-                            <mat-progress-bar
-                                mode="determinate"
-                                value="{{ uploadStatus }}"
-                                color="accent"
-                            >
-                            </mat-progress-bar>
-                        }
-                    </div>
-                    <button
+                <sp-file-drop
+                    accept=".zip,application/zip,application/x-zip-compressed"
+                    [label]="
+                        'Drag and drop an application package here' | translate
+                    "
+                    [description]="
+                        'ZIP files exported from StreamPipes' | translate
+                    "
+                    [browseLabel]="'Browse files' | translate"
+                    [fileNames]="fileName ? [fileName] : []"
+                    fileInputDataCy="application-import-file-input"
+                    browseButtonDataCy="select-upload-file-button"
+                    (filesSelected)="handleFileInput($event)"
+                    data-cy="application-import-file-drop-zone"
+                ></sp-file-drop>
+                @if (uploadStatus > 0) {
+                    <mat-progress-bar
+                        mode="determinate"
+                        [value]="uploadStatus"
                         color="accent"
-                        matSuffix
-                        mat-button
-                        style="min-width: 0px"
-                        data-cy="select-upload-file-button"
-                    >
-                        @if (uploadStatus < 99) {
-                            <mat-icon>insert_drive_file </mat-icon>
-                        }
-                        @if (uploadStatus === 100) {
-                            <mat-icon class="green-icon"
-                                >check_circle
-                            </mat-icon>
-                        }
-                    </button>
-                    @if (!hasInput) {
-                        <mat-error>
-                            {{ errorMessage }}
-                        </mat-error>
-                    }
-                </mat-form-field>
+                    ></mat-progress-bar>
+                }
                 @if (uploadError) {
                     <sp-alert-banner
                         type="error"

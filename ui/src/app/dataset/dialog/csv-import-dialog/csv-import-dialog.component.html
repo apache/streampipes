@@ -32,25 +32,17 @@
                     [level]="3"
                     [title]="'Upload CSV file' | translate"
                 >
-                    <div class="upload-row">
-                        <label
-                            class="file-label"
-                            data-cy="csv-import-file-label"
-                        >
-                            <span>{{
-                                fileName() || ('Select CSV file' | translate)
-                            }}</span>
-                            <input
-                                type="file"
-                                accept=".csv,text/csv"
-                                (change)="onFileSelected($event)"
-                                data-cy="csv-import-file-input"
-                            />
-                        </label>
-                        @if (fileName()) {
-                            <div class="file-name">{{ fileName() }}</div>
-                        }
-                    </div>
+                    <sp-file-drop
+                        accept=".csv,text/csv"
+                        [label]="'Drag and drop a CSV file here' | translate"
+                        [description]="'CSV files only' | translate"
+                        [browseLabel]="'Browse files' | translate"
+                        [fileNames]="fileName() ? [fileName()] : []"
+                        fileInputDataCy="csv-import-file-input"
+                        browseButtonDataCy="csv-import-file-label"
+                        (filesSelected)="selectFile($event[0])"
+                        data-cy="csv-import-file-drop-zone"
+                    ></sp-file-drop>
                 </sp-split-section>
 
                 <sp-split-section

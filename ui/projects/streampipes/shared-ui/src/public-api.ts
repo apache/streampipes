@@ -115,3 +115,5 @@ export * from './lib/pipes/sort-by-runtime-name.pipe';
 export * from './lib/services/ui-update.service';
 
 export * from './lib/range-selection/range-selection.directive';
+
+export * from './lib/components/file-drop/file-drop.component';

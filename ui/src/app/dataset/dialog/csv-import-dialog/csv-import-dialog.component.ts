@@ -63,6 +63,7 @@ import {
 import {
     DialogRef,
     FormFieldComponent,
+    FileDropComponent,
     SearchSelectComponent,
     SplitSectionComponent,
     SpSpinnerComponent,
@@ -87,6 +88,7 @@ import { CsvImportUploadStateComponent } from './csv-import-upload-state/csv-imp
         MatButton,
         MatCheckbox,
         FormFieldComponent,
+        FileDropComponent,
         SearchSelectComponent,
         SplitSectionComponent,
         MatFormField,
@@ -319,7 +321,10 @@ export class CsvImportDialogComponent {
 
     onFileSelected(event: Event): void {
         const input = event.target as HTMLInputElement;
-        const file = input.files?.[0];
+        this.selectFile(input.files?.[0]);
+    }
+
+    selectFile(file: File | undefined): void {
         if (!file) {
             return;
         }
