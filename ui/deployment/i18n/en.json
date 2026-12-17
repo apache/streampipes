@@ -5,7 +5,7 @@
   "'Ctrl/Cmd + F' in table widget filter dropdown (charts type -> table)": "'Ctrl/Cmd + F' in table widget filter dropdown (charts type -> table)",
   "'Ctrl/Cmd + S' in chart/dashboard/pipeline edit view or asset link dialog": "'Ctrl/Cmd + S' in chart/dashboard/pipeline edit view or asset link dialog",
   "'Delete/Backspace' in pipeline editor": "'Delete/Backspace' in pipeline editor",
-  "'E' in dashboard/pipeline panel": "'E' in dashboard/pipeline panel",
+  "'E' in pipeline/dashboard/chart/adapter/asset view": null,
   "'Esc' Dialog keyboard behavior": "'Esc' Dialog keyboard behavior",
   "(This might crash the browser)": null,
   "(dynamic options cannot be saved and are hidden)": null,
