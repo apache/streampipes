@@ -20,8 +20,11 @@ package org.apache.streampipes.resource.management;
 import org.apache.streampipes.model.client.user.Permission;
 import org.apache.streampipes.model.client.user.PermissionBuilder;
 import org.apache.streampipes.model.dashboard.DashboardModel;
+import org.apache.streampipes.model.pipeline.Pipeline;
+import org.apache.streampipes.storage.api.exceptions.StorageConflictException;
 import org.apache.streampipes.storage.api.user.IPermissionStorage;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class PermissionResourceManager extends AbstractResourceManager<IPermissionStorage> {
@@ -70,10 +73,46 @@ public class PermissionResourceManager extends AbstractResourceManager<IPermissi
   }
 
   public void update(Permission permission) {
+    update(permission, List.of());
+  }
+
+  public void update(Permission permission, List<String> dependentResourceIds) {
     if (!readAnonymousAllowedClasses.contains(permission.getObjectClassName())) {
       permission.setReadAnonymous(false);
     }
-    db.updateElement(permission);
+    var dependents = dependentResourceIds.stream().map(id -> {
+      var permissions = findForObjectId(id);
+      if (permissions.size() != 1
+          || !Pipeline.class.getCanonicalName().equals(permissions.getFirst().getObjectClassName())) {
+        throw new StorageConflictException("Expected one pipeline permission for " + id);
+      }
+      return permissions.getFirst();
+    }).toList();
+
+    // CouchDB updates individual documents. Keep the prior grants until the parent write succeeds.
+    var rollback = new ArrayList<Permission>();
+    try {
+      for (var dependent : dependents) {
+        var updated = PermissionBuilder.create(dependent.getObjectInstanceId(), Pipeline.class,
+            permission.getOwnerSid()).build();
+        updated.setPermissionId(dependent.getPermissionId());
+        updated.setRev(dependent.getRev());
+        updated.inheritAccess(permission);
+        var saved = db.updateElement(updated);
+        dependent.setRev(saved.getRev());
+        rollback.add(dependent);
+      }
+      db.updateElement(permission);
+    } catch (RuntimeException failure) {
+      for (var original : rollback.reversed()) {
+        try {
+          db.updateElement(original);
+        } catch (RuntimeException restoreFailure) {
+          failure.addSuppressed(restoreFailure);
+        }
+      }
+      throw failure;
+    }
     if (favoriteCleanup != null) {
       favoriteCleanup.permissionsChanged();
     }

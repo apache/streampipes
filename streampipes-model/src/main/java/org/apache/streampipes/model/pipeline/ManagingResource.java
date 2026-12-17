@@ -20,7 +20,7 @@ package org.apache.streampipes.model.pipeline;
 
 import org.apache.streampipes.model.shared.annotation.TsModel;
 
-/** Identifies the producer controlling a pipeline's lifecycle, independent of user permissions. */
+/** Identifies the producer controlling a pipeline's lifecycle and permissions. */
 @TsModel
 public record ManagingResource(String resourceType, String resourceId) {
   public ManagingResource {

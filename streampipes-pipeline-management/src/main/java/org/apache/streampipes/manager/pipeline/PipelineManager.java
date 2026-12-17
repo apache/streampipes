@@ -27,7 +27,6 @@ import org.apache.streampipes.manager.permission.PermissionManager;
 import org.apache.streampipes.manager.pipeline.update.DatasetSinkRetargeting;
 import org.apache.streampipes.manager.storage.PipelineStorageService;
 import org.apache.streampipes.model.base.NamedStreamPipesEntity;
-import org.apache.streampipes.model.client.user.Permission;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.pipeline.PipelineHealthStatus;
 import org.apache.streampipes.model.pipeline.PipelineOperationStatus;
@@ -92,10 +91,10 @@ public class PipelineManager {
     try {
       preparePipelineBasics(principalSid, pipeline, pipelineId);
       DatasetSinkRetargeting.unbindRetargetedSinks(pipeline, resourceManager.manageDataLakeMeasures().getDb());
+      var permissions = resourceManager.managePermissions();
+      var permission = new PermissionManager().makePermission(pipeline, principalSid, permissions);
       new PipelineStorageService(pipelineStorage, pipeline).addPipeline();
-
-      Permission permission = new PermissionManager().makePermission(pipeline, principalSid);
-      resourceManager.managePermissions().create(permission);
+      permissions.create(permission);
 
       pipelineAudit.created(principalSid, pipelineId, AuditOutcome.SUCCEEDED);
       return pipelineId;

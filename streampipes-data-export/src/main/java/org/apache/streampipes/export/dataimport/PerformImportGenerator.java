@@ -33,6 +33,7 @@ import org.apache.streampipes.export.resolver.PipelineResolver;
 import org.apache.streampipes.export.utils.ArchiveEntryNames;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestManager;
 import org.apache.streampipes.manager.file.FileHandler;
+import org.apache.streampipes.manager.permission.PermissionManager;
 import org.apache.streampipes.manager.pipeline.PipelineManager;
 import org.apache.streampipes.model.SpDataStream;
 import org.apache.streampipes.model.assets.SpAssetModel;
@@ -51,7 +52,9 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -60,6 +63,7 @@ public class PerformImportGenerator extends ImportGenerator<Void> {
   private final GenericStorageResolverProvider genericStorageResolvers;
   private final AssetExportConfiguration config;
   private final IGenericStorage genericStorage;
+  private final List<Pipeline> managedPipelines = new ArrayList<>();
   private final Set<PermissionInfo> permissionsToStore = new HashSet<>();
   private final String ownerSid;
   private final ExtensionServiceRequestManager extensionServiceRequestManager;
@@ -150,7 +154,11 @@ public class PerformImportGenerator extends ImportGenerator<Void> {
       var resolver = new PipelineResolver(extensionServiceRequestManager, pipelineManager, resourceManager.managePipelines());
       writeDocument(document, resolver);
       var pipeline = resolver.deserializeDocument(document);
-      permissionsToStore.add(new PermissionInfo(pipeline.getPipelineId(), Pipeline.class));
+      if (pipeline.isManaged()) {
+        managedPipelines.add(pipeline);
+      } else {
+        permissionsToStore.add(new PermissionInfo(pipeline.getPipelineId(), Pipeline.class));
+      }
     }
   }
 
@@ -230,6 +238,10 @@ public class PerformImportGenerator extends ImportGenerator<Void> {
             info.getInstanceClass(),
             this.ownerSid,
             true));
+    for (var pipeline : managedPipelines) {
+      var permissions = resourceManager.managePermissions();
+      permissions.create(new PermissionManager().makePermission(pipeline, ownerSid, permissions));
+    }
   }
 
   private boolean shouldStore(String documentId,

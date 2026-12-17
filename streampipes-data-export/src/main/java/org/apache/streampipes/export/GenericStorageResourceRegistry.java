@@ -41,6 +41,13 @@ public class GenericStorageResourceRegistry {
     }
   }
 
+  public Optional<ResourceRegistration<?>> outputProducerFor(String className) {
+    return registrations.values().stream()
+        .filter(this::isOutputProducer)
+        .filter(entry -> entry.permissions().resourceClass().getCanonicalName().equals(className))
+        .findFirst();
+  }
+
   public boolean hasOutputProducers() {
     return registrations.values().stream()
         .anyMatch(this::isOutputProducer);
