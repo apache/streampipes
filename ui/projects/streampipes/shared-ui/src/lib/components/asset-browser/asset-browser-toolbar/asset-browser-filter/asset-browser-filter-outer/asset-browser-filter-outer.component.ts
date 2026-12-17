@@ -44,6 +44,9 @@ export class AssetBrowserFilterOuterComponent {
     @Input()
     title: string = '';
 
+    @Input()
+    disabled = false;
+
     @Output()
     selectAllEmitter = new EventEmitter();
 

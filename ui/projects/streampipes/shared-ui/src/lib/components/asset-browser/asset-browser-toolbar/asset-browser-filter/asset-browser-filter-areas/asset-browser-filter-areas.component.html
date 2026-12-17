@@ -19,6 +19,7 @@
 <sp-asset-browser-filter-outer
     [selectedItems]="activeFilters.selectedAreas"
     [allItems]="areas"
+    [disabled]="areas.length === 0"
     [title]="'Areas'"
     (selectAllEmitter)="selectAll()"
     (deselectAllEmitter)="selectNone()"
@@ -30,6 +31,10 @@
     >
         <mat-select
             multiple
+            [disabled]="areas.length === 0"
+            [placeholder]="
+                areas.length === 0 ? ('No areas available' | translate) : ''
+            "
             [attr.aria-label]="'Areas' | translate"
             [compareWith]="compare"
             [(ngModel)]="activeFilters.selectedAreas"

@@ -40,15 +40,14 @@ export function getAssetAreas(
     sites: AssetSiteDesc[],
     assets: SpAsset[],
 ): AssetAreaFilter[] {
+    const usedAreas = new Set(
+        assets.map(asset =>
+            JSON.stringify([asset.assetSite?.siteId, asset.assetSite?.area]),
+        ),
+    );
     return sites.flatMap(site =>
         (site.areas ?? [])
-            .filter(area =>
-                assets.some(
-                    asset =>
-                        asset.assetSite?.siteId === site._id &&
-                        asset.assetSite?.area === area,
-                ),
-            )
+            .filter(area => usedAreas.has(JSON.stringify([site._id, area])))
             .map(area => ({ siteId: site._id, area })),
     );
 }
