@@ -16,34 +16,39 @@
 ~
 -->
 
-<sp-visualization-config-outer
-    [configurationValid]="
-        currentlyConfiguredWidget.visualizationConfig.configurationValid
-    "
->
-    <sp-split-section [level]="3" [title]="'Field' | translate">
+@let config = currentlyConfiguredWidget.visualizationConfig;
+<sp-visualization-config-outer [configurationValid]="config.configurationValid">
+    <sp-chart-settings-section
+        [heading]="'Signal value' | translate"
+        [description]="
+            fieldLabel(config.selectedFieldToObserve) ||
+            ('No fields selected' | translate)
+        "
+        [initiallyOpen]="true"
+    >
         <sp-select-single-property-config
             [availableProperties]="fieldProvider.numericFields"
-            [selectedProperty]="
-                currentlyConfiguredWidget.visualizationConfig
-                    .selectedFieldToObserve
-            "
+            [selectedProperty]="config.selectedFieldToObserve"
             (changeSelectedProperty)="selectFieldToObserve($event)"
         >
         </sp-select-single-property-config>
-    </sp-split-section>
+    </sp-chart-settings-section>
 
-    <sp-split-section [level]="3" [title]="'Settings' | translate">
+    <sp-chart-settings-section
+        [heading]="'Threshold and warning range' | translate"
+        [description]="
+            ('Threshold' | translate) +
+            ' · ' +
+            (config.selectedThreshold ?? '—')
+        "
+    >
         <sp-form-field [level]="3" [label]="'Threshold' | translate">
             <mat-form-field>
                 <input
                     type="text"
-                    [(ngModel)]="
-                        currentlyConfiguredWidget.visualizationConfig
-                            .selectedThreshold
-                    "
+                    [ngModel]="config.selectedThreshold"
                     matInput
-                    (input)="selectThreshold($event.target.value)"
+                    (ngModelChange)="selectThreshold($event)"
                     [pattern]="'[0-9.,]*'"
                     (keydown)="restrictInput($event)"
                 />
@@ -51,10 +56,7 @@
         </sp-form-field>
         <sp-form-field [level]="3" [label]="'With Threshold being' | translate">
             <mat-radio-group
-                [(ngModel)]="
-                    currentlyConfiguredWidget.visualizationConfig
-                        .selectedUpperLimit
-                "
+                [(ngModel)]="config.selectedUpperLimit"
                 (change)="selectUpperLimit($event.source.value)"
             >
                 <mat-radio-button [value]="true">{{
@@ -68,32 +70,27 @@
         <sp-form-field [level]="3" [label]="'Warning Range (%)' | translate">
             <mat-form-field>
                 <input
-                    [(ngModel)]="
-                        currentlyConfiguredWidget.visualizationConfig
-                            .selectedWarningRange
-                    "
+                    [ngModel]="config.selectedWarningRange"
+                    [attr.aria-description]="warningRangeInterval"
                     matInput
                     type="text"
-                    (input)="selectWarningRange($event.target.value)"
+                    (ngModelChange)="selectWarningRange($event)"
                     [pattern]="'[0-9.,]*'"
                     (keydown)="restrictInput($event)"
                 />
-                @if (warningRangeInterval) {
-                    <div class="warning-range-info text-sm">
-                        <small>{{ warningRangeInterval }}</small>
-                    </div>
-                }
             </mat-form-field>
+            @if (warningRangeInterval) {
+                <small class="warning-range-info">{{
+                    warningRangeInterval
+                }}</small>
+            }
         </sp-form-field>
         <mat-checkbox
             color="accent"
-            [(ngModel)]="
-                currentlyConfiguredWidget.visualizationConfig
-                    .selectedToShowValue
-            "
+            [(ngModel)]="config.selectedToShowValue"
             (ngModelChange)="selectToShowValue($event)"
         >
             {{ 'Show Value in Traffic Light' | translate }}
         </mat-checkbox>
-    </sp-split-section>
+    </sp-chart-settings-section>
 </sp-visualization-config-outer>

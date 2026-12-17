@@ -112,6 +112,18 @@
         color-mix(in srgb, var(--color-primary) 38%, transparent);
 }
 
+.mat-mdc-tab.chart-designer-tab {
+    flex-basis: 0;
+    min-width: max-content;
+    padding-inline: var(--space-sm);
+    border-radius: 0;
+    height: 2.75rem;
+
+    &[aria-selected='true'] {
+        background: var(--color-surface-selected);
+    }
+}
+
 @media (max-width: 40rem) {
     .mat-mdc-tab-group.sp-page-tabs .mat-mdc-tab-labels {
         gap: 0;

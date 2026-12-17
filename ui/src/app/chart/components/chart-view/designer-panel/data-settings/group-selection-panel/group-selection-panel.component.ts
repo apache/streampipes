@@ -18,93 +18,58 @@
 
 import {
     Component,
+    viewChild,
     Input,
-    OnInit,
+    output,
     inject,
     ChangeDetectionStrategy,
 } from '@angular/core';
-import { ChartFieldProviderService } from '../../../../../../chart-shared/services/chart-field-provider.service';
 import { ChartConfigurationService } from '../../../../../../chart-shared/services/chart-configuration.service';
-import {
-    EventPropertyUnion,
-    FieldConfig,
-    SourceConfig,
-} from '@streampipes/platform-services';
-import { SplitSectionComponent } from '@streampipes/shared-ui';
-import { MatButton } from '@angular/material/button';
+import { SourceConfig } from '@streampipes/platform-services';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
+import { FieldSelectionActionsComponent } from '../../../../../../chart-shared/components/chart-config/field-selection-actions.component';
+import { ChartSettingsSectionComponent } from '../../../../../../chart-shared/components/chart-config/settings-section.component';
 
 @Component({
     selector: 'sp-group-selection-panel',
     templateUrl: './group-selection-panel.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
-        SplitSectionComponent,
-        MatButton,
+        ChartSettingsSectionComponent,
+        FieldSelectionActionsComponent,
         MatCheckbox,
         FormsModule,
         TranslatePipe,
     ],
 })
-export class GroupSelectionPanelComponent implements OnInit {
-    private fieldProvider = inject(ChartFieldProviderService);
+export class GroupSelectionPanelComponent {
+    readonly section = viewChild.required(ChartSettingsSectionComponent);
+
     private widgetConfigService = inject(ChartConfigurationService);
 
     @Input() sourceConfig: SourceConfig;
 
-    ngOnInit() {
-        const groupByFields = this.sourceConfig.queryConfig.groupBy;
+    readonly groupsEdited = output<void>();
 
-        if (groupByFields === undefined || groupByFields.length === 0) {
-            this.applyDefaultFields();
-        }
-    }
-
-    applyDefaultFields() {
-        this.sourceConfig.queryConfig.groupBy = [];
-        this.addAllFields();
-    }
-
-    addAllFields() {
-        this.sourceConfig.measure.eventSchema.eventProperties.forEach(
-            property => {
-                if (this.fieldProvider.isDimensionProperty(property)) {
-                    this.addField(property);
-                }
-            },
+    get selectedNames(): string[] {
+        return (
+            this.sourceConfig.queryConfig.groupBy
+                ?.filter(field => field.selected)
+                .map(field => field.runtimeName) ?? []
         );
-    }
-
-    selectAllFields() {
-        this.selectFields(true);
-    }
-
-    deselectAllFields() {
-        this.selectFields(false);
     }
 
     selectFields(selected: boolean) {
         this.sourceConfig.queryConfig.groupBy.forEach(
             field => (field.selected = selected),
         );
-        this.widgetConfigService.notify({
-            refreshData: true,
-            refreshView: true,
-        });
-    }
-
-    addField(property: EventPropertyUnion) {
-        const selection: FieldConfig = {
-            runtimeName: property.runtimeName,
-            selected: false,
-            numeric: this.fieldProvider.isNumber(property),
-        };
-        this.sourceConfig.queryConfig.groupBy.push(selection);
+        this.triggerConfigurationUpdate();
     }
 
     triggerConfigurationUpdate() {
+        this.groupsEdited.emit();
         this.widgetConfigService.notify({
             refreshData: true,
             refreshView: true,

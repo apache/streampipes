@@ -122,6 +122,9 @@ export class DataViewQueryGeneratorService {
             endTime,
         );
         const queryConfig = sourceConfig.queryConfig;
+        const autoAggregate =
+            sourceConfig.queryType === 'aggregated' &&
+            queryConfig.autoAggregate;
         queryBuilder.withColumnFilter(
             queryConfig.fields?.filter(f => f.selected) || [],
             sourceConfig.queryType === 'aggregated' ||
@@ -160,7 +163,7 @@ export class DataViewQueryGeneratorService {
             }
         } else {
             // aggregated query
-            if (queryConfig.autoAggregate) {
+            if (autoAggregate) {
                 queryBuilder.withAutoAggregation();
             } else {
                 if (
@@ -185,7 +188,8 @@ export class DataViewQueryGeneratorService {
             queryBuilder.withMissingValueBehaviour('empty');
         }
 
-        if (maximumResultingEvents !== -1 && !queryConfig.autoAggregate) {
+        // The editor retains the aggregation setting when switching back to raw data.
+        if (maximumResultingEvents !== -1 && !autoAggregate) {
             queryBuilder.withMaximumAmountOfEvents(maximumResultingEvents);
         }
 

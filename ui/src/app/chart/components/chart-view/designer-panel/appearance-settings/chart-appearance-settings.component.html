@@ -16,85 +16,63 @@
 ~
 -->
 
-<div class="form-field-small mt-10 p-sm flex-col flex-100">
-    <sp-split-section [level]="3" [title]="'Color' | translate">
-        <sp-form-field [level]="3" [label]="'Background' | translate">
+<sp-chart-settings-section
+    [heading]="'Chart colors' | translate"
+    [description]="
+        backgroundOption === 'default' && textOption === 'default'
+            ? ('Theme defaults' | translate)
+            : ('Custom' | translate)
+    "
+>
+    <sp-form-field [level]="3" [label]="'Background' | translate">
+        <div class="flex-row items-center gap-xs">
             <mat-radio-group
                 [(ngModel)]="backgroundOption"
                 (ngModelChange)="onBackgroundChange($event)"
-                class="flex-row"
             >
                 <mat-radio-button value="default">{{
                     'Default' | translate
                 }}</mat-radio-button>
-                <mat-radio-button value="custom"
-                    >{{ 'Custom' }}
-                    @if (backgroundOption === 'custom') {
-                        <input
-                            class="ml-5 color-picker"
-                            [(colorPicker)]="
-                                currentlyConfiguredWidget.baseAppearanceConfig
-                                    .backgroundColor
-                            "
-                            [cpPosition]="'left'"
-                            [style.background]="
-                                currentlyConfiguredWidget.baseAppearanceConfig
-                                    .backgroundColor
-                            "
-                            required
-                            [cpPresetColors]="presetColors"
-                            (colorPickerSelect)="triggerViewUpdate()"
-                            autocomplete="off"
-                        />
-                    }
-                </mat-radio-button>
+                <mat-radio-button value="custom">{{
+                    'Custom' | translate
+                }}</mat-radio-button>
             </mat-radio-group>
-        </sp-form-field>
-        <sp-form-field [level]="3" [label]="'Text' | translate">
+            @if (backgroundOption === 'custom') {
+                <sp-chart-color-picker
+                    [label]="'Background' | translate"
+                    [color]="appearanceConfig.backgroundColor"
+                    [presets]="presetColors"
+                    (colorChange)="
+                        appearanceConfig.backgroundColor = $event;
+                        triggerViewUpdate()
+                    "
+                />
+            }
+        </div>
+    </sp-form-field>
+    <sp-form-field [level]="3" [label]="'Text' | translate">
+        <div class="flex-row items-center gap-xs">
             <mat-radio-group
                 [(ngModel)]="textOption"
                 (ngModelChange)="onTextChange($event)"
-                class="flex-row"
             >
                 <mat-radio-button value="default">{{
                     'Default' | translate
                 }}</mat-radio-button>
-                <mat-radio-button value="custom"
-                    >{{ 'Custom' }}
-                    @if (textOption === 'custom') {
-                        <input
-                            class="ml-5 color-picker"
-                            [(colorPicker)]="
-                                currentlyConfiguredWidget.baseAppearanceConfig
-                                    .textColor
-                            "
-                            [cpPosition]="'left'"
-                            [style.background]="
-                                currentlyConfiguredWidget.baseAppearanceConfig
-                                    .textColor
-                            "
-                            required
-                            [cpPresetColors]="presetColors"
-                            (colorPickerSelect)="triggerViewUpdate()"
-                            autocomplete="off"
-                        />
-                    }
-                </mat-radio-button>
+                <mat-radio-button value="custom">{{
+                    'Custom' | translate
+                }}</mat-radio-button>
             </mat-radio-group>
-        </sp-form-field>
-    </sp-split-section>
-
-    @if (extendedAppearanceConfigComponent) {
-        <div>
-            <ng-container
-                *ngComponentOutlet="
-                    extendedAppearanceConfigComponent;
-                    inputs: {
-                        appearanceConfig:
-                            currentlyConfiguredWidget.baseAppearanceConfig,
-                    }
-                "
-            />
+            @if (textOption === 'custom') {
+                <sp-chart-color-picker
+                    [label]="'Text' | translate"
+                    [color]="appearanceConfig.textColor"
+                    [presets]="presetColors"
+                    (colorChange)="
+                        appearanceConfig.textColor = $event; triggerViewUpdate()
+                    "
+                />
+            }
         </div>
-    }
-</div>
+    </sp-form-field>
+</sp-chart-settings-section>
