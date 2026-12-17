@@ -16,32 +16,28 @@
  *
  */
 
-package org.apache.streampipes.client.api;
+package org.apache.streampipes.serializers.json;
 
-import org.apache.streampipes.model.datalake.DataLakeMeasure;
-
-import java.util.List;
-import java.util.Optional;
+import java.util.Map;
 
 /**
- * @deprecated Use {@link IDatasetMetadataApi} instead.
+ * Type ids ({@code @class}) of model classes that have been renamed. Clients built against an earlier version and
+ * export packages created by one still send the former id.
  */
-@Deprecated(since = "0.99.0", forRemoval = false)
-public interface IDataLakeMeasureApi extends CRUDApi<String, DataLakeMeasure> {
+public final class LegacyTypeIds {
 
-  Optional<DataLakeMeasure> get(String id);
+  private static final Map<String, String> RENAMED_CLASSES = Map.of(
+      // renamed in 0.99.0
+      "org.apache.streampipes.model.datalake.DataLakeMeasure", "org.apache.streampipes.model.dataset.DatasetMetadata"
+  );
 
-  Optional<DataLakeMeasure> getByDatasetName(String datasetName);
+  private LegacyTypeIds() {
+  }
 
-  @Override
-  List<DataLakeMeasure> all();
-
-  @Override
-  void create(DataLakeMeasure element);
-
-  @Override
-  void delete(String elementId);
-
-  @Override
-  void update(DataLakeMeasure measure);
+  /**
+   * @return true if the type id is the former name of the given class
+   */
+  public static boolean isFormerNameOf(String typeId, Class<?> type) {
+    return type.getName().equals(RENAMED_CLASSES.get(typeId));
+  }
 }

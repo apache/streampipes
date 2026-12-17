@@ -36,7 +36,6 @@ const (
 // Dataset connects to the dataset endpoints of StreamPipes.
 // It provides access to the metadata of datasets (see GetAllDatasetMetadata, GetSingleDatasetMetadata)
 // as well as to the data stored in a dataset (see GetSingleDataSeries).
-// It supersedes the deprecated DataLakeMeasure API.
 type Dataset struct {
 	endpoint
 }
