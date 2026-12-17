@@ -31,7 +31,19 @@ export interface AssetBrowserData {
     labels: SpLabel[];
 }
 
+export interface AssetAreaFilter {
+    siteId: string;
+    area: string;
+}
+
+export function getAssetAreas(sites: AssetSiteDesc[]): AssetAreaFilter[] {
+    return sites.flatMap(site =>
+        (site.areas ?? []).map(area => ({ siteId: site._id, area })),
+    );
+}
+
 export interface AssetFilter {
+    selectedAreas?: AssetAreaFilter[];
     selectedSites: AssetSiteDesc[];
     selectedTypes: Isa95TypeDesc[];
     selectedLabels: SpLabel[];
