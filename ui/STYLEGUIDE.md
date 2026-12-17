@@ -312,6 +312,25 @@ To render smaller inputs in a dense layout, assign the CSS class `form-field-sma
 
 You can also define an optional tooltip which is shown above the label.
 
+#### File uploads
+
+Use `sp-file-drop` for a file picker with a large drag-and-drop target. Pass
+translated instructions, a short file-type description and a browse-button label.
+The component displays selected filenames below the target and emits
+`filesSelected` for both picker selections and drops. Keep upload progress,
+validation and actions in the feature dialog. Set `multiple` for multi-file uploads.
+
+```html
+<sp-file-drop
+  accept=".csv,text/csv"
+  [label]="'Drag and drop a CSV file here' | translate"
+  [description]="'CSV files only' | translate"
+  [browseLabel]="'Browse files' | translate"
+  [fileNames]="selectedFileNames"
+  (filesSelected)="onFilesSelected($event)"
+></sp-file-drop>
+```
+
 #### Search Select
 
 Use `sp-search-select` when users need to select one or more items from a searchable list, such as datasets, labels, sites, asset types, users, roles or groups.
