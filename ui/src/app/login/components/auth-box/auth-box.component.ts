@@ -27,6 +27,7 @@ import { LinkSettings } from '@streampipes/platform-services';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SpSystemNotificationComponent } from '../../../core/components/system-notification/system-notification.component';
+import { AppLogoDirective } from '../../../core/components/app-logo.directive';
 
 @Component({
     selector: 'sp-auth-box',
@@ -34,6 +35,7 @@ import { SpSystemNotificationComponent } from '../../../core/components/system-n
     styleUrls: ['./auth-box.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
+        AppLogoDirective,
         RouterLink,
         RouterLinkActive,
         TranslatePipe,
