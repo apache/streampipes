@@ -17,28 +17,14 @@
  */
 
 .preview-text {
-    background-color: black;
-    font:
-        9pt Inconsolata,
-        monospace;
-    text-shadow: 0 0 5px #c8c8c8;
-    color: white;
-    padding: 10px;
-    max-width: 100%;
-    overflow-y: scroll;
+    margin: 0;
+    padding: var(--space-lg);
+    background: var(--page-surface);
+    color: var(--color-default-text);
+    font-family: var(--font-monospace, monospace);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-normal);
+    overflow: auto;
     white-space: pre-wrap;
-}
-
-.mat-mdc-icon-button {
-    color: #fff;
-}
-
-.copy-button-container {
-    position: absolute;
-    right: 20px;
-    top: 20px;
-}
-
-.container-copy-button-container {
-    position: relative;
+    overflow-wrap: anywhere;
 }

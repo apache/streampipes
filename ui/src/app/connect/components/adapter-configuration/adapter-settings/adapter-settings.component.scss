@@ -16,6 +16,19 @@
  *
  */
 
-.stepper-button {
-    margin-left: 10px;
+.service-section,
+.settings-section {
+    padding: var(--space-md) var(--space-lg);
+}
+
+.service-section {
+    border-bottom: var(--page-border);
+}
+
+.settings-tools {
+    min-width: 0;
+
+    mat-form-field {
+        max-width: 100%;
+    }
 }

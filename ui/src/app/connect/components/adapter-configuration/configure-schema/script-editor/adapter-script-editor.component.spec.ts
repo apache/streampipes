@@ -76,7 +76,7 @@ describe('Script editor fullscreen', () => {
         expect(document.activeElement).toBe(trigger);
     });
 
-    it('keeps deactivated code visible and read-only without replacing its host', () => {
+    it('keeps deactivated code intact and read-only without replacing its host', () => {
         const host = fixture.nativeElement;
         fixture.componentRef.setInput('script', 'unsaved script');
         fixture.componentRef.setInput('scriptActive', false);

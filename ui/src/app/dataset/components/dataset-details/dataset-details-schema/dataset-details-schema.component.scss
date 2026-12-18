@@ -29,23 +29,14 @@
 }
 
 .runtime-name {
-    font-weight: bold;
-    border-radius: 3px;
-    padding: 3px 5px;
-    background: var(--color-bg-3);
+    font-weight: var(--font-weight-medium);
+    border-radius: var(--radius-xs);
+    padding: var(--space-2xs) var(--space-xs);
+    background: var(--color-surface-subtle);
     display: inline-flex;
 }
 
-.mat-mdc-row:nth-child(even) {
-    background: var(--color-bg-1);
-}
-
-.value {
-    border-radius: 3px;
-    padding: 3px 5px;
-}
-
-td,
-th {
-    white-space: nowrap;
+.mat-column-description {
+    min-width: 14rem;
+    overflow-wrap: anywhere;
 }

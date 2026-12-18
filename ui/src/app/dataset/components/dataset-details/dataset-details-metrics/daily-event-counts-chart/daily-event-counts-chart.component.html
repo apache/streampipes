@@ -16,14 +16,27 @@
 ~
 -->
 
-<div class="flex-col gap-sm">
-    <h3 class="chart-title">
-        {{ 'Events in the last 7 days (UTC)' | translate }}
-    </h3>
-    <div
-        echarts
-        class="daily-counts-chart"
-        data-cy="dataset-details-metrics-daily-counts-chart"
-        [options]="chartOptions"
-    ></div>
-</div>
+<sp-basic-inner-panel
+    [panelTitle]="'Events in the last 7 days (UTC)' | translate"
+>
+    @if (chartOptions) {
+        <div
+            echarts
+            class="daily-counts-chart"
+            data-cy="dataset-details-metrics-daily-counts-chart"
+            [options]="chartOptions"
+        ></div>
+    } @else {
+        <div class="sp-panel-empty" role="status">
+            <mat-icon aria-hidden="true">{{
+                unavailable ? 'error_outline' : 'bar_chart'
+            }}</mat-icon>
+            {{
+                (unavailable
+                    ? 'not available'
+                    : 'Found no data in selected time range'
+                ) | translate
+            }}
+        </div>
+    }
+</sp-basic-inner-panel>

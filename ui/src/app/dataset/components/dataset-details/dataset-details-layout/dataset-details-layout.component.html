@@ -36,7 +36,7 @@
             iconColor="var(--color-measurement)"
             data-cy="dataset-details-header"
         >
-            <div pageActions class="dataset-details-layout__actions">
+            <ng-container pageDetails>
                 <sp-element-id [value]="dataset.elementId"></sp-element-id>
                 @if (dataset.storageName) {
                     <sp-element-id
@@ -45,8 +45,10 @@
                         data-cy="dataset-details-storage-name"
                     ></sp-element-id>
                 }
-                <ng-content select="[pageActions]"></ng-content>
-            </div>
+            </ng-container>
+            <ng-container pageActions
+                ><ng-content select="[pageActions]"></ng-content
+            ></ng-container>
         </sp-page-header>
 
         <sp-page-nav-tabs

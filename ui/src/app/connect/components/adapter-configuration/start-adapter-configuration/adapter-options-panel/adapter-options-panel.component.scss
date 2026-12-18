@@ -16,30 +16,21 @@
  *
  */
 
-.options-panel {
-    border-left: 1px solid var(--color-primary);
-    border-radius: 5px;
-    border-bottom: 1px solid var(--color-bg-2);
-    border-top: 1px solid var(--color-bg-2);
-    border-right: 1px solid var(--color-bg-2);
-    padding: 8px;
-    margin-top: 6px;
-    margin-bottom: 6px;
+:host {
+    display: block;
+    padding: var(--space-md) var(--space-lg);
 }
 
-.title {
-    color: var(--color-default-text);
-    font-weight: 500;
-    font-size: 13pt;
+:host(:not(:first-child)) {
+    border-top: 1px solid var(--color-border-subtle);
 }
 
-.description {
-    font-size: 10pt;
-    font-weight: 300;
+.option-content {
+    min-width: 0;
 }
 
 .icon {
-    margin-right: 10px;
     color: var(--color-primary);
-    font-size: 20pt;
+    margin-block-start: var(--space-xs);
+    flex: none;
 }

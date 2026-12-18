@@ -16,12 +16,10 @@
   ~
   -->
 
-<div
-    spRangeSelection
-    class="table-outer flex-col"
-    [class.no-border]="noBorder"
-    [class.no-padding-top]="noToolbarBorderTop"
->
+<div spRangeSelection class="table-outer flex-col" [class.no-border]="noBorder">
+    <div class="table-toolbar">
+        <ng-content select="[tableToolbar]"></ng-content>
+    </div>
     @if (
         (shouldShowGroupingControls || shouldShowNameSearch || favoriteIds) &&
         !showSelectionToolbar
@@ -305,156 +303,162 @@
         </div>
     }
 
-    <table
-        mat-table
-        class="sp-table"
-        [class.sp-table--flex-rows]="flexRows"
-        [class.sp-table--hidden]="showCardView"
-        [dataSource]="renderedRows$"
-        [multiTemplateDataRows]="viewMode === 'grouped'"
-    >
-        <ng-content></ng-content>
+    <div class="table-scroll">
+        <table
+            mat-table
+            class="sp-table"
+            [class.sp-table--flex-rows]="flexRows"
+            [class.sp-table--hidden]="showCardView"
+            [dataSource]="renderedRows$"
+            [multiTemplateDataRows]="viewMode === 'grouped'"
+        >
+            <ng-content></ng-content>
 
-        @if (showSelectionCheckboxes) {
-            <ng-container [matColumnDef]="selectionColumnId">
-                <th
-                    mat-header-cell
-                    *matHeaderCellDef
-                    class="checkbox-multi-select"
-                >
-                    <mat-checkbox
-                        data-cy="sp-table-select-all-checkbox"
-                        [checked]="areAllVisibleRowsSelected()"
-                        [indeterminate]="areSomeVisibleRowsSelected()"
-                        (change)="toggleSelectAllVisibleRows($event.checked)"
-                        (click)="$event.stopPropagation()"
+            @if (showSelectionCheckboxes) {
+                <ng-container [matColumnDef]="selectionColumnId">
+                    <th
+                        mat-header-cell
+                        *matHeaderCellDef
+                        class="checkbox-multi-select"
                     >
-                    </mat-checkbox>
-                </th>
+                        <mat-checkbox
+                            data-cy="sp-table-select-all-checkbox"
+                            [checked]="areAllVisibleRowsSelected()"
+                            [indeterminate]="areSomeVisibleRowsSelected()"
+                            (change)="
+                                toggleSelectAllVisibleRows($event.checked)
+                            "
+                            (click)="$event.stopPropagation()"
+                        >
+                        </mat-checkbox>
+                    </th>
+                    <td
+                        mat-cell
+                        *matCellDef="let element"
+                        class="checkbox-multi-select"
+                    >
+                        <mat-checkbox
+                            spRangeSelectionItem
+                            data-cy="sp-table-row-checkbox"
+                            [checked]="isRowSelected(element)"
+                            (change)="
+                                toggleRowSelection(element, $event.checked)
+                            "
+                            (click)="$event.stopPropagation()"
+                        >
+                        </mat-checkbox>
+                    </td>
+                </ng-container>
+            }
+
+            @if (assetContextConfig) {
+                <ng-container [matColumnDef]="assetContextColumnId">
+                    <th mat-header-cell *matHeaderCellDef>
+                        <span class="font-bold">{{
+                            'Asset Context' | translate
+                        }}</span>
+                    </th>
+                    <td mat-cell *matCellDef="let element">
+                        <ng-container
+                            *ngTemplateOutlet="
+                                assetContextCell;
+                                context: { $implicit: element }
+                            "
+                        >
+                        </ng-container>
+                    </td>
+                </ng-container>
+            }
+
+            @if (showActionsMenu) {
+                <ng-container matColumnDef="actions">
+                    <th mat-header-cell *matHeaderCellDef></th>
+                    <td mat-cell *matCellDef="let element">
+                        <ng-container
+                            *ngTemplateOutlet="
+                                actionsCell;
+                                context: { $implicit: element }
+                            "
+                        >
+                        </ng-container>
+                    </td>
+                </ng-container>
+            }
+
+            <ng-container [matColumnDef]="groupHeaderColumnId">
                 <td
                     mat-cell
-                    *matCellDef="let element"
-                    class="checkbox-multi-select"
+                    *matCellDef="let group"
+                    class="grouped-table-cell"
+                    [attr.colspan]="renderedColumns.length"
                 >
-                    <mat-checkbox
-                        spRangeSelectionItem
-                        data-cy="sp-table-row-checkbox"
-                        [checked]="isRowSelected(element)"
-                        (change)="toggleRowSelection(element, $event.checked)"
-                        (click)="$event.stopPropagation()"
-                    >
-                    </mat-checkbox>
-                </td>
-            </ng-container>
-        }
-
-        @if (assetContextConfig) {
-            <ng-container [matColumnDef]="assetContextColumnId">
-                <th mat-header-cell *matHeaderCellDef>
-                    <span class="font-bold">{{
-                        'Asset Context' | translate
-                    }}</span>
-                </th>
-                <td mat-cell *matCellDef="let element">
-                    <ng-container
-                        *ngTemplateOutlet="
-                            assetContextCell;
-                            context: { $implicit: element }
-                        "
-                    >
-                    </ng-container>
-                </td>
-            </ng-container>
-        }
-
-        @if (showActionsMenu) {
-            <ng-container matColumnDef="actions">
-                <th mat-header-cell *matHeaderCellDef></th>
-                <td mat-cell *matCellDef="let element">
-                    <ng-container
-                        *ngTemplateOutlet="
-                            actionsCell;
-                            context: { $implicit: element }
-                        "
-                    >
-                    </ng-container>
-                </td>
-            </ng-container>
-        }
-
-        <ng-container [matColumnDef]="groupHeaderColumnId">
-            <td
-                mat-cell
-                *matCellDef="let group"
-                class="grouped-table-cell"
-                [attr.colspan]="renderedColumns.length"
-            >
-                @if (viewMode === 'grouped') {
-                    <div
-                        class="grouped-table-header flex-row flex-wrap justify-between items-center content-center gap-sm"
-                    >
+                    @if (viewMode === 'grouped') {
                         <div
-                            class="flex-row flex-wrap items-center content-center gap-sm"
+                            class="grouped-table-header flex-row flex-wrap justify-between items-center content-center gap-sm"
                         >
-                            @if (group.color) {
+                            <div
+                                class="flex-row flex-wrap items-center content-center gap-sm"
+                            >
+                                @if (group.color) {
+                                    <sp-label
+                                        size="small"
+                                        variant="soft"
+                                        [color]="group.color"
+                                        [labelText]="group.title"
+                                    >
+                                    </sp-label>
+                                } @else {
+                                    <h4 class="grouped-table-title">
+                                        {{ group.title }}
+                                    </h4>
+                                }
                                 <sp-label
                                     size="small"
+                                    tone="neutral"
                                     variant="soft"
-                                    [color]="group.color"
-                                    [labelText]="group.title"
+                                    [labelText]="group.count"
                                 >
                                 </sp-label>
-                            } @else {
-                                <h4 class="grouped-table-title">
-                                    {{ group.title }}
-                                </h4>
-                            }
-                            <sp-label
-                                size="small"
-                                tone="neutral"
-                                variant="soft"
-                                [labelText]="group.count"
-                            >
-                            </sp-label>
+                            </div>
                         </div>
-                    </div>
-                }
-            </td>
-        </ng-container>
+                    }
+                </td>
+            </ng-container>
 
-        <tr mat-header-row *matHeaderRowDef="renderedColumns"></tr>
-        <tr
-            mat-row
-            *matRowDef="
-                let row;
-                columns: groupHeaderColumns;
-                when: isGroupHeaderRow
-            "
-            class="grouped-table-row grouped-table-row--header"
-        ></tr>
-        <tr
-            mat-row
-            *matRowDef="let row; columns: renderedColumns; when: isDataRow"
-            (click)="
-                rowsClickable && $any($event.currentTarget).focus();
-                rowClicked.emit(row)
-            "
-            [attr.tabindex]="rowsClickable ? 0 : null"
-            (keydown.enter)="activateRow($event, row)"
-            (keydown.space)="activateRow($event, row)"
-            [class.cursor-pointer]="rowsClickable"
-        ></tr>
+            <tr mat-header-row *matHeaderRowDef="renderedColumns"></tr>
+            <tr
+                mat-row
+                *matRowDef="
+                    let row;
+                    columns: groupHeaderColumns;
+                    when: isGroupHeaderRow
+                "
+                class="grouped-table-row grouped-table-row--header"
+            ></tr>
+            <tr
+                mat-row
+                *matRowDef="let row; columns: renderedColumns; when: isDataRow"
+                (click)="
+                    rowsClickable && $any($event.currentTarget).focus();
+                    rowClicked.emit(row)
+                "
+                [attr.tabindex]="rowsClickable ? 0 : null"
+                (keydown.enter)="activateRow($event, row)"
+                (keydown.space)="activateRow($event, row)"
+                [class.cursor-pointer]="rowsClickable"
+            ></tr>
 
-        <tr class="mat-row" *matNoDataRow>
-            <td
-                data-cy="no-table-entries"
-                class="mat-cell"
-                [colSpan]="renderedColumns.length"
-            >
-                {{ 'No entries available.' | translate }}
-            </td>
-        </tr>
-    </table>
+            <tr class="mat-row" *matNoDataRow>
+                <td
+                    data-cy="no-table-entries"
+                    class="mat-cell"
+                    [colSpan]="renderedColumns.length"
+                >
+                    {{ 'No entries available.' | translate }}
+                </td>
+            </tr>
+        </table>
+    </div>
 
     @if (showPaginator) {
         <div

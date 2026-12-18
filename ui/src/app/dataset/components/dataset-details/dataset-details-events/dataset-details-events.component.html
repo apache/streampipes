@@ -23,66 +23,97 @@
     activeLink="events"
 >
     @if (dataset) {
-        <div class="events-tab-content flex-col gap-lg flex-100">
-            <div class="flex-row justify-end items-center gap-sm">
-                <mat-form-field
-                    appearance="outline"
-                    subscriptSizing="dynamic"
-                    class="event-limit-select"
-                >
-                    <mat-label>{{ 'Events' | translate }}</mat-label>
-                    <input
-                        matInput
-                        type="number"
-                        min="1"
-                        max="1000"
-                        [(ngModel)]="eventLimit"
-                        (change)="onEventLimitChange(eventLimit)"
-                        data-cy="dataset-details-event-limit"
-                    />
-                </mat-form-field>
+        <sp-basic-inner-panel padding="none" [showTitle]="false">
+            <div
+                header
+                class="w-100 flex-row flex-wrap items-center justify-between gap-sm"
+            >
+                <div class="flex-row flex-wrap items-center gap-sm">
+                    <mat-form-field
+                        appearance="outline"
+                        subscriptSizing="dynamic"
+                        class="event-limit-select"
+                    >
+                        <mat-label>{{ 'Events' | translate }}</mat-label>
+                        <input
+                            matInput
+                            type="number"
+                            min="1"
+                            max="1000"
+                            [(ngModel)]="eventLimit"
+                            (change)="onEventLimitChange(eventLimit)"
+                            data-cy="dataset-details-event-limit"
+                        />
+                    </mat-form-field>
+                    <button
+                        mat-icon-button
+                        color="accent"
+                        [attr.aria-label]="'Refresh' | translate"
+                        [matTooltip]="'Refresh' | translate"
+                        [disabled]="loadingEvents"
+                        data-cy="dataset-details-refresh-events"
+                        (click)="refreshLatestEvents()"
+                    >
+                        <mat-icon aria-hidden="true">{{
+                            loadingEvents ? 'hourglass_top' : 'refresh'
+                        }}</mat-icon>
+                    </button>
+                </div>
+
                 <button
-                    mat-icon-button
+                    mat-flat-button
                     color="accent"
-                    [attr.aria-label]="'Refresh' | translate"
-                    [matTooltip]="'Refresh' | translate"
-                    [disabled]="loadingEvents"
-                    data-cy="dataset-details-refresh-events"
-                    (click)="refreshLatestEvents()"
+                    data-cy="dataset-details-create-chart"
+                    (click)="navigateToCreateChart()"
                 >
-                    <mat-icon aria-hidden="true">{{
-                        loadingEvents ? 'hourglass_top' : 'refresh'
-                    }}</mat-icon>
+                    <mat-icon>insert_chart</mat-icon>
+                    <span>{{ 'Create chart' | translate }}</span>
                 </button>
             </div>
-
-            <div class="events-preview-section flex-col">
-                @if (loadingEvents) {
-                    <div
-                        class="loading-state flex-row justify-center items-center"
-                    >
-                        <sp-spinner
-                            [diameter]="32"
-                            [text]="'Loading' | translate"
-                        ></sp-spinner>
-                    </div>
-                } @else {
-                    <div
-                        class="preview-shell flex-col"
-                        data-cy="dataset-details-events-preview"
-                    >
-                        @if (rows.length > 0 && columns.length > 0) {
-                            <div
-                                class="preview-table-scroll"
-                                data-cy="dataset-details-events-table-scroll"
+            @if (loadingEvents) {
+                <div class="loading-state flex-row justify-center items-center">
+                    <sp-spinner
+                        [diameter]="32"
+                        [text]="'Loading' | translate"
+                    ></sp-spinner>
+                </div>
+            } @else {
+                <div
+                    class="preview-shell flex-col"
+                    data-cy="dataset-details-events-preview"
+                >
+                    @if (rows.length > 0 && columns.length > 0) {
+                        <div
+                            class="preview-table-scroll"
+                            data-cy="dataset-details-events-table-scroll"
+                        >
+                            <table
+                                class="preview-table"
+                                data-cy="dataset-details-events-table"
                             >
-                                <table
-                                    class="preview-table"
-                                    data-cy="dataset-details-events-table"
-                                >
-                                    <thead>
+                                <thead>
+                                    <tr>
+                                        <th class="index-col">#</th>
+                                        @for (
+                                            column of columns;
+                                            track trackColumn($index, column)
+                                        ) {
+                                            <th
+                                                [title]="
+                                                    displayColumnName(column)
+                                                "
+                                            >
+                                                {{ displayColumnName(column) }}
+                                            </th>
+                                        }
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @for (row of rows; track trackRow($index)) {
                                         <tr>
-                                            <th class="index-col">#</th>
+                                            <td class="index-col">
+                                                {{ $index + 1 }}
+                                            </td>
                                             @for (
                                                 column of columns;
                                                 track trackColumn(
@@ -90,87 +121,38 @@
                                                     column
                                                 )
                                             ) {
-                                                <th
+                                                <td
                                                     [title]="
-                                                        displayColumnName(
-                                                            column
-                                                        )
+                                                        stringify(row[column])
+                                                    "
+                                                    [attr.data-cy]="
+                                                        'dataset-details-event-cell-' +
+                                                        column
                                                     "
                                                 >
                                                     {{
-                                                        displayColumnName(
-                                                            column
+                                                        formatPreviewValue(
+                                                            column,
+                                                            row[column]
                                                         )
                                                     }}
-                                                </th>
+                                                </td>
                                             }
                                         </tr>
-                                    </thead>
-                                    <tbody>
-                                        @for (
-                                            row of rows;
-                                            track trackRow($index)
-                                        ) {
-                                            <tr>
-                                                <td class="index-col">
-                                                    {{ $index + 1 }}
-                                                </td>
-                                                @for (
-                                                    column of columns;
-                                                    track trackColumn(
-                                                        $index,
-                                                        column
-                                                    )
-                                                ) {
-                                                    <td
-                                                        [title]="
-                                                            stringify(
-                                                                row[column]
-                                                            )
-                                                        "
-                                                        [attr.data-cy]="
-                                                            'dataset-details-event-cell-' +
-                                                            column
-                                                        "
-                                                    >
-                                                        {{
-                                                            formatPreviewValue(
-                                                                column,
-                                                                row[column]
-                                                            )
-                                                        }}
-                                                    </td>
-                                                }
-                                            </tr>
-                                        }
-                                    </tbody>
-                                </table>
-                            </div>
-                        } @else {
-                            <div
-                                class="preview-empty flex-row justify-center items-center flex-1"
-                                data-cy="dataset-details-events-empty"
-                            >
-                                {{ 'No data available.' | translate }}
-                            </div>
-                        }
-                    </div>
-                }
-
-                <div
-                    class="create-chart-action flex-row justify-center items-center"
-                >
-                    <button
-                        mat-flat-button
-                        color="accent"
-                        data-cy="dataset-details-create-chart"
-                        (click)="navigateToCreateChart()"
-                    >
-                        <mat-icon>insert_chart</mat-icon>
-                        <span>{{ 'Create chart' | translate }}</span>
-                    </button>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    } @else {
+                        <div
+                            class="preview-empty flex-row justify-center items-center flex-1"
+                            data-cy="dataset-details-events-empty"
+                        >
+                            {{ 'No data available.' | translate }}
+                        </div>
+                    }
                 </div>
-            </div>
-        </div>
+            }
+        </sp-basic-inner-panel>
     }
 </sp-dataset-details-layout>

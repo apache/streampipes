@@ -40,7 +40,7 @@ import {
     DialogService,
     PanelType,
     SpAlertBannerComponent,
-    SpSecondaryToolbarComponent,
+    SpBasicInnerPanelComponent,
 } from '@streampipes/shared-ui';
 import { CreateAdapterTransformationTemplateDialogComponent } from '../../../dialog/create-adapter-transformation-template-dialog/create-adapter-transformation-template-dialog.component';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -72,7 +72,7 @@ import { validateFieldNames } from './field-name-validation';
         MatButton,
         TranslatePipe,
         SpAlertBannerComponent,
-        SpSecondaryToolbarComponent,
+        SpBasicInnerPanelComponent,
         FormsModule,
         MatSlideToggle,
         MatIcon,

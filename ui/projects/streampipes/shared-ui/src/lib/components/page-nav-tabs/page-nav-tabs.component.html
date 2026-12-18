@@ -27,7 +27,7 @@
     >
         @for (item of spNavigationItems; track item.itemId) {
             <a
-                class="page-nav-tabs__item"
+                class="page-nav-tabs__item sp-page-tab-label"
                 [class.page-nav-tabs__item--active]="activeLink === item.itemId"
                 [routerLink]="item.itemLink"
                 [relativeTo]="null"
@@ -38,6 +38,9 @@
                     <mat-icon aria-hidden="true">{{ item.itemIcon }}</mat-icon>
                 }
                 <span>{{ item.itemTitle | translate }}</span>
+                @if (item.count !== undefined) {
+                    <span class="sp-page-tab-count">{{ item.count }}</span>
+                }
             </a>
         }
     </div>

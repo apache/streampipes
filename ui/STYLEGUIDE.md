@@ -76,8 +76,10 @@ navigation, and content in this order:
     iconColor="var(--color-primary)"
     [backLinkTarget]="['overview']"
   >
+    <span pageMeta><!-- Short status next to the title --></span>
+    <div pageDetails><!-- Wrapping identifiers below the title --></div>
     <div pageActions>
-      <!-- Page-wide status, identifiers, and actions belong here. -->
+      <!-- Page-wide actions -->
     </div>
   </sp-page-header>
 
@@ -93,11 +95,20 @@ navigation, and content in this order:
 </sp-basic-view>
 ```
 
-The page header leads, optional sibling-view navigation follows immediately,
-and the active content starts after one deliberate spacing interval. Use
-`--space-lg` above the content and reduce it to `--space-md` in narrow
-containers. Do not add an outer page margin or another padded navigation
-wrapper inside `sp-basic-view`; its `padding` input owns the page inset.
+Place the header and optional tabs directly inside the basic view. The shell
+extends the header surface to both edges and adds one gap before the content
+(`--space-lg`, or `--space-md` in narrow containers). Its `padding` input
+controls the shared horizontal inset. Leave top spacing off the content.
+If a wrapper component owns only the header, give its host the
+`sp-page-identity` class. Headerless and embedded views keep their own layout.
+
+For a canvas or split editor, place `sp-workspace-container` directly after
+the header or route tabs. The workspace fills the remaining area without
+an outer frame. Keep `[padding]="true"` for consistent header alignment.
+Nested workspaces retain their frame. If tabs switch between a canvas and
+a table, bind `[class.sp-page-workspace]` on their shared content wrapper
+only while the canvas is active, as in Topology. The header's `workspace`
+variant controls icon sizing independently of page spacing.
 
 When multiple routes share the same identity and tabs, create a small feature
 layout component around this composition and project route-specific content and
@@ -114,14 +125,32 @@ Material tabs with the shared page-navigation treatment:
 
 ```html
 <mat-tab-group class="sp-page-tabs" [mat-stretch-tabs]="false">
-  <mat-tab [label]="'Overview' | translate"></mat-tab>
+  <mat-tab>
+    <ng-template mat-tab-label>
+      <mat-icon aria-hidden="true">list</mat-icon>
+      {{ 'Overview' | translate }}
+      <span class="sp-page-tab-count">{{ items.length }}</span>
+    </ng-template>
+  </mat-tab>
   <mat-tab [label]="'Details' | translate"></mat-tab>
 </mat-tab-group>
 ```
 
+Icons and counts are optional. Route tabs use `itemIcon` and `count` on
+`SpNavigationItem`. Local tabs use `MatTabLabel` as shown above.
+Themes can set `--color-page-canvas` and `--color-page-tab-accent` independently
+of compact tabs and other surfaces.
+
 Reserve `sp-page-tabs` for the primary tab row directly below
 `sp-page-header`. Tabs embedded in dialogs, editors, or panels keep the default
 compact Material styling.
+
+#### Page stepper
+
+For a multi-step page such as adapter creation, place a horizontal Material
+stepper with the class `sp-page-stepper` directly after `sp-page-header` in the
+basic view. The progress row shares the header background. Keep step content
+inside the page gutters and place navigation actions below the panels.
 
 #### Secondary Toolbar
 
@@ -144,9 +173,7 @@ consuming component. It works without a workspace and projects arbitrary content
 The toolbar supplies the shared surface, bottom divider, and compact spacing.
 The consumer owns control layout, accessible labels, and behavior. Set
 `[padding]="false"` when projecting a component that already supplies spacing.
-Directly below page tabs, set `[borderTop]="false"` and add no spacing above
-the toolbar: the tab divider is its top edge, as with the table toolbar on the
-Pipelines page (`sp-table [noToolbarBorderTop]="true"`).
+The page shell supplies the gap between the tabs and the toolbar.
 An empty toolbar is hidden. `sp-workspace-container` uses this component internally;
 existing content marked with `workspaceToolbar` needs no changes.
 
@@ -452,6 +479,16 @@ For compact inline loading states, use a smaller diameter and row layout:
 ```
 
 #### Tables
+
+The table toolbar, scrollable columns and paginator share a single bordered
+surface. Avoid a second card around `sp-table`. Use `[noBorder]="true"` when
+embedding the table in a panel with its own border, and
+`[noToolbarBorderTop]="true"` if the panel already supplies that divider.
+
+Project custom filters and result counts into a single element with the
+`tableToolbar` attribute inside `sp-table`. The table supplies its padding
+and divider. In a height-constrained flex column, add `class="sp-table-bounded"`
+to `sp-table` to keep the toolbar and column headings visible while rows scroll.
 
 For rendering tables, always use the `sp-table` component which comes with pre-defined features for paging, sorting and layout. For server-paged results, set `[showPaginator]="false"` and provide feature-specific pagination controls; this disables client-side pagination. Set `[rowsClickable]="true"` and handle `(rowClicked)` for row activation by click, Enter or Space; nested controls retain their own keyboard behavior.
 For a native table with a flexible name column, put `sp-table-name-column` on

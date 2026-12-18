@@ -16,10 +16,17 @@
  *
  */
 
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+import {
+    Component,
+    inject,
+    Input,
+    ChangeDetectionStrategy,
+} from '@angular/core';
+import { MatIcon } from '@angular/material/icon';
 import { EChartsOption } from 'echarts';
 import { NgxEchartsDirective } from 'ngx-echarts';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { SpBasicInnerPanelComponent } from '@streampipes/shared-ui';
 
 export interface DailyEventCount {
     label: string;
@@ -31,24 +38,34 @@ export interface DailyEventCount {
     templateUrl: './daily-event-counts-chart.component.html',
     styleUrls: ['./daily-event-counts-chart.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [NgxEchartsDirective, TranslatePipe],
+    imports: [
+        MatIcon,
+        SpBasicInnerPanelComponent,
+        NgxEchartsDirective,
+        TranslatePipe,
+    ],
 })
 export class DailyEventCountsChartComponent {
-    chartOptions: EChartsOption = this.makeChartOptions([]);
+    private readonly translate = inject(TranslateService);
+    chartOptions?: EChartsOption;
+    unavailable = false;
 
     @Input()
-    set dailyEventCounts(dailyEventCounts: DailyEventCount[]) {
-        this.chartOptions = this.makeChartOptions(dailyEventCounts ?? []);
+    set dailyEventCounts(counts: DailyEventCount[] | null) {
+        this.unavailable = counts === null;
+        this.chartOptions = counts?.some(day => day.count > 0)
+            ? this.makeChartOptions(counts)
+            : undefined;
     }
 
     private makeChartOptions(
         dailyEventCounts: DailyEventCount[],
     ): EChartsOption {
+        const events = this.translate.instant('Events');
         return {
             color: ['#0f7f8f'],
             tooltip: {
                 trigger: 'axis',
-                valueFormatter: value => `${value} events`,
             },
             grid: {
                 top: 24,
@@ -65,12 +82,12 @@ export class DailyEventCountsChartComponent {
             },
             yAxis: {
                 type: 'value',
-                name: 'Events',
+                name: events,
                 minInterval: 1,
             },
             series: [
                 {
-                    name: 'Events',
+                    name: events,
                     type: 'bar',
                     barMaxWidth: 100,
                     data: dailyEventCounts.map(bucket => bucket.count),

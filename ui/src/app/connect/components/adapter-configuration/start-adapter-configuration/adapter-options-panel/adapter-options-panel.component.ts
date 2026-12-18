@@ -28,7 +28,6 @@ import { MatCheckbox } from '@angular/material/checkbox';
 
 @Component({
     selector: 'sp-adapter-options-panel',
-    host: { class: 'flex-row' },
     templateUrl: './adapter-options-panel.component.html',
     styleUrls: ['./adapter-options-panel.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,

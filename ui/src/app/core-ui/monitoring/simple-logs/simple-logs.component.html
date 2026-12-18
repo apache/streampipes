@@ -16,28 +16,22 @@
 ~
 -->
 
-<div class="flex-col flex-100">
-    @if (!logs || logs.length === 0) {
-        <div class="flex-col justify-center items-center flex-100">
-            <h5 class="text-center">
-                {{ '(no log messages available)' | translate }}
-            </h5>
-        </div>
-    }
-    @if (logs && logs.length > 0) {
-        <div class="flex-col flex-100">
+<sp-basic-inner-panel [hideToolbar]="true">
+    @if (logs?.length) {
+        <div class="flex-col gap-md">
             @for (logEntry of logs; track logEntry) {
-                <div>
-                    @if (logEntry.errorMessage) {
-                        <sp-exception-message
-                            [message]="logEntry.errorMessage"
-                            [messageTimestamp]="logEntry.timestamp"
-                            class="mt-10"
-                        >
-                        </sp-exception-message>
-                    }
-                </div>
+                @if (logEntry.errorMessage) {
+                    <sp-exception-message
+                        [message]="logEntry.errorMessage"
+                        [messageTimestamp]="logEntry.timestamp"
+                    ></sp-exception-message>
+                }
             }
         </div>
+    } @else {
+        <div class="sp-panel-empty" role="status">
+            <mat-icon aria-hidden="true">receipt_long</mat-icon>
+            {{ '(no log messages available)' | translate }}
+        </div>
     }
-</div>
+</sp-basic-inner-panel>

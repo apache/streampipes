@@ -194,6 +194,8 @@ role values, not tenant-locked brand colors.
 
 ### Neutral
 
+- **Page canvas** (`#f4f6fa`): Tinted background behind page content. The header
+  and tab strip form one continuous surface above it.
 - **Canvas** (`#fafafa`): Default page background and low surface layer.
 - **Surface** (`#ffffff`): Primary content, input, table, and dialog surface.
 - **Surface High** (`#eeeeee`) and **Surface Highest** (`#e0e0e0`): Dividers,
@@ -274,6 +276,11 @@ sibling-view navigation directly beneath it, and the active content follows
 after one `--space-lg` interval. The composition lives inside
 `sp-basic-view` with `hideNavbar` and token-driven padding; do not add an outer
 page margin or a second padded navigation shell.
+
+A single interactive canvas can fill the space below the header or tabs.
+Keep the header inset, remove the outer workspace frame and retain dividers
+between the toolbar, canvas and side panels. Apply this layout per active
+view so sibling table views keep their normal spacing.
 
 Pages that share identity across routes—details, settings, and monitoring
 views—should provide a small feature layout component that owns the header,
@@ -443,8 +450,9 @@ short (`120–220ms`) and state-driven. Preserve collapse behavior and ensure th
 operator-configured navigation colors retain readable foregrounds.
 
 Within a page, use `sp-page-nav-tabs` directly below `sp-page-header`. Tabs may
-include established Material icons, use the primary theme role for active and
-focus states, and scroll horizontally when space is constrained.
+include established Material icons and counts. Use the primary theme role for
+active labels and focus, with the page tab accent for the active icon and
+three-pixel underline. Keep tabs on one line when space is constrained.
 When the same position switches local content instead of navigating between
 routes, use `mat-tab-group` with the shared `sp-page-tabs` class and disable
 stretched tabs. This preserves the same height, spacing, typography, divider,
@@ -456,8 +464,10 @@ shell.
 
 ### Tables
 
-Use `sp-table` for paging, sorting, grouping, selection, and action menus. Headers
-are semibold on the base surface; rows use subtle hover and selected-state fills.
+Use `sp-table` for paging, sorting, grouping, selection, and action menus. Keep
+the toolbar, rows and paginator on one flat, rounded surface with a subtle
+border. Headers are semibold on a tinted band. Rows use subtle hover and
+selected-state fills.
 Dense tabular information is appropriate when hierarchy and keyboard focus remain clear.
 
 ### Alerts

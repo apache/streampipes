@@ -68,6 +68,9 @@ export class ChartViewToolbarComponent implements OnInit {
     createMode = false;
 
     @Input()
+    canEditChart = false;
+
+    @Input()
     timeSettings: TimeSettings;
 
     @Input()
@@ -77,6 +80,9 @@ export class ChartViewToolbarComponent implements OnInit {
     hasDataExplorerWritePrivileges: boolean;
 
     timeRangeVisible = true;
+
+    @Output()
+    editDataViewEmitter: EventEmitter<void> = new EventEmitter();
 
     @Output()
     saveDataViewEmitter: EventEmitter<void> = new EventEmitter();
