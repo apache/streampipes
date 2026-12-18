@@ -46,7 +46,7 @@ class MsSqlTablePollerTest {
   void emitsOnlyRowsAddedAfterStartupWatermark() throws Exception {
     TestRowSource source = new TestRowSource(new ArrayList<>(List.of(row("10", "existing"))));
     List<Map<String, Object>> emitted = new ArrayList<>();
-    MsSqlTablePoller poller = poller(Optional.of(new BigDecimal("10")), source, emitted::add);
+    MsSqlTablePoller poller = poller(Optional.of(new MsSqlCursor(BigDecimal.TEN)), source, emitted::add);
 
     source.rows.add(row("11", "new"));
     poller.poll();
@@ -121,13 +121,13 @@ class MsSqlTablePollerTest {
     assertEquals(1, logger.infos.size());
   }
 
-  private static MsSqlTablePoller poller(Optional<BigDecimal> startupCursor,
+  private static MsSqlTablePoller poller(Optional<MsSqlCursor> startupCursor,
                                          TestRowSource source,
                                          java.util.function.Consumer<Map<String, Object>> collector) {
     return poller(startupCursor, new MsSqlPollingSettings(2, 10), source, collector);
   }
 
-  private static MsSqlTablePoller poller(Optional<BigDecimal> startupCursor,
+  private static MsSqlTablePoller poller(Optional<MsSqlCursor> startupCursor,
                                          MsSqlPollingSettings settings,
                                          TestRowSource source,
                                          java.util.function.Consumer<Map<String, Object>> collector) {
@@ -144,7 +144,7 @@ class MsSqlTablePollerTest {
     Map<String, Object> event = new LinkedHashMap<>();
     event.put("sequence_id", new BigDecimal(sequence));
     event.put("value", value);
-    return new MsSqlRow(new BigDecimal(sequence), event);
+    return new MsSqlRow(new MsSqlCursor(new BigDecimal(sequence)), event);
   }
 
   private static class TestRowSource implements MsSqlPollingRowSource {
@@ -167,14 +167,14 @@ class MsSqlTablePollerTest {
         }
 
         @Override
-        public Optional<BigDecimal> maximumSequence() {
-          return rows.stream().map(MsSqlRow::sequence).max(BigDecimal::compareTo);
+        public Optional<MsSqlCursor> maximumSequence() {
+          return rows.stream().map(MsSqlRow::sequence).max(java.util.Comparator.comparing(MsSqlCursor::primary));
         }
 
         @Override
-        public List<MsSqlRow> readAfter(Optional<BigDecimal> cursor, int limit) {
+        public List<MsSqlRow> readAfter(Optional<MsSqlCursor> cursor, int limit) {
           return rows.stream()
-              .filter(row -> cursor.isEmpty() || row.sequence().compareTo(cursor.orElseThrow()) > 0)
+              .filter(row -> cursor.isEmpty() || row.sequence().primary().compareTo(cursor.orElseThrow().primary()) > 0)
               .limit(limit)
               .toList();
         }

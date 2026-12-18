@@ -18,6 +18,19 @@
 
 package org.apache.streampipes.extensions.connectors.mssql.adapter.polling;
 
+import org.apache.streampipes.extensions.api.connect.context.IAdapterRuntimeContext;
+import org.apache.streampipes.extensions.connectors.mssql.MsSqlConnectorsModuleExport;
+import org.apache.streampipes.extensions.management.migration.AdapterMigrationHandler;
+import org.apache.streampipes.model.connect.adapter.AdapterDescription;
+import org.apache.streampipes.model.staticproperty.FreeTextStaticProperty;
+import org.apache.streampipes.model.staticproperty.Option;
+import org.apache.streampipes.model.staticproperty.RuntimeResolvableOneOfStaticProperty;
+import org.apache.streampipes.model.staticproperty.SecretStaticProperty;
+import org.apache.streampipes.model.staticproperty.SlideToggleStaticProperty;
+import org.apache.streampipes.sdk.extractor.AdapterParameterExtractor;
+import org.apache.streampipes.sdk.extractor.StaticPropertyExtractor;
+import org.apache.streampipes.serializers.json.JacksonSerializer;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,13 +42,16 @@ import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.sql.Types;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 
 class MsSqlTablePollingClientIntegrationTest {
 
@@ -59,6 +75,8 @@ class MsSqlTablePollingClientIntegrationTest {
       statement.execute("CREATE TABLE " + table.displayName() + " ("
           + "primary_sequence BIGINT IDENTITY PRIMARY KEY, "
           + "sequence_id DECIMAL(38, 0) NOT NULL, "
+          + "batch_id BIGINT NOT NULL DEFAULT 0, event_day CHAR(8) NOT NULL DEFAULT '20420314', "
+          + "event_time CHAR(6) NOT NULL DEFAULT '000000', "
           + "recorded_at DATETIME2(3) NULL, "
           + "payload VARBINARY(16) NULL, "
           + "description NVARCHAR(100) NULL, "
@@ -68,7 +86,8 @@ class MsSqlTablePollingClientIntegrationTest {
           + "CONSTRAINT " + MsSqlTablePollingClient.quoteIdentifier("uq_sequence_" + suffix)
           + " UNIQUE (sequence_id))");
       statement.execute("CREATE VIEW " + MsSqlTablePollingClient.quoteIdentifier(table.schema()) + "."
-          + MsSqlTablePollingClient.quoteIdentifier(viewName) + " AS SELECT sequence_id FROM " + table.displayName());
+          + MsSqlTablePollingClient.quoteIdentifier(viewName) + " AS SELECT sequence_id, fractional, nullable_cursor,"
+          + " batch_id, event_day, event_time FROM " + table.displayName());
     }
   }
 
@@ -91,7 +110,6 @@ class MsSqlTablePollingClientIntegrationTest {
     MsSqlTablePollingClient client = new MsSqlTablePollingClient(config);
 
     assertTrue(client.discoverTables().stream().anyMatch(option -> table.encode().equals(option.getInternalName())));
-    assertFalse(client.discoverTables().stream().anyMatch(option -> option.getName().contains(viewName)));
     assertEquals(
         List.of("primary_sequence", "sequence_id"),
         client.discoverSequenceColumns().stream().map(option -> option.getName()).toList()
@@ -106,14 +124,108 @@ class MsSqlTablePollingClientIntegrationTest {
     assertEquals(0, cursor.scale());
 
     try (MsSqlPollingRowSource.PollSession session = client.openSession()) {
-      assertEquals(new BigDecimal("9223372036854775809"), session.maximumSequence().orElseThrow());
-      List<MsSqlRow> rows = session.readAfter(Optional.of(new BigDecimal("9223372036854775808")), 10);
+      assertEquals(new BigDecimal("9223372036854775809"), session.maximumSequence().orElseThrow().primary());
+      List<MsSqlRow> rows = session.readAfter(Optional.of(new MsSqlCursor(new BigDecimal("9223372036854775808"))), 10);
       assertEquals(1, rows.size());
-      assertEquals(new BigDecimal("9223372036854775809"), rows.get(0).sequence());
+      assertEquals(new BigDecimal("9223372036854775809"), rows.get(0).sequence().primary());
       assertInstanceOf(Long.class, rows.get(0).event().get("recorded_at"));
       assertEquals("BAUG", rows.get(0).event().get("payload"));
     }
 
+  }
+
+  @Test
+  void pollsProjectedRowsFromAnOrdinaryView() throws Exception {
+    MsSqlTableIdentifier view = new MsSqlTableIdentifier(table.schema(), viewName);
+    MsSqlTablePollingClient client = new MsSqlTablePollingClient(config(view));
+    assertTrue(client.discoverTables().stream().anyMatch(option -> view.encode().equals(option.getInternalName())));
+    assertEquals(List.of("sequence_id", "batch_id"), client.discoverSequenceColumns().stream().map(o -> o.getName()).toList());
+    client.validateConfiguration();
+    insertRows(client);
+    try (MsSqlPollingRowSource.PollSession session = client.openSession()) {
+      BigDecimal cursor = new BigDecimal("9223372036854775808");
+      List<MsSqlRow> rows = session.readAfter(Optional.of(new MsSqlCursor(cursor)), 1);
+      assertEquals(1, rows.size());
+      assertEquals(cursor.add(BigDecimal.ONE), rows.getFirst().sequence().primary());
+    }
+  }
+
+  @Test
+  void resumesWithinAnEqualViewKeyPrefix() throws Exception {
+    var view = new MsSqlTableIdentifier(table.schema(), viewName);
+    var client = new MsSqlTablePollingClient(config(view, "event_day", "event_time"));
+    client.validateConfiguration();
+    String insert = "INSERT INTO " + table.displayName() + " (sequence_id, batch_id, event_day, event_time) VALUES ";
+    try (var connection = client.openConnection(); var statement = connection.createStatement();
+         var startup = client.openSession()) {
+      statement.executeUpdate(insert + "(1, 4100, '20420314', '091000')");
+      var watermark = startup.maximumSequence();
+      var emitted = new java.util.ArrayList<Object>();
+      var poller = new MsSqlTablePoller(new MsSqlPollingSettings(1, 2), startup.currentSchema(), "batch_id",
+          watermark, client, event -> emitted.add(event.get("sequence_id")), null);
+      statement.executeUpdate(insert
+          + "(4, 4200, '20420314', '080000'), (3, 4100, '20420315', '070000'), "
+          + "(2, 4100, '20420314', '091005')");
+      poller.poll();
+      assertEquals(List.of(BigDecimal.valueOf(2), BigDecimal.valueOf(3)), emitted);
+      poller.poll();
+      poller.poll();
+      assertEquals(List.of(BigDecimal.valueOf(2), BigDecimal.valueOf(3), BigDecimal.valueOf(4)), emitted);
+    }
+  }
+
+  @Test
+  void migratesVersionZeroAndPollsWithItsSavedSequenceColumn() throws Exception {
+    var adapter = new MsSqlTablePollingAdapter();
+    var legacy = adapter.declareConfig().getAdapterDescription();
+    legacy.setVersion(0);
+    legacy.setElementId("sp:migration-test:" + UUID.randomUUID());
+    legacy.getConfig().removeIf(p -> p.getInternalName().equals(MsSqlTablePollingConfig.TIE_BREAKERS_KEY));
+    var fields = StaticPropertyExtractor.from(legacy.getConfig());
+    Map.of("host", config.host(), "port", Integer.toString(config.port()), "database", config.database(),
+        "username", config.username(), "polling-interval-seconds", "1", "batch-size", "1", "max-rows-per-poll", "1")
+        .forEach((key, value) -> fields.getStaticPropertyByName(key, FreeTextStaticProperty.class).setValue(value));
+    fields.getStaticPropertyByName("password", SecretStaticProperty.class).setValue(config.password());
+    fields.getStaticPropertyByName("encrypt", SlideToggleStaticProperty.class).setSelected(config.encrypt());
+    fields.getStaticPropertyByName("trust-server-certificate", SlideToggleStaticProperty.class)
+        .setSelected(config.trustServerCertificate());
+    Map.of("table", table.encode(), "sequence-column", "sequence_id").forEach((key, value) -> {
+      var selected = new Option(value);
+      selected.setSelected(true);
+      fields.getStaticPropertyByName(key, RuntimeResolvableOneOfStaticProperty.class).setOptions(List.of(selected));
+    });
+
+    var mapper = JacksonSerializer.getObjectMapper();
+    var saved = mapper.readValue(mapper.writeValueAsBytes(legacy), AdapterDescription.class);
+    assertEquals(0, saved.getVersion());
+    var migrator = assertInstanceOf(MsSqlTablePollingMigrationV1.class,
+        new MsSqlConnectorsModuleExport().migrators().getFirst());
+    var migration = new AdapterMigrationHandler().executeMigration(migrator, saved);
+    assertTrue(migration.success(), migration.message());
+    var migrated = mapper.readValue(mapper.writeValueAsBytes(migration.element()), AdapterDescription.class);
+    assertEquals(1, migrated.getVersion());
+    var extractor = AdapterParameterExtractor.from(migrated, List.of());
+    var restored = MsSqlTablePollingConfig.from(extractor.getStaticPropertyExtractor());
+    assertEquals(table, restored.table());
+    assertEquals("sequence_id", restored.sequenceColumn());
+    assertTrue(restored.tieBreakers().isEmpty());
+
+    var events = new LinkedBlockingQueue<Object>();
+    var context = mock(IAdapterRuntimeContext.class);
+    try (var connection = new MsSqlTablePollingClient(config).openConnection();
+         var statement = connection.createStatement()) {
+      String insert = "INSERT INTO " + table.displayName() + " (sequence_id) VALUES ";
+      statement.executeUpdate(insert + "(100)");
+      adapter.onAdapterStarted(extractor, event -> events.add(event.get("sequence_id")), context);
+      try {
+        statement.executeUpdate(insert + "(99), (102), (101)");
+        assertEquals(BigDecimal.valueOf(101), events.poll(10, TimeUnit.SECONDS));
+        assertEquals(BigDecimal.valueOf(102), events.poll(10, TimeUnit.SECONDS));
+      } finally {
+        adapter.onAdapterStopped(extractor, context);
+      }
+    }
+    assertTrue(events.isEmpty());
   }
 
   private void insertRows(MsSqlTablePollingClient client) throws Exception {
@@ -133,7 +245,7 @@ class MsSqlTablePollingClientIntegrationTest {
     }
   }
 
-  private MsSqlTablePollingConfig config(MsSqlTableIdentifier selectedTable) {
+  private MsSqlTablePollingConfig config(MsSqlTableIdentifier selectedTable, String... tieBreakers) {
     return new MsSqlTablePollingConfig(
         System.getenv("SP_TEST_MSSQL_HOST"),
         Integer.parseInt(valueOrDefault("SP_TEST_MSSQL_PORT", "1433")),
@@ -144,7 +256,8 @@ class MsSqlTablePollingClientIntegrationTest {
         Boolean.parseBoolean(valueOrDefault("SP_TEST_MSSQL_TRUST_SERVER_CERTIFICATE", "true")),
         "UTC",
         selectedTable,
-        "sequence_id",
+        tieBreakers.length == 0 ? "sequence_id" : "batch_id",
+        List.of(tieBreakers),
         1,
         10,
         10

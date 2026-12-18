@@ -20,7 +20,6 @@ package org.apache.streampipes.extensions.connectors.mssql.adapter.polling;
 
 import org.apache.streampipes.extensions.api.monitoring.IExtensionsLogger;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -35,13 +34,13 @@ public class MsSqlTablePoller {
   private final Consumer<Map<String, Object>> collector;
   private final IExtensionsLogger logger;
 
-  private Optional<BigDecimal> cursor;
+  private Optional<MsSqlCursor> cursor;
   private String reportedSchemaMismatch;
 
   public MsSqlTablePoller(MsSqlPollingSettings settings,
                           List<MsSqlColumn> expectedSchema,
                           String sequenceColumn,
-                          Optional<BigDecimal> startupCursor,
+                          Optional<MsSqlCursor> startupCursor,
                           MsSqlPollingRowSource rowSource,
                           Consumer<Map<String, Object>> collector,
                           IExtensionsLogger logger) {
@@ -76,7 +75,7 @@ public class MsSqlTablePoller {
           collector.accept(row.event());
         }
 
-        BigDecimal highestSequence = batch.get(batch.size() - 1).sequence();
+        MsSqlCursor highestSequence = batch.get(batch.size() - 1).sequence();
         cursor = Optional.of(highestSequence);
         rowsProcessed += batch.size();
 
@@ -87,13 +86,13 @@ public class MsSqlTablePoller {
     }
   }
 
-  private void validateBatch(List<MsSqlRow> batch, Optional<BigDecimal> cursor) {
-    BigDecimal previous = cursor.orElse(null);
+  private void validateBatch(List<MsSqlRow> batch, Optional<MsSqlCursor> cursor) {
+    MsSqlCursor previous = cursor.orElse(null);
     for (MsSqlRow row : batch) {
       if (!row.event().containsKey(sequenceColumn)) {
         throw new IllegalStateException("Polled row does not contain sequence column " + sequenceColumn);
       }
-      if (previous != null && row.sequence().compareTo(previous) <= 0) {
+      if (previous != null && (row.sequence().primary().compareTo(previous.primary()) < 0 || row.sequence().equals(previous))) {
         throw new IllegalStateException("SQL Server returned a non-increasing sequence batch.");
       }
       previous = row.sequence();

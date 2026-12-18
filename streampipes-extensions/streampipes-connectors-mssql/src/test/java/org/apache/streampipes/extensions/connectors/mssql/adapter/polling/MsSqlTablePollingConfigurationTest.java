@@ -70,6 +70,12 @@ class MsSqlTablePollingConfigurationTest {
     );
   }
 
+  @Test
+  void comparesCompositeKeysInConfiguredOrder() {
+    assertEquals("([batch_id] > ? OR ([batch_id] = ? AND ([event_day] > ? OR ([event_day] = ? AND [event_time] > ?))))",
+        MsSqlTablePollingClient.afterPredicate(java.util.List.of("[batch_id]", "[event_day]", "[event_time]")));
+  }
+
   private static MsSqlTablePollingConfig config(int interval,
                                                 int batchSize,
                                                 int maxRows) {

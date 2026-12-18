@@ -24,6 +24,7 @@ import org.apache.streampipes.extensions.api.migration.IModelMigrator;
 import org.apache.streampipes.extensions.api.pe.IStreamPipesPipelineElement;
 import org.apache.streampipes.extensions.connectors.mssql.adapter.cdc.MsSqlCdcAdapter;
 import org.apache.streampipes.extensions.connectors.mssql.adapter.polling.MsSqlTablePollingAdapter;
+import org.apache.streampipes.extensions.connectors.mssql.adapter.polling.MsSqlTablePollingMigrationV1;
 
 import java.util.Collections;
 import java.util.List;
@@ -42,6 +43,6 @@ public class MsSqlConnectorsModuleExport implements IExtensionModuleExport {
 
   @Override
   public List<IModelMigrator<?, ?>> migrators() {
-    return Collections.emptyList();
+    return List.of(new MsSqlTablePollingMigrationV1());
   }
 }
