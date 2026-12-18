@@ -63,8 +63,8 @@
         <graalvm.js.version>25.6.5.1</graalvm.js.version>
         <grpc.version>1.86.0</grpc.version>
         <guava.version>33.8.0-jre</guava.version>
-        <hadoop.version>3.4.3</hadoop.version>
-        <hadoop-mapreduce-client-core.version>3.4.3</hadoop-mapreduce-client-core.version>
+        <hadoop.version>3.5.0</hadoop.version>
+        <hadoop-mapreduce-client-core.version>3.5.0</hadoop-mapreduce-client-core.version>
         <jjwt.version>0.11.2</jjwt.version>
         <!-- converges kafka-clients (Spring Boot BOM, 1.11.2) with iotdb-session and tsfile (1.10.1); revisit when IoTDB or TsFile is bumped -->
         <lz4-java.version>1.15.0</lz4-java.version>
@@ -563,6 +563,10 @@
                     <exclusion>
                         <groupId>com.sun.xml.bind</groupId>
                         <artifactId>jaxb-impl</artifactId>
+                    </exclusion>
+                    <exclusion>
+                        <groupId>org.glassfish.jaxb</groupId>
+                        <artifactId>jaxb-runtime</artifactId>
                     </exclusion>
                     <exclusion>
                         <groupId>commons-net</groupId>
