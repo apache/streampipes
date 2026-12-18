@@ -2798,19 +2798,18 @@ xml = ["lxml (>=4.9.2)"]
 
 [[package]]
 name = "pandas-stubs"
-version = "2.3.3.260113"
+version = "3.1.2.261202"
 description = "Type annotations for pandas"
 optional = false
-python-versions = ">=3.10"
+python-versions = ">=3.11"
 groups = ["stubs"]
 files = [
-    {file = "pandas_stubs-2.3.3.260113-py3-none-any.whl", hash = "sha256:ec070b5c576e1badf12544ae50385872f0631fc35d99d00dc598c2954ec564d3"},
-    {file = "pandas_stubs-2.3.3.260113.tar.gz", hash = "sha256:076e3724bcaa73de78932b012ec64b3010463d377fa63116f4e6850643d93800"},
+    {file = "pandas_stubs-3.1.2.261202-py3-none-any.whl", hash = "sha256:062b0a108edc34b058e05b0cd3a6a9ee5d61be2648574b7d9ab4ebf546dffec5"},
+    {file = "pandas_stubs-3.1.2.261202.tar.gz", hash = "sha256:56bcb00b225e9226d7541b0db94f6644af1874a7b520624f038725e919f8eb49"},
 ]
 
 [package.dependencies]
-numpy = ">=1.23.5"
-types-pytz = ">=2022.1.1"
+numpy = ">=2.0.2"
 
 [[package]]
 name = "pandocfilters"
@@ -4377,18 +4376,6 @@ files = [
 ]
 
 [[package]]
-name = "types-pytz"
-version = "2026.6.0.20261031"
-description = "Typing stubs for pytz"
-optional = false
-python-versions = ">=3.10"
-groups = ["stubs"]
-files = [
-    {file = "types_pytz-2026.6.0.20261031-py3-none-any.whl", hash = "sha256:d0d4fbe482edfb263440421866cba41d25daba37e5584e0cff6712a3b5a9d9e9"},
-    {file = "types_pytz-2026.6.0.20261031.tar.gz", hash = "sha256:8b559955f0c628f68159865c6f24835f4323c407a4408365b3676a074b524261"},
-]
-
-[[package]]
 name = "types-requests"
 version = "2.33.0.20260402"
 description = "Typing stubs for requests"
@@ -4601,4 +4588,4 @@ type = ["pytest-mypy"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11.5"
-content-hash = "35a962977631afc4f5c26cde7bb6129645c96b7d23c2dfd9461de6538fcf4ed2"
+content-hash = "6752bcbd56f9c4a04ee5edf41395413730af891a92fa3edc95b673dacddf5cba"
