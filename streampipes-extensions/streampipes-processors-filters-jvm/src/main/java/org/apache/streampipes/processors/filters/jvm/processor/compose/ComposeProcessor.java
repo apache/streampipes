@@ -27,8 +27,7 @@ import org.apache.streampipes.model.DataProcessorType;
 import org.apache.streampipes.model.constants.PropertySelectorConstants;
 import org.apache.streampipes.model.extensions.ExtensionAssetType;
 import org.apache.streampipes.model.runtime.Event;
-import org.apache.streampipes.model.runtime.EventFactory;
-import org.apache.streampipes.model.schema.EventSchema;
+import org.apache.streampipes.processors.filters.jvm.processor.util.MergedEventOutput;
 import org.apache.streampipes.sdk.builder.ProcessingElementBuilder;
 import org.apache.streampipes.sdk.builder.StreamRequirementsBuilder;
 import org.apache.streampipes.sdk.builder.processor.DataProcessorConfiguration;
@@ -37,14 +36,12 @@ import org.apache.streampipes.sdk.helpers.Locales;
 import org.apache.streampipes.sdk.helpers.OutputStrategies;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 public class ComposeProcessor implements IStreamPipesDataProcessor {
 
-  private List<String> outputKeySelectors;
+  private MergedEventOutput output;
   private Map<String, Event> lastEvents;
-  private EventSchema outputSchema;
 
   @Override
   public IDataProcessorConfiguration declareConfig() {
@@ -70,8 +67,9 @@ public class ComposeProcessor implements IStreamPipesDataProcessor {
   @Override
   public void onPipelineStarted(IDataProcessorParameters processorParams, SpOutputCollector spOutputCollector,
                                 EventProcessorRuntimeContext eventProcessorRuntimeContext) throws SpRuntimeException {
-    this.outputKeySelectors = processorParams.extractor().outputKeySelectors();
-    this.outputSchema = processorParams.getModel().getOutputStream().getEventSchema();
+    this.output = new MergedEventOutput(
+        processorParams.extractor().outputKeySelectors(),
+        processorParams.getModel().getOutputStream().getEventSchema());
     this.lastEvents = new HashMap<>();
   }
 
@@ -90,8 +88,8 @@ public class ComposeProcessor implements IStreamPipesDataProcessor {
 
 
   private Event buildOutEvent(String currentSelectorPrefix) {
-    return EventFactory.fromEvents(lastEvents.get(currentSelectorPrefix), lastEvents.get
-        (getOtherSelectorPrefix(currentSelectorPrefix)), outputSchema).getSubset(outputKeySelectors);
+    return output.create(lastEvents.get(currentSelectorPrefix),
+        lastEvents.get(getOtherSelectorPrefix(currentSelectorPrefix)));
   }
 
   private String getOtherSelectorPrefix(String currentSelectorPrefix) {

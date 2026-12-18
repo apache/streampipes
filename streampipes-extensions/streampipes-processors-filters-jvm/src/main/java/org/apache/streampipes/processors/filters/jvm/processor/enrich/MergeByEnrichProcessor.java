@@ -26,8 +26,7 @@ import org.apache.streampipes.extensions.api.pe.routing.SpOutputCollector;
 import org.apache.streampipes.model.DataProcessorType;
 import org.apache.streampipes.model.extensions.ExtensionAssetType;
 import org.apache.streampipes.model.runtime.Event;
-import org.apache.streampipes.model.runtime.EventFactory;
-import org.apache.streampipes.model.schema.EventSchema;
+import org.apache.streampipes.processors.filters.jvm.processor.util.MergedEventOutput;
 import org.apache.streampipes.sdk.builder.ProcessingElementBuilder;
 import org.apache.streampipes.sdk.builder.StreamRequirementsBuilder;
 import org.apache.streampipes.sdk.builder.processor.DataProcessorConfiguration;
@@ -37,15 +36,12 @@ import org.apache.streampipes.sdk.helpers.Locales;
 import org.apache.streampipes.sdk.helpers.Options;
 import org.apache.streampipes.sdk.helpers.OutputStrategies;
 
-import java.util.List;
-
 public class MergeByEnrichProcessor implements IStreamPipesDataProcessor {
 
   private static final String SELECT_STREAM = "select-stream";
 
-  private List<String> outputKeySelectors;
+  private MergedEventOutput output;
   private String selectedStream;
-  private EventSchema outputSchema;
   private Event eventBuffer;
 
   @Override
@@ -80,15 +76,13 @@ public class MergeByEnrichProcessor implements IStreamPipesDataProcessor {
       SpOutputCollector spOutputCollector,
       EventProcessorRuntimeContext eventProcessorRuntimeContext
   ) throws SpRuntimeException {
-    this.outputKeySelectors = processorParams.extractor()
-                                             .outputKeySelectors();
+    var outputKeySelectors = processorParams.extractor().outputKeySelectors();
 
     this.selectedStream = processorParams.extractor()
                                          .selectedSingleValue(SELECT_STREAM, String.class);
 
-    this.outputSchema = processorParams.getModel()
-                                       .getOutputStream()
-                                       .getEventSchema();
+    this.output = new MergedEventOutput(outputKeySelectors,
+        processorParams.getModel().getOutputStream().getEventSchema());
 
     if (this.selectedStream.equals("Stream 1")) {
       this.selectedStream = "s0";
@@ -107,8 +101,7 @@ public class MergeByEnrichProcessor implements IStreamPipesDataProcessor {
     // Enrich the selected stream and store last event of other stream
     if (this.selectedStream.equals(streamId)) {
       if (this.eventBuffer != null) {
-        Event result = mergeEvents(event, this.eventBuffer);
-        spOutputCollector.collect(result);
+        spOutputCollector.collect(output.create(event, this.eventBuffer));
       }
     } else {
       this.eventBuffer = event;
@@ -117,10 +110,5 @@ public class MergeByEnrichProcessor implements IStreamPipesDataProcessor {
 
   @Override
   public void onPipelineStopped() throws SpRuntimeException {
-  }
-
-  private Event mergeEvents(Event e1, Event e2) {
-    return EventFactory.fromEvents(e1, e2, outputSchema)
-                       .getSubset(outputKeySelectors);
   }
 }
