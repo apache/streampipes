@@ -51,7 +51,7 @@ public class DatasetResourceApi extends AbstractClientApi implements IDatasetRes
     if (endDate != null) {
       queryParams.put("endDate", endDate.toString());
     }
-    delete(getBaseResourcePath().addToPath(measurementID).withQueryParameters(queryParams), Void.class);
+    delete(getBaseResourcePath().addPathSegment(measurementID).withQueryParameters(queryParams), Void.class);
 
   }
 
@@ -60,13 +60,13 @@ public class DatasetResourceApi extends AbstractClientApi implements IDatasetRes
   public void update(String measurementID, SpQueryResult queryResult, boolean ignoreSchemaMismatch) {
     Map<String, String> queryParams = new HashMap<>();
     queryParams.put("ignoreSchemaMismatch", String.valueOf(ignoreSchemaMismatch));
-    post(getBaseResourcePath().addToPath(measurementID).withQueryParameters(queryParams), queryResult);
+    post(getBaseResourcePath().addPathSegment(measurementID).withQueryParameters(queryParams), queryResult);
   }
 
   @Override
   @ExposedToScripts
   public SpQueryResult get(String measurementID, Map<String, String> queryParams) {
-    return getSingle(getBaseResourcePath().addToPath(measurementID).withQueryParameters(queryParams),
+    return getSingle(getBaseResourcePath().addPathSegment(measurementID).withQueryParameters(queryParams),
         SpQueryResult.class);
   }
 
