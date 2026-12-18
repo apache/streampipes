@@ -67,6 +67,8 @@ updates:
         update-types: [ "version-update:semver-major" ]
       - dependency-name: "@angular-eslint/*"
         update-types: [ "version-update:semver-major" ]
+      - dependency-name: "angular-eslint"
+        update-types: [ "version-update:semver-major" ]
       - dependency-name: "ng-packagr"
         update-types: [ "version-update:semver-major" ]
       - dependency-name: "typescript"
@@ -78,6 +80,7 @@ updates:
       angular-eslint:
         patterns:
           - "@angular-eslint/*"
+          - "angular-eslint"
       angular:
         patterns:
           - "@angular/*"
@@ -104,6 +107,8 @@ updates:
         update-types: [ "version-update:semver-major" ]
       - dependency-name: "@angular-eslint/*"
         update-types: [ "version-update:semver-major" ]
+      - dependency-name: "angular-eslint"
+        update-types: [ "version-update:semver-major" ]
       - dependency-name: "ng-packagr"
         update-types: [ "version-update:semver-major" ]
       - dependency-name: "typescript"
@@ -115,6 +120,7 @@ updates:
       angular-eslint:
         patterns:
           - "@angular-eslint/*"
+          - "angular-eslint"
       angular:
         patterns:
           - "@angular/*"
