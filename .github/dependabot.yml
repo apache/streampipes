@@ -67,10 +67,24 @@ updates:
         update-types: [ "version-update:semver-major" ]
       - dependency-name: "@angular-eslint/*"
         update-types: [ "version-update:semver-major" ]
+      - dependency-name: "angular-eslint"
+        update-types: [ "version-update:semver-major" ]
       - dependency-name: "ng-packagr"
         update-types: [ "version-update:semver-major" ]
       - dependency-name: "typescript"
         update-types: [ "version-update:semver-major" ]
+    groups:
+      # Angular packages require each other in the same version, so a single
+      # package cannot be updated on its own; bump each family in one PR.
+      # angular-eslint comes first: a dependency joins the first group it matches.
+      angular-eslint:
+        patterns:
+          - "@angular-eslint/*"
+          - "angular-eslint"
+      angular:
+        patterns:
+          - "@angular/*"
+          - "ng-packagr"
     open-pull-requests-limit: 5
     cooldown:
       default-days: 7
@@ -93,10 +107,24 @@ updates:
         update-types: [ "version-update:semver-major" ]
       - dependency-name: "@angular-eslint/*"
         update-types: [ "version-update:semver-major" ]
+      - dependency-name: "angular-eslint"
+        update-types: [ "version-update:semver-major" ]
       - dependency-name: "ng-packagr"
         update-types: [ "version-update:semver-major" ]
       - dependency-name: "typescript"
         update-types: [ "version-update:semver-major" ]
+    groups:
+      # Angular packages require each other in the same version, so a single
+      # package cannot be updated on its own; bump each family in one PR.
+      # angular-eslint comes first: a dependency joins the first group it matches.
+      angular-eslint:
+        patterns:
+          - "@angular-eslint/*"
+          - "angular-eslint"
+      angular:
+        patterns:
+          - "@angular/*"
+          - "ng-packagr"
     open-pull-requests-limit: 3
     cooldown:
       default-days: 7
