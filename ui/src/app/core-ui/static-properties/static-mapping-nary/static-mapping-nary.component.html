@@ -46,6 +46,7 @@
             track property
         ) {
             <mat-checkbox
+                class="sp-field-checkbox"
                 [attr.data-cy]="property.runtimeName"
                 [(ngModel)]="property['checked']"
                 (change)="selectOption(property)"

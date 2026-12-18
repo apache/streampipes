@@ -40,8 +40,11 @@
     padding: var(--space-xs) var(--space-sm);
     border-right: 1px solid var(--color-border-subtle, var(--color-bg-3));
     border-bottom: 1px solid var(--color-border-subtle, var(--color-bg-3));
-    white-space: nowrap;
     max-width: 16rem;
+}
+
+.analytics-table td {
+    white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
@@ -98,7 +101,15 @@
     cursor: pointer;
 }
 
+.column-name {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-width: 16rem;
+}
+
 .sort-icon {
+    flex-shrink: 0;
     width: 1rem;
     height: 1rem;
     font-size: 1rem;

@@ -18,14 +18,16 @@
 
 <div class="flex-col flex-100">
     <div class="flex-row gap-sm flex-100">
-        <div class="flex-row items-center">
-            <div>
-                <b style="white-space: nowrap">
+        <div
+            class="property-names flex-row flex-wrap items-center content-center flex-1"
+        >
+            <div class="property-label">
+                <b>
                     {{ label }}
                 </b>
             </div>
             @if (originalRuntimeName) {
-                <div class="ml-5 flex-row items-center">
+                <div class="runtime-names ml-5 flex-row items-center">
                     <span class="runtime-info">{{ originalRuntimeName }}</span>
                     @if (originalRuntimeName !== eventProperty.runtimeName) {
                         <span class="flex-row justify-center items-center">
@@ -44,7 +46,7 @@
             }
         </div>
 
-        <div class="flex-row justify-end items-center gap-lg flex-100">
+        <div class="flex-row justify-end items-center gap-lg flex-none">
             @if (isPrimitive && isNumber && isTimestampProperty()) {
                 <mat-icon
                     [matTooltip]="'marked as timestamp' | translate"
