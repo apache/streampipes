@@ -698,6 +698,7 @@
                 @for (site of assetContext.sites; track site.id) {
                     <sp-label
                         size="small"
+                        class="site-label"
                         tone="info"
                         variant="soft"
                         [labelText]="site.label"
@@ -712,6 +713,7 @@
                 @for (asset of assetContext.assets; track asset.id) {
                     <sp-label
                         size="small"
+                        class="asset-label"
                         tone="neutral"
                         variant="soft"
                         [labelText]="asset.label"

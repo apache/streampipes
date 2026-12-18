@@ -177,12 +177,18 @@
     min-width: 220px;
 }
 
+.table-search-field input {
+    font-size: var(--font-size-sm);
+}
+
 .table-search-field__clear {
     color: var(--color-primary);
 }
 
 .sp-table {
+    --mat-table-header-container-height: 2.75rem;
     border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
 }
 
 // [flexRows]: rows are flex rows and the consumer sizes cells with flex classes.
@@ -209,6 +215,23 @@
 // scope, hence ::ng-deep for the header and the column kinds below.
 :host ::ng-deep .mat-mdc-header-cell {
     white-space: nowrap;
+}
+
+// Give the name the remaining width. Long identifiers can break, while a
+// single-line description never sets the minimum width of the table.
+:host ::ng-deep .sp-table-name-column {
+    width: 100%;
+    min-width: 12rem;
+    max-width: 0;
+    overflow-wrap: anywhere;
+    line-height: var(--line-height-normal);
+}
+
+:host ::ng-deep .sp-table-name-column > small {
+    display: block;
+    color: var(--mat-sys-on-surface-variant);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-regular);
 }
 
 // Icon columns (favorite, status, start/stop) are only as wide as their
@@ -365,7 +388,32 @@
     width: max-content;
     max-width: 16rem;
     padding: var(--space-2xs) 0;
-    gap: var(--space-sm);
+    gap: var(--space-xs);
+    vertical-align: middle;
+}
+
+.asset-context-cell sp-label {
+    max-width: 100%;
+    --sp-label-surface: var(--mat-sys-surface);
+}
+
+.asset-context-cell sp-label ::ng-deep .sp-label {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--line-height-tight);
+}
+
+// Keep site and asset text legible on both surfaces. User-defined labels
+// retain their assigned colors.
+.asset-context-cell .site-label ::ng-deep .sp-label {
+    color: color-mix(in srgb, var(--color-info) 50%, var(--mat-sys-on-surface));
+}
+
+.asset-context-cell .asset-label ::ng-deep .sp-label {
+    color: var(--mat-sys-on-surface-variant);
 }
 
 .asset-context-empty {

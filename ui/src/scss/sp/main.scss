@@ -52,7 +52,7 @@ body {
     overflow: auto;
     background: var(--mat-sys-surface);
 
-    font-family: 'Roboto', 'Arial', sans-serif !important;
+    font-family: var(--font-family, Roboto, Arial, sans-serif) !important;
     height: auto !important;
     width: 100%;
 
@@ -96,7 +96,7 @@ md-toolbar:not(.md-menu-toolbar) {
 }
 
 .md-list-item-text {
-    font-family: Arial !important;
+    font-family: var(--font-family, Arial) !important;
 }
 
 .angular-notifications-container {
@@ -497,7 +497,7 @@ md-content {
     background-color: var(--color-pe);
     text-align: center;
     font-size: 24px;
-    font-family: Roboto;
+    font-family: var(--font-emphasized);
 }
 
 .connectable-preview {
@@ -544,7 +544,7 @@ md-content {
     margin-right: auto;
     display: block;
     font-size: 30px;
-    font-family: Roboto;
+    font-family: var(--font-emphasized);
     margin-top: 20px;
 }
 

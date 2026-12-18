@@ -26,7 +26,7 @@ from urllib.parse import quote
 from streampipes.client import StreamPipesClient as ApacheClient
 from streampipes.client.config import StreamPipesClientConfig as ApacheConfig
 from streampipes.endpoint.api.adapter import AdapterEndpoint as ApacheAdapter
-from streampipes.endpoint.api.data_lake_measure import DataLakeMeasureEndpoint as ApacheMeasurements
+from streampipes.endpoint.api.dataset import DatasetEndpoint as ApacheMeasurements
 from streampipes.endpoint.api.pipeline import PipelineEndpoint as ApachePipeline
 from streampipes.endpoint.endpoint import APIEndpoint, Endpoint
 from streampipes.model.compact import CompactAdapter, CompactPipeline
@@ -57,7 +57,7 @@ class StreamPipesClient(ApacheClient):
 
     @property
     def dataLakeMeasureApi(self):
-        """Return the local endpoint in place of the deprecated Apache property."""
+        """Return the endpoint that queries dataset data with URL-safe identifiers."""
         return self._measurement_api
 
     def refresh_headers(self):

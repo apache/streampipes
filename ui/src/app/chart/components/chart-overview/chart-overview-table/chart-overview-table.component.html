@@ -51,7 +51,7 @@
                 tableId="charts"
                 [showActionsMenu]="true"
                 [rowsClickable]="true"
-                (rowClicked)="openChart($event, true)"
+                (rowClicked)="openChart($event, false)"
                 matSort
             >
                 <ng-container matColumnDef="favorite">
@@ -164,7 +164,7 @@
                         [chart]="chart"
                         [accentColor]="chartLinkType?.linkColor"
                         [canEdit]="hasDataExplorerWritePrivileges"
-                        (openChart)="openChart(chart, true)"
+                        (openChart)="openChart(chart, false)"
                         (showChart)="openChart(chart, false)"
                         (editChart)="openChart(chart, true)"
                     >

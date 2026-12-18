@@ -31,8 +31,15 @@ import {
 import { StaticPropertyUtilService } from '../static-property-util.service';
 import { SecretStaticProperty } from '@streampipes/platform-services';
 import { AbstractValidatedStaticPropertyRenderer } from '../base/abstract-validated-static-property';
-import { MatError, MatFormField } from '@angular/material/form-field';
+import {
+    MatError,
+    MatFormField,
+    MatSuffix,
+} from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
+import { MatIconButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
     selector: 'sp-app-static-secret-input',
@@ -46,6 +53,10 @@ import { MatInput } from '@angular/material/input';
         MatFormField,
         MatInput,
         MatError,
+        MatSuffix,
+        MatIconButton,
+        MatIcon,
+        TranslatePipe,
     ],
 })
 export class StaticSecretInputComponent
@@ -53,6 +64,7 @@ export class StaticSecretInputComponent
     implements OnInit
 {
     staticPropertyUtil = inject(StaticPropertyUtilService);
+    hidden = true;
 
     ngOnInit() {
         this.addValidator(this.staticProperty.value, this.collectValidators());
@@ -84,8 +96,16 @@ export class StaticSecretInputComponent
     onStatusChange(_status: any) {}
 
     onValueChange(value: any) {
+        if (this.staticProperty.encrypted) {
+            // The stored value is encrypted and cannot be edited partially.
+            // Clear it so the user enters a new secret from scratch.
+            this.staticProperty.encrypted = false;
+            value = '';
+            this.parentForm.controls[this.fieldName].setValue(value, {
+                emitEvent: false,
+            });
+        }
         this.staticProperty.value = value;
-        this.staticProperty.encrypted = false;
         this.emitUpdate();
     }
 }

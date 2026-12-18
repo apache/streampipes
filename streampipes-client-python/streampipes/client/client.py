@@ -25,7 +25,6 @@ from __future__ import annotations
 
 import logging
 import sys
-import warnings
 
 from requests import Session
 
@@ -33,7 +32,6 @@ from streampipes.client.config import StreamPipesClientConfig
 from streampipes.endpoint import APIEndpoint
 from streampipes.endpoint.api import (
     AdapterEndpoint,
-    DataLakeMeasureEndpoint,
     DatasetEndpoint,
     DataStreamEndpoint,
     PipelineEndpoint,
@@ -41,11 +39,6 @@ from streampipes.endpoint.api import (
 )
 
 logger = logging.getLogger(__name__)
-
-DATA_LAKE_MEASURE_API_DEPRECATION_MESSAGE = (
-    "`StreamPipesClient.dataLakeMeasureApi` is deprecated since 0.99.0 and will be removed in the release "
-    "following 0.99.0; please use `StreamPipesClient.datasetApi` instead."
-)
 
 
 class StreamPipesClient:
@@ -76,8 +69,6 @@ class StreamPipesClient:
         Instance of the adapter endpoint
     pipelineApi: PipelineEndpoint
         Instance of the pipeline endpoint
-    dataLakeMeasureApi: DataLakeMeasureEndpoint
-        DEPRECATED since 0.99.0, scheduled for removal in the release following 0.99.0 - use `datasetApi` instead
 
     Raises
     ------
@@ -163,28 +154,7 @@ class StreamPipesClient:
         self.pipelineApi = PipelineEndpoint(parent_client=self)
         self.versionApi = VersionEndpoint(parent_client=self)
 
-        # the deprecated data lake measure endpoint is created lazily on first access
-        self._data_lake_measure_api: DataLakeMeasureEndpoint | None = None
-
         self.server_version = self._get_server_version()
-
-    @property
-    def dataLakeMeasureApi(self) -> DataLakeMeasureEndpoint:
-        """DEPRECATED - use `datasetApi` instead.
-
-        Deprecated since 0.99.0, scheduled for removal in the release following 0.99.0.
-
-        Returns
-        -------
-        endpoint: DataLakeMeasureEndpoint
-            The deprecated data lake measure endpoint, created on first access.
-        """
-        warnings.warn(DATA_LAKE_MEASURE_API_DEPRECATION_MESSAGE, DeprecationWarning, stacklevel=2)
-        if self._data_lake_measure_api is None:
-            with warnings.catch_warnings():
-                warnings.simplefilter("ignore", DeprecationWarning)
-                self._data_lake_measure_api = DataLakeMeasureEndpoint(parent_client=self)
-        return self._data_lake_measure_api
 
     def _get_server_version(self) -> str:
         """Connects to the StreamPipes server and retrieves its version.
@@ -321,9 +291,8 @@ class StreamPipesClient:
         """
 
         # endpoints that are not suitable for the describe method:
-        # `versionApi` does not provide the `all()` method and
-        # `dataLakeMeasureApi` is deprecated and would only duplicate `datasetApi`
-        excluded_endpoints = {"versionApi", "dataLakeMeasureApi"}
+        # `versionApi` does not provide the `all()` method
+        excluded_endpoints = {"versionApi"}
 
         # get all endpoints of this client
         available_endpoints = {

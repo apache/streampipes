@@ -179,6 +179,7 @@ export class ChartViewComponent
 
     ngOnInit() {
         this.shortcutReg = this.shortcutService.register('chart-view', [
+            { key: 'e', action: () => this.onShortcutEdit() },
             {
                 key: 's',
                 ctrl: true,
@@ -214,6 +215,7 @@ export class ChartViewComponent
         }
 
         this.queryParams$ = this.route.queryParams.subscribe(queryParams => {
+            this.editMode = this.shouldEnableEditMode();
             this.applyTimeSettingsFromQueryParams(queryParams);
         });
     }
@@ -857,6 +859,20 @@ export class ChartViewComponent
                 result.deselectedAssets.length > 0 ||
                 result.originalAssets.length > 0)
         );
+    }
+
+    private onShortcutEdit(): void {
+        if (
+            !this.editMode &&
+            !this.createMode &&
+            this.dataViewLoaded &&
+            !this.chartNotFound &&
+            !this.legacyMultiSourceChart &&
+            this.hasDataExplorerWritePrivileges &&
+            this.dataView?.elementId
+        ) {
+            this.editDataView();
+        }
     }
 
     private onShortcutSave(): void {

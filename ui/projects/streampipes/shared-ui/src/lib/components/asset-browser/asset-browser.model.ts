@@ -31,7 +31,29 @@ export interface AssetBrowserData {
     labels: SpLabel[];
 }
 
+export interface AssetAreaFilter {
+    siteId: string;
+    area: string;
+}
+
+export function getAssetAreas(
+    sites: AssetSiteDesc[],
+    assets: SpAsset[],
+): AssetAreaFilter[] {
+    const usedAreas = new Set(
+        assets.map(asset =>
+            JSON.stringify([asset.assetSite?.siteId, asset.assetSite?.area]),
+        ),
+    );
+    return sites.flatMap(site =>
+        (site.areas ?? [])
+            .filter(area => usedAreas.has(JSON.stringify([site._id, area])))
+            .map(area => ({ siteId: site._id, area })),
+    );
+}
+
 export interface AssetFilter {
+    selectedAreas?: AssetAreaFilter[];
     selectedSites: AssetSiteDesc[];
     selectedTypes: Isa95TypeDesc[];
     selectedLabels: SpLabel[];

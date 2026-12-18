@@ -190,15 +190,11 @@
             {{ 'Name' | translate }}
             <sp-table-column-filter columnId="name"></sp-table-column-filter>
         </th>
-        <td mat-cell class="pipeline-name-cell" *matCellDef="let pipeline">
-            <div class="pipeline-name-content">
-                <span class="text-sm" data-cy="pipeline-name-cell">{{
-                    pipeline.name
-                }}</span>
-                <small class="truncate" [matTooltip]="pipeline.description">{{
-                    pipeline.description
-                }}</small>
-            </div>
+        <td mat-cell class="sp-table-name-column" *matCellDef="let pipeline">
+            <span data-cy="pipeline-name-cell">{{ pipeline.name }}</span>
+            <small class="truncate" [matTooltip]="pipeline.description">{{
+                pipeline.description
+            }}</small>
         </td>
     </ng-container>
 
