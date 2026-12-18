@@ -43,8 +43,7 @@ describe('Test pipeline updates with dataset schema changes', () => {
 
         editPipelineProcessor();
         PipelineBtns.mappingCheckbox('density').click();
-        PipelineBtns.saveElementConfigBtn().click();
-        PipelineUtils.pipelineElementUpdateCompleted();
+        PipelineUtils.saveElementAndWaitForCacheUpdate();
         PipelineBtns.settingsPipelineElementBtn().eq(1).click();
         PipelineBtns.saveElementConfigBtn().click();
         savePipeline();
@@ -71,8 +70,7 @@ describe('Test pipeline updates with dataset schema changes', () => {
             .clear()
             .type('densityHash')
             .blur();
-        PipelineBtns.saveElementConfigBtn().click();
-        PipelineUtils.pipelineElementUpdateCompleted();
+        PipelineUtils.saveElementAndWaitForCacheUpdate();
         savePipeline();
 
         PipelineBtns.pipelineEditWarning().contains(datasetName);
@@ -102,8 +100,7 @@ describe('Test pipeline updates with dataset schema changes', () => {
             .get('mat-option')
             .contains('Float')
             .click();
-        PipelineBtns.saveElementConfigBtn().click();
-        PipelineUtils.pipelineElementUpdateCompleted();
+        PipelineUtils.saveElementAndWaitForCacheUpdate();
         savePipeline();
 
         PipelineBtns.pipelineEditWarning().should('not.exist');

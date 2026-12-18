@@ -16,6 +16,7 @@
  *
  */
 
+import { ChartBtns } from '../../../support/utils/chart/ChartBtns';
 import { ChartUtils } from '../../../support/utils/chart/ChartUtils';
 import { PrepareTestDataUtils } from '../../../support/utils/PrepareTestDataUtils';
 
@@ -31,42 +32,17 @@ describe('Test if chart configuration is updated correctly', () => {
 
         ChartUtils.saveChartConfiguration(false, false, testView1);
 
-        cy.wait(1000);
+        ChartUtils.checkAmount(1);
         // Create second time series chart
         ChartUtils.createTimeSeriesChart(PrepareTestDataUtils.dataName);
         ChartUtils.saveChartConfiguration(false, false, testView2);
     });
 
-    it('Perform Test', () => {
-        runTestCase();
+    it('switches the first series from line to scatter and back', () => {
+        ChartUtils.editChart(testView1);
+        ChartUtils.openVisualizationConfig();
+        ChartBtns.timeSeriesConfigToggle().first().click();
+        ChartUtils.selectTimeSeriesType('Scatter');
+        ChartUtils.selectTimeSeriesType('Line');
     });
 });
-
-const runTestCase = () => {
-    // Visit chart settings
-    ChartUtils.editChart(testView1);
-
-    // Change first field from line plot to scatter plot
-    ChartUtils.openVisualizationConfig();
-
-    // select type scatter
-    cy.dataCy('time-series-item-config-toggle').first().click();
-    cy.dataCy('time-series-item-config-type')
-        .click()
-        .get('mat-option')
-        .contains('Scatter')
-        .click();
-
-    // Check if scatter plot is displayed
-    cy.dataCy('time-series-chart').should('be.visible');
-
-    // Change second field from line plot to bar plot
-    cy.dataCy('time-series-item-config-type')
-        .click()
-        .get('mat-option')
-        .contains('Line')
-        .click();
-
-    // Check if bar plot is displayed
-    cy.dataCy('time-series-chart').should('be.visible');
-};

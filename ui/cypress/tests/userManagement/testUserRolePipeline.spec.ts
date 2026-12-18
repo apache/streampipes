@@ -18,14 +18,13 @@
 
 import { UserRole } from '../../../src/app/core/auth/user-role.enum';
 import { UserUtils } from '../../support/utils/UserUtils';
-import { ConnectUtils } from '../../support/utils/connect/ConnectUtils';
 import { PipelineUtils } from '../../support/utils/pipeline/PipelineUtils';
 import { PermissionUtils } from '../../support/utils/user/PermissionUtils';
 import { PipelineBtns } from '../../support/utils/pipeline/PipelineBtns';
 import { User } from '../../support/model/User';
 
 describe('Test User Roles for Pipelines', () => {
-    const pipelineName = 'Persist simulator';
+    const pipelineName = 'Shared pipeline';
     let pipelineUser1: User;
     let pipelineAdmin1: User;
     let pipelineAdmin2: User;
@@ -52,7 +51,7 @@ describe('Test User Roles for Pipelines', () => {
 
     it('Pipeline is not shared with other users', () => {
         UserUtils.switchUser(pipelineAdmin1);
-        ConnectUtils.addMachineDataSimulator('simulator', true);
+        PipelineUtils.addSampleAdapterAndPipeline(pipelineName);
 
         assertPipelineIsVisibleAndEditableCanChangePermissions(
             UserUtils.adminUser,
@@ -67,7 +66,7 @@ describe('Test User Roles for Pipelines', () => {
 
     it('Make pipeline public', () => {
         UserUtils.switchUser(pipelineAdmin1);
-        ConnectUtils.addMachineDataSimulator('simulator', true);
+        PipelineUtils.addSampleAdapterAndPipeline(pipelineName);
 
         PipelineUtils.goToPipelines();
         PermissionUtils.markElementAsPublic(pipelineName);
@@ -85,7 +84,7 @@ describe('Test User Roles for Pipelines', () => {
 
     it('Share pipeline with other user and change ownership', () => {
         UserUtils.switchUser(pipelineAdmin1);
-        ConnectUtils.addMachineDataSimulator('simulator', true);
+        PipelineUtils.addSampleAdapterAndPipeline(pipelineName);
 
         PipelineUtils.goToPipelines();
         PermissionUtils.authorizeUser(pipelineName, pipelineAdmin2.email);
@@ -124,7 +123,7 @@ describe('Test User Roles for Pipelines', () => {
 
         // set up
         UserUtils.switchUser(pipelineAdmin1);
-        ConnectUtils.addMachineDataSimulator('simulator', true);
+        PipelineUtils.addSampleAdapterAndPipeline(pipelineName);
 
         PipelineUtils.goToPipelines();
         PermissionUtils.authorizeGroup(pipelineName, 'pipeline_admin_group');

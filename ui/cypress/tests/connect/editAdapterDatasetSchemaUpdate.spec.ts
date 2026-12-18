@@ -16,6 +16,8 @@
  *
  */
 
+import { PipelineBuilder } from '../../support/builder/PipelineBuilder';
+import { PipelineElementBuilder } from '../../support/builder/PipelineElementBuilder';
 import { ConnectUtils } from '../../support/utils/connect/ConnectUtils';
 import { ConnectBtns } from '../../support/utils/connect/ConnectBtns';
 import { PipelineUtils } from '../../support/utils/pipeline/PipelineUtils';
@@ -34,33 +36,32 @@ describe('Test adapter updates with data lake schema changes', () => {
         cy.initStreamPipesTest();
     });
 
-    it('Test adapter update with a field datatype change', () => {
+    it('links a failed managed output to its adapter after a field type change', () => {
         createAdapter();
+        changeDensityType();
 
-        updateAdapterTransformationScript(
-            'event.density = "test";\n out.collect(event);\n',
+        PipelineBtns.startPipeline().should('be.visible');
+        checkDensityNotification();
+        PipelineBtns.managingResourceLink().click();
+        cy.url().should('include', '#/connect/details/');
+    });
+
+    it('offers manual repair for an independent pipeline after a field type change', () => {
+        createAdapter(false);
+        PipelineUtils.addPipeline(
+            PipelineBuilder.create('Density pipeline')
+                .addSource('test')
+                .addSink(
+                    PipelineElementBuilder.create('dataset')
+                        .addInput('input', 'db_measurement', 'density_data')
+                        .build(),
+                )
+                .build(),
         );
+        changeDensityType();
 
-        ConnectBtns.adapterEditWarning().should('be.visible');
-        ConnectBtns.adapterManualPipelineMigrationWarning().should(
-            'be.visible',
-        );
-
-        ConnectBtns.adapterChartEditWarning().should('not.exist');
-        ConnectBtns.updateAndMigratePipelines().click();
-        ConnectBtns.connectAdapterAddedSuccessfully().should('be.visible');
-        ConnectUtils.closeAdapterPreview();
-
-        PipelineUtils.goToPipelines();
         PipelineBtns.pipelineSyncProblemIcon().should('be.visible');
-        PipelineBtns.pipelineWarningIcon().should('be.visible');
-
-        PipelineBtns.pipelineWarningIcon().click();
-        PipelineBtns.pipelineNotification().contains(
-            'density (http://www.w3.org/2001/XMLSchema#float -> http://www.w3.org/2001/XMLSchema#string)',
-        );
-        PipelineBtns.acknowledgePipelineNotification().click();
-
+        checkDensityNotification();
         PipelineBtns.pipelineSyncProblemIcon().click();
         PipelineBtns.pipelineMeasurementUpdateDialog().should('be.visible');
         PipelineBtns.measurementUpdateDialogEditPipelineBtn().click();
@@ -107,12 +108,41 @@ describe('Test adapter updates with data lake schema changes', () => {
         ConnectUtils.closeAdapterPreview();
 
         PipelineUtils.goToPipelines();
+        PipelineBtns.statusPipeline().should('be.visible');
         PipelineBtns.pipelineSyncProblemIcon().should('not.exist');
         PipelineBtns.pipelineWarningIcon().should('not.exist');
 
         ChartUtils.goToDataset();
         ChartBtns.chartSyncProblemIcon().should('not.exist');
     });
+
+    function changeDensityType() {
+        updateAdapterTransformationScript(
+            'event.density = "test";\n out.collect(event);\n',
+        );
+
+        ConnectBtns.adapterEditWarning().should('be.visible');
+        ConnectBtns.adapterManualPipelineMigrationWarning().should(
+            'be.visible',
+        );
+
+        ConnectBtns.adapterChartEditWarning().should('not.exist');
+        ConnectBtns.updateAndMigratePipelines().click();
+        ConnectBtns.connectAdapterAddedSuccessfully().should('be.visible');
+        ConnectUtils.closeAdapterPreview();
+
+        PipelineUtils.goToPipelines();
+    }
+
+    function checkDensityNotification() {
+        PipelineBtns.pipelineWarningIcon().should('be.visible');
+
+        PipelineBtns.pipelineWarningIcon().click();
+        PipelineBtns.pipelineNotification().contains(
+            'density (http://www.w3.org/2001/XMLSchema#float -> http://www.w3.org/2001/XMLSchema#string)',
+        );
+        PipelineBtns.acknowledgePipelineNotification().click();
+    }
 
     function updateAdapterTransformationScript(script: string) {
         ConnectUtils.goToConnect();
@@ -138,12 +168,13 @@ describe('Test adapter updates with data lake schema changes', () => {
         ChartUtils.checkAmount(1);
     }
 
-    function createAdapter() {
+    function createAdapter(persist = true) {
         const compactAdapter = CompactAdapterUtils.getMachineDataSimulator()
             .withTimestampProperty('timestamp')
-            .setStart()
-            .setPersist()
-            .build();
-        CompactAdapterUtils.storeCompactAdapter(compactAdapter);
+            .setStart();
+        if (persist) {
+            compactAdapter.setPersist();
+        }
+        CompactAdapterUtils.storeCompactAdapter(compactAdapter.build());
     }
 });

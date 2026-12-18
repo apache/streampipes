@@ -17,16 +17,17 @@
  */
 
 import { ConnectUtils } from '../../support/utils/connect/ConnectUtils';
+import { PipelineUtils } from '../../support/utils/pipeline/PipelineUtils';
 import { TopologyBtns } from '../../support/utils/topology/TopologyBtns';
 import { TopologyUtils } from '../../support/utils/topology/TopologyUtils';
 
 describe('Topology', () => {
     beforeEach('Setup Test', () => {
         cy.initStreamPipesTest();
-        ConnectUtils.addMachineDataSimulator('topology-simulator', true);
     });
 
     it('shows how an adapter feeds a pipeline and a dataset', () => {
+        ConnectUtils.addMachineDataSimulator('topology-simulator', true);
         TopologyUtils.goToTopology();
 
         TopologyBtns.nodesOfType('adapter').should(
@@ -44,6 +45,7 @@ describe('Topology', () => {
     });
 
     it('switches to the endpoints tab', () => {
+        ConnectUtils.addMachineDataSimulator('topology-simulator', true);
         TopologyUtils.goToTopology();
         cy.url().should('include', '#/topology/graph');
 
@@ -54,6 +56,10 @@ describe('Topology', () => {
     });
 
     it('reports a running pipeline whose adapter was stopped', () => {
+        // Managed output pipelines stop with the adapter. An independent pipeline keeps running.
+        const pipelineName = 'Independent pipeline';
+        const adapterName = 'topology-simulator';
+        PipelineUtils.addSampleAdapterAndPipeline(pipelineName, adapterName);
         TopologyUtils.goToFindings();
         TopologyBtns.findingsEmpty().should('be.visible');
 
@@ -61,11 +67,15 @@ describe('Topology', () => {
         ConnectUtils.stopAdapterAndWaitForStateTransition();
 
         TopologyUtils.goToFindings();
-        TopologyBtns.findingsOfRule('broken-chain').should('have.length', 1);
-        TopologyBtns.findings().should('contain', 'topology-simulator');
+        TopologyBtns.findingsOfRule('broken-chain')
+            .should('have.length', 1)
+            .closest('tr')
+            .should('contain', pipelineName)
+            .and('contain', adapterName);
     });
 
     it('dims resources that do not match the search', () => {
+        ConnectUtils.addMachineDataSimulator('topology-simulator', true);
         TopologyUtils.goToTopology();
 
         // the connector app id is an adapter attribute; pipeline and dataset names contain the adapter name

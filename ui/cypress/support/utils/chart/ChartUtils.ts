@@ -764,6 +764,14 @@ export class ChartUtils {
         this.selectChartConfigTab(0);
     }
 
+    public static selectTimeSeriesType(type: string) {
+        ChartBtns.timeSeriesType().click();
+        ChartBtns.matOptionByText(type).click();
+        ChartBtns.matOptions().should('not.exist');
+        ChartBtns.timeSeriesType().should('contain', type);
+        ChartBtns.timeSeriesChart().should('be.visible');
+    }
+
     public static openVisualizationConfig() {
         this.selectChartConfigTab(1);
     }

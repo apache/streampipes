@@ -56,12 +56,13 @@ export class PipelineUtils {
     /**
      * This method adds a sample adapter and pipeline
      */
-    public static addSampleAdapterAndPipeline() {
-        const adapterName = 'simulator';
-
+    public static addSampleAdapterAndPipeline(
+        pipelineName = 'Pipeline Test',
+        adapterName = 'simulator',
+    ) {
         ConnectUtils.addMachineDataSimulator(adapterName);
 
-        const pipelineInput = PipelineBuilder.create('Pipeline Test')
+        const pipelineInput = PipelineBuilder.create(pipelineName)
             .addSource(adapterName)
             .addProcessingElement(
                 PipelineElementBuilder.create('field_renamer')
@@ -372,8 +373,18 @@ export class PipelineUtils {
             .should('have.length', expectedCount + 1);
     }
 
-    public static pipelineElementUpdateCompleted() {
-        PipelineBtns.savingPipelineModification().should('be.visible');
+    public static saveElementAndWaitForCacheUpdate() {
+        cy.intercept('POST', '**/pipeline-cache').as('savePipelineCache');
+        cy.intercept('POST', '**/pipeline-canvas-cache').as('saveCanvasCache');
+        PipelineBtns.saveElementConfigBtn().click();
+        for (const alias of [
+            '@savePipelineCache',
+            '@saveCanvasCache',
+        ] as const) {
+            cy.wait(alias)
+                .its('response.statusCode')
+                .should('be.within', 200, 299);
+        }
         PipelineBtns.savingPipelineModification().should('not.exist');
     }
 }
