@@ -30,6 +30,7 @@ import org.apache.streampipes.model.runtime.Event;
 import org.apache.streampipes.model.runtime.field.ListField;
 import org.apache.streampipes.model.schema.PropertyScope;
 import org.apache.streampipes.processors.textmining.jvm.processor.TextMiningUtil;
+import org.apache.streampipes.processors.textmining.jvm.processor.UploadedTextModel;
 import org.apache.streampipes.sdk.builder.ProcessingElementBuilder;
 import org.apache.streampipes.sdk.builder.StreamRequirementsBuilder;
 import org.apache.streampipes.sdk.builder.processor.DataProcessorConfiguration;
@@ -44,9 +45,6 @@ import opennlp.tools.chunker.ChunkerME;
 import opennlp.tools.chunker.ChunkerModel;
 import opennlp.tools.util.Span;
 
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.Arrays;
 import java.util.List;
 
@@ -111,21 +109,9 @@ public class ChunkerProcessor implements IStreamPipesDataProcessor {
                       .mappingPropertyValue(TAGS_FIELD_KEY);
     this.tokens = params.extractor()
                         .mappingPropertyValue(TOKENS_FIELD_KEY);
-    String filename = params.extractor()
-                            .selectedFilename(BINARY_FILE_KEY);
-    byte[] fileContent = context.getStreamPipesClient()
-                                .fileApi()
-                                .getFileContent(filename);
+    byte[] fileContent = UploadedTextModel.fetch(params, context, BINARY_FILE_KEY);
 
-    InputStream modelIn = new ByteArrayInputStream(fileContent);
-    ChunkerModel model;
-    try {
-      model = new ChunkerModel(modelIn);
-    } catch (IOException e) {
-      throw new SpRuntimeException("Error when loading the uploaded model.", e);
-    }
-
-    chunker = new ChunkerME(model);
+    chunker = new ChunkerME(UploadedTextModel.parse(fileContent, ChunkerModel::new));
   }
 
   @Override
