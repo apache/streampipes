@@ -27,7 +27,6 @@ import org.apache.streampipes.manager.permission.PermissionManager;
 import org.apache.streampipes.manager.pipeline.update.DatasetSinkRetargeting;
 import org.apache.streampipes.manager.storage.PipelineStorageService;
 import org.apache.streampipes.model.base.NamedStreamPipesEntity;
-import org.apache.streampipes.model.client.user.Permission;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.pipeline.PipelineHealthStatus;
 import org.apache.streampipes.model.pipeline.PipelineOperationStatus;
@@ -53,13 +52,15 @@ public class PipelineManager {
     this.pipelineAudit = new PipelineAuditRecorder(resourceManager.getAuditService());
   }
 
-  /**
-   * Returns all pipelines
-   *
-   * @return all pipelines
-   */
   public List<Pipeline> getAllPipelines() {
-    return pipelineStorage.findAll();
+    // Spring's @PostFilter needs a mutable collection.
+    return new ArrayList<>(pipelineStorage.findAll());
+  }
+
+  /** Producer-owned sinks follow their producer's lifecycle. */
+  public List<Pipeline> getIndependentPipelines() {
+    return pipelineStorage.findAll().stream().filter(p -> !p.isManaged())
+        .collect(Collectors.toList());
   }
 
   /**
@@ -90,10 +91,10 @@ public class PipelineManager {
     try {
       preparePipelineBasics(principalSid, pipeline, pipelineId);
       DatasetSinkRetargeting.unbindRetargetedSinks(pipeline, resourceManager.manageDataLakeMeasures().getDb());
+      var permissions = resourceManager.managePermissions();
+      var permission = new PermissionManager().makePermission(pipeline, principalSid, permissions);
       new PipelineStorageService(pipelineStorage, pipeline).addPipeline();
-
-      Permission permission = new PermissionManager().makePermission(pipeline, principalSid);
-      resourceManager.managePermissions().create(permission);
+      permissions.create(permission);
 
       pipelineAudit.created(principalSid, pipelineId, AuditOutcome.SUCCEEDED);
       return pipelineId;
@@ -179,7 +180,7 @@ public class PipelineManager {
   public List<PipelineOperationStatus> stopAllPipelines(boolean forceStop,
                                                                ExtensionServiceRequestManager requestManager) {
     List<PipelineOperationStatus> status = new ArrayList<>();
-    List<Pipeline> pipelines = pipelineStorage.findAll();
+    List<Pipeline> pipelines = getIndependentPipelines();
 
     pipelines.forEach(p -> {
       if (p.isRunning()) {

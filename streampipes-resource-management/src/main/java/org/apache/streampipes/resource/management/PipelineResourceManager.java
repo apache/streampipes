@@ -44,7 +44,8 @@ public class PipelineResourceManager extends CrudResourceManager<Pipeline, IPipe
             pipeline.isRunning(),
             pipeline.getHealthStatus(),
             pipeline.getPipelineNotifications(),
-            pipeline.isValid()))
+            pipeline.isValid(),
+            pipeline.getManagedBy()))
         .toList();
 
     return new ResourceSummaryDto<>(pipelines, pipelines.size());

@@ -18,6 +18,7 @@
 
 package org.apache.streampipes.manager.template.instances;
 
+import org.apache.streampipes.model.dataset.DatasetSinkBinding;
 import org.apache.streampipes.model.pipeline.compact.CompactPipelineElement;
 import org.apache.streampipes.model.template.CompactPipelineTemplate;
 import org.apache.streampipes.model.template.PipelinePlaceholderConfig;
@@ -29,13 +30,18 @@ import java.util.Map;
 public class PersistDatasetPipelineTemplate implements DefaultPipelineTemplateProvider {
 
   public static final String DATASET_SINK_REF = "lake";
-  public static final String DATASET_SINK_ID = "org.apache.streampipes.sinks.internal.jvm.dataset";
+  public static final String DATASET_SINK_ID = DatasetSinkBinding.APP_ID;
   public static final String DATASET_CONNECTOR_ID = "stream1";
   public static final String DATASET_TEMPLATE_ID = "sp-internal-persist";
 
-  public static final String DATASET_MEASUREMENT_FIELD = "db_measurement";
+  public static final String DATASET_MEASUREMENT_FIELD = DatasetSinkBinding.DATASET_NAME_KEY;
   public static final String DATASET_TIMESTAMP_FIELD = "timestamp_mapping";
   public static final String DATASET_DIMENSIONS_FIELD = "dimensions_selection";
+
+  public static final List<Map<String, Object>> DEFAULT_SETTINGS = List.of(
+      Map.of("schema_update", "Update schema"),
+      Map.of("ignore_duplicates", false)
+  );
 
   @Override
   public CompactPipelineTemplate getTemplate() {
@@ -49,10 +55,7 @@ public class PersistDatasetPipelineTemplate implements DefaultPipelineTemplatePr
                 DATASET_SINK_REF,
                 DATASET_SINK_ID,
                 List.of(DATASET_CONNECTOR_ID),
-                List.of(
-                    Map.of("schema_update", "Update schema"),
-                    Map.of("ignore_duplicates", false)
-                ),
+                DEFAULT_SETTINGS,
                 null
             )
         )

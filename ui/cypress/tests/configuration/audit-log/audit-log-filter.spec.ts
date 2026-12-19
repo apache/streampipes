@@ -79,8 +79,12 @@ describe('Filter audit log', () => {
         ConfigurationBtns.auditApplyFiltersBtn()
             .should('not.be.disabled')
             .click();
-        //adapter.create, adapter.start, auth.login, auth.logout, pipeline.create, pipeline.start, dataset.create
-        ConfigurationBtns.auditLogRows().should('have.length', 7);
+        // The adapter starts its managed pipeline on behalf of the user.
+        ConfigurationBtns.auditLogRows()
+            .should('have.length', 6)
+            .each(row => {
+                expect(row.text()).to.contain(adminEmail);
+            });
     });
 
     it('filters events by outcome', () => {

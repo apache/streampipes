@@ -81,7 +81,10 @@
                         <button
                             type="button"
                             class="pipeline-notification-count"
-                            [disabled]="!hasPipelineWritePrivileges"
+                            [disabled]="
+                                !hasPipelineWritePrivileges &&
+                                !pipeline.managedBy
+                            "
                             [matTooltip]="notificationLabel"
                             [attr.aria-label]="notificationLabel"
                             data-cy="pipeline-warning-icon"
@@ -142,8 +145,7 @@
                     >
                         <mat-icon>play_arrow</mat-icon>
                     </button>
-                }
-                @if (pipeline.running) {
+                } @else {
                     <button
                         mat-icon-button
                         [matTooltip]="'Stop pipeline' | translate"
@@ -188,7 +190,14 @@
             {{ 'Name' | translate }}
         </th>
         <td mat-cell class="sp-table-name-column" *matCellDef="let pipeline">
-            <span data-cy="pipeline-name-cell">{{ pipeline.name }}</span>
+            <div class="flex-row items-center">
+                <span data-cy="pipeline-name-cell">{{ pipeline.name }}</span>
+                @if (pipeline.managedBy; as managingResource) {
+                    <sp-managing-resource-link
+                        [managingResource]="managingResource"
+                    />
+                }
+            </div>
             <small class="truncate" [matTooltip]="pipeline.description">{{
                 pipeline.description
             }}</small>
@@ -238,9 +247,7 @@
                     pipeline.elementId
                 )
             "
-            (editPipeline)="
-                pipelineOperationsService.modifyPipeline(pipeline.elementId)
-            "
+            (editPipeline)="pipelineOperationsService.modifyPipeline(pipeline)"
             (showNotifications)="openPipelineNotificationsDialog(pipeline)"
         >
             <ng-container
@@ -273,16 +280,17 @@
         @if (hasPipelineWritePrivileges) {
             <button
                 mat-menu-item
-                (click)="
-                    pipelineOperationsService.modifyPipeline(element.elementId)
-                "
+                [disabled]="!!element.managedBy"
+                (click)="pipelineOperationsService.modifyPipeline(element)"
                 data-cy="modify-pipeline-btn"
             >
                 <mat-icon>mode_edit</mat-icon>
                 <span>{{ 'Edit' | translate }}</span>
             </button>
+
             <button
                 mat-menu-item
+                [disabled]="!!element.managedBy"
                 (click)="
                     pipelineOperationsService.clonePipeline(element.elementId)
                 "
@@ -292,8 +300,10 @@
                 <span>{{ 'Create from existing' | translate }}</span>
             </button>
         }
+
         <button
             mat-menu-item
+            [disabled]="!!element.managedBy"
             (click)="
                 pipelineOperationsService.showManageDialog(
                     element,
@@ -308,21 +318,19 @@
         @if (hasPipelineWritePrivileges) {
             <button
                 mat-menu-item
+                [disabled]="!!element.managedBy"
                 (click)="pipelineOperationsService.showCodeDialog(element)"
                 data-cy="open-pipeline-code-trigger"
             >
                 <mat-icon>code</mat-icon>
                 <span>{{ 'Code' | translate }}</span>
             </button>
-        }
-        @if (hasPipelineWritePrivileges) {
             <button
                 mat-menu-item
+                [disabled]="!!element.managedBy"
                 (click)="
                     pipelineOperationsService.showDeleteDialog(
-                        element.elementId,
-                        element.name,
-                        element.running,
+                        element,
                         refreshPipelinesEmitter
                     )
                 "

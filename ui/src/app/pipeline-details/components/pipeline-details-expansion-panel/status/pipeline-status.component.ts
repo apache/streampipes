@@ -19,7 +19,7 @@
 import {
     Component,
     Input,
-    OnInit,
+    OnChanges,
     inject,
     ChangeDetectionStrategy,
 } from '@angular/core';
@@ -28,7 +28,8 @@ import {
     PipelineService,
     PipelineStatusMessage,
 } from '@streampipes/platform-services';
-import { DatePipe } from '@angular/common';
+import { Observable, map } from 'rxjs';
+import { AsyncPipe, DatePipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
@@ -36,31 +37,23 @@ import { TranslatePipe } from '@ngx-translate/core';
     templateUrl: './pipeline-status.component.html',
     styleUrls: ['./pipeline-status.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [DatePipe, TranslatePipe],
+    imports: [AsyncPipe, DatePipe, TranslatePipe],
 })
-export class PipelineStatusComponent implements OnInit {
+export class PipelineStatusComponent implements OnChanges {
     private pipelineService = inject(PipelineService);
 
-    pipelineStatus: PipelineStatusMessage[];
+    pipelineStatus$: Observable<PipelineStatusMessage[]>;
 
     @Input()
     pipeline: Pipeline;
 
-    constructor() {
-        this.pipelineStatus = [];
-    }
-
-    ngOnInit() {
-        this.getPipelineStatus();
-    }
-
-    getPipelineStatus() {
-        this.pipelineService
+    ngOnChanges(): void {
+        this.pipelineStatus$ = this.pipelineService
             .getPipelineStatusById(this.pipeline._id)
-            .subscribe(msg => {
-                this.pipelineStatus = msg.sort((a, b) => {
-                    return a.timestamp - b.timestamp;
-                });
-            });
+            .pipe(
+                map(messages =>
+                    [...messages].sort((a, b) => a.timestamp - b.timestamp),
+                ),
+            );
     }
 }

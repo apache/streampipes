@@ -38,10 +38,14 @@ export class PermissionsService {
             .pipe(map(response => response as Permission[]));
     }
 
-    public updatePermission(permission: Permission): Observable<any> {
+    public updatePermission(
+        permission: Permission,
+        dependentResourceIds?: string[],
+    ): Observable<any> {
         return this.http.put(
             `${this.permissionsBasePath}/${permission.permissionId}`,
             permission,
+            { params: dependentResourceIds ? { dependentResourceIds } : {} },
         );
     }
 

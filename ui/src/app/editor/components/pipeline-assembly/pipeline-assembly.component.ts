@@ -337,9 +337,7 @@ export class PipelineAssemblyComponent implements AfterViewInit, OnDestroy {
         }
 
         this.pipelineOperationsService.showDeleteDialog(
-            this.originalPipeline._id,
-            this.originalPipeline.name,
-            this.originalPipeline.running,
+            this.originalPipeline,
             new EventEmitter<boolean>(),
             () => this.router.navigate(['pipelines']),
         );

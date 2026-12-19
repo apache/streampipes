@@ -37,7 +37,7 @@ import {
     SpBreadcrumbService,
     SpSpinnerComponent,
 } from '@streampipes/shared-ui';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin, of, zip } from 'rxjs';
 import { SpPipelineRoutes } from '../pipelines/pipelines.breadcrumb';
 import { catchError, map } from 'rxjs/operators';
@@ -79,6 +79,7 @@ import { _, TranslatePipe } from '@ngx-translate/core';
 export class EditorComponent implements OnInit {
     private pipelineElementService = inject(PipelineElementService);
     private activatedRoute = inject(ActivatedRoute);
+    private readonly router = inject(Router);
     private breadcrumbService = inject(SpBreadcrumbService);
     private editorService = inject(EditorService);
     private pipelineService = inject(PipelineService);
@@ -165,6 +166,13 @@ export class EditorComponent implements OnInit {
 
         forkJoin([pipelineReq, canvasMetadataReq]).subscribe(
             ([pipelineResp, canvasResp]) => {
+                if (pipelineResp?.managedBy) {
+                    void this.router.navigate(
+                        ['pipelines', 'details', pipelineId],
+                        { replaceUrl: true },
+                    );
+                    return;
+                }
                 if (pipelineResp) {
                     this.originalPipeline = pipelineResp;
                     this.breadcrumbService.updateBreadcrumb([

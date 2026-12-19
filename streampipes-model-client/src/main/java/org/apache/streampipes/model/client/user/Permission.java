@@ -50,6 +50,14 @@ public class Permission implements Storable {
     this.grantedAuthorities = new ArrayList<>();
   }
 
+  /** Copy access settings without changing the target document's identity or revision. */
+  public void inheritAccess(Permission parent) {
+    ownerSid = parent.getOwnerSid();
+    publicElement = parent.isPublicElement();
+    readAnonymous = parent.isReadAnonymous();
+    grantedAuthorities = new ArrayList<>(parent.getGrantedAuthorities());
+  }
+
   public String getPermissionId() {
     return permissionId;
   }

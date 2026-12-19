@@ -16,36 +16,37 @@
 ~
 -->
 
-@if (pipelineStatus.length > 0) {
-    <div class="p-10 flex-col">
-        @for (status of pipelineStatus; track status) {
-            <div class="flex-col gap-sm flex-100">
-                <div class="mb-10 flex-col flex-100">
-                    <div class="flex-row">
-                        <div class="basis-50">
-                            <span class="status-time">{{
-                                status.timestamp | date: 'dd.MM.yyyy HH:mm'
-                            }}</span>
+@if (pipelineStatus$ | async; as pipelineStatus) {
+    @if (pipelineStatus.length > 0) {
+        <div class="p-10 flex-col">
+            @for (status of pipelineStatus; track status) {
+                <div class="flex-col gap-sm flex-100">
+                    <div class="mb-10 flex-col flex-100">
+                        <div class="flex-row">
+                            <div class="basis-50">
+                                <span class="status-time">{{
+                                    status.timestamp | date: 'dd.MM.yyyy HH:mm'
+                                }}</span>
+                            </div>
+                            <div class="basis-50">
+                                <span>{{ status.messageType }}</span>
+                            </div>
                         </div>
-                        <div class="basis-50">
-                            <span>{{ status.messageType }}</span>
+                        <div>
+                            <small
+                                ><i>{{ status.message }}</i></small
+                            >
                         </div>
-                    </div>
-                    <div>
-                        <small
-                            ><i>{{ status.message }}</i></small
-                        >
                     </div>
                 </div>
-            </div>
-        }
-    </div>
-}
-@if (pipelineStatus.length === 0) {
-    <div
-        class="flex-col justify-center items-center"
-        style="min-height: 100px; padding: 5px; padding-left: 15px"
-    >
-        ({{ 'no status information available' | translate }})
-    </div>
+            }
+        </div>
+    } @else {
+        <div
+            class="flex-col justify-center items-center"
+            style="min-height: 100px; padding: 5px; padding-left: 15px"
+        >
+            ({{ 'no status information available' | translate }})
+        </div>
+    }
 }

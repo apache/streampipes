@@ -19,10 +19,13 @@
 package org.apache.streampipes.rest;
 
 import org.apache.streampipes.audit.api.AuditService;
+import org.apache.streampipes.manager.pipeline.PipelineManager;
 import org.apache.streampipes.model.configuration.GeneralConfig;
 import org.apache.streampipes.model.configuration.SpCoreConfiguration;
 import org.apache.streampipes.model.configuration.SystemNotificationConfig;
 import org.apache.streampipes.model.configuration.SystemNotificationType;
+import org.apache.streampipes.model.pipeline.ManagingResource;
+import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.topology.endpoint.EndpointResolutionResult;
 import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.storage.api.system.ISpCoreConfigurationStorage;
@@ -45,6 +48,7 @@ import static org.mockito.Mockito.when;
 class ResetManagementTest {
 
   private final ISpCoreConfigurationStorage configStorage = mock(ISpCoreConfigurationStorage.class);
+  private final PipelineManager pipelines = mock(PipelineManager.class);
   private final AuditService auditService = mock(AuditService.class);
   private final IEndpointResolutionStorage endpointResolutionStorage = mock(IEndpointResolutionStorage.class);
 
@@ -54,7 +58,7 @@ class ResetManagementTest {
     when(resourceManager.getAuditService()).thenReturn(auditService);
     when(configStorage.get()).thenReturn(storedConfig);
     return new ResetManagement(
-        null, null, null, null, null, resourceManager, null, endpointResolutionStorage, null);
+        null, null, null, null, pipelines, resourceManager, null, endpointResolutionStorage, null);
   }
 
   /**
@@ -87,6 +91,19 @@ class ResetManagementTest {
   void testDisableSystemNotification_noGeneralConfig_storesNothing() {
     newResetManagement(new SpCoreConfiguration()).disableSystemNotification();
     verify(configStorage, never()).updateElement(any());
+  }
+
+  @Test
+  void resetAlsoRemovesPipelinesManagedByExternalProducers() {
+    var output = new Pipeline();
+    output.setPipelineId("output");
+    output.setManagedBy(new ManagingResource("ai-pipeline", "parent"));
+    when(pipelines.getAllPipelines()).thenReturn(List.of(output));
+
+    newResetManagement(null).stopAndDeleteAllPipelines(null);
+
+    verify(pipelines).stopPipeline("output", true, null);
+    verify(pipelines).deletePipeline("output");
   }
 
   @Test

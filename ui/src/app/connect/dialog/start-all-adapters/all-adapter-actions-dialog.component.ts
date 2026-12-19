@@ -16,6 +16,7 @@
  *
  */
 
+import { adapterOutputWarning } from '../../services/adapter-output-warning';
 import {
     Component,
     Input,
@@ -112,9 +113,12 @@ export class AllAdapterActionsComponent implements OnInit {
             : this.adapterService.stopAdapterByElementId(adapter.elementId);
         observable
             .subscribe(data => {
-                this.actionStatus[index].status = data.success
-                    ? this.translate.instant('success')
-                    : this.translate.instant('error');
+                const warning = adapterOutputWarning(data);
+                this.actionStatus[index].status = warning
+                    ? this.translate.instant('Warning') + ' — ' + warning
+                    : data.success
+                      ? this.translate.instant('success')
+                      : this.translate.instant('error');
             })
             .add(() => {
                 if (index < this.adaptersToModify.length - 1) {

@@ -162,7 +162,7 @@ export class ConnectEventSchemaUtils {
      */
     private static escape(selector: string): string {
         return selector
-            .replace(/([.*+?^=!:${}()|\[\]\/\\])/g, '\\$1')
+            .replace(/([.*+?^=!:${}()|[\]/\\])/g, '\\$1')
             .toLowerCase();
     }
 }

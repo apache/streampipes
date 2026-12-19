@@ -27,6 +27,7 @@ import org.apache.streampipes.commons.exceptions.connect.AdapterException;
 import org.apache.streampipes.commons.prometheus.adapter.AdapterMetrics;
 import org.apache.streampipes.loadbalance.LoadManager;
 import org.apache.streampipes.manager.execution.endpoint.ExtensionsServiceEndpointGenerator;
+import org.apache.streampipes.manager.pipeline.ManagedOutputService;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
 import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceRegistration;
 import org.apache.streampipes.resource.management.AdapterResourceManager;
@@ -58,13 +59,14 @@ class AdapterLifecycleAuditTest {
   private final AdapterDescription adapter = new AdapterDescription();
 
   private AdapterMasterManagement manager() {
-    var resources = mock(SpResourceManager.class);
+    var resources = mock(SpResourceManager.class, org.mockito.Mockito.RETURNS_DEEP_STUBS);
     var adapters = mock(AdapterResourceManager.class);
     when(resources.manageAdapters()).thenReturn(adapters);
     when(adapters.getDb()).thenReturn(storage);
     when(storage.updateElement(any())).thenAnswer(invocation -> invocation.getArgument(0));
     adapter.setElementId("adapter-1");
     adapter.setName("Adapter");
+    adapter.setRunning(true);
     adapter.setSelectedServiceId("service-1");
     when(service.getSvcId()).thenReturn("service-1");
     when(services.findAll()).thenReturn(List.of(service));
@@ -93,6 +95,22 @@ class AdapterLifecycleAuditTest {
       assertThrows(AdapterException.class, () -> manager.startAdapter(adapter, "user-1"));
       verify(audit).record(StandardAuditEvents.ADAPTER_START, AuditOutcome.FAILED, "user-1", "adapter-1", null);
       verifyNoMoreInteractions(audit);
+    }
+  }
+
+  @Test
+  void forceStopPropagatesWhenWorkerSucceedsAndWhenAlreadyStopped() throws Exception {
+    try (var locks = mockStatic(LoadManager.class);
+         var outputs = mockConstruction(ManagedOutputService.class)) {
+      var manager = manager();
+      var service = outputs.constructed().getFirst();
+      when(service.stopOutputs(adapter, true)).thenReturn(List.of("sink unreachable"));
+      org.junit.jupiter.api.Assertions.assertEquals(List.of("sink unreachable"),
+          manager.stopAdapter(adapter, true, "user-1"));
+      adapter.setRunning(false);
+      manager.stopAdapter(adapter, true, "user-1");
+      verify(service, org.mockito.Mockito.times(2)).stopOutputs(adapter, true);
+      verify(worker).stopAdapter(this.service, adapter);
     }
   }
 

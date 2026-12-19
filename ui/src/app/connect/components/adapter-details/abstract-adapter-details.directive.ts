@@ -68,6 +68,7 @@ export abstract class SpAbstractAdapterDetailsDirective {
             )
             .subscribe(res => {
                 if (!res) {
+                    this.refreshing = false;
                     return;
                 }
 
@@ -79,7 +80,7 @@ export abstract class SpAbstractAdapterDetailsDirective {
     triggerUpdate(): void {
         this.refreshing = true;
         this.adapterMonitoringService.triggerMonitoringUpdate().subscribe({
-            next: () => this.onAdapterLoaded(),
+            next: () => this.loadAdapter(),
             error: () => (this.refreshing = false),
         });
     }

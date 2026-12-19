@@ -28,12 +28,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-final class EventSchemaChangeDetector {
+public final class EventSchemaChangeDetector {
 
   private EventSchemaChangeDetector() {
   }
 
-  static boolean hasChanged(EventSchema previous, EventSchema updated) {
+  public static boolean hasChanged(EventSchema previous, EventSchema updated) {
     return !sameProperties(previous == null ? null : previous.getEventProperties(),
         updated == null ? null : updated.getEventProperties());
   }

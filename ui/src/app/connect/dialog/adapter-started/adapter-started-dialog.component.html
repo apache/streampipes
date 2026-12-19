@@ -47,13 +47,17 @@
                             [adapterInstallationSuccessMessage]="
                                 adapterInstallationSuccessMessage
                             "
-                            [pipelineOperationStatus]="pipelineOperationStatus"
-                            [saveInDataLake]="saveInDataLake"
                             [saveInAsset]="addToAssetText"
                             [deletedFromAsset]="deletedFromAssetText"
-                            [templateErrorMessage]="templateErrorMessage"
                             [adapterErrorMessage]="adapterErrorMessage"
                         ></sp-adapter-started-success>
+                    }
+                    @if (outputWarning) {
+                        <sp-alert-banner
+                            type="warning"
+                            [title]="'Warning' | translate"
+                            [description]="outputWarning"
+                        ></sp-alert-banner>
                     }
                     @if (showPreview) {
                         <sp-adapter-started-preview

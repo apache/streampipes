@@ -18,9 +18,10 @@
 
 import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, ActivatedRoute } from '@angular/router';
-import { provideTranslateService } from '@ngx-translate/core';
+import { provideRouter } from '@angular/router';
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { MANAGING_RESOURCE_ROUTES } from '../pipelines/services/managing-resource-routes';
 import { EMPTY } from 'rxjs';
 import {
     Pipeline,
@@ -69,8 +70,11 @@ describe('Pipeline details workspace', () => {
             providers: [
                 provideTranslateService(),
                 provideRouter([]),
+                {
+                    provide: MANAGING_RESOURCE_ROUTES,
+                    useValue: { 'ai-pipeline': '/ai-pipelines/details' },
+                },
                 ...[
-                    ActivatedRoute,
                     PipelineService,
                     PipelineCanvasMetadataService,
                     PipelineMonitoringService,
@@ -115,6 +119,53 @@ describe('Pipeline details workspace', () => {
         return fixture;
     }
 
+    it('allows live preview but disables edit and code for managed pipelines', () => {
+        const translate = TestBed.inject(TranslateService);
+        translate.setTranslation('en', {
+            'This pipeline is managed by {{id}}':
+                'This pipeline is managed by {{id}}',
+        });
+        translate.use('en');
+        const fixture = render(true, true);
+        fixture.componentInstance.pipeline.managedBy = {
+            resourceType: 'ai-pipeline',
+            resourceId: 'ai-1',
+        };
+        fixture.detectChanges();
+        const root: HTMLElement = fixture.nativeElement;
+        const managingResource = root.querySelector<HTMLAnchorElement>(
+            '[data-cy="managing-resource-link"]',
+        );
+        expect(managingResource.getAttribute('href')).toBe(
+            '/ai-pipelines/details/ai-1',
+        );
+        expect(managingResource.getAttribute('aria-label')).toBe(
+            'This pipeline is managed by ai-1',
+        );
+        const preview = root.querySelector<HTMLButtonElement>(
+            'sp-pipeline-details-toolbar button[aria-pressed]',
+        );
+        const toggle = vi.spyOn(fixture.componentInstance, 'toggleLivePreview');
+        expect(preview.disabled).toBe(false);
+        preview.click();
+        expect(toggle).toHaveBeenCalledOnce();
+        expect(
+            root.querySelector<HTMLButtonElement>(
+                '[data-cy="pipeline-details-view-code"]',
+            ).disabled,
+        ).toBe(true);
+        expect(
+            fixture.nativeElement.querySelector(
+                '[data-cy="options-edit-pipeline"]',
+            ).disabled,
+        ).toBe(true);
+        expect(
+            fixture.nativeElement.querySelector(
+                '[data-cy="pipeline-details-options"]',
+            ),
+        ).not.toBeNull();
+    });
+
     it('renders identity and monitoring controls for read-only users', () => {
         const root: HTMLElement = render().nativeElement;
         expect(root.querySelector('h1')?.textContent).toContain(
@@ -140,7 +191,7 @@ describe('Pipeline details workspace', () => {
         ).toBeNull();
         expect(
             root.querySelector(
-                'sp-workspace-container .workspace-container__toolbar sp-pipeline-details-toolbar',
+                'sp-workspace-container sp-secondary-toolbar sp-pipeline-details-toolbar',
             ),
         ).not.toBeNull();
         expect(

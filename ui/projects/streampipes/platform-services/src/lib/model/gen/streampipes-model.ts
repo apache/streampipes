@@ -17,7 +17,7 @@
  * under the License.
  */
 // @ts-nocheck
-// Generated using typescript-generator version 3.2.1263 on 2026-12-11 17:36:54.
+// Generated using typescript-generator version 3.2.1263 on 2026-12-17 16:13:52.
 
 export class NamedStreamPipesEntity implements Storable {
     '@class':
@@ -94,7 +94,10 @@ export class VersionedNamedStreamPipesEntity extends NamedStreamPipesEntity {
     }
 }
 
-export class AdapterDescription extends VersionedNamedStreamPipesEntity {
+export class AdapterDescription
+    extends VersionedNamedStreamPipesEntity
+    implements OutputProducer
+{
     '@class': 'org.apache.streampipes.model.connect.adapter.AdapterDescription';
     'config': StaticPropertyUnion[];
     'correspondingDataStreamElementId': string;
@@ -104,6 +107,7 @@ export class AdapterDescription extends VersionedNamedStreamPipesEntity {
     'eventGrounding': EventGrounding;
     'eventSchema': EventSchema;
     'icon': string;
+    'managedPipelineIds': string[];
     'rules': TransformationRuleDescriptionUnion[];
     'running': boolean;
     'selectedEndpointUrl': string;
@@ -133,6 +137,9 @@ export class AdapterDescription extends VersionedNamedStreamPipesEntity {
         instance.eventGrounding = EventGrounding.fromData(data.eventGrounding);
         instance.eventSchema = EventSchema.fromData(data.eventSchema);
         instance.icon = data.icon;
+        instance.managedPipelineIds = __getCopyArrayFn(__identity<string>())(
+            data.managedPipelineIds,
+        );
         instance.rules = __getCopyArrayFn(
             TransformationRuleDescription.fromDataUnion,
         )(data.rules);
@@ -2579,6 +2586,24 @@ export class LocationConfig {
     }
 }
 
+export class ManagingResource {
+    resourceId: string;
+    resourceType: string;
+
+    static fromData(
+        data: ManagingResource,
+        target?: ManagingResource,
+    ): ManagingResource {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new ManagingResource();
+        instance.resourceId = data.resourceId;
+        instance.resourceType = data.resourceType;
+        return instance;
+    }
+}
+
 export class MappingProperty extends StaticProperty {
     '@class':
         | 'org.apache.streampipes.model.staticproperty.MappingProperty'
@@ -2829,6 +2854,11 @@ export class OutputConfiguration {
     }
 }
 
+export interface OutputProducer extends Storable {
+    managedPipelineIds: string[];
+    running: boolean;
+}
+
 export class Pipeline implements Storable {
     _id: string;
     _rev: string;
@@ -2840,6 +2870,7 @@ export class Pipeline implements Storable {
     healthStatus: PipelineHealthStatus;
     labels: string[];
     lastMigratedAt: number;
+    managedBy: ManagingResource;
     name: string;
     pipelineNotifications: string[];
     publicElement: boolean;
@@ -2868,6 +2899,7 @@ export class Pipeline implements Storable {
         instance.healthStatus = data.healthStatus;
         instance.labels = __getCopyArrayFn(__identity<string>())(data.labels);
         instance.lastMigratedAt = data.lastMigratedAt;
+        instance.managedBy = ManagingResource.fromData(data.managedBy);
         instance.name = data.name;
         instance.pipelineNotifications = __getCopyArrayFn(__identity<string>())(
             data.pipelineNotifications,
