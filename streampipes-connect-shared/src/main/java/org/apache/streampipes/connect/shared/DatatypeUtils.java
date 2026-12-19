@@ -18,9 +18,9 @@
 
 package org.apache.streampipes.connect.shared;
 
+import org.apache.streampipes.commons.parser.DecimalStrings;
 import org.apache.streampipes.vocabulary.XSD;
 
-import org.apache.commons.lang3.math.NumberUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -32,7 +32,7 @@ public class DatatypeUtils {
 
   /**
    * The decimal separator assumed by {@link Double#parseDouble(String)} and
-   * {@link org.apache.commons.lang3.math.NumberUtils#isParsable(String)}.
+   * {@link DecimalStrings#isPlainDecimal(String)}.
    */
   public static final char DEFAULT_DECIMAL_SEPARATOR = '.';
 
@@ -223,7 +223,7 @@ public class DatatypeUtils {
     // (e.g. it uses a different separator), in which case it must be treated as a string.
     value = normalizeDecimalSeparator(value, decimalSeparator);
 
-    if (value != null && NumberUtils.isParsable(value)) {
+    if (value != null && DecimalStrings.isPlainDecimal(value)) {
       Class<?> numberClass;
       try {
         long longValue = Long.parseLong(value);
@@ -265,7 +265,7 @@ public class DatatypeUtils {
   /**
    * Normalizes the decimal separator of a numeric string representation to {@code '.'} so that it
    * can be parsed by {@link Double#parseDouble(String)} and recognized by
-   * {@link org.apache.commons.lang3.math.NumberUtils#isParsable(String)}.
+   * {@link DecimalStrings#isPlainDecimal(String)}.
    *
    * <p>Normalization is only applied when the provided separator is not the default {@code '.'}.
    * To avoid misinterpreting the separator when it is also used as a thousands/grouping separator
