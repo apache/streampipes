@@ -63,6 +63,8 @@
                     placeholder: 'Search',
                     searchKey: ['name', 'description'],
                 }"
+                [columnFilters]="columnFilters"
+                tableId="adapters"
                 [assetContextConfig]="assetContextConfig"
                 [showSelectionCheckboxes]="true"
                 [showMultiActionsExecuteButton]="true"
@@ -178,6 +180,9 @@
                 <ng-container matColumnDef="name">
                     <th mat-header-cell mat-sort-header *matHeaderCellDef>
                         {{ 'Name' | translate }}
+                        <sp-table-column-filter
+                            columnId="name"
+                        ></sp-table-column-filter>
                     </th>
                     <td
                         mat-cell
@@ -194,7 +199,10 @@
                 </ng-container>
                 <ng-container matColumnDef="adapterBase">
                     <th mat-header-cell mat-sort-header *matHeaderCellDef>
-                        Adapter
+                        {{ 'Adapter' | translate }}
+                        <sp-table-column-filter
+                            columnId="adapterBase"
+                        ></sp-table-column-filter>
                     </th>
                     <td mat-cell *matCellDef="let adapter">
                         @if (getIconUrl(adapter) && !adapter.icon) {
@@ -216,6 +224,9 @@
                 <ng-container matColumnDef="lastModified">
                     <th mat-header-cell mat-sort-header *matHeaderCellDef>
                         {{ 'Created' | translate }}
+                        <sp-table-column-filter
+                            columnId="lastModified"
+                        ></sp-table-column-filter>
                     </th>
                     <td
                         mat-cell
@@ -239,6 +250,9 @@
                         "
                     >
                         #{{ 'Messages' | translate }}
+                        <sp-table-column-filter
+                            columnId="messagesSent"
+                        ></sp-table-column-filter>
                     </th>
                     <td
                         mat-cell
@@ -261,6 +275,9 @@
                 <ng-container matColumnDef="lastMessage">
                     <th mat-header-cell mat-sort-header *matHeaderCellDef>
                         {{ 'Last message' | translate }}
+                        <sp-table-column-filter
+                            columnId="lastMessage"
+                        ></sp-table-column-filter>
                     </th>
                     <td
                         mat-cell

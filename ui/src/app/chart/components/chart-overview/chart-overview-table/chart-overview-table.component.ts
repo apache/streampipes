@@ -50,12 +50,14 @@ import {
     SpTableAssetContextConfig,
     SpTableActionsDirective,
     SpTableCardDirective,
+    SpTableColumnFilterComponent,
+    SpTableColumnFilterConfig,
     SpTableComponent,
     SpSpinnerComponent,
 } from '@streampipes/shared-ui';
 import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
 import { MatDialog } from '@angular/material/dialog';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { _, TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ChartRoutingService } from '../../../../chart-shared/services/chart-routing.service';
 import { finalize, Subscription } from 'rxjs';
 import { MatSort, MatSortHeader } from '@angular/material/sort';
@@ -81,6 +83,7 @@ type ManageableChart = DataExplorerWidgetModel & {
     imports: [
         FavoriteToggleComponent,
         SpTableComponent,
+        SpTableColumnFilterComponent,
         MatSort,
         MatColumnDef,
         MatHeaderCellDef,
@@ -126,6 +129,17 @@ export class ChartOverviewTableComponent implements OnInit, OnDestroy {
         resourceLinkType: 'chart',
         resourceIdKey: 'elementId',
     };
+    readonly columnFilters: SpTableColumnFilterConfig<ChartOverviewRow>[] = [
+        { columnId: 'name', label: _('Chart'), type: 'text' },
+        {
+            columnId: 'chartType',
+            label: _('Type'),
+            type: 'enum',
+            value: chart => chart.chartTypeName,
+        },
+        { columnId: 'lastModified', label: _('Last modified'), type: 'date' },
+        { columnId: 'createdAt', label: _('Created'), type: 'date' },
+    ];
     readonly nameSearchConfig = {
         enabled: true,
         placeholder: 'Search charts',

@@ -29,6 +29,8 @@
             }"
             featureCardId="dashboard"
             [rememberViewMode]="true"
+            [columnFilters]="columnFilters"
+            tableId="dashboards"
             [showActionsMenu]="true"
             [rowsClickable]="true"
             [dataSource]="dataSource"
@@ -56,6 +58,9 @@
             <ng-container matColumnDef="name">
                 <th mat-header-cell mat-sort-header *matHeaderCellDef>
                     {{ 'Dashboards' | translate }}
+                    <sp-table-column-filter
+                        columnId="name"
+                    ></sp-table-column-filter>
                 </th>
                 <td
                     mat-cell
@@ -76,6 +81,9 @@
             <ng-container matColumnDef="lastModified">
                 <th mat-header-cell mat-sort-header *matHeaderCellDef>
                     {{ 'Last modified' | translate }}
+                    <sp-table-column-filter
+                        columnId="lastModified"
+                    ></sp-table-column-filter>
                 </th>
                 <td mat-cell *matCellDef="let element">
                     @if (element.lastModifiedEpochMs !== null) {
@@ -91,6 +99,9 @@
             <ng-container matColumnDef="createdAt">
                 <th mat-header-cell mat-sort-header *matHeaderCellDef>
                     {{ 'Created' | translate }}
+                    <sp-table-column-filter
+                        columnId="createdAt"
+                    ></sp-table-column-filter>
                 </th>
                 <td mat-cell *matCellDef="let element">
                     @if (element.createdAtEpochMs !== null) {

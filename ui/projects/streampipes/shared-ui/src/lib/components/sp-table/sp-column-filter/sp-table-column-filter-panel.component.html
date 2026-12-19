@@ -1,0 +1,284 @@
+<!--
+  ~ Licensed to the Apache Software Foundation (ASF) under one or more
+  ~ contributor license agreements.  See the NOTICE file distributed with
+  ~ this work for additional information regarding copyright ownership.
+  ~ The ASF licenses this file to You under the Apache License, Version 2.0
+  ~ (the "License"); you may not use this file except in compliance with
+  ~ the License.  You may obtain a copy of the License at
+  ~
+  ~    http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  ~
+  -->
+
+<div
+    class="column-filter-panel flex-col"
+    role="dialog"
+    aria-labelledby="sp-table-column-filter-title"
+    cdkTrapFocus
+    data-cy="sp-table-column-filter-panel"
+>
+    <div
+        class="column-filter-panel__header flex-row items-center justify-between gap-sm"
+    >
+        <h4 id="sp-table-column-filter-title">
+            @if (config(); as config) {
+                {{ config.label | translate }}
+            } @else {
+                {{ 'Add filter' | translate }}
+            }
+        </h4>
+        <button
+            type="button"
+            mat-icon-button
+            [attr.aria-label]="'Close' | translate"
+            (click)="done()"
+        >
+            <mat-icon aria-hidden="true">close</mat-icon>
+        </button>
+    </div>
+
+    <div #panelBody class="column-filter-panel__body flex-col gap-xs">
+        @if (config(); as config) {
+            @let filter = draft()!;
+            @if (config.type !== 'enum') {
+                <sp-form-field [level]="3" [label]="'Condition' | translate">
+                    <mat-form-field class="flex-100">
+                        <mat-select
+                            [value]="filter.operator"
+                            [aria-label]="'Condition' | translate"
+                            data-cy="sp-table-column-filter-operator"
+                            (selectionChange)="setOperator($event.value)"
+                        >
+                            @for (
+                                option of operators();
+                                track option.operator
+                            ) {
+                                <mat-option
+                                    [value]="option.operator"
+                                    [attr.data-cy]="
+                                        'sp-table-column-filter-operator-' +
+                                        option.operator
+                                    "
+                                >
+                                    {{ option.label | translate }}
+                                </mat-option>
+                            }
+                        </mat-select>
+                    </mat-form-field>
+                </sp-form-field>
+            }
+
+            @if (showTextInput()) {
+                <sp-form-field [level]="3" [label]="'Search term' | translate">
+                    <mat-form-field class="flex-100">
+                        <input
+                            matInput
+                            type="text"
+                            autocomplete="off"
+                            [attr.aria-label]="'Search term' | translate"
+                            [placeholder]="'Enter a search term' | translate"
+                            data-cy="sp-table-column-filter-text"
+                            [value]="filter.value"
+                            (input)="
+                                setText('value', $any($event.target).value)
+                            "
+                            (keydown.enter)="submit($event)"
+                        />
+                    </mat-form-field>
+                </sp-form-field>
+            }
+
+            @if (config.type === 'number') {
+                @let minLabel =
+                    (filter.operator === 'between' ? 'Min' : 'Value')
+                        | translate;
+                <sp-form-field [level]="3" [label]="minLabel">
+                    <mat-form-field class="flex-100">
+                        <input
+                            matInput
+                            type="number"
+                            min="0"
+                            inputmode="numeric"
+                            [attr.aria-label]="minLabel"
+                            [placeholder]="'Enter a number' | translate"
+                            data-cy="sp-table-column-filter-number"
+                            [value]="filter.value"
+                            (input)="
+                                setText('value', $any($event.target).value)
+                            "
+                            (keydown.enter)="submit($event)"
+                        />
+                    </mat-form-field>
+                </sp-form-field>
+                @if (filter.operator === 'between') {
+                    <sp-form-field [level]="3" [label]="'Max' | translate">
+                        <mat-form-field class="flex-100">
+                            <input
+                                matInput
+                                type="number"
+                                min="0"
+                                inputmode="numeric"
+                                [attr.aria-label]="'Max' | translate"
+                                [placeholder]="'Enter a number' | translate"
+                                data-cy="sp-table-column-filter-number-to"
+                                [value]="filter.valueTo"
+                                (input)="
+                                    setText(
+                                        'valueTo',
+                                        $any($event.target).value
+                                    )
+                                "
+                                (keydown.enter)="submit($event)"
+                            />
+                        </mat-form-field>
+                    </sp-form-field>
+                }
+            }
+
+            @if (showDateInputs()) {
+                @let fromLabel =
+                    (filter.operator === 'between' ? 'From' : 'Date')
+                        | translate;
+                <sp-form-field [level]="3" [label]="fromLabel">
+                    <mat-form-field class="flex-100">
+                        <input
+                            matInput
+                            autocomplete="off"
+                            [matDatepicker]="fromPicker"
+                            [attr.aria-label]="fromLabel"
+                            [placeholder]="'Select a date' | translate"
+                            data-cy="sp-table-column-filter-date"
+                            [value]="dateFrom()"
+                            (dateChange)="setDate('value', $event.value)"
+                        />
+                        <mat-datepicker-toggle
+                            matIconSuffix
+                            [for]="fromPicker"
+                        ></mat-datepicker-toggle>
+                        <mat-datepicker #fromPicker></mat-datepicker>
+                    </mat-form-field>
+                </sp-form-field>
+                @if (filter.operator === 'between') {
+                    <sp-form-field [level]="3" [label]="'To' | translate">
+                        <mat-form-field class="flex-100">
+                            <input
+                                matInput
+                                autocomplete="off"
+                                [matDatepicker]="toPicker"
+                                [attr.aria-label]="'To' | translate"
+                                [placeholder]="'Select a date' | translate"
+                                data-cy="sp-table-column-filter-date-to"
+                                [value]="dateTo()"
+                                (dateChange)="setDate('valueTo', $event.value)"
+                            />
+                            <mat-datepicker-toggle
+                                matIconSuffix
+                                [for]="toPicker"
+                            ></mat-datepicker-toggle>
+                            <mat-datepicker #toPicker></mat-datepicker>
+                        </mat-form-field>
+                    </sp-form-field>
+                }
+            }
+
+            @if (showValueList()) {
+                @if (options().length) {
+                    <sp-search-select
+                        [items]="options()"
+                        [value]="selectedOptions()"
+                        [multiple]="true"
+                        [searchTextFor]="optionSearchText"
+                        [placeholder]="valueSearchPlaceholder"
+                        dataCy="sp-table-column-filter-value-search"
+                        (valueChange)="setValues($any($event))"
+                    >
+                        <ng-template spSearchSelectOption let-option>
+                            <span
+                                class="column-filter-panel__option-label flex-row items-center justify-between gap-sm"
+                                [class.column-filter-panel__option--empty]="
+                                    count(option.value) === 0 &&
+                                    !isSelected(option.value)
+                                "
+                                [attr.data-cy]="
+                                    'sp-table-column-filter-option-' +
+                                    option.value
+                                "
+                            >
+                                <span>{{ option.label | translate }}</span>
+                                <span class="column-filter-panel__count">{{
+                                    count(option.value)
+                                }}</span>
+                            </span>
+                        </ng-template>
+                        <ng-template spSearchSelectChip let-option>
+                            {{ option.label | translate }}
+                        </ng-template>
+                    </sp-search-select>
+                } @else {
+                    <p class="column-filter-panel__hint">
+                        {{ 'No values available.' | translate }}
+                    </p>
+                }
+            }
+        } @else {
+            <div class="column-filter-panel__columns flex-col">
+                @for (column of pickableConfigs(); track column.columnId) {
+                    <button
+                        type="button"
+                        class="column-filter-panel__column flex-row items-center justify-between gap-md"
+                        [attr.data-cy]="
+                            'sp-table-column-filter-pick-' + column.columnId
+                        "
+                        (click)="selectColumn(column.columnId)"
+                    >
+                        <span>{{ column.label | translate }}</span>
+                        @if (isColumnActive(column.columnId)) {
+                            <span class="column-filter-panel__count">{{
+                                'Active' | translate
+                            }}</span>
+                        }
+                    </button>
+                }
+            </div>
+        }
+    </div>
+
+    @if (config()) {
+        <p
+            class="column-filter-panel__result"
+            aria-live="polite"
+            data-cy="sp-table-column-filter-result"
+        >
+            {{ resultCount().shown }} {{ 'of' | translate }}
+            {{ resultCount().total }} {{ 'entries' | translate }}
+        </p>
+        <div
+            class="column-filter-panel__footer flex-row justify-between gap-sm"
+        >
+            <button
+                type="button"
+                mat-flat-button
+                class="btn-tertiary"
+                data-cy="sp-table-column-filter-clear"
+                (click)="clear()"
+            >
+                <span>{{ 'Clear' | translate }}</span>
+            </button>
+            <button
+                type="button"
+                mat-flat-button
+                class="btn-secondary"
+                data-cy="sp-table-column-filter-done"
+                (click)="done()"
+            >
+                <span>{{ 'Done' | translate }}</span>
+            </button>
+        </div>
+    }
+</div>

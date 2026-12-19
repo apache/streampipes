@@ -50,6 +50,8 @@ import {
     SpBreadcrumbService,
     SpPageHeaderComponent,
     SpTableActionsDirective,
+    SpTableColumnFilterComponent,
+    SpTableColumnFilterConfig,
     SpTableComponent,
 } from '@streampipes/shared-ui';
 import { copyAssetHierarchy } from '../../utils/copy-asset-hierarchy';
@@ -61,7 +63,7 @@ import { UserPrivilege } from '../../../core/auth/user-privilege.enum';
 import { MatDialog } from '@angular/material/dialog';
 import { Subscription } from 'rxjs';
 import { concatMap } from 'rxjs/operators';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { _, TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MatSort, MatSortHeader } from '@angular/material/sort';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatTooltip } from '@angular/material/tooltip';
@@ -93,6 +95,7 @@ type ManageableAsset = SpAssetModel & {
         MatTooltip,
         SpPageHeaderComponent,
         SpTableComponent,
+        SpTableColumnFilterComponent,
         MatSort,
         MatColumnDef,
         MatHeaderCellDef,
@@ -126,6 +129,10 @@ export class SpAssetOverviewComponent implements OnInit, OnDestroy {
         'assetName',
         'location',
         'actions',
+    ];
+    readonly columnFilters: SpTableColumnFilterConfig<AssetSummaryDto>[] = [
+        { columnId: 'assetName', label: _('Asset'), type: 'text' },
+        { columnId: 'location', label: _('Location'), type: 'enum' },
     ];
 
     @ViewChild(MatSort)
