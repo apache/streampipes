@@ -72,8 +72,13 @@
             <div class="ml-5">
                 @if (!item.editable) {
                     <small
-                        >{{ 'Internally managed by {{appName}}' | translate: {
-                        appName: appConstants.APP_NAME } }}
+                        >{{
+                            'Internally managed by {{appName}}'
+                                | translate
+                                    : {
+                                          appName: appConstants.APP_NAME,
+                                      }
+                        }}
                     </small>
                 }
             </div>
