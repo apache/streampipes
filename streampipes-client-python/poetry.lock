@@ -283,18 +283,18 @@ uvloop = ["uvloop (>=0.15.2) ; sys_platform != \"win32\"", "winloop (>=0.5.0) ; 
 
 [[package]]
 name = "blacken-docs"
-version = "1.20.0"
+version = "1.21.0"
 description = "Run Black on Python code blocks in documentation files."
 optional = false
-python-versions = ">=3.9"
+python-versions = ">=3.11"
 groups = ["dev"]
 files = [
-    {file = "blacken_docs-1.20.0-py3-none-any.whl", hash = "sha256:a0d842811ee07802dec920d3cf831e21f6eb017712748b488489aa3688770f1e"},
-    {file = "blacken_docs-1.20.0.tar.gz", hash = "sha256:2d5b6caf6e7da5694b1eba97f9132c1ab9f14f221c82205ec473a6e74fbb2c6d"},
+    {file = "blacken_docs-1.21.0-py3-none-any.whl", hash = "sha256:701613e751b737c136654c7ba6d1078903ba3c111f281a06f86c7e7f71c368cf"},
+    {file = "blacken_docs-1.21.0.tar.gz", hash = "sha256:f4b51322e081fc421dc23b5d0d690c34bc7a3fd2f0904377322167b4a9a85df4"},
 ]
 
 [package.dependencies]
-black = ">=22.1"
+black = ">=23.1"
 
 [[package]]
 name = "bleach"
@@ -2102,14 +2102,14 @@ pyyaml = ">=5.1"
 
 [[package]]
 name = "mkdocs-git-revision-date-localized-plugin"
-version = "1.7.0"
+version = "1.8.0"
 description = "Mkdocs plugin that enables displaying the localized date of the last git modification of a markdown file."
 optional = false
 python-versions = ">=3.10"
 groups = ["docs"]
 files = [
-    {file = "mkdocs_git_revision_date_localized_plugin-1.7.0-py3-none-any.whl", hash = "sha256:b6ac037275056dec3ab4227c51e6fde443299defebf13da852c877206f4f8625"},
-    {file = "mkdocs_git_revision_date_localized_plugin-1.7.0.tar.gz", hash = "sha256:5ab222ea025342c797d9323c13ab1d65c80e20f7e9fcaaff156356e520879ff0"},
+    {file = "mkdocs_git_revision_date_localized_plugin-1.8.0-py3-none-any.whl", hash = "sha256:b923a2d4fea712ab0eac8d0d1ab15facfab0dc05fba4efcff292743edb8da39e"},
+    {file = "mkdocs_git_revision_date_localized_plugin-1.8.0.tar.gz", hash = "sha256:d2737b8a268977c9cb9b8ea9ddf4d3bdf1fb161c46f1cbf5641cb7fea9a3ead3"},
 ]
 
 [package.dependencies]
@@ -4601,4 +4601,4 @@ type = ["pytest-mypy"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11.5"
-content-hash = "c84ab571109a355a45c02605a842cfa592204b8059b15aab0cbfb7a3c734605d"
+content-hash = "fa65a746c49d547bdecb1d0ec925c1d508bd08af73a0ef54fc79e39a8983c4d7"
