@@ -18,6 +18,8 @@
 package org.apache.streampipes.loadbalance;
 
 import org.apache.streampipes.commons.exceptions.SpException;
+import org.apache.streampipes.loadbalance.placement.ExtensionPlacement;
+import org.apache.streampipes.loadbalance.placement.PlacementRequest;
 import org.apache.streampipes.loadbalance.unit.ExtensionsServiceEndpointUtils;
 import org.apache.streampipes.loadbalance.unit.InvokeHttpRequest;
 import org.apache.streampipes.loadbalance.unit.ResourceUnitStatsScanner;
@@ -274,6 +276,7 @@ public class ResourceUnitMigration {
 
     double transferredAmount = 0;
     int migratedCount = 0;
+    int skippedCount = 0;
     var pipelineStorage = resourceManager.managePipelines().getDb();
 
     // Iterate through stats (sorted by event rate)
@@ -291,6 +294,12 @@ public class ResourceUnitMigration {
         continue;
       }
       boolean isAdapter = matchingUnit.getElements().get(0) instanceof AdapterDescription;
+      if (!canRunOn(matchingUnit, targetService)) {
+        logger.debug("Not migrating unit {}: service {} does not fulfil the placement of its elements",
+                     matchingUnit.getId(), targetService.getSvcId());
+        skippedCount++;
+        continue;
+      }
 
       // Migrate the unit
       try {
@@ -311,8 +320,28 @@ public class ResourceUnitMigration {
 
     logger.info("Migration completed: {} units migrated, total event rate transferred: {}",
                 migratedCount, transferredAmount);
+    if (skippedCount > 0) {
+      logger.info("{} units stay on service {}: service {} does not provide their elements or lacks the "
+                      + "service tags they are restricted to",
+                  skippedCount, sourceService.getSvcId(), targetService.getSvcId());
+    }
 
     return migratedCount;
+  }
+
+  /**
+   * Whether every element of the unit is provided by the service and may be placed on it.
+   */
+  static boolean canRunOn(LoadBalanceResourceUnit<?> unit,
+                          SpServiceRegistration service) {
+    return unit.getElements().stream().allMatch(element -> {
+      if (element instanceof AdapterDescription adapter) {
+        return ExtensionPlacement.canRunOn(service, PlacementRequest.forAdapter(adapter));
+      } else if (element instanceof InvocableStreamPipesEntity pipelineElement) {
+        return ExtensionPlacement.canRunOn(service, PlacementRequest.forPipelineElement(pipelineElement));
+      }
+      return false;
+    });
   }
 
   /**

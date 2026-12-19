@@ -18,6 +18,7 @@
 package org.apache.streampipes.manager.matching.output;
 
 import org.apache.streampipes.commons.exceptions.NoServiceEndpointsAvailableException;
+import org.apache.streampipes.loadbalance.placement.PlacementRequest;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceOperationResult;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestManager;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestTargets;
@@ -40,7 +41,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
-import java.util.Set;
 
 public class CustomTransformOutputSchemaGenerator extends OutputSchemaGenerator<CustomTransformOutputStrategy> {
 
@@ -93,10 +93,7 @@ public class CustomTransformOutputSchemaGenerator extends OutputSchemaGenerator<
 
     try {
       var service = new ExtensionsServiceEndpointGenerator(serviceDiscovery).selectService(
-          dataProcessorInvocation.getAppId(),
-          SpServiceUrlProvider.DATA_PROCESSOR,
-          Set.of()
-      );
+          PlacementRequest.forPipelineElement(dataProcessorInvocation));
       var requestTarget = ExtensionServiceRequestTargets.outputSchema(
           service,
           SpServiceUrlProvider.DATA_PROCESSOR,

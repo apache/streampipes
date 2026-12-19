@@ -134,6 +134,23 @@
                                         </div>
                                     }
                                 </form>
+                                @if (showDeploymentSettings) {
+                                    <sp-basic-inner-panel
+                                        class="mt-lg"
+                                        [panelTitle]="
+                                            'Service Selection' | translate
+                                        "
+                                        data-cy="pipeline-element-deployment"
+                                    >
+                                        <sp-deployment-settings
+                                            [deploymentConfiguration]="
+                                                cachedPipelineElement.deploymentConfiguration
+                                            "
+                                            [serviceTags]="serviceTags"
+                                        >
+                                        </sp-deployment-settings>
+                                    </sp-basic-inner-panel>
+                                }
                             </div>
                         </div>
                     }

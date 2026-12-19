@@ -35,14 +35,19 @@ import {
     DialogRef,
     InputSchemaPanelComponent,
     PipelineElementDocumentationComponent,
+    SpBasicInnerPanelComponent,
+    SpDeploymentSettingsComponent,
 } from '@streampipes/shared-ui';
 import { JsplumbService } from '../../services/jsplumb.service';
 import {
     DataProcessorInvocation,
     DataSinkInvocation,
     EventSchema,
+    ExtensionDeploymentConfiguration,
     PipelineElementTemplate,
     PipelineElementTemplateService,
+    ServiceTagService,
+    SpServiceTag,
     StaticPropertyUnion,
 } from '@streampipes/platform-services';
 import {
@@ -89,6 +94,8 @@ import { isCoreManagedStaticProperty } from '../../../core-ui/static-properties/
         MatButton,
         TranslatePipe,
         MatIcon,
+        SpBasicInnerPanelComponent,
+        SpDeploymentSettingsComponent,
     ],
 })
 export class CustomizeComponent implements OnInit, AfterViewInit {
@@ -101,6 +108,7 @@ export class CustomizeComponent implements OnInit, AfterViewInit {
     );
     private pipelineStyleService = inject(PipelineStyleService);
     private staticPropertyUtils = inject(StaticPropertyUtilService);
+    private serviceTagService = inject(ServiceTagService);
 
     @Input()
     pipelineElement: PipelineElementConfig;
@@ -129,6 +137,10 @@ export class CustomizeComponent implements OnInit, AfterViewInit {
     template: PipelineElementTemplate;
     templateConfigs: Map<string, any>[] = [];
     completedConfigurations: ConfigurationInfo[] = [];
+    /**
+     * The service tags of the running extensions services, undefined until they are loaded.
+     */
+    serviceTags?: SpServiceTag[];
 
     ngOnInit(): void {
         this.originalDialogWidth = this.dialogRef.currentConfig().width;
@@ -139,6 +151,20 @@ export class CustomizeComponent implements OnInit, AfterViewInit {
             this.staticPropertyUtils.initializeCompletedConfigurations(
                 this.cachedPipelineElement.staticProperties,
             );
+        this.cachedPipelineElement.deploymentConfiguration ??=
+            new ExtensionDeploymentConfiguration();
+        this.cachedPipelineElement.deploymentConfiguration.desiredServiceTags ??=
+            [];
+        this.serviceTagService.getCustomServiceTags().subscribe({
+            next: tags => (this.serviceTags = tags),
+            // Without the running tags, treat the configured ones as available instead of
+            // reporting them as missing.
+            error: () =>
+                (this.serviceTags = [
+                    ...this.cachedPipelineElement.deploymentConfiguration
+                        .desiredServiceTags,
+                ]),
+        });
         this.isDataProcessor =
             this.cachedPipelineElement instanceof DataProcessorInvocation;
         this.cachedPipelineElement.inputStreams.forEach(is => {
@@ -212,6 +238,19 @@ export class CustomizeComponent implements OnInit, AfterViewInit {
                     this.cachedPipelineElement.appId,
                     sp,
                 ),
+        );
+    }
+
+    /**
+     * The service selection is only offered when there is something to select: a running service
+     * with a custom service tag, or a restriction which was configured earlier. It appears once the running tags are loaded.
+     */
+    get showDeploymentSettings(): boolean {
+        return (
+            this.serviceTags !== undefined &&
+            (this.serviceTags.length > 0 ||
+                this.cachedPipelineElement.deploymentConfiguration
+                    .desiredServiceTags.length > 0)
         );
     }
 
