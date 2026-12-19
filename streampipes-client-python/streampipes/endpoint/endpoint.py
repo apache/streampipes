@@ -27,6 +27,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable
 from http import HTTPStatus
 from typing import final
+from urllib.parse import quote
 
 from requests import Response
 from requests.exceptions import HTTPError
@@ -34,6 +35,7 @@ from requests.exceptions import HTTPError
 __all__ = [
     "APIEndpoint",
     "MessagingEndpoint",
+    "escape_path_segment",
 ]
 
 from streampipes.endpoint.exceptions import MessagingEndpointNotConfiguredError
@@ -42,6 +44,25 @@ from streampipes.model.container.resource_container import ResourceContainer
 from streampipes.model.resource.resource import Resource
 
 logger = logging.getLogger(__name__)
+
+
+def escape_path_segment(value: str) -> str:
+    """Percent-encodes a value such as a dataset name as a single URL path segment.
+
+    Characters like `#`, `?` or `%` stay part of the value, so `Line#2` is not requested as `Line`.
+
+    Parameters
+    ----------
+    value: str
+        The value to put into the path, e.g., the element ID or the name of a dataset.
+
+    Returns
+    -------
+    segment: str
+        The encoded path segment
+    """
+    return quote(value, safe="")
+
 
 # define custom logging messages for some specific HTTP status
 _error_code_to_message = {

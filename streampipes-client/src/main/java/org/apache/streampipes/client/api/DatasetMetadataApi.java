@@ -39,14 +39,14 @@ public class DatasetMetadataApi extends AbstractTypedClientApi<DatasetMetadata>
   @Override
   @ExposedToScripts
   public Optional<DatasetMetadata> get(String id) {
-    return getSingle(getBaseResourcePath().addToPath(id));
+    return getSingle(getBaseResourcePath().addPathSegment(id));
   }
 
   @Override
   @ExposedToScripts
   public Optional<DatasetMetadata> getByDatasetName(String datasetName) {
     try {
-      return getSingle(getBaseResourcePath().addToPath("byName").addToPath(datasetName));
+      return getSingle(getBaseResourcePath().addToPath("byName").addPathSegment(datasetName));
     } catch (SpHttpErrorStatusCode e) {
       if (e.getHttpStatusCode() == HttpStatus.SC_FORBIDDEN) {
         return Optional.empty();
@@ -82,7 +82,7 @@ public class DatasetMetadataApi extends AbstractTypedClientApi<DatasetMetadata>
   @Override
   @ExposedToScripts
   public void update(DatasetMetadata measure) {
-    put(getBaseResourcePath().addToPath(measure.getElementId()), measure);
+    put(getBaseResourcePath().addPathSegment(measure.getElementId()), measure);
   }
 
   @Override
