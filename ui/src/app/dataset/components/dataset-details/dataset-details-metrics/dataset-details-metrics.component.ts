@@ -60,7 +60,7 @@ export class DatasetDetailsMetricsComponent
     totalEventCount = 0;
     lastEventTimestamp = 0;
     loadingMetrics = false;
-    dailyEventCounts: DailyEventCount[] = [];
+    dailyEventCounts: DailyEventCount[] | null = null;
 
     ngOnInit(): void {
         super.onInit();
@@ -115,7 +115,7 @@ export class DatasetDetailsMetricsComponent
     private loadDailyEventCounts(
         dayBuckets: DayBucket[],
         now: Date,
-    ): Observable<DayBucket[]> {
+    ): Observable<DayBucket[] | null> {
         const firstRuntimeName = this.getRuntimeNames()[0];
         if (!firstRuntimeName) {
             return of(dayBuckets);
@@ -134,7 +134,7 @@ export class DatasetDetailsMetricsComponent
             })
             .pipe(
                 map(result => this.normalizeDailyCounts(result, dayBuckets)),
-                catchError(() => of(dayBuckets)),
+                catchError(() => of(null)),
             );
     }
 

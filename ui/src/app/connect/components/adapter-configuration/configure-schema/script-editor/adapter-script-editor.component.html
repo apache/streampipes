@@ -22,12 +22,13 @@
     [attr.aria-modal]="fullscreen() ? 'true' : null"
     [attr.aria-label]="'Script editor' | translate"
 >
-    <sp-secondary-toolbar class="script-secondary-toolbar" [padding]="false">
+    <sp-secondary-toolbar [borderTop]="false" [padding]="false">
         <div
             class="script-toolbar flex-row flex-wrap justify-between items-center content-center"
         >
-            <span class="font-bold">{{ 'Script' | translate }}</span>
+            <span class="font-emphasized">{{ 'Script' | translate }}</span>
             <div
+                [hidden]="!scriptActive()"
                 class="flex-row flex-wrap justify-end items-center content-center"
             >
                 @if (selectedScriptMetadata()) {
@@ -119,15 +120,11 @@
         ></sp-alert-banner>
     }
     @if (!scriptActive()) {
-        <div class="script-disabled-info">
-            <sp-alert-banner
-                type="info"
-                [title]="'Transformation disabled' | translate"
-                [description]="
-                    'The original event is used without transformation. Your script is preserved.'
-                        | translate
-                "
-            ></sp-alert-banner>
+        <div class="script-disabled-info text-sm">
+            {{
+                'The original event is used without transformation. Your script is preserved.'
+                    | translate
+            }}
         </div>
     }
     <div
@@ -152,6 +149,7 @@
         ></ngx-monaco-editor>
     </div>
     <footer
+        [hidden]="!scriptActive()"
         class="script-footer flex-row flex-wrap justify-between items-center content-center gap-sm"
     >
         <sp-schema-preview-status

@@ -17,36 +17,67 @@
  */
 
 :host {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
     --table-divider-color: color-mix(
         in srgb,
         var(--mat-sys-on-surface) 10%,
         transparent
     );
-    --table-divider-strong-color: color-mix(
-        in srgb,
-        var(--mat-sys-on-surface) 16%,
-        transparent
-    );
 }
 
 .table-outer {
-    background: var(--color-bg-0);
-    border-radius: var(--radius-sm);
-    padding-bottom: var(--space-xs);
-    padding-top: var(--space-xs);
+    min-width: 0;
+    border: var(--page-border);
+    border-radius: var(--radius-md);
+    background: var(--page-surface);
+    overflow: clip;
 }
 
 .no-border {
     border: none;
+    border-radius: 0;
 }
 
-.no-padding-top {
-    padding-top: 0;
+.table-toolbar:empty {
+    display: none;
+}
+
+// In height-constrained views only the rows should scroll.
+:host(.sp-table-bounded) {
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+
+    .table-outer {
+        min-height: 0;
+    }
+
+    .table-toolbar {
+        flex: none;
+    }
+
+    .table-scroll {
+        overflow: auto;
+    }
+
+    .mat-mdc-header-row {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+    }
+}
+
+.table-scroll {
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
 }
 
 .paginator-container {
     border-top: 1px solid var(--table-divider-color);
-    background: var(--mat-sys-surface);
+    background: var(--page-surface);
+    overflow-x: auto;
 }
 
 .paginator-container .mat-mdc-paginator-page-size-select {
@@ -102,15 +133,16 @@
     transform: none;
 }
 
+.table-toolbar,
 .selection-toolbar,
 .grouping-toolbar {
-    border-top: 1px solid var(--color-border-subtle);
-    border-bottom: 1px solid var(--color-border-subtle);
-    padding: var(--space-sm);
+    border-bottom: 1px solid var(--table-divider-color);
+    padding: var(--space-md) var(--space-lg);
 }
 
-.no-toolbar-border-top {
-    border-top: none;
+.no-border
+    > :is(.selection-toolbar, .grouping-toolbar):not(.no-toolbar-border-top) {
+    border-top: 1px solid var(--color-border-subtle);
 }
 
 .selection-toolbar__left {
@@ -174,7 +206,8 @@
 }
 
 .table-search-field {
-    min-width: 220px;
+    width: min(17rem, 100%);
+    min-width: 0;
 }
 
 .table-search-field input {
@@ -187,6 +220,9 @@
 
 .sp-table {
     --mat-table-header-container-height: 2.75rem;
+    --mat-table-row-item-container-height: var(--sp-table-row-height, 3.4rem);
+    --mat-table-header-headline-color: var(--mat-sys-on-surface-variant);
+    width: 100%;
     border-collapse: collapse;
     font-variant-numeric: tabular-nums;
 }
@@ -201,13 +237,13 @@
 }
 
 .mat-mdc-header-row {
-    background: var(--mat-sys-surface);
+    background: var(--page-table-heading);
     border-bottom: none;
-    box-shadow: inset 0 -1px var(--table-divider-strong-color);
+    box-shadow: inset 0 -1px var(--table-divider-color);
 }
 
 .mat-mdc-header-cell {
-    color: var(--mat-sys-on-surface);
+    color: var(--mat-table-header-headline-color);
     font-weight: var(--font-weight-semibold);
 }
 
@@ -449,7 +485,7 @@
 }
 
 .sp-table-cards {
-    padding: var(--space-md) 0;
+    padding: var(--space-md);
 }
 
 .sp-table-cards__empty {

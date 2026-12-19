@@ -35,12 +35,14 @@
                 [timeSettings]="timeSettings"
                 [editMode]="editMode"
                 [createMode]="createMode"
+                [canEditChart]="canEditChart"
                 [configuredWidget]="dataView"
                 [hasDataExplorerWritePrivileges]="
                     hasDataExplorerWritePrivileges
                 "
                 (downloadFileEmitter)="downloadDataAsFile()"
                 (updateDateRangeEmitter)="updateDateRange($event)"
+                (editDataViewEmitter)="editDataView()"
                 (saveDataViewEmitter)="saveDataView()"
                 (discardDataViewEmitter)="discardChanges()"
                 (addToAssetEmitter)="addAssetDialog()"
@@ -90,6 +92,7 @@
                 >
                     <mat-drawer
                         [opened]="editMode"
+                        (openedChange)="scheduleChartPanelResize()"
                         [style.width.px]="drawerWidth"
                         mode="side"
                         position="end"
@@ -143,7 +146,6 @@
                                             dataView.dataConfig.sourceConfigs[0]
                                                 .measure
                                         "
-                                        (startEditModeEmitter)="editDataView()"
                                         (queryResultsEmitter)="
                                             onQueryResultsChanged($event)
                                         "

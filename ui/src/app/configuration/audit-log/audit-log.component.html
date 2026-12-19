@@ -227,6 +227,7 @@
                 }
                 <div class="audit-table" [attr.aria-busy]="loading">
                     <sp-table
+                        [noBorder]="true"
                         data-cy="audit-log-table"
                         [rowsClickable]="true"
                         (rowClicked)="showDetails($event)"

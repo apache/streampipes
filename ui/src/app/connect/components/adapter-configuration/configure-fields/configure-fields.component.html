@@ -16,16 +16,11 @@
 ~
 -->
 
-<div class="mt-20 flex-col justify-center">
-    <div class="flex-col basis-90">
-        @if (!isError() && !isLoading() && !timestampPresent()) {
-            <sp-no-timestamp-error-hint> </sp-no-timestamp-error-hint>
-        }
-
+<div class="flex-col gap-lg">
+    <div class="flex-col">
         <sp-basic-inner-panel
             [panelTitle]="'Fields' | translate"
             padding="compact"
-            class="mb-lg"
         >
             @if (!isLoading() && !isError()) {
                 <div header class="flex-100 flex-row">
@@ -64,6 +59,9 @@
                 }
 
                 @if (!isError() && !isLoading()) {
+                    @if (!timestampPresent()) {
+                        <sp-no-timestamp-error-hint></sp-no-timestamp-error-hint>
+                    }
                     @for (
                         property of eventSchema()?.eventProperties;
                         track property.elementId
@@ -91,12 +89,12 @@
     }
 </div>
 
-<div class="mt-10 flex-row justify-end">
+<div class="mt-lg flex-row flex-wrap items-center justify-end gap-sm">
     <button class="mat-basic" mat-flat-button (click)="cancel()">
         {{ 'Cancel' | translate }}
     </button>
     <button
-        class="mat-basic stepper-button"
+        class="mat-basic"
         mat-flat-button
         data-cy="configure-fields-back-button"
         (click)="goBack()"
@@ -104,7 +102,6 @@
         {{ 'Back' | translate }}
     </button>
     <button
-        class="stepper-button"
         data-cy="configure-fields-next-button"
         color="accent"
         mat-flat-button

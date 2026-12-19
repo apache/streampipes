@@ -16,15 +16,7 @@
  *
  */
 
-.preview-text {
-    background-color: black;
-    font:
-        9pt Inconsolata,
-        monospace;
-    text-shadow: 0 0 5px #c8c8c8;
-    color: white;
-    padding: 10px;
-    max-width: 100%;
-    overflow-y: scroll;
-    white-space: pre-wrap;
+:host {
+    display: block;
+    min-width: 0;
 }

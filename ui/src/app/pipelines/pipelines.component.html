@@ -58,14 +58,14 @@
             class="sp-page-tabs pipelines-page__tabs"
             [mat-stretch-tabs]="false"
         >
-            <mat-tab
-                [label]="
-                    ('Pipelines' | translate) +
-                    ' (' +
-                    filteredPipelines.length +
-                    ')'
-                "
-            >
+            <mat-tab>
+                <ng-template mat-tab-label>
+                    <mat-icon aria-hidden="true">play_circle_outline</mat-icon>
+                    {{ 'Pipelines' | translate }}
+                    <span class="sp-page-tab-count">{{
+                        filteredPipelines.length
+                    }}</span>
+                </ng-template>
                 <div class="pipelines-page__tab-content">
                     @if (pipelinesReady) {
                         <sp-pipeline-overview
@@ -75,11 +75,14 @@
                     }
                 </div>
             </mat-tab>
-            <mat-tab
-                [label]="
-                    ('Functions' | translate) + ' (' + functions.length + ')'
-                "
-            >
+            <mat-tab>
+                <ng-template mat-tab-label>
+                    <mat-icon aria-hidden="true">functions</mat-icon>
+                    {{ 'Functions' | translate }}
+                    <span class="sp-page-tab-count">{{
+                        functions.length
+                    }}</span>
+                </ng-template>
                 <div class="pipelines-page__tab-content">
                     @if (functionsReady) {
                         <sp-functions-overview

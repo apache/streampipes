@@ -23,34 +23,39 @@
 }
 
 .runtime-name {
-    font-weight: bold;
-    border-radius: 3px;
-    padding: 3px 5px;
-    background: var(--color-bg-3);
+    font-weight: var(--font-weight-medium);
+    border-radius: var(--radius-xs);
+    padding: var(--space-2xs) var(--space-xs);
+    background: var(--color-surface-subtle);
     display: inline-flex;
 }
 
-.mat-mdc-row:nth-child(even) {
-    background: var(--color-bg-1);
+.preview-value {
+    min-width: 12rem;
+    overflow-wrap: anywhere;
+}
+
+.preview-image {
+    max-width: 10rem;
 }
 
 .value {
-    border-radius: 3px;
-    padding: 3px 5px;
+    border-radius: var(--radius-xs);
+    padding: var(--space-2xs) var(--space-xs);
 }
 
 .value-changed {
-    background-color: #cdecff;
+    background-color: var(--color-surface-selected);
     transition: background-color 0.5s ease-in-out;
 }
 
 .no-data {
     text-align: center;
-    background: #ffe7ad;
+    background: var(--color-surface-subtle);
 }
 
-.mat-mdc-table.compact {
-    --mat-table-row-item-container-height: 36px;
+sp-table.compact {
+    --sp-table-row-height: 2.5rem;
 
     .mat-mdc-header-cell,
     .mat-mdc-cell {

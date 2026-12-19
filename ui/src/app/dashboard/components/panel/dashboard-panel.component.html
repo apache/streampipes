@@ -50,7 +50,10 @@
                 </sp-dashboard-toolbar>
             }
         </sp-page-header>
-        <sp-workspace-container [topBorder]="true">
+        <sp-workspace-container
+            [topBorder]="true"
+            [class.grid-workspace]="viewMode === 'grid'"
+        >
             @if (dashboardNotFound) {
                 @if (dashboardNotFound) {
                     <div
@@ -66,6 +69,39 @@
                     </div>
                 }
             } @else {
+                @if (editMode) {
+                    <button
+                        mat-icon-button
+                        type="button"
+                        class="panel-toggle-button"
+                        [attr.aria-expanded]="chartSelectionPanelExpanded"
+                        aria-controls="dashboard-designer"
+                        [class.panel-toggle-button-collapsed]="
+                            !chartSelectionPanelExpanded
+                        "
+                        (click)="toggleChartSelectionPanel()"
+                        [attr.aria-label]="
+                            (chartSelectionPanelExpanded
+                                ? 'Collapse chart selection panel'
+                                : 'Expand chart selection panel'
+                            ) | translate
+                        "
+                        [matTooltip]="
+                            (chartSelectionPanelExpanded
+                                ? 'Collapse chart selection panel'
+                                : 'Expand chart selection panel'
+                            ) | translate
+                        "
+                    >
+                        <mat-icon>
+                            {{
+                                chartSelectionPanelExpanded
+                                    ? 'chevron_right'
+                                    : 'chevron_left'
+                            }}
+                        </mat-icon>
+                    </button>
+                }
                 <mat-drawer-container
                     class="designer-panel-container h-100 dashboard-grid"
                 >
@@ -74,6 +110,7 @@
                         mode="side"
                         position="end"
                         class="designer-panel"
+                        id="dashboard-designer"
                     >
                         <div
                             class="flex-col flex-100"
@@ -290,37 +327,6 @@
                     <mat-drawer-content
                         class="h-100 dashboard-grid dashboard-content"
                     >
-                        @if (editMode) {
-                            <button
-                                mat-icon-button
-                                type="button"
-                                class="panel-toggle-button"
-                                [class.panel-toggle-button-collapsed]="
-                                    !chartSelectionPanelExpanded
-                                "
-                                (click)="toggleChartSelectionPanel()"
-                                [attr.aria-label]="
-                                    (chartSelectionPanelExpanded
-                                        ? 'Collapse chart selection panel'
-                                        : 'Expand chart selection panel'
-                                    ) | translate
-                                "
-                                [matTooltip]="
-                                    (chartSelectionPanelExpanded
-                                        ? 'Collapse chart selection panel'
-                                        : 'Expand chart selection panel'
-                                    ) | translate
-                                "
-                            >
-                                <mat-icon>
-                                    {{
-                                        chartSelectionPanelExpanded
-                                            ? 'chevron_right'
-                                            : 'chevron_left'
-                                    }}
-                                </mat-icon>
-                            </button>
-                        }
                         @if (dashboard.widgets.length === 0) {
                             <div
                                 class="empty-dashboard-state flex-col justify-center items-center flex-100"
@@ -339,6 +345,7 @@
                         ) {
                             <sp-dashboard-grid-view
                                 #dashboardGrid
+                                [pageGrid]="true"
                                 [editMode]="editMode"
                                 [dashboard]="dashboard"
                                 [widgets]="widgets"

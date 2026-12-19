@@ -20,7 +20,6 @@
     class="inner-panel"
     [class.inner-panel-divided]="divided()"
     [class.inner-panel-collapsed]="isCollapsed()"
-    [class.inner-panel-headless]="hideToolbar()"
     [style.margin]="outerMargin()"
 >
     @if (!hideToolbar()) {
@@ -61,6 +60,7 @@
     >
         <div
             class="inner-panel-body"
+            [class.inner-panel-body--headless]="hideToolbar()"
             [class.inner-panel-body--compact]="padding() === 'compact'"
             [class.inner-panel-body--none]="padding() === 'none'"
             [style.padding]="innerPadding()"

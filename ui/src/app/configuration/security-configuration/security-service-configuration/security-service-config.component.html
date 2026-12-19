@@ -21,6 +21,7 @@
     <div class="flex-col flex-100">
         @if (dataSource) {
             <sp-table
+                [noBorder]="true"
                 data-cy="security-service-config"
                 [dataSource]="dataSource"
                 [columns]="displayedColumns"

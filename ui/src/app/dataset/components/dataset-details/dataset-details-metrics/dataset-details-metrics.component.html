@@ -46,20 +46,20 @@
                         [text]="'Loading' | translate"
                     ></sp-spinner>
                 </div>
+            } @else {
+                <sp-simple-metrics
+                    [elementName]="dataset.measureName"
+                    [lastPublishedLabel]="'Last event' | translate"
+                    [statusValueLabel]="'Total events' | translate"
+                    [lastTimestamp]="lastEventTimestamp"
+                    [statusValue]="totalEventCount"
+                >
+                </sp-simple-metrics>
+
+                <sp-daily-event-counts-chart
+                    [dailyEventCounts]="dailyEventCounts"
+                ></sp-daily-event-counts-chart>
             }
-
-            <sp-simple-metrics
-                [elementName]="dataset.measureName"
-                [lastPublishedLabel]="'Last event' | translate"
-                [statusValueLabel]="'Total events' | translate"
-                [lastTimestamp]="lastEventTimestamp"
-                [statusValue]="totalEventCount"
-            >
-            </sp-simple-metrics>
-
-            <sp-daily-event-counts-chart
-                [dailyEventCounts]="dailyEventCounts"
-            ></sp-daily-event-counts-chart>
         </div>
     }
 </sp-dataset-details-layout>

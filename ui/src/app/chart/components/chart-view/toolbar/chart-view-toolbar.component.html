@@ -50,6 +50,16 @@
             </button>
         }
         <mat-menu #optMenu="matMenu">
+            @if (canEditChart) {
+                <button
+                    mat-menu-item
+                    (click)="editDataViewEmitter.emit()"
+                    data-cy="options-edit-chart"
+                >
+                    <mat-icon>edit</mat-icon>
+                    <span>{{ 'Edit chart' | translate }}</span>
+                </button>
+            }
             @if (editMode) {
                 <button
                     mat-menu-item

@@ -16,20 +16,31 @@
 ~
 -->
 
-<div class="flex-col flex-100">
-    <div class="flex-col flex-100 gap-lg mt-lg mb-lg">
-        <sp-basic-inner-panel [panelTitle]="'Service Selection' | translate">
+<div class="flex-col flex-100 gap-lg">
+    <sp-basic-inner-panel [hideToolbar]="true" padding="none">
+        <div class="service-section flex-col gap-sm">
+            <sp-basic-header-title-component
+                [title]="'Service Selection' | translate"
+                [level]="2"
+                margin="0"
+            ></sp-basic-header-title-component>
             <sp-adapter-deployment-settings
                 [deploymentConfiguration]="
                     adapterDescription.deploymentConfiguration
                 "
             >
             </sp-adapter-deployment-settings>
-        </sp-basic-inner-panel>
-
-        <sp-basic-inner-panel [panelTitle]="'Basic Settings' | translate">
-            <div header class="flex-row justify-end items-center flex-100">
-                <div class="flex-row justify-end items-center flex-100">
+        </div>
+        <div class="settings-section">
+            <div class="flex-row flex-wrap justify-between items-center gap-sm">
+                <sp-basic-header-title-component
+                    [title]="'Basic Settings' | translate"
+                    [level]="2"
+                    margin="0"
+                ></sp-basic-header-title-component>
+                <div
+                    class="settings-tools flex-row flex-wrap justify-end items-center gap-sm"
+                >
                     @if (availableTemplates && availableTemplates.length > 0) {
                         <div class="form-field-small">
                             <mat-form-field color="accent" appearance="outline">
@@ -71,14 +82,13 @@
                 "
             >
             </sp-configuration-group>
-        </sp-basic-inner-panel>
-    </div>
+        </div>
+    </sp-basic-inner-panel>
 
-    <div class="flex-row justify-end">
+    <div class="flex-row flex-wrap items-center justify-end gap-sm">
         <button
             class="mat-basic"
             mat-flat-button
-            style="margin-right: 10px"
             (click)="cancel()"
             data-cy="connect-new-adapter-cancel"
         >
@@ -95,7 +105,6 @@
         </button>
         <div id="specific-settings-next-button">
             <button
-                class="stepper-button"
                 [disabled]="!specificAdapterSettingsFormValid"
                 data-cy="adapter-settings-next-button"
                 (click)="next()"

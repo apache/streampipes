@@ -23,6 +23,7 @@ import {
     ChangeDetectionStrategy,
 } from '@angular/core';
 import {
+    SpTableComponent,
     PipelineElementSchemaService,
     PropertyScopeBadgeComponent,
 } from '@streampipes/shared-ui';
@@ -30,14 +31,10 @@ import { SpAbstractDatasetDetailsDirective } from '../abstract-dataset-details.d
 import {
     MatCell,
     MatCellDef,
+    MatTableDataSource,
     MatColumnDef,
     MatHeaderCell,
     MatHeaderCellDef,
-    MatHeaderRow,
-    MatHeaderRowDef,
-    MatRow,
-    MatRowDef,
-    MatTable,
 } from '@angular/material/table';
 import { TranslatePipe } from '@ngx-translate/core';
 import {
@@ -61,18 +58,14 @@ interface SchemaRow {
     styleUrls: ['./dataset-details-schema.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
+        SpTableComponent,
         SpDatasetDetailsLayoutComponent,
         PropertyScopeBadgeComponent,
-        MatTable,
         MatColumnDef,
         MatHeaderCellDef,
         MatHeaderCell,
         MatCellDef,
         MatCell,
-        MatHeaderRowDef,
-        MatHeaderRow,
-        MatRowDef,
-        MatRow,
         TranslatePipe,
     ],
 })
@@ -82,7 +75,7 @@ export class DatasetDetailsSchemaComponent
 {
     private pipelineElementSchemaService = inject(PipelineElementSchemaService);
 
-    schemaRows: SchemaRow[] = [];
+    readonly dataSource = new MatTableDataSource<SchemaRow>();
     schemaColumns = ['runtimeName', 'label', 'dataType', 'description'];
 
     ngOnInit(): void {
@@ -90,7 +83,7 @@ export class DatasetDetailsSchemaComponent
     }
 
     onDatasetLoaded(): void {
-        this.schemaRows = this.makeSchemaRows();
+        this.dataSource.data = this.makeSchemaRows();
         this.updateDetailsBreadcrumb('schema');
     }
 

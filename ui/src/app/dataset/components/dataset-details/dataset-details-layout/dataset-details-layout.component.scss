@@ -23,22 +23,12 @@
     flex-direction: column;
 }
 
-.dataset-details-layout__actions {
-    display: flex;
-    min-width: 0;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-sm);
-    flex-wrap: wrap;
-}
-
 .dataset-details-layout__content {
     display: flex;
     min-width: 0;
     min-height: 0;
     flex: 1 1 auto;
     flex-direction: column;
-    padding-top: var(--space-lg);
 }
 
 .dataset-details-layout__loading,
@@ -48,15 +38,4 @@
     align-items: center;
     justify-content: center;
     color: var(--color-text-2);
-}
-
-@container (max-width: 42rem) {
-    .dataset-details-layout__actions {
-        width: 100%;
-        justify-content: flex-start;
-    }
-
-    .dataset-details-layout__content {
-        padding-top: var(--space-md);
-    }
 }

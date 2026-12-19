@@ -16,48 +16,46 @@
   ~
   -->
 
-<div class="flex-row gap-md flex-100">
-    <div class="flex-col basis-50">
-        <sp-basic-inner-panel
-            [panelTitle]="'Original (Parsed)' | translate"
-            padding="none"
-            [level]="3"
-        >
-            <pre
-                [innerHTML]="originalPreview | jsonpretty"
-                class="preview-text"
-                data-cy="schema-preview-original-event"
-            ></pre>
-        </sp-basic-inner-panel>
-    </div>
-
-    <div class="flex-col basis-50">
-        <sp-basic-inner-panel
-            [panelTitle]="'Result' | translate"
-            padding="none"
-            [level]="3"
-            class="flex-100"
-            data-cy="connect-schema-update-preview"
-        >
-            <div header class="flex-row justify-end items-center flex-100">
+<sp-basic-inner-panel [hideToolbar]="true" padding="none">
+    <div class="preview-grid">
+        <section>
+            <header class="flex-row items-center">
+                <sp-basic-header-title-component
+                    [level]="3"
+                    [title]="'Original (Parsed)' | translate"
+                    margin="0"
+                ></sp-basic-header-title-component>
+            </header>
+            <pre class="preview-text" data-cy="schema-preview-original-event">{{
+                originalPreview | json
+            }}</pre>
+        </section>
+        <section data-cy="connect-schema-update-preview">
+            <header
+                class="flex-row items-center justify-between flex-wrap gap-sm"
+            >
+                <sp-basic-header-title-component
+                    [level]="3"
+                    [title]="'Result' | translate"
+                    margin="0"
+                ></sp-basic-header-title-component>
                 <button
                     color="accent"
                     mat-button
                     data-cy="connect-schema-update-preview-btn"
-                    matTooltip="Refresh event preview"
+                    [matTooltip]="'Update result preview' | translate"
                     (click)="refreshEventPreview()"
                 >
                     <mat-icon>refresh</mat-icon>
-                    <span>&nbsp;{{ 'Update result preview' | translate }}</span>
+                    <span>{{ 'Update result preview' | translate }}</span>
                 </button>
-            </div>
+            </header>
             @if (resultPreview) {
                 <pre
-                    [innerHTML]="resultPreview | jsonpretty"
                     class="preview-text"
                     data-cy="configure-fields-event-preview-result"
-                ></pre>
+                    >{{ resultPreview | json }}</pre>
             }
-        </sp-basic-inner-panel>
+        </section>
     </div>
-</div>
+</sp-basic-inner-panel>

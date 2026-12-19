@@ -23,25 +23,28 @@ import {
     Output,
     ChangeDetectionStrategy,
 } from '@angular/core';
-import { SpBasicInnerPanelComponent } from '@streampipes/shared-ui';
+import {
+    SpBasicHeaderTitleComponent,
+    SpBasicInnerPanelComponent,
+} from '@streampipes/shared-ui';
 import { MatButton } from '@angular/material/button';
 import { MatTooltip } from '@angular/material/tooltip';
 import { MatIcon } from '@angular/material/icon';
-import { JsonPrettyPrintPipe } from '../../../../../core-ui/pipes/json-pretty-print.pipe';
+import { JsonPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
     selector: 'sp-configure-fields-preview',
-    host: { class: 'flex-row' },
     templateUrl: './configure-fields-preview.component.html',
     styleUrls: ['./configure-fields-preview.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
+        SpBasicHeaderTitleComponent,
         SpBasicInnerPanelComponent,
         MatButton,
         MatTooltip,
         MatIcon,
-        JsonPrettyPrintPipe,
+        JsonPipe,
         TranslatePipe,
     ],
 })

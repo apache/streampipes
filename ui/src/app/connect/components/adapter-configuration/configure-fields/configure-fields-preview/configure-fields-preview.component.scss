@@ -16,16 +16,46 @@
  *
  */
 
+:host {
+    display: block;
+    container-type: inline-size;
+}
+
+.preview-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+section + section {
+    border-inline-start: var(--page-border);
+}
+
+header {
+    box-sizing: border-box;
+    min-height: 3.125rem;
+    padding: var(--space-xs) var(--space-md);
+    border-bottom: var(--page-border);
+}
+
 .preview-text {
-    margin: var(--space-2xs);
-    background-color: var(--color-bg-0);
+    margin: 0;
     font:
-        var(--font-size-xs) Inconsolata,
+        var(--font-size-sm) / 1.5 Inconsolata,
         monospace;
-    color: var(--color-default-text);
-    padding: 10px;
-    max-width: 100%;
-    max-height: 300px;
-    overflow-y: scroll;
+    padding: var(--space-md);
+    max-height: 18rem;
+    overflow: auto;
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+@container (max-width: 56rem) {
+    .preview-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    section + section {
+        border-inline-start: 0;
+        border-top: var(--page-border);
+    }
 }

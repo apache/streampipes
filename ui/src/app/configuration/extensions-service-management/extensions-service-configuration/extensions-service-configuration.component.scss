@@ -16,8 +16,25 @@
  *
  */
 
+.service-table-scroll {
+    width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+}
+
 table {
     width: 100%;
+    --mat-table-header-container-height: 2.75rem;
+    --mat-table-row-item-container-height: 3.4rem;
+}
+
+.mat-mdc-header-row {
+    background: var(--page-table-heading);
+}
+
+.mat-mdc-header-cell {
+    color: var(--mat-sys-on-surface-variant);
+    font-weight: var(--font-weight-semibold);
 }
 
 tr.service-configuration-detail-row {
@@ -31,9 +48,6 @@ tr.service-configuration-detail-row {
 .service-configuration-detail {
     overflow: hidden;
     display: flex;
-}
-
-.mat-table {
 }
 
 .service {

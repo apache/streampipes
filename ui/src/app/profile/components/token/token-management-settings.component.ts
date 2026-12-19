@@ -25,11 +25,6 @@ import {
     MatColumnDef,
     MatHeaderCell,
     MatHeaderCellDef,
-    MatHeaderRow,
-    MatHeaderRowDef,
-    MatRow,
-    MatRowDef,
-    MatTable,
     MatTableDataSource,
 } from '@angular/material/table';
 import {
@@ -39,6 +34,7 @@ import {
     Validators,
 } from '@angular/forms';
 import {
+    SpTableComponent,
     FormFieldComponent,
     SpAlertBannerComponent,
     SplitSectionComponent,
@@ -57,6 +53,7 @@ import { TranslatePipe } from '@ngx-translate/core';
     styleUrls: ['./token-management-settings.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
+        SpTableComponent,
         SplitSectionComponent,
         FormFieldComponent,
         MatFormField,
@@ -67,16 +64,11 @@ import { TranslatePipe } from '@ngx-translate/core';
         MatButton,
         SpAlertBannerComponent,
         CdkCopyToClipboard,
-        MatTable,
         MatColumnDef,
         MatHeaderCellDef,
         MatHeaderCell,
         MatCellDef,
         MatCell,
-        MatHeaderRowDef,
-        MatHeaderRow,
-        MatRowDef,
-        MatRow,
         MatDivider,
         RouterLink,
         TranslatePipe,

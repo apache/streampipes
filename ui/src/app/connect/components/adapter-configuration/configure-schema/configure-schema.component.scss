@@ -20,10 +20,6 @@
     --mat-button-toggle-height: 20px;
 }
 
-.stepper-button {
-    margin-left: 10px;
-}
-
 .field-name-message {
     margin-top: 0.25rem;
     line-height: 1.4;
@@ -41,41 +37,37 @@
 }
 
 .schema-workspace {
-    margin-top: var(--space-lg);
-    min-width: 0;
-    align-items: stretch;
-    border: 1px solid var(--color-border-subtle);
-    border-radius: var(--radius-sm);
-    overflow: hidden;
-    background: var(--color-bg-0);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .schema-previews {
     min-width: 0;
-    border-left: 1px solid var(--color-border-subtle);
+    border-inline-start: var(--page-border);
 
     sp-adapter-result-preview {
-        border-top: 1px solid var(--color-border-subtle);
+        border-top: var(--page-border);
     }
 }
 
-// Formerly fxLayout.lt-lg="column" on the workspace and fxFlex.lt-lg="none" on the editor.
-@media (max-width: 1279px) {
-    .schema-workspace {
-        flex-direction: column;
-    }
-
-    .schema-script-editor {
-        flex: 0 0 auto;
-        max-width: none;
-    }
+// The editable script needs extra room for the language and template controls.
+@mixin stacked-preview {
+    grid-template-columns: minmax(0, 1fr);
 
     .schema-previews {
-        border-left: 0;
-        border-top: 1px solid var(--color-border-subtle);
+        border-inline-start: none;
+        border-top: var(--page-border);
     }
 }
 
-.schema-navigation {
-    margin-top: var(--space-lg);
+@container (max-width: 68rem) {
+    .schema-workspace--editing {
+        @include stacked-preview;
+    }
+}
+
+@container (max-width: 52rem) {
+    .schema-workspace {
+        @include stacked-preview;
+    }
 }

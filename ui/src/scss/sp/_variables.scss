@@ -135,6 +135,29 @@
     );
 
     // Semantic appearance tokens
+    --page-surface: var(--color-bg-main-panel-header);
+    --page-canvas: var(
+        --color-page-canvas,
+        var(--color-canvas, var(--color-bg-1))
+    );
+    --page-table-heading: color-mix(
+        in srgb,
+        var(--page-canvas) 60%,
+        var(--page-surface)
+    );
+    --page-border: 1px solid var(--page-border-color);
+    --page-border-color: color-mix(
+        in srgb,
+        var(--mat-sys-on-surface) 12%,
+        var(--page-surface)
+    );
+    --page-tab-accent: var(
+        --color-page-tab-accent,
+        var(--color-tab-indicator, var(--color-primary))
+    );
+    --page-tab-height: 3.125rem;
+    --page-tab-indicator-height: 3px;
+
     --radius-xs: 0.25rem;
     --radius-sm: 0.5rem;
     --radius-md: 0.75rem;

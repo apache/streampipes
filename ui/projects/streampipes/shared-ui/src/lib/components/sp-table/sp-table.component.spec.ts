@@ -75,6 +75,7 @@ interface TestRow {
             [rememberViewMode]="true"
             matSort
         >
+            <div tableToolbar><button id="filter">Filter</button></div>
             <ng-container matColumnDef="favorite">
                 <th
                     mat-header-cell
@@ -179,6 +180,28 @@ describe('SpTableComponent grouped view', () => {
     afterEach(() => {
         fixture.destroy();
         TestBed.resetTestingModule();
+    });
+
+    it('projects custom controls inside the card and outside the scrolling rows', () => {
+        const card = fixture.nativeElement.querySelector('.table-outer');
+        expect(
+            card.querySelector(':scope > .table-toolbar #filter'),
+        ).toBeTruthy();
+        expect(card.querySelector('.table-scroll #filter')).toBeNull();
+    });
+
+    it('keeps the toolbar and paginator outside the scrollable columns', () => {
+        host.showSelectionCheckboxes = true;
+        fixture.detectChanges();
+
+        const card = fixture.nativeElement.querySelector('.table-outer');
+        expect(card.querySelector(':scope > .selection-toolbar')).toBeTruthy();
+        expect(
+            card.querySelector(':scope > .table-scroll > table'),
+        ).toBeTruthy();
+        expect(
+            card.querySelector(':scope > .paginator-container'),
+        ).toBeTruthy();
     });
 
     function renderedRowTexts(): string[] {

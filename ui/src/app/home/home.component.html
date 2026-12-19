@@ -18,7 +18,7 @@
 
 <sp-basic-view [hideNavbar]="true" [padding]="true">
     @if (currentUser) {
-        <sp-welcome [user]="currentUser"></sp-welcome>
+        <sp-welcome class="sp-page-identity" [user]="currentUser"></sp-welcome>
     }
 
     <div class="home-content">
