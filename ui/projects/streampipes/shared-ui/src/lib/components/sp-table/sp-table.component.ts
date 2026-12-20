@@ -69,6 +69,7 @@ import { SpTableMultiActionsDirective } from './sp-actions/sp-table-multi-action
 import { SpTableCardDirective } from './sp-actions/sp-table-card.directive';
 import { SpOverviewCardGridComponent } from '../overview-card/overview-card-grid.component';
 import { LocalStorageService } from '../../services/local-storage-settings.service';
+import { CurrentUserService } from '../../services/current-user.service';
 import { FeatureCardService } from '../feature-card-host/feature-card.service';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatTooltip } from '@angular/material/tooltip';
@@ -349,6 +350,7 @@ export class SpTableComponent<T>
 
     private changeDetectorRef = inject(ChangeDetectorRef);
     private localStorageService = inject(LocalStorageService);
+    private currentUserService = inject(CurrentUserService);
     private featureCardService = inject(FeatureCardService);
     private assetBrowserService = inject(SpAssetBrowserService);
     private assetContextService = inject(SpTableAssetContextService);
@@ -1212,14 +1214,11 @@ export class SpTableComponent<T>
 
     /**
      * Filters again once the asset data has loaded, because the asset context
-     * filter needs it and stored filters may already use it.
+     * filter and page columns such as a site label need it, and stored
+     * filters may already use them.
      */
     private onAssetContextLoaded() {
-        if (this.columnFilterService.isActive(this.assetContextColumnId)) {
-            this.refreshColumnFilters();
-        } else {
-            this.columnFilterService.dataVersion.update(version => version + 1);
-        }
+        this.refreshColumnFilters();
     }
 
     private resolveColumnFilter(
@@ -1287,7 +1286,13 @@ export class SpTableComponent<T>
     }
 
     private columnFilterStorageKey(): string {
-        return COLUMN_FILTER_STORAGE_KEY_PREFIX + this.tableId;
+        // Kept per user, so filters do not carry over to the next login.
+        const username = this.currentUserService.getCurrentUser()?.username;
+        return (
+            COLUMN_FILTER_STORAGE_KEY_PREFIX +
+            this.tableId +
+            (username ? `-${username}` : '')
+        );
     }
 
     private restoreColumnFilterFocus(openFilter: SpTableOpenColumnFilter) {

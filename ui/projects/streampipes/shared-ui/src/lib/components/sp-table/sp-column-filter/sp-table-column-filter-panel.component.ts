@@ -290,13 +290,18 @@ export class SpTableColumnFilterPanelComponent implements OnDestroy {
         if (!this.columnId() || !this.draft()) {
             return;
         }
-        if (this.config()?.type === 'number') {
-            this.updateDraft({
-                value: normalizeNumber(this.draft().value),
-                valueTo: normalizeNumber(this.draft().valueTo),
-            });
-        }
-        this.filterService.setFilter(this.columnId(), this.draft());
+        // The draft keeps the typed text, so typing is not rewritten.
+        const draft = this.draft();
+        this.filterService.setFilter(
+            this.columnId(),
+            this.config()?.type === 'number'
+                ? {
+                      ...draft,
+                      value: normalizeNumber(draft.value),
+                      valueTo: normalizeNumber(draft.valueTo),
+                  }
+                : draft,
+        );
     }
 
     private focusFirstControl(): void {

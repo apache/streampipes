@@ -141,12 +141,16 @@ export class SpTableColumnFilterService<T = unknown> {
         if (!config) {
             return;
         }
+        const current = this.filters()[columnId];
+        const next = isColumnFilterActive(config.type, filter)
+            ? filter
+            : undefined;
+        // Closing an unchanged panel must not count as a filter change.
+        if (JSON.stringify(current) === JSON.stringify(next)) {
+            return;
+        }
         const others = withoutColumn(this.filters(), columnId);
-        this.filters.set(
-            isColumnFilterActive(config.type, filter)
-                ? { ...others, [columnId]: filter }
-                : others,
-        );
+        this.filters.set(next ? { ...others, [columnId]: next } : others);
         this.filtersChanged$.next();
     }
 
