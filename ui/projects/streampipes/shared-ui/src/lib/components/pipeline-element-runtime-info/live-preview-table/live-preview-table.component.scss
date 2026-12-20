@@ -20,6 +20,8 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-xs);
+    min-width: 0;
+    max-width: 100%;
 }
 
 .runtime-name {
@@ -28,6 +30,19 @@
     padding: 3px 5px;
     background: var(--color-bg-3);
     display: inline-flex;
+}
+
+.runtime-name,
+.mat-column-runtimeName,
+.mat-column-label,
+.mat-column-description {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+sp-property-scope-badge {
+    flex-shrink: 0;
 }
 
 .mat-mdc-row:nth-child(even) {

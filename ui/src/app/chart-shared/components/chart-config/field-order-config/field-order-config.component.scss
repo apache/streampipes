@@ -47,9 +47,8 @@
     min-width: 0;
     flex: 1;
     font-size: var(--font-size-sm);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .selected-field-actions {
