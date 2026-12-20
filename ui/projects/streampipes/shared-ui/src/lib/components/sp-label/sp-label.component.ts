@@ -100,10 +100,12 @@ export class SpLabelComponent implements OnChanges {
         const base = this.getBaseColor();
         this.hostColor = base;
 
-        // For solid backgrounds (and generally), ensure a readable contrast color.
-        // If base is var(...), generateContrastColor may return fallback; CSS will still work.
+        // A semantic tone can change at runtime when the user switches themes.
+        const contrast = this.colorizationService.generateContrastColor(base);
         this.hostContrast =
-            this.colorizationService.generateContrastColor(base);
+            this.tone && !this.color
+                ? `var(--color-on-${this.tone}, ${contrast})`
+                : contrast;
 
         // Guardrail: if the "accent-as-text" is too light, force readable fg for soft/outline
         // (You can remove this block if you want pure CSS behavior.)

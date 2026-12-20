@@ -16,7 +16,12 @@
  *
  */
 
-import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+import {
+    DestroyRef,
+    Component,
+    inject,
+    ChangeDetectionStrategy,
+} from '@angular/core';
 import { BaseAssetDetailsDirective } from '../base-asset-details.directive';
 import {
     LocationConfig,
@@ -25,6 +30,8 @@ import {
 } from '@streampipes/platform-services';
 import { SpAssetTopBannerComponent } from './asset-top-banner/asset-top-banner.component';
 import {
+    CurrentUserService,
+    KeyboardShortcutService,
     SpBasicViewComponent,
     SpPageHeaderComponent,
     SplitSectionComponent,
@@ -37,6 +44,8 @@ import { SpAssetSelectionMenuComponent } from '../edit-asset/asset-selection-men
 import { AssetDetailsCustomFieldsComponent } from '../edit-asset/asset-details-panel/asset-details-basics/asset-details-custom-fields/asset-details-custom-fields.component';
 import { ViewAssetLinksComponent } from './view-asset-links/view-asset-links.component';
 import { TranslatePipe } from '@ngx-translate/core';
+import { Router } from '@angular/router';
+import { UserPrivilege } from '../../../../core/auth/user-privilege.enum';
 
 @Component({
     selector: 'sp-view-asset',
@@ -59,6 +68,34 @@ import { TranslatePipe } from '@ngx-translate/core';
     ],
 })
 export class SpViewAssetComponent extends BaseAssetDetailsDirective {
+    private shortcutService = inject(KeyboardShortcutService);
+    private currentUserService = inject(CurrentUserService);
+    private router = inject(Router);
+
+    constructor() {
+        super();
+        const shortcutReg = this.shortcutService.register('asset-view', [
+            { key: 'e', action: () => this.onShortcutEdit() },
+        ]);
+        inject(DestroyRef).onDestroy(() => shortcutReg.unregister());
+    }
+
+    private onShortcutEdit(): void {
+        if (
+            this.asset?.elementId &&
+            this.currentUserService.hasRole(
+                UserPrivilege.PRIVILEGE_WRITE_ASSETS,
+            )
+        ) {
+            this.router.navigate([
+                'assets',
+                'details',
+                this.asset.elementId,
+                'edit',
+            ]);
+        }
+    }
+
     locationConfig: LocationConfig;
 
     private locationConfigService = inject(LocationConfigService);

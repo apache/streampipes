@@ -17,19 +17,18 @@
  */
 
 import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
-import { DialogRef, SpAlertBannerComponent } from '@streampipes/shared-ui';
+import {
+    DialogRef,
+    FileDropComponent,
+    SpAlertBannerComponent,
+} from '@streampipes/shared-ui';
 import { HttpEventType, HttpResponse } from '@angular/common/http';
 import { FilesService } from '@streampipes/platform-services';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import {
-    MatError,
-    MatFormField,
-    MatSuffix,
-} from '@angular/material/form-field';
+import { TranslatePipe } from '@ngx-translate/core';
+import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatButton } from '@angular/material/button';
-import { MatIcon } from '@angular/material/icon';
 import { FormsModule } from '@angular/forms';
 import { MatDivider } from '@angular/material/divider';
 
@@ -40,13 +39,11 @@ import { MatDivider } from '@angular/material/divider';
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
         SpAlertBannerComponent,
+        FileDropComponent,
         MatFormField,
         MatInput,
         MatProgressBar,
         MatButton,
-        MatSuffix,
-        MatIcon,
-        MatError,
         FormsModule,
         MatDivider,
         TranslatePipe,
@@ -56,16 +53,11 @@ export class FileUploadDialogComponent {
     private dialogRef = inject<DialogRef<FileUploadDialogComponent>>(DialogRef);
     private filesService = inject(FilesService);
 
-    private translateService = inject(TranslateService);
-    inputValue: string;
     fileNames: string[] = [];
     duplicateFileNames: string[] = [];
     renamedFileNames: string[] = [];
 
     selectedUploadFiles: FileList;
-
-    hasInput: boolean;
-    errorMessage = this.translateService.instant('Please enter a value');
 
     uploadStatus = 0;
 
@@ -73,10 +65,11 @@ export class FileUploadDialogComponent {
     uploadErrorMessage = '';
 
     handleFileInput(files: FileList) {
-        this.selectedUploadFiles = files;
-        for (let i = 0; i < files.length; i++) {
-            this.fileNames.push(files.item(i).name);
+        if (!files?.length) {
+            return;
         }
+        this.selectedUploadFiles = files;
+        this.fileNames = Array.from(files, file => file.name);
         this.uploadStatus = 0;
     }
 

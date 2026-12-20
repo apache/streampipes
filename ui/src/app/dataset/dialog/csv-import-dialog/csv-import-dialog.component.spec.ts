@@ -17,8 +17,16 @@
  */
 
 import '@angular/compiler';
-import { CsvRuntimeType, DataType } from '@streampipes/platform-services';
-import { describe, expect, it } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { provideTranslateService } from '@ngx-translate/core';
+import {
+    CsvRuntimeType,
+    DataType,
+    DatalakeRestService,
+    EventSchema,
+} from '@streampipes/platform-services';
+import { DialogRef } from '@streampipes/shared-ui';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { CsvImportDialogComponent } from './csv-import-dialog.component';
 
 interface CsvImportTypeMappings {
@@ -51,5 +59,66 @@ describe('CsvImportDialogComponent type mappings', () => {
             expect(component.toRuntimeType(csvType)).toBe(xsdType);
             expect(component.fromRuntimeType(xsdType)).toBe(csvType);
         });
+    });
+});
+
+describe('CsvImportDialogComponent file selection', () => {
+    let component: CsvImportDialogComponent;
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({
+            providers: [
+                provideTranslateService(),
+                { provide: DialogRef, useValue: {} },
+                { provide: DatalakeRestService, useValue: {} },
+            ],
+        });
+        component = TestBed.runInInjectionContext(
+            () => new CsvImportDialogComponent(),
+        );
+    });
+
+    it('enables configuration after selecting a file and target', () => {
+        const file = new File(['timestamp,value\n1,2'], 'events.csv');
+        component.targetForm.controls.newMeasurementName.setValue('events');
+        component.selectFile(file);
+        expect(component.selectedFile()).toBe(file);
+        expect(component.fileName()).toBe('events.csv');
+        expect(component.canProceedToConfiguration()).toBe(true);
+    });
+
+    it('resets the previous upload and preview when replacing a picked file by dropping', () => {
+        const oldFile = new File(['old'], 'old.csv');
+        component.onFileSelected({
+            target: { files: [oldFile] },
+        } as unknown as Event);
+        expect(component.selectedFile()).toBe(oldFile);
+        component.uploadId.set('previous-upload');
+        component.timestampFormat.set('yyyy-MM-dd');
+        component.previewResult.set({
+            headers: ['value'],
+            previewRows: [['old']],
+            columns: [],
+            guessedEventSchema: new EventSchema(),
+            timestampCandidates: [],
+            totalRows: 1,
+            valid: true,
+            validationMessages: [],
+        });
+
+        const file = new File(['new'], 'new.csv', { type: 'text/csv' });
+        component.selectFile(file);
+
+        expect(component.selectedFile()).toBe(file);
+        expect(component.uploadId()).toBeUndefined();
+        expect(component.previewResult()).toBeUndefined();
+        expect(component.timestampFormat()).toBe('');
+    });
+
+    it('preserves the selection when file selection is cancelled', () => {
+        const file = new File(['data'], 'events.csv');
+        component.selectFile(file);
+        component.onFileSelected({ target: { files: [] } } as unknown as Event);
+        expect(component.selectedFile()).toBe(file);
     });
 });

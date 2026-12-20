@@ -92,6 +92,8 @@ public class DatasetMetadataManagement implements IDatasetMetadataManagement {
    * storage name and description are kept; the description of an existing measurement is only changed through
    * {@link #updateMeasurement(DatasetMetadata)}. The name of a new measurement must be valid according to
    * {@link DatasetNameValidator}, it gets a storage name that is unique among all measurements.
+   * The retention configuration of the given measurement is ignored: a new measurement has none, an existing one keeps
+   * the stored configuration.
    */
   @Override
   public DatasetMetadata createOrUpdateMeasurement(DatasetMetadata measure,
@@ -106,6 +108,7 @@ public class DatasetMetadataManagement implements IDatasetMetadataManagement {
       measure.setElementId(UUID.randomUUID().toString());
       measure.setStorageName(createUniqueStorageName(measure.getMeasureName()));
       measure.setDescription(normalizeDescription(measure.getDescription()));
+      measure.setRetentionTime(null);
       setSchemaVersionAndStoreMeasurement(measure);
       permissionManager.makeAndPersistDataLakePermission(measure.getElementId(), principalSid);
 
@@ -126,6 +129,7 @@ public class DatasetMetadataManagement implements IDatasetMetadataManagement {
     measure.setMeasureName(existingMeasure.getMeasureName());
     measure.setStorageName(existingMeasure.getStorageName());
     measure.setDescription(existingMeasure.getDescription());
+    measure.setRetentionTime(existingMeasure.getRetentionTime());
     checkFieldChanges(existingMeasure.getEventSchema(), measure.getEventSchema());
     if (DatasetMetadataSchemaUpdateStrategy.UPDATE_SCHEMA.equals(measure.getSchemaUpdateStrategy())) {
       // For the update schema strategy the old schema is overwritten with the new one

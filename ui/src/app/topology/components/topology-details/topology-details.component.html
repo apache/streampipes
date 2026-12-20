@@ -56,8 +56,7 @@
         <!-- <wbr> after separators lets long technical names wrap at _ . / : -->
         <h3 class="topology-details__name" data-cy="topology-details-label">
             @for (part of nameParts(); track $index) {
-                <span>{{ part }}</span
-                ><wbr />
+                <span>{{ part }}</span><wbr />
             }
         </h3>
         @if (labels.context(current); as context) {

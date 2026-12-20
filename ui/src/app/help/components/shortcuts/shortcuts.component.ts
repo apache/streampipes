@@ -70,7 +70,7 @@ export class ShortcutsTabComponent {
                     {
                         combo: 'E',
                         context: this.translateService.instant(
-                            "'E' in dashboard/pipeline panel",
+                            "'E' in pipeline/dashboard/chart/adapter/asset view",
                         ),
                         description:
                             this.translateService.instant('Enters edit mode.'),

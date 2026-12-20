@@ -17,6 +17,6 @@
  */
 
 .sp-date-input {
-    font-family: Roboto-Regular;
+    font-family: var(--font-default, Roboto-Regular);
     font-size: small;
 }
