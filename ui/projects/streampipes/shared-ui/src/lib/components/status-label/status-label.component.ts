@@ -16,28 +16,17 @@
  *
  */
 
-import {
-    ChangeDetectionStrategy,
-    Component,
-    computed,
-    input,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { MatTooltip } from '@angular/material/tooltip';
 
 export type SpStatusTone = 'success' | 'warning' | 'error' | 'neutral';
 
-const LIGHT_CLASSES: Record<SpStatusTone, string> = {
-    success: 'light-green',
-    warning: 'light-yellow',
-    error: 'light-red',
-    neutral: 'light-neutral',
-};
-
 /**
- * Status as a tinted label with a coloured dot, or as a status light without
+ * Status as a tinted label with a coloured dot, or as a compact symbol without
  * text. Its dot and shape set it apart from the pill of `sp-label`, which is
- * used for tags and values. The label is required in both modes: without
- * visible text, it is the tooltip and accessible name of the light.
+ * used for tags and values. The symbol differs per tone in shape as well as
+ * colour. The label is required in both modes: without visible text, it is the
+ * tooltip and accessible name of the symbol.
  */
 @Component({
     selector: 'sp-status-label',
@@ -50,6 +39,4 @@ export class SpStatusLabelComponent {
     readonly tone = input.required<SpStatusTone>();
     readonly label = input.required<string>();
     readonly showLabel = input(true);
-
-    readonly lightClass = computed(() => `light ${LIGHT_CLASSES[this.tone()]}`);
 }

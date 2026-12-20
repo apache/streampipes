@@ -94,7 +94,6 @@ public class SiddhiUtils {
         .getModel()
         .getOutputStream()
         .getEventGrounding()
-        .getTransportProtocol()
         .getTopicDefinition()
         .getActualTopicName();
   }

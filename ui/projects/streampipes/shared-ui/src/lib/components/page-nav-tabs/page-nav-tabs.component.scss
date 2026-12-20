@@ -80,7 +80,7 @@
 }
 
 .page-nav-tabs__item--active::after {
-    background: var(--color-primary);
+    background: var(--color-tab-indicator, var(--color-primary));
 }
 
 .page-nav-tabs__item:focus-visible {

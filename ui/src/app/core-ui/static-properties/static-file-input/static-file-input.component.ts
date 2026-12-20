@@ -38,13 +38,9 @@ import {
 } from '@angular/forms';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { FileRenameDialogComponent } from '../../../configuration/dialog/file-rename/file-rename-dialog.component';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
-import {
-    MatError,
-    MatFormField,
-    MatSuffix,
-} from '@angular/material/form-field';
+import { MatFormField, MatSuffix } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import {
     MatAutocomplete,
@@ -54,6 +50,7 @@ import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatOption } from '@angular/material/select';
 import { MatProgressBar } from '@angular/material/progress-bar';
+import { FileDropComponent } from '@streampipes/shared-ui';
 
 @Component({
     selector: 'sp-static-file-input',
@@ -62,6 +59,7 @@ import { MatProgressBar } from '@angular/material/progress-bar';
     styleUrls: ['./static-file-input.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
+        FileDropComponent,
         FormsModule,
         ReactiveFormsModule,
         MatRadioGroup,
@@ -76,7 +74,6 @@ import { MatProgressBar } from '@angular/material/progress-bar';
         MatOption,
         MatProgressBar,
         MatButton,
-        MatError,
         TranslatePipe,
     ],
 })
@@ -89,16 +86,11 @@ export class StaticFileInputComponent
 
     public chooseExistingFileControl = new UntypedFormControl();
 
-    translateService = inject(TranslateService);
-
     dialogRef: MatDialogRef<FileRenameDialogComponent>;
 
     fileName: string;
 
     selectedUploadFile: File;
-
-    hasInput: boolean;
-    errorMessage = this.translateService.instant('Please enter a value');
 
     uploadStatus = 0;
 
@@ -106,6 +98,16 @@ export class StaticFileInputComponent
     selectedFile: FileMetadata;
 
     filesLoaded = false;
+
+    get acceptedFileTypes(): string {
+        return (this.staticProperty.requiredFiletypes ?? [])
+            .map(type => type.trim())
+            .filter(Boolean)
+            .map(type =>
+                type.startsWith('.') || type.includes('/') ? type : `.${type}`,
+            )
+            .join(',');
+    }
 
     ngOnInit() {
         this.fetchFileMetadata(this.staticProperty.locationPath);
@@ -170,8 +172,12 @@ export class StaticFileInputComponent
             });
     }
 
-    handleFileInput(files: any) {
-        this.selectedUploadFile = files[0];
+    handleFileInput(files: FileList): void {
+        const file = files?.[0];
+        if (!file) {
+            return;
+        }
+        this.selectedUploadFile = file;
         this.fileName = this.selectedUploadFile.name;
         this.uploadStatus = 0;
     }

@@ -16,11 +16,13 @@
  *
  */
 
+import { _ } from '@ngx-translate/core';
 import { SpBreadcrumbItem } from '@streampipes/shared-ui';
 
 export class SpChartRoutes {
     static BASE: SpBreadcrumbItem = {
-        label: 'Charts',
+        label: _('Charts'),
         link: ['chart'],
+        translate: true,
     };
 }

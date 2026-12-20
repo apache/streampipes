@@ -30,6 +30,7 @@ public class JacksonSerializer {
     ObjectMapper mapper = new ObjectMapper();
     mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
     mapper.configure(SerializationFeature.INDENT_OUTPUT, true);
+    mapper.addHandler(new LegacyTypeIdHandler());
     return mapper;
   }
 
@@ -37,6 +38,7 @@ public class JacksonSerializer {
     ObjectMapper mapper = new ObjectMapper();
     mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
     mapper.configure(SerializationFeature.INDENT_OUTPUT, true);
+    mapper.addHandler(new LegacyTypeIdHandler());
     for (Map.Entry<ConfigFeature, Boolean> entry : settings.entrySet()) {
       if (entry.getKey() instanceof SerializationFeature) {
         mapper.configure((SerializationFeature) entry.getKey(), entry.getValue());

@@ -340,21 +340,4 @@ public class ServiceLoadDataReportGenerator {
   public String getCpuUsageStats() {
     return String.format("CPU Usage: sum=%.2f, count=%d", cpuUsageSum.sum(), cpuUsageCount.get());
   }
-
-  // Backward compatible static methods
-  /**
-   * @deprecated Use getInstance().initialize() instead
-   */
-  @Deprecated
-  public static void init() {
-    getInstance().initialize();
-  }
-
-  /**
-   * @deprecated Use getInstance().calculateUsage() instead
-   */
-  @Deprecated
-  public static void calculateUsage() {
-    getInstance().calculateUsages();
-  }
 }

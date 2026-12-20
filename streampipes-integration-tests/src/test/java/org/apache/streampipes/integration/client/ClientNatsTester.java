@@ -21,13 +21,14 @@ package org.apache.streampipes.integration.client;
 import org.apache.streampipes.client.api.IStreamPipesClient;
 import org.apache.streampipes.integration.containers.NatsContainer;
 import org.apache.streampipes.integration.containers.NatsDevContainer;
+import org.apache.streampipes.messaging.internal.InternalBrokers;
 import org.apache.streampipes.messaging.nats.SpNatsProtocolFactory;
 import org.apache.streampipes.model.grounding.NatsTransportProtocol;
-import org.apache.streampipes.model.grounding.SimpleTopicDefinition;
 
+import java.util.List;
 import java.util.Objects;
 
-public class ClientNatsTester extends ClientLiveDataTesterBase<NatsTransportProtocol> {
+public class ClientNatsTester extends ClientLiveDataTesterBase {
 
   private NatsContainer natsContainer;
 
@@ -43,22 +44,16 @@ public class ClientNatsTester extends ClientLiveDataTesterBase<NatsTransportProt
   }
 
   @Override
-  public NatsTransportProtocol makeProtocol() {
-    var protocol = new NatsTransportProtocol();
-    protocol.setBrokerHostname(natsContainer.getBrokerHost());
-    protocol.setPort(natsContainer.getBrokerPort());
-    protocol.setTopicDefinition(new SimpleTopicDefinition("test-topic"));
-
-    return protocol;
-  }
-
-  @Override
   public void prepareClient(IStreamPipesClient client) {
     client.registerProtocol(new SpNatsProtocolFactory());
+    client.getConfig().configureInternalBroker(
+        NatsTransportProtocol.BROKER_ID,
+        List.of("nats://" + natsContainer.getBrokerHost() + ":" + natsContainer.getBrokerPort()));
   }
 
   @Override
   public void close() throws Exception {
+    InternalBrokers.INSTANCE.reset();
     natsContainer.close();
   }
 }

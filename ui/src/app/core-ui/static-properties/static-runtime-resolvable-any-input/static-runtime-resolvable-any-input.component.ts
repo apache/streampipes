@@ -29,7 +29,10 @@ import { MatCheckbox } from '@angular/material/checkbox';
 import { FormsModule } from '@angular/forms';
 import { MatFormField } from '@angular/material/form-field';
 import { TranslatePipe } from '@ngx-translate/core';
-import { SpSpinnerComponent } from '@streampipes/shared-ui';
+import {
+    SpExceptionMessageComponent,
+    SpSpinnerComponent,
+} from '@streampipes/shared-ui';
 
 @Component({
     selector: 'sp-app-static-runtime-resolvable-any-input',
@@ -39,6 +42,7 @@ import { SpSpinnerComponent } from '@streampipes/shared-ui';
     imports: [
         MatButton,
         SpSpinnerComponent,
+        SpExceptionMessageComponent,
         MatCheckbox,
         FormsModule,
         MatFormField,
@@ -89,5 +93,9 @@ export class StaticRuntimeResolvableAnyInputComponent
         return staticProperty as RuntimeResolvableAnyStaticProperty;
     }
 
-    afterErrorReceived() {}
+    afterErrorReceived() {
+        // options from an earlier load no longer reflect the configuration
+        this.staticProperty.options = [];
+        this.selectedOptions = [];
+    }
 }

@@ -26,13 +26,14 @@ import {
 import { Router } from '@angular/router';
 import { AppConstants } from '../../../services/app.constants';
 import { MatProgressBar } from '@angular/material/progress-bar';
+import { AppLogoDirective } from '../../../core/components/app-logo.directive';
 
 @Component({
     selector: 'sp-startup',
     templateUrl: './startup.component.html',
     styleUrls: ['./startup.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [MatProgressBar],
+    imports: [AppLogoDirective, MatProgressBar],
 })
 export class StartupComponent implements OnInit {
     private authService = inject(AuthService);

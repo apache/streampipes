@@ -30,7 +30,6 @@ github:
     - data-management
     - data-pipelines
     - stream-processing
-    - real-time
     - time-series
     - dashboard
     - low-code

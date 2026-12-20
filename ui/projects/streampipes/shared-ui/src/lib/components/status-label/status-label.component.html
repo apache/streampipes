@@ -24,7 +24,7 @@
 } @else {
     <span
         role="img"
-        [class]="lightClass()"
+        [class]="'status-symbol status-symbol--' + tone()"
         [matTooltip]="label()"
         [attr.aria-label]="label()"
     ></span>

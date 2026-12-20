@@ -107,9 +107,9 @@ public abstract class DatasetMetadataCounter implements IDatasetMetadataCounter 
 
   /**
    * Retrieves the runtime name of the first property that is stored as a field from the event schema of the given
-   * DataLakeMeasure.
+   * dataset.
    *
-   * @param measure The {@link DataLakeMeasure} from which to retrieve the first stored field.
+   * @param measure The {@link DatasetMetadata} from which to retrieve the first stored field.
    * @return The runtime name of the first stored field, or null if no such property is found.
    */
   protected String getFirstCountableProperty(DatasetMetadata measure) {

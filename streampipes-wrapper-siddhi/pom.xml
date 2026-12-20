@@ -38,6 +38,12 @@
 
         <!-- External dependencies -->
         <dependency>
+            <!-- replaces org.wso2.orbit.com.lmax:disruptor, which is excluded from siddhi-core -->
+            <groupId>com.lmax</groupId>
+            <artifactId>disruptor</artifactId>
+            <version>${disruptor.version}</version>
+        </dependency>
+        <dependency>
             <groupId>io.siddhi</groupId>
             <artifactId>siddhi-annotations</artifactId>
         </dependency>

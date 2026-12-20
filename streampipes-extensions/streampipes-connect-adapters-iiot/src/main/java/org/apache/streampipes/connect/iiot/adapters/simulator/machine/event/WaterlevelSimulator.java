@@ -22,18 +22,10 @@ import org.apache.streampipes.model.connect.guess.GuessSchema;
 import org.apache.streampipes.model.connect.guess.SampleData;
 import org.apache.streampipes.model.schema.PropertyScope;
 import org.apache.streampipes.sdk.builder.PrimitivePropertyBuilder;
-import org.apache.streampipes.sdk.builder.adapter.GuessSchemaBuilder;
-import org.apache.streampipes.sdk.builder.adapter.SampleDataBuilder;
 import org.apache.streampipes.sdk.utils.Datatypes;
 import org.apache.streampipes.vocabulary.SO;
 
-import java.util.HashMap;
 import java.util.Map;
-
-import static org.apache.streampipes.connect.iiot.adapters.simulator.machine.MachineDataSimulatorUtils.HAS_SENSOR_ID;
-import static org.apache.streampipes.connect.iiot.adapters.simulator.machine.MachineDataSimulatorUtils.SENSOR_ID;
-import static org.apache.streampipes.connect.iiot.adapters.simulator.machine.MachineDataSimulatorUtils.TIMESTAMP;
-import static org.apache.streampipes.sdk.helpers.EpProperties.timestampProperty;
 
 public class WaterlevelSimulator implements EventSimulator {
 
@@ -45,10 +37,7 @@ public class WaterlevelSimulator implements EventSimulator {
 
   @Override
   public Map<String, Object> buildEvent(int simulationPhase, int sensorIndex, long timestamp) {
-    Map<String, Object> event = new HashMap<>();
-
-    event.put("timestamp", timestamp);
-    event.put("sensorId", String.format("level%02d", sensorIndex));
+    Map<String, Object> event = SensorEventSupport.createEvent("level", sensorIndex, timestamp);
     event.put("level",
         simulationPhase == 0 ? valueSimulator.randomDoubleBetween(20, 30) : valueSimulator.randomDoubleBetween(60, 80));
     event.put("overflow", simulationPhase != 0);
@@ -58,24 +47,12 @@ public class WaterlevelSimulator implements EventSimulator {
 
   @Override
   public SampleData getSampleData() {
-    return SampleDataBuilder.create()
-                            .sample(buildEvent(0, 0, System.currentTimeMillis()))
-                            .build();
+    return SensorEventSupport.createSample(this);
   }
 
   @Override
   public GuessSchema getSchema() {
-    return GuessSchemaBuilder.create()
-        .property(timestampProperty(TIMESTAMP))
-        .sample(TIMESTAMP, System.currentTimeMillis())
-        .property(PrimitivePropertyBuilder
-            .create(Datatypes.String, SENSOR_ID)
-            .label("Sensor ID")
-            .description("The ID of the sensor")
-            .semanticType(HAS_SENSOR_ID)
-            .scope(PropertyScope.DIMENSION_PROPERTY)
-            .build())
-        .sample(SENSOR_ID, "sensor01")
+    return SensorEventSupport.createSchema()
         .property(PrimitivePropertyBuilder
             .create(Datatypes.Float, "level")
             .label("Water Level")

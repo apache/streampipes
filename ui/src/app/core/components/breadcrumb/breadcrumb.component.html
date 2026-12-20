@@ -35,7 +35,12 @@
             </button>
         </li>
         @for (bcItem of currentNavItems; track bcItem) {
-            <li class="breadcrumb-entry">
+            @let label =
+                bcItem.translate ? (bcItem.label | translate) : bcItem.label;
+            <li
+                class="breadcrumb-entry"
+                [class.breadcrumb-entry--text]="!bcItem.link"
+            >
                 <mat-icon aria-hidden="true" class="divider"
                     >chevron_right</mat-icon
                 >
@@ -45,12 +50,15 @@
                         class="bc-item"
                         (click)="navigateTo(bcItem.link)"
                     >
-                        {{ bcItem.label }}
+                        {{ label }}
                     </button>
                 } @else {
-                    <span class="bc-current" aria-current="page">{{
-                        bcItem.label
-                    }}</span>
+                    <span
+                        class="bc-current"
+                        aria-current="page"
+                        [attr.title]="label"
+                        >{{ label }}</span
+                    >
                 }
             </li>
         }

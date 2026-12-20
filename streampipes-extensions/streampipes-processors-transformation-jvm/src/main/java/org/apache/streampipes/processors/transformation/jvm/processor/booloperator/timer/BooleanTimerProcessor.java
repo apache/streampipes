@@ -27,6 +27,7 @@ import org.apache.streampipes.model.DataProcessorType;
 import org.apache.streampipes.model.extensions.ExtensionAssetType;
 import org.apache.streampipes.model.runtime.Event;
 import org.apache.streampipes.model.schema.PropertyScope;
+import org.apache.streampipes.processors.transformation.jvm.processor.datetime.DurationOutputUnit;
 import org.apache.streampipes.sdk.builder.ProcessingElementBuilder;
 import org.apache.streampipes.sdk.builder.StreamRequirementsBuilder;
 import org.apache.streampipes.sdk.builder.processor.DataProcessorConfiguration;
@@ -47,9 +48,6 @@ public class BooleanTimerProcessor implements IStreamPipesDataProcessor {
   private static final String FALSE = "FALSE";
 
   public static final String OUTPUT_UNIT_ID = "outputUnit";
-  private static final String MILLISECONDS = "Milliseconds";
-  private static final String SECONDS = "Seconds";
-  private static final String MINUTES = "Minutes";
 
   private String fieldName;
   private boolean measureTrue;
@@ -74,7 +72,7 @@ public class BooleanTimerProcessor implements IStreamPipesDataProcessor {
                     PropertyScope.NONE)
                 .build())
             .requiredSingleValueSelection(Labels.withId(TIMER_FIELD_ID), Options.from(TRUE, FALSE))
-            .requiredSingleValueSelection(Labels.withId(OUTPUT_UNIT_ID), Options.from(MILLISECONDS, SECONDS, MINUTES))
+            .requiredSingleValueSelection(Labels.withId(OUTPUT_UNIT_ID), DurationOutputUnit.options())
             .outputStrategy(OutputStrategies.append(
                 EpProperties.numberEp(Labels.withId(MEASURED_TIME_ID),
                     "measured_time",
@@ -97,12 +95,7 @@ public class BooleanTimerProcessor implements IStreamPipesDataProcessor {
     if (measureTrueString.equals(TRUE)) {
       measureTrue = true;
     }
-    outputDivisor = 1.0;
-    if (outputUnit.equals(SECONDS)) {
-      outputDivisor = 1000.0;
-    } else if (outputUnit.equals(MINUTES)) {
-      outputDivisor = 60000.0;
-    }
+    outputDivisor = DurationOutputUnit.divisor(outputUnit);
   }
 
   @Override

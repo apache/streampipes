@@ -36,6 +36,29 @@ are in `PRODUCT.md`.
 - Typography: \_typography.scss
 - Spacing: \_spacing.scss
 
+#### Deployment branding
+
+Set optional properties in the deployment's `_custom-variables.scss`. Use
+`:root` for shared values and `.light-mode` and `.dark-mode` for colors
+that depend on the surface. Keep foreground and background pairs together.
+
+| Property                                                                                                | Applies to                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `--font-family`                                                                                         | Full font stack for body, headings, navigation, shared controls and Material. Supply the font files in the consuming build. |
+| `--color-canvas`, `--color-surface`                                                                     | Main content background and Material surfaces                                                                               |
+| `--color-on-surface`, `--color-on-surface-variant`                                                      | Main text and secondary Material text                                                                                       |
+| `--color-on-primary`                                                                                    | Foreground on primary surfaces                                                                                              |
+| `--color-action`, `--color-on-action`                                                                   | Filled primary buttons, including hover and pressed states. Links and focus retain the primary role.                        |
+| `--color-menubar-icon-selected`                                                                         | Selected navigation icon in both sidebar widths                                                                             |
+| `--color-tab-indicator`                                                                                 | Active underline in Material tabs and `sp-page-nav-tabs`                                                                    |
+| `--color-on-success`, `--color-on-warning`, `--color-on-error`, `--color-on-info`, `--color-on-neutral` | Foreground of solid `sp-label` tones. Explicit label colors keep their computed contrast.                                   |
+
+Deployments that provide their own `AppConstants` can set `LOGO_URL` for
+login, setup, startup and kiosk screens and `NAVIGATION_LOGO_URL` for the
+sidebar. Package those assets with the app, for example as
+`assets/img/sp/brand.svg`. Each omitted path uses its existing PNG.
+The `spAppLogo` directive reads `APP_NAME` for alternative text.
+
 ### 4. UI Components
 
 #### Basic Layouts
@@ -312,6 +335,25 @@ To render smaller inputs in a dense layout, assign the CSS class `form-field-sma
 
 You can also define an optional tooltip which is shown above the label.
 
+#### File uploads
+
+Use `sp-file-drop` for a file picker with a large drag-and-drop target. Pass
+translated instructions, a short file-type description and a browse-button label.
+The component displays selected filenames below the target and emits
+`filesSelected` for both picker selections and drops. Keep upload progress,
+validation and actions in the feature dialog. Set `multiple` for multi-file uploads.
+
+```html
+<sp-file-drop
+  accept=".csv,text/csv"
+  [label]="'Drag and drop a CSV file here' | translate"
+  [description]="'CSV files only' | translate"
+  [browseLabel]="'Browse files' | translate"
+  [fileNames]="selectedFileNames"
+  (filesSelected)="onFilesSelected($event)"
+></sp-file-drop>
+```
+
 #### Search Select
 
 Use `sp-search-select` when users need to select one or more items from a searchable list, such as datasets, labels, sites, asset types, users, roles or groups.
@@ -431,6 +473,11 @@ For compact inline loading states, use a smaller diameter and row layout:
 #### Tables
 
 For rendering tables, always use the `sp-table` component which comes with pre-defined features for paging, sorting and layout. For server-paged results, set `[showPaginator]="false"` and provide feature-specific pagination controls; this disables client-side pagination. Set `[rowsClickable]="true"` and handle `(rowClicked)` for row activation by click, Enter or Space; nested controls retain their own keyboard behavior.
+For a native table with a flexible name column, put `sp-table-name-column` on
+one data cell per row. Place the name in a span followed by an optional
+`<small class="truncate">` with a tooltip for the full description. Long
+identifiers wrap within the column. Headers inherit the shared semibold weight.
+
 In most cases, table actions should be shown in a popup menu to ensure a clean UI.
 Check the examples to see how to add table actions.
 

@@ -35,11 +35,11 @@ import org.apache.streampipes.extensions.management.pe.DataProcessorPipelineElem
 import org.apache.streampipes.extensions.management.pe.DataSinkPipelineElementManagement;
 import org.apache.streampipes.extensions.management.pe.DataStreamPipelineElementManagement;
 import org.apache.streampipes.messaging.nats.NatsConnectionLog;
+import org.apache.streampipes.messaging.nats.NatsInternalBrokerEndpoints;
 import org.apache.streampipes.model.extensions.transport.ExtensionServiceBrokerOperations;
 import org.apache.streampipes.model.extensions.transport.ExtensionServiceBrokerRequestEnvelope;
 import org.apache.streampipes.model.extensions.transport.ExtensionServiceBrokerResponseEnvelope;
 import org.apache.streampipes.model.extensions.transport.ExtensionServiceBrokerTopics;
-import org.apache.streampipes.model.extensions.transport.ExtensionServiceTransportMode;
 import org.apache.streampipes.nats.extensions.operation.ExtensionBrokerResponseFactory;
 import org.apache.streampipes.nats.extensions.operation.connect.AdapterAssetOperationHandler;
 import org.apache.streampipes.nats.extensions.operation.connect.AdapterStateChangeOperationHandler;
@@ -65,14 +65,13 @@ import io.nats.client.ConnectionListener;
 import io.nats.client.Dispatcher;
 import io.nats.client.Message;
 import io.nats.client.Nats;
-import io.nats.client.Options;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Properties;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -123,40 +122,22 @@ public class ExtensionBrokerRequestReceiver {
     );
   }
 
+  /**
+   * Connects to the given NATS servers, those of the internal broker, and subscribes to the
+   * requests for this service. The token is read from the local {@code SP_NATS_TOKEN}.
+   *
+   * @return whether the receiver is listening
+   */
   public synchronized boolean start(String serviceId,
-                                    ExtensionServiceTransportMode mode,
-                                    String topicPrefix) {
-    return start(serviceId, mode, topicPrefix, null);
-  }
-
-  public synchronized boolean start(String serviceId,
-                                    ExtensionServiceTransportMode mode,
                                     String topicPrefix,
+                                    List<URI> servers,
                                     Runnable reconnectHandler) {
-    if (!mode.supportsNats()) {
-      return false;
-    }
-
     this.reconnectHandler = reconnectHandler;
 
     try {
-      var env = Environments.getEnvironment();
-      var natsHost = env.getNatsHost().getValueOrResolve(() -> {
-        if (env.getSpDebug().getValueOrDefault()) {
-          return "localhost";
-        } else {
-          return env.getNatsHost().getDefault();
-        }
-      });
-      String natsUrl = "nats://" + natsHost
-          + ":" + env.getNatsPort().getValueOrDefault();
-      var optionsBuilder = Options.builder().server(natsUrl).maxReconnects(-1);
-      var natsToken = env.getNatsToken().getValueOrDefault();
-      if (natsToken != null && !natsToken.isBlank()) {
-        Properties props = new Properties();
-        props.setProperty(Options.PROP_TOKEN, natsToken);
-        optionsBuilder = new Options.Builder(props).server(natsUrl).maxReconnects(-1);
-      }
+      var optionsBuilder = NatsInternalBrokerEndpoints.optionsBuilder(
+          servers,
+          NatsInternalBrokerEndpoints.token(Environments.getEnvironment()).orElse(null));
       connectionLog = new NatsConnectionLog("extension management " + serviceId);
       var diagnostics = connectionLog;
       optionsBuilder = optionsBuilder.errorListener(diagnostics).connectionListener((connection, event) -> {
