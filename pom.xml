@@ -95,7 +95,7 @@
         <springdoc.version>3.2.0</springdoc.version>
         <swagger.version>2.2.55</swagger.version>
         <tsfile.version>2.4.0</tsfile.version>
-        <xz.version>1.12</xz.version>
+        <xz.version>1.13</xz.version>
 
         <!-- streampipes-maven-plugin -->
         <file-management.version>3.2.0</file-management.version>
