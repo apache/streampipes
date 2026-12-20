@@ -16,14 +16,18 @@
  *
  */
 
-.mat-mdc-header-cell {
-    font-weight: bold;
+/* One box for every logo, whatever its proportions. */
+.adapter-icon {
+    display: block;
+    width: auto;
+    max-width: 4.5rem;
+    height: 1.75rem;
+    object-fit: contain;
+    object-position: left center;
 }
 
-.adapter-icon {
-    padding-top: 5px;
-    padding-bottom: 5px;
-    max-height: 35px;
+.adapter-no-value {
+    color: var(--mat-sys-on-surface-variant);
 }
 
 .real-time {
@@ -33,24 +37,4 @@
 
 .icon {
     max-width: 60px;
-}
-
-/* Lets the name column take the remaining width and truncate the description,
-   because a table column otherwise grows to fit text that does not wrap. */
-.adapter-name-cell {
-    width: 100%;
-    max-width: 0;
-}
-
-.adapter-name-cell span,
-.adapter-name-cell small {
-    max-width: 100%;
-}
-
-// Avoid creating layout directive subscriptions for every static name cell.
-.adapter-name-content {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    box-sizing: border-box;
 }

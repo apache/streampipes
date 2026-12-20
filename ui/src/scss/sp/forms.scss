@@ -157,7 +157,7 @@ mat-form-field.mat-mdc-form-field.form-field-size-smaller {
     .mat-mdc-form-field-input-control.mat-mdc-form-field-input-control {
         letter-spacing: 0;
         font-size: 8pt;
-        font-family: Arial, serif;
+        font-family: var(--font-family, Arial, serif);
     }
 
     .mat-mdc-input-element {

@@ -18,6 +18,10 @@
 
 @use '../custom-theme/custom-variables' as customThemeVars;
 
+// Loaded here rather than from ui/src/scss/main.scss so that downstream UIs
+// that build their own style entry from the sp/ partials pick it up too.
+@use './canvas';
+
 html {
     font-size: 90%;
 }
@@ -48,7 +52,7 @@ body {
     overflow: auto;
     background: var(--mat-sys-surface);
 
-    font-family: 'Roboto', 'Arial', sans-serif !important;
+    font-family: var(--font-family, Roboto, Arial, sans-serif) !important;
     height: auto !important;
     width: 100%;
 
@@ -92,7 +96,7 @@ md-toolbar:not(.md-menu-toolbar) {
 }
 
 .md-list-item-text {
-    font-family: Arial !important;
+    font-family: var(--font-family, Arial) !important;
 }
 
 .angular-notifications-container {
@@ -493,7 +497,7 @@ md-content {
     background-color: var(--color-pe);
     text-align: center;
     font-size: 24px;
-    font-family: Roboto;
+    font-family: var(--font-emphasized);
 }
 
 .connectable-preview {
@@ -540,7 +544,7 @@ md-content {
     margin-right: auto;
     display: block;
     font-size: 30px;
-    font-family: Roboto;
+    font-family: var(--font-emphasized);
     margin-top: 20px;
 }
 

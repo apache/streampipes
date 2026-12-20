@@ -17,12 +17,18 @@
  */
 package org.apache.streampipes.messaging.nats;
 
+import org.apache.streampipes.commons.environment.Environment;
 import org.apache.streampipes.messaging.SpProtocolDefinition;
 import org.apache.streampipes.messaging.SpProtocolDefinitionFactory;
+import org.apache.streampipes.messaging.internal.BrokerConnectionSettings;
+import org.apache.streampipes.messaging.internal.InternalBrokerConnector;
+import org.apache.streampipes.messaging.internal.InternalBrokerSupport;
+import org.apache.streampipes.messaging.internal.LocalBrokerEndpoint;
 import org.apache.streampipes.model.grounding.NatsTransportProtocol;
 import org.apache.streampipes.model.grounding.TransportProtocol;
 
-public class SpNatsProtocolFactory extends SpProtocolDefinitionFactory<NatsTransportProtocol> {
+public class SpNatsProtocolFactory extends SpProtocolDefinitionFactory<NatsTransportProtocol>
+    implements InternalBrokerSupport {
 
   @Override
   public TransportProtocol getTransportProtocol() {
@@ -38,5 +44,19 @@ public class SpNatsProtocolFactory extends SpProtocolDefinitionFactory<NatsTrans
   public SpProtocolDefinition<NatsTransportProtocol> createInstance() {
     return new SpNatsProtocol();
   }
-}
 
+  @Override
+  public String getInternalBrokerProtocolId() {
+    return NatsTransportProtocol.BROKER_ID;
+  }
+
+  @Override
+  public LocalBrokerEndpoint readLocalEndpoint(Environment environment) {
+    return LocalBrokerEndpoint.fromHostAndPort("nats", environment.getNatsHost(), environment.getNatsPort());
+  }
+
+  @Override
+  public InternalBrokerConnector makeConnector(BrokerConnectionSettings settings, Environment environment) {
+    return new NatsInternalBrokerConnector(settings, environment);
+  }
+}

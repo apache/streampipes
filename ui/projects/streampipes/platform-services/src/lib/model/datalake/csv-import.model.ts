@@ -33,6 +33,8 @@ export interface CsvImportConfiguration {
 export interface CsvImportTarget {
     mode: CsvImportTargetMode;
     measurementName: string;
+    /** Element ID of the target dataset in EXISTING mode; takes precedence over the name. */
+    datasetId?: string;
 }
 
 export interface CsvImportColumn {
@@ -45,6 +47,7 @@ export interface CsvImportColumn {
     description?: string;
     inferredType?: CsvRuntimeType;
     timestampCandidate?: boolean;
+    ignored?: boolean;
 }
 
 export interface CsvImportValidationMessage {
@@ -113,6 +116,7 @@ export interface CsvImportResult {
     measurementId: string;
     createdNewMeasurement: boolean;
     importedRowCount: number;
+    skippedRowCount?: number;
     validationMessages: CsvImportValidationMessage[];
 }
 

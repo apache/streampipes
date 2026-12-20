@@ -17,6 +17,8 @@
 
 package model
 
+import "encoding/json"
+
 type ValueSpecification struct {
 	ElementID string  `json:"elementId,omitempty"`
 	MinValue  int     `json:"minValue,omitempty"`
@@ -152,26 +154,42 @@ type SpDataStream struct {
 	Rev                    string         `json:"_rev"`
 }
 
+// EventGrounding names the topic of a data stream on the internal broker of the StreamPipes deployment.
+// The broker connection is not part of it: every service connects to the broker from its own configuration.
 type EventGrounding struct {
-	TransportProtocols []TransportProtocol `json:"transportProtocols"`
-	TransportFormats   []TransportFormat   `json:"transportFormats"`
+	TopicDefinition TopicDefinition `json:"topicDefinition"`
 }
 
-type TransportProtocol struct {
-	ElementId       string          `json:"elementId"`
-	BrokerHostname  string          `json:"brokerHostname"`
-	TopicDefinition TopicDefinition `json:"topicDefinition"`
-	Class           string          `json:"@class,omitempty"`
-	Port            int             `json:"port"`
+// UnmarshalJSON also reads groundings of older StreamPipes versions, which listed transport protocols that
+// carried the topic together with a broker connection. The topic of the first protocol that has one is kept,
+// as the backend only ever used the first protocol.
+func (g *EventGrounding) UnmarshalJSON(data []byte) error {
+	var raw struct {
+		TopicDefinition    *TopicDefinition `json:"topicDefinition"`
+		TransportProtocols []struct {
+			TopicDefinition *TopicDefinition `json:"topicDefinition"`
+		} `json:"transportProtocols"`
+	}
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	*g = EventGrounding{}
+	if raw.TopicDefinition != nil {
+		g.TopicDefinition = *raw.TopicDefinition
+		return nil
+	}
+	for _, protocol := range raw.TransportProtocols {
+		if protocol.TopicDefinition != nil {
+			g.TopicDefinition = *protocol.TopicDefinition
+			return nil
+		}
+	}
+	return nil
 }
 
 type TopicDefinition struct {
 	ActualTopicName string `json:"actualTopicName"`
 	Class           string `json:"@class"`
-}
-
-type TransportFormat struct {
-	RdfType []string `json:"rdfType"`
 }
 
 type TransformationRuleDescription struct {

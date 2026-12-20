@@ -18,6 +18,7 @@
 
 package org.apache.streampipes.processors.geo.jvm.jts.helper;
 
+import org.apache.streampipes.commons.exceptions.SpRuntimeException;
 import org.apache.streampipes.processors.geo.jvm.jts.exceptions.SpNotSupportedGeometryException;
 
 import org.apache.sis.geometry.DirectPosition2D;
@@ -39,6 +40,7 @@ import org.opengis.referencing.cs.CoordinateSystemAxis;
 import org.opengis.referencing.operation.CoordinateOperation;
 import org.opengis.referencing.operation.TransformException;
 import org.opengis.util.FactoryException;
+import org.slf4j.Logger;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -273,6 +275,19 @@ public class SpReprojectionBuilder {
       throw new FactoryException(e);
     }
     return factory;
+  }
+
+  public static void requireSisConfiguration(Logger log) {
+    try {
+      if (isSisConfigurationValid()) {
+        log.info("SIS DB Settings successful checked ");
+      } else {
+        log.warn("The required EPSG database is not imported");
+        throw new SpRuntimeException("The required EPSG database is not imported");
+      }
+    } catch (FactoryException e) {
+      throw new SpRuntimeException("Something unexpected happened " + e);
+    }
   }
 
   public static boolean isSisConfigurationValid() throws FactoryException {

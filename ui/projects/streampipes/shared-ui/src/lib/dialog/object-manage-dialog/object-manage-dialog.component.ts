@@ -74,6 +74,7 @@ import {
     ObjectManageDialogSaveMode,
 } from './model/object-manage-model.model';
 import { SearchSelectComponent } from '../../components/search-select/search-select.component';
+import { SpAlertBannerComponent } from '../../components/alert-banner/alert-banner.component';
 
 @Component({
     selector: 'sp-object-manage-dialog',
@@ -101,6 +102,7 @@ import { SearchSelectComponent } from '../../components/search-select/search-sel
         TranslatePipe,
         AssetLinkConfigurationComponent,
         SearchSelectComponent,
+        SpAlertBannerComponent,
     ],
 })
 export class ObjectManageDialogComponent<
@@ -167,6 +169,9 @@ export class ObjectManageDialogComponent<
 
     loading = true;
     permissionDenied = false;
+    saveFailed = false;
+    /** Message of a failed save, see `saveErrorMessage` in the resource config. */
+    saveError?: string;
     private assetRestoreInterval?: ReturnType<typeof setInterval>;
 
     @ViewChild(AssetLinkConfigurationComponent)
@@ -404,7 +409,19 @@ export class ObjectManageDialogComponent<
             return;
         }
 
-        const saved = await this.saveImmediately(result);
+        this.saveFailed = false;
+        this.saveError = undefined;
+        let saved: boolean;
+        try {
+            saved = await this.saveImmediately(result);
+        } catch (error) {
+            if (!this.resourceConfig.saveErrorMessage) {
+                throw error;
+            }
+            this.saveFailed = true;
+            this.saveError = this.resourceConfig.saveErrorMessage(error);
+            return;
+        }
         if (saved) {
             this.close(true);
         }

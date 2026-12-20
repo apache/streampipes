@@ -23,10 +23,9 @@ import org.apache.streampipes.mail.template.part.BaseUrlPart;
 import org.apache.streampipes.mail.template.part.LogoPart;
 import org.apache.streampipes.model.configuration.SpCoreConfiguration;
 
-import com.google.common.base.Charsets;
-
 import java.io.IOException;
 import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -65,6 +64,6 @@ public abstract class AbstractMailTemplate {
   }
 
   protected String encodeUrlPart(String content) {
-    return URLEncoder.encode(content, Charsets.UTF_8);
+    return URLEncoder.encode(content, StandardCharsets.UTF_8);
   }
 }

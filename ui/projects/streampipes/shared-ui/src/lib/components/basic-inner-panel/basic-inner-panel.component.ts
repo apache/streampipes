@@ -16,87 +16,79 @@
  *
  */
 
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import {
-    animate,
-    state,
-    style,
-    transition,
-    trigger,
-} from '@angular/animations';
-import { NgStyle } from '@angular/common';
-import { SpBasicHeaderTitleComponent } from '../basic-header-title/header-title.component';
+    ChangeDetectionStrategy,
+    Component,
+    computed,
+    input,
+    model,
+} from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
+import { SpBasicHeaderTitleComponent } from '../basic-header-title/header-title.component';
 
+/**
+ * Spacing of the panel body.
+ * - `default`: form content, padded like the body of `sp-overview-card`.
+ * - `compact`: lists and rows that bring their own spacing.
+ * - `none`: content that runs to the panel edge, such as a table or a preview.
+ *
+ * `compact` and `none` separate the body from the header with a divider.
+ */
+export type SpInnerPanelPadding = 'default' | 'compact' | 'none';
+
+/**
+ * Bordered container for a titled block of content inside a page or a wizard
+ * step. Its title, with the heading mark, is the same component that
+ * `sp-split-section` uses; the surface is flat and bordered like
+ * `sp-overview-card`.
+ */
 @Component({
     selector: 'sp-basic-inner-panel',
     templateUrl: './basic-inner-panel.component.html',
     styleUrls: ['./basic-inner-panel.component.scss'],
-    animations: [
-        trigger('collapseExpand', [
-            state(
-                'expanded',
-                style({
-                    height: '*',
-                    opacity: 1,
-                    transform: 'translateY(0)',
-                }),
-            ),
-            state(
-                'collapsed',
-                style({
-                    height: '0px',
-                    opacity: 0,
-                    transform: 'translateY(-4px)',
-                }),
-            ),
-            transition(
-                'expanded <=> collapsed',
-                animate('180ms cubic-bezier(0.2, 0, 0, 1)'),
-            ),
-        ]),
-    ],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [NgStyle, SpBasicHeaderTitleComponent, MatIcon, TranslatePipe],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [MatIcon, TranslatePipe, SpBasicHeaderTitleComponent],
 })
 export class SpBasicInnerPanelComponent {
     private static nextId = 0;
 
     readonly contentId = `sp-basic-inner-panel-content-${SpBasicInnerPanelComponent.nextId++}`;
 
-    @Input()
-    panelTitle: string;
+    readonly panelTitle = input<string>();
+    readonly description = input<string>();
+    /**
+     * Title level: 2 for panels that are sections of a page or wizard step,
+     * 3 for panels nested in a section or placed side by side.
+     */
+    readonly level = input<2 | 3>(2);
+    readonly showTitle = input(true);
+    readonly hideToolbar = input(false);
+    readonly padding = input<SpInnerPanelPadding>('default');
 
-    @Input()
-    showTitle = true;
+    readonly collapsible = input(false);
+    readonly collapsed = model(false);
+    readonly collapseButtonAriaLabel = input('Toggle panel');
 
-    @Input()
-    innerPadding = '15px';
+    /** @deprecated Use `padding`. A value given here overrides it. */
+    readonly innerPadding = input<string>();
+    /** @deprecated Space panels from the parent, e.g. with `flex-col gap-lg`. */
+    readonly outerMargin = input<string>();
+    /** @deprecated The header sizes to its content; this sets its minimum height. */
+    readonly headerHeight = input<string>();
+    /** @deprecated Has no effect; the header no longer has a tinted band. */
+    readonly headerBackground = input(true);
 
-    @Input()
-    outerMargin = '0px';
+    readonly isCollapsed = computed(
+        () => this.collapsible() && this.collapsed(),
+    );
 
-    @Input()
-    hideToolbar = false;
-
-    @Input()
-    headerBackground = true;
-
-    @Input()
-    headerHeight = '40px';
-
-    @Input()
-    collapsible = false;
-
-    @Input()
-    collapsed = false;
-
-    @Input()
-    collapseButtonAriaLabel = 'Toggle panel';
+    readonly divided = computed(
+        () => this.padding() !== 'default' || this.innerPadding() !== undefined,
+    );
 
     toggleCollapse(): void {
-        if (!this.collapsible) return;
-        this.collapsed = !this.collapsed;
+        if (!this.collapsible()) return;
+        this.collapsed.update(collapsed => !collapsed);
     }
 }

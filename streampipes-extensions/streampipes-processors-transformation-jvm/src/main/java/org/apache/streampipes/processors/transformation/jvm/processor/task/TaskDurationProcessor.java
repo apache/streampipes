@@ -26,6 +26,7 @@ import org.apache.streampipes.model.DataProcessorType;
 import org.apache.streampipes.model.extensions.ExtensionAssetType;
 import org.apache.streampipes.model.runtime.Event;
 import org.apache.streampipes.model.schema.PropertyScope;
+import org.apache.streampipes.processors.transformation.jvm.processor.datetime.DurationOutputUnit;
 import org.apache.streampipes.sdk.builder.ProcessingElementBuilder;
 import org.apache.streampipes.sdk.builder.StreamRequirementsBuilder;
 import org.apache.streampipes.sdk.builder.processor.DataProcessorConfiguration;
@@ -33,7 +34,6 @@ import org.apache.streampipes.sdk.helpers.EpProperties;
 import org.apache.streampipes.sdk.helpers.EpRequirements;
 import org.apache.streampipes.sdk.helpers.Labels;
 import org.apache.streampipes.sdk.helpers.Locales;
-import org.apache.streampipes.sdk.helpers.Options;
 import org.apache.streampipes.sdk.helpers.OutputStrategies;
 
 public class TaskDurationProcessor implements IStreamPipesDataProcessor {
@@ -45,9 +45,6 @@ public class TaskDurationProcessor implements IStreamPipesDataProcessor {
   private static final String DURATION_ID = "duration-id";
 
   public static final String OUTPUT_UNIT_ID = "outputUnit";
-  private static final String MILLISECONDS = "Milliseconds";
-  private static final String SECONDS = "Seconds";
-  private static final String MINUTES = "Minutes";
 
   private String taskFieldSelector;
   private String timestampFieldSelector;
@@ -73,7 +70,7 @@ public class TaskDurationProcessor implements IStreamPipesDataProcessor {
                 .requiredPropertyWithUnaryMapping(EpRequirements.timestampReq(),
                     Labels.withId(TIMESTAMP_FIELD_KEY), PropertyScope.NONE)
                 .build())
-            .requiredSingleValueSelection(Labels.withId(OUTPUT_UNIT_ID), Options.from(MILLISECONDS, SECONDS, MINUTES))
+            .requiredSingleValueSelection(Labels.withId(OUTPUT_UNIT_ID), DurationOutputUnit.options())
             .outputStrategy(OutputStrategies.fixed(EpProperties.stringEp(Labels.withId(TASK_ID),
                     "processId", "http://schema.org/taskId"),
                 EpProperties.integerEp(Labels.withId(DURATION_ID), "duration",
@@ -91,12 +88,7 @@ public class TaskDurationProcessor implements IStreamPipesDataProcessor {
     timestampFieldSelector = extractor.mappingPropertyValue(TIMESTAMP_FIELD_KEY);
     String outputUnit = extractor.selectedSingleValue(OUTPUT_UNIT_ID, String.class);
 
-    outputDivisor = 1.0;
-    if (outputUnit.equals(SECONDS)) {
-      outputDivisor = 1000.0;
-    } else if (outputUnit.equals(MINUTES)) {
-      outputDivisor = 60000.0;
-    }
+    outputDivisor = DurationOutputUnit.divisor(outputUnit);
   }
 
   @Override

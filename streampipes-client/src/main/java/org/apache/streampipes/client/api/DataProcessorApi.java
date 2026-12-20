@@ -20,7 +20,6 @@ package org.apache.streampipes.client.api;
 import org.apache.streampipes.client.api.annotation.NotYetImplemented;
 import org.apache.streampipes.client.api.constants.InputStreamIndex;
 import org.apache.streampipes.client.api.live.EventProcessor;
-import org.apache.streampipes.client.api.live.IBrokerConfigOverride;
 import org.apache.streampipes.client.api.live.ISubscription;
 import org.apache.streampipes.client.live.SubscriptionManager;
 import org.apache.streampipes.client.model.StreamPipesClientConfig;
@@ -89,21 +88,6 @@ public class DataProcessorApi extends AbstractTypedClientApi<DataProcessorInvoca
   }
 
   /**
-   * Subscribe to the output stream of the processor
-   *
-   * @param processor            The data processor to subscribe to
-   * @param brokerConfigOverride Additional broker settings which will override the default value (see docs)
-   * @param callback             The callback where events will be received
-   */
-  @Override
-  public ISubscription subscribe(DataProcessorInvocation processor,
-                                 IBrokerConfigOverride brokerConfigOverride,
-                                 EventProcessor callback) {
-    return new SubscriptionManager(brokerConfigOverride, processor.getOutputStream().getEventGrounding(), callback)
-        .subscribe();
-  }
-
-  /**
    * Subscribe to the input stream of the processor
    *
    * @param processor The data processor to subscribe to
@@ -115,25 +99,6 @@ public class DataProcessorApi extends AbstractTypedClientApi<DataProcessorInvoca
                                  InputStreamIndex index,
                                  EventProcessor callback) {
     return new SubscriptionManager(
-        processor.getInputStreams().get(index.toIndex()).getEventGrounding(), callback)
-        .subscribe();
-  }
-
-  /**
-   * Subscribe to the input stream of the sink
-   *
-   * @param processor            The data processor to subscribe to
-   * @param index                The index of the input stream
-   * @param brokerConfigOverride Additional kafka settings which will override the default value (see docs)
-   * @param callback             The callback where events will be received
-   */
-  @Override
-  public ISubscription subscribe(DataProcessorInvocation processor,
-                                 InputStreamIndex index,
-                                 IBrokerConfigOverride brokerConfigOverride,
-                                 EventProcessor callback) {
-    return new SubscriptionManager(
-        brokerConfigOverride,
         processor.getInputStreams().get(index.toIndex()).getEventGrounding(), callback)
         .subscribe();
   }

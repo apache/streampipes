@@ -17,7 +17,7 @@
 -->
 
 <div class="sp-dialog-container">
-    <div class="sp-dialog-content p-15 flex-row">
+    <div class="sp-dialog-content p-15">
         @if (
             !isInProgress && adapterUsedByPipeline && !deleteAssociatedPipelines
         ) {
@@ -30,8 +30,7 @@
                             'The adapter is currently used by these pipelines:'
                                 | translate
                         }}
-                        <b>{{ namesOfPipelinesUsingAdapter }}</b
-                        ><br />
+                        <b>{{ namesOfPipelinesUsingAdapter }}</b><br />
                         {{
                             "(if you don't see those pipelines, they are created by other users)"
                                 | translate

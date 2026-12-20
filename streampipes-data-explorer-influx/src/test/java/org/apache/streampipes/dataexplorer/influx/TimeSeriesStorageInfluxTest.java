@@ -68,6 +68,7 @@ public class TimeSeriesStorageInfluxTest {
   private RawFieldSerializer serializer;
 
   private static final String EXPECTED_MEASUREMENT = "testMeasure";
+  private static final String DISPLAY_NAME = "Test measure display name";
   private static final String FIELD_NAME = "testId";
   private static final String TIMESTAMP = "timestamp";
   private static final long SAMPLE_TIMESTAMP = 1701270890000L;
@@ -531,8 +532,9 @@ public class TimeSeriesStorageInfluxTest {
 
   @Test
   public void closeOnlyFlushesSharedClient() {
-    var measure = new DatasetMetadata(EXPECTED_MEASUREMENT, "s0::%s".formatted(TIMESTAMP),
+    var measure = new DatasetMetadata(DISPLAY_NAME, "s0::%s".formatted(TIMESTAMP),
         getEventSchemaBuilderWithTimestamp().build());
+    measure.setStorageName(EXPECTED_MEASUREMENT);
 
     new TimeSeriesStorageInflux(measure, false, influxDBMock, false, (title, details) -> { }).close();
 
@@ -581,7 +583,7 @@ public class TimeSeriesStorageInfluxTest {
 
   @Test
   public void onEventPreservesExplicitDatasetTimestampSelector() {
-    var event = datasetImportEvent();
+    var event = datasetImportEvent("s0::timestamp");
     var actual = executeOnEvent(getInfluxStore(legacyEventSchema()), event);
 
     assertEquals(getPointBuilderWithTimestamp().addField(FIELD_NAME, 1).build(), actual);
@@ -591,7 +593,7 @@ public class TimeSeriesStorageInfluxTest {
 
   @Test
   public void onEventsPreservesExplicitDatasetTimestampSelector() {
-    var event = datasetImportEvent();
+    var event = datasetImportEvent("s0::timestamp");
     var store = getInfluxStore(legacyEventSchema());
     store.onEvents(List.of(event));
 
@@ -602,10 +604,36 @@ public class TimeSeriesStorageInfluxTest {
     assertEquals(Set.of("o::timestamp", "o::" + FIELD_NAME, "s0::timestamp"), event.getFields().keySet());
   }
 
-  private Event datasetImportEvent() {
-    // Match DatasetWriter: default factory prefix "o", followed by an explicit dataset timestamp selector.
+  @Test
+  public void onEventsWritesDatasetImportWithUnprefixedTimestamp() {
+    var measure = new DatasetMetadata(DISPLAY_NAME, TIMESTAMP, legacyEventSchema());
+    measure.setStorageName(EXPECTED_MEASUREMENT);
+    var store = new TimeSeriesStorageInflux(measure, false, influxDBMock, false, (title, details) -> { });
+
+    store.onEvents(List.of(datasetImportEvent(TIMESTAMP)));
+
+    var captor = ArgumentCaptor.forClass(BatchPoints.class);
+    Mockito.verify(influxDBMock).write(captor.capture());
+    assertEquals(List.of(getPointBuilderWithTimestamp().addField(FIELD_NAME, 1).build()),
+        captor.getValue().getPoints());
+  }
+
+  @Test
+  public void missingTimestampSelectorReportsWhichDatasetFieldFailed() {
+    var store = getInfluxStore(legacyEventSchema());
     var event = EventFactory.fromMap(Map.of(TIMESTAMP, SAMPLE_TIMESTAMP, FIELD_NAME, 1));
-    event.addField("s0::timestamp", event.getFieldByRuntimeName(TIMESTAMP).getAsPrimitive().getAsLong());
+
+    var error = assertThrows(SpRuntimeException.class, () -> store.onEvents(List.of(event)));
+
+    assertTrue(error.getMessage().contains("s0::timestamp"));
+    assertTrue(error.getMessage().contains(DISPLAY_NAME));
+    Mockito.verifyNoInteractions(influxDBMock);
+  }
+
+  private Event datasetImportEvent(String timestampField) {
+    // Match DatasetWriter: default factory prefix "o", followed by the configured timestamp field.
+    var event = EventFactory.fromMap(Map.of(TIMESTAMP, SAMPLE_TIMESTAMP, FIELD_NAME, 1));
+    event.addField(timestampField, event.getFieldByRuntimeName(TIMESTAMP).getAsPrimitive().getAsLong());
     return event;
   }
 
@@ -717,10 +745,11 @@ public class TimeSeriesStorageInfluxTest {
                                                 BiConsumer<String, String> warningReporter) {
 
     DatasetMetadata measure = new DatasetMetadata(
-        EXPECTED_MEASUREMENT,
+        DISPLAY_NAME,
         "s0::%s".formatted(TIMESTAMP),
         eventSchema
     );
+    measure.setStorageName(EXPECTED_MEASUREMENT);
 
     var influxClientProviderMock = Mockito.mock(InfluxClientProvider.class);
     Mockito.when(influxClientProviderMock.getSetUpInfluxDBClient((Environment) ArgumentMatchers.any()))

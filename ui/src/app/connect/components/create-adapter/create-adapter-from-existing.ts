@@ -32,7 +32,6 @@ export function createAdapterFromExisting(
     adapter.running = false;
     adapter.selectedEndpointUrl = undefined;
     adapter.selectedServiceId = undefined;
-    adapter.correspondingServiceGroup = undefined;
     adapter.eventGrounding = undefined;
     if (adapter.deploymentConfiguration) {
         adapter.deploymentConfiguration.selectedEndpointUrl = undefined;

@@ -97,6 +97,22 @@ export class DatasetBtns {
         return cy.dataCy('csv-import-schema-mismatch', { timeout: 10000 });
     }
 
+    public static csvImportUnknownColumns() {
+        return cy.dataCy('csv-import-unknown-columns', { timeout: 10000 });
+    }
+
+    public static csvImportUnknownColumnNames() {
+        return cy.dataCy('csv-import-unknown-column-names', {
+            timeout: 10000,
+        });
+    }
+
+    public static csvImportIgnoreUnknownColumnsBtn() {
+        return cy.dataCy('csv-import-ignore-unknown-columns', {
+            timeout: 10000,
+        });
+    }
+
     public static csvImportSchemaMismatchList() {
         return cy.dataCy('csv-import-schema-mismatch-list', {
             timeout: 10000,
@@ -147,6 +163,18 @@ export class DatasetBtns {
 
     public static datasetDetailsCreateChart() {
         return cy.dataCy('dataset-details-create-chart', { timeout: 10000 });
+    }
+
+    public static datasetDetailsHeader() {
+        return cy.dataCy('dataset-details-header', { timeout: 10000 });
+    }
+
+    public static datasetDetailsStorageName() {
+        return cy.dataCy('dataset-details-storage-name', { timeout: 10000 });
+    }
+
+    public static managedResourceName() {
+        return cy.dataCy('managed-resource-name', { timeout: 10000 });
     }
 
     public static datasetLastEventCell(name: string) {

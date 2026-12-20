@@ -24,10 +24,7 @@
     <!-- Header / brand -->
     <div class="menubar-header flex-row justify-between items-center">
         <div class="brand" [class.hidden]="collapsed()">
-            <img
-                alt="Apache StreamPipes"
-                src="assets/img/sp/logo-navigation.png"
-            />
+            <img spAppLogo="navigation" />
         </div>
 
         <button
@@ -62,7 +59,9 @@
                         [class.menu-item-selected]="item.link === activePage"
                         [attr.data-cy]="'navigation-icon-' + item.link"
                         (click)="go(item.link)"
-                        [title]="collapsed() ? item.title : null"
+                        [attr.title]="
+                            collapsed() ? (item.title | translate) : null
+                        "
                         [attr.aria-current]="
                             item.link === activePage ? 'page' : null
                         "
@@ -136,7 +135,11 @@
                                         'navigation-icon-' + item.link
                                     "
                                     (click)="go(item.link)"
-                                    [title]="collapsed() ? item.title : null"
+                                    [attr.title]="
+                                        collapsed()
+                                            ? (item.title | translate)
+                                            : null
+                                    "
                                     [attr.aria-current]="
                                         item.link === activePage ? 'page' : null
                                     "

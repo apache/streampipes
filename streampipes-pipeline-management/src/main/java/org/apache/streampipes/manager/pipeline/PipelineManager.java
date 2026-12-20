@@ -24,6 +24,7 @@ import org.apache.streampipes.commons.random.UUIDGenerator;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestManager;
 import org.apache.streampipes.manager.execution.PipelineExecutor;
 import org.apache.streampipes.manager.permission.PermissionManager;
+import org.apache.streampipes.manager.pipeline.update.DatasetSinkRetargeting;
 import org.apache.streampipes.manager.storage.PipelineStorageService;
 import org.apache.streampipes.model.base.NamedStreamPipesEntity;
 import org.apache.streampipes.model.client.user.Permission;
@@ -88,6 +89,7 @@ public class PipelineManager {
         : pipeline.getPipelineId();
     try {
       preparePipelineBasics(principalSid, pipeline, pipelineId);
+      DatasetSinkRetargeting.unbindRetargetedSinks(pipeline, resourceManager.manageDataLakeMeasures().getDb());
       new PipelineStorageService(pipelineStorage, pipeline).addPipeline();
 
       Permission permission = new PermissionManager().makePermission(pipeline, principalSid);

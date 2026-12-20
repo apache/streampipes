@@ -20,9 +20,7 @@ package org.apache.streampipes.service.core;
 
 import org.apache.streampipes.dataexplorer.management.DataExplorerDispatcher;
 import org.apache.streampipes.dataexplorer.management.DatasetServices;
-import org.apache.streampipes.manager.pipeline.update.ChartSchemaUpdateCoordinator;
 import org.apache.streampipes.resource.management.SpResourceManager;
-import org.apache.streampipes.storage.api.explorer.IChartStorage;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -31,11 +29,8 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class DatasetQueryConfiguration {
   @Bean(destroyMethod = "close")
-  public DatasetServices datasetServices(IChartStorage charts, SpResourceManager resources) {
+  public DatasetServices datasetServices(SpResourceManager resources) {
     var dispatcher = new DataExplorerDispatcher();
-    var catalog = dispatcher.getSchemaManagement(new ChartSchemaUpdateCoordinator(charts),
-        resources.managePermissions().getDb(), resources.manageDataLakeMeasures().getDb(),
-        resources.getResourceDeletionManager());
-    return dispatcher.getDatasetServices(catalog);
+    return dispatcher.getDatasetServices(dispatcher.getSchemaManagement(resources));
   }
 }

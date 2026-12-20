@@ -100,6 +100,10 @@ public class CompactConfigGenerator implements StaticPropertyVisitor {
 
   @Override
   public void visit(FreeTextStaticProperty freeTextStaticProperty) {
+    // an optional text without a value has no config, a null entry would be read back as the text "null"
+    if (freeTextStaticProperty.isOptional() && freeTextStaticProperty.getValue() == null) {
+      return;
+    }
     addConfig(
         freeTextStaticProperty,
         freeTextStaticProperty.getValue()

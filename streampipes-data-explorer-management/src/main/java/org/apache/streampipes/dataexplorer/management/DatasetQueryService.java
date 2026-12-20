@@ -59,16 +59,6 @@ public final class DatasetQueryService implements AutoCloseable {
     return query(dataset, query.specification(), options);
   }
 
-  /** Resolves the existing measurement-name routes without exposing physical names to the backend caller. */
-  public SpQueryResult queryByName(String name, QuerySpec query, QueryExecutionOptions options) {
-    return query(resolveByName(name), query, options);
-  }
-
-  public DatasetMetadata resolveByName(String name) {
-    return catalog.getExistingMeasureByName(name)
-        .orElseThrow(() -> new IllegalArgumentException("Unknown dataset: " + name));
-  }
-
   public DatasetQueryCursor open(DatasetMetadata dataset, QuerySpec query, QueryExecutionOptions options) {
     backend.capabilities().validate(query);
     var planned = planner.plan(dataset, query, options);
@@ -76,28 +66,27 @@ public final class DatasetQueryService implements AutoCloseable {
     return backend.open(dataset, planned, options);
   }
 
-  private SpQueryResult query(DatasetMetadata dataset, QuerySpec query, QueryExecutionOptions options) {
+  public SpQueryResult query(DatasetMetadata dataset, QuerySpec query, QueryExecutionOptions options) {
     try (var cursor = open(dataset, query, options)) {
       return QueryResultCollector.collect(cursor, options);
     }
   }
 
-  public Map<String, Long> getLatestTimestamps(List<String> names) {
+  /**
+   * Returns the timestamp of the latest event of each dataset, keyed by the element ID of the dataset.
+   */
+  public Map<String, Long> getLatestTimestamps(List<DatasetMetadata> datasets) {
     Map<String, Long> timestamps = new LinkedHashMap<>();
     long now = System.currentTimeMillis();
-    var datasets = new LinkedHashMap<String, DatasetMetadata>();
-    names.forEach(name -> catalog.getExistingMeasureByName(name).ifPresent(dataset -> datasets.put(name, dataset)));
-    var optimized = backend.latestTimestamps(List.copyOf(datasets.values()));
-    for (String name : names) {
-      var dataset = datasets.get(name);
-      if (dataset == null) {
-        timestamps.put(name, 0L);
-      } else if (optimized.containsKey(dataset.getElementId())) {
-        timestamps.put(name, optimized.get(dataset.getElementId()));
+    var optimized = backend.latestTimestamps(datasets);
+    for (var dataset : datasets) {
+      var datasetId = dataset.getElementId();
+      if (optimized.containsKey(datasetId)) {
+        timestamps.put(datasetId, optimized.get(datasetId));
       } else {
         var field = DatasetQueryFields.firstCountableProperty(dataset);
         if (field.isEmpty()) {
-          timestamps.put(name, 0L);
+          timestamps.put(datasetId, 0L);
           continue;
         }
         // A representative field is intentionally approximate when events omit that field.
@@ -109,7 +98,7 @@ public final class DatasetQueryService implements AutoCloseable {
         long latest = result.getAllDataSeries().stream().flatMap(series -> series.getRows().stream()
             .map(row -> ((Number) row.get(series.getHeaders().indexOf("time"))).longValue()))
             .max(Long::compare).orElse(0L);
-        timestamps.put(name, latest);
+        timestamps.put(datasetId, latest);
       }
     }
     return timestamps;

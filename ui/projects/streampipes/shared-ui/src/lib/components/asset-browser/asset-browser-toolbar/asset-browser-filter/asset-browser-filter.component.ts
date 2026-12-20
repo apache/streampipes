@@ -31,6 +31,7 @@ import { Subscription } from 'rxjs';
 import { SpAssetBrowserService } from '../../asset-browser.service';
 import { AssetBrowserFilterAssetModelComponent } from './asset-browser-filter-asset-model/asset-browser-filter-asset-model.component';
 import { AssetBrowserFilterTypeComponent } from './asset-browser-filter-type/asset-browser-filter-type.component';
+import { AssetBrowserFilterAreasComponent } from './asset-browser-filter-areas/asset-browser-filter-areas.component';
 import { AssetBrowserFilterSitesComponent } from './asset-browser-filter-sites/asset-browser-filter-sites.component';
 import { AssetBrowserFilterLabelsComponent } from './asset-browser-filter-labels/asset-browser-filter-labels.component';
 import { MatDivider } from '@angular/material/divider';
@@ -48,6 +49,7 @@ import { MatIcon } from '@angular/material/icon';
         AssetBrowserFilterAssetModelComponent,
         AssetBrowserFilterTypeComponent,
         AssetBrowserFilterSitesComponent,
+        AssetBrowserFilterAreasComponent,
         AssetBrowserFilterLabelsComponent,
         MatDivider,
         MatButton,

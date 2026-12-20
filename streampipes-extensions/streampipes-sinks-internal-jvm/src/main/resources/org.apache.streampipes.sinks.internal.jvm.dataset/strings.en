@@ -21,6 +21,9 @@ org.apache.streampipes.sinks.internal.jvm.dataset.description=Stores events in t
 db_measurement.title=Identifier
 db_measurement.description=The name of the identifier under which the data is to be stored.
 
+dataset_id.title=Dataset ID
+dataset_id.description=Internal ID of the dataset this sink writes to. It is set by StreamPipes and is not meant to be edited.
+
 timestamp_mapping.title=Timestamp Field
 timestamp_mapping.description=The value which contains a timestamp
 

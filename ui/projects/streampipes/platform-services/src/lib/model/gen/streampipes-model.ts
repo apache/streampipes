@@ -17,7 +17,7 @@
  * under the License.
  */
 // @ts-nocheck
-// Generated using typescript-generator version 3.2.1263 on 2026-11-08 22:30:44.
+// Generated using typescript-generator version 3.2.1263 on 2026-12-11 17:36:54.
 
 export class NamedStreamPipesEntity implements Storable {
     '@class':
@@ -98,10 +98,6 @@ export class AdapterDescription extends VersionedNamedStreamPipesEntity {
     '@class': 'org.apache.streampipes.model.connect.adapter.AdapterDescription';
     'config': StaticPropertyUnion[];
     'correspondingDataStreamElementId': string;
-    /**
-     * @deprecated
-     */
-    'correspondingServiceGroup': string;
     'createdAt': number;
     'dataStream': SpDataStream;
     'deploymentConfiguration': ExtensionDeploymentConfiguration;
@@ -128,7 +124,6 @@ export class AdapterDescription extends VersionedNamedStreamPipesEntity {
         );
         instance.correspondingDataStreamElementId =
             data.correspondingDataStreamElementId;
-        instance.correspondingServiceGroup = data.correspondingServiceGroup;
         instance.createdAt = data.createdAt;
         instance.dataStream = SpDataStream.fromData(data.dataStream);
         instance.deploymentConfiguration =
@@ -572,7 +567,6 @@ export class AssetExportConfiguration {
     files: ExportItem[];
     genericStorageDocuments: ExportItem[];
     labels: ExportItem[];
-    overrideBrokerSettings: boolean;
     overwriteExistingDocuments: boolean;
     pipelines: ExportItem[];
     sites: ExportItem[];
@@ -608,7 +602,6 @@ export class AssetExportConfiguration {
             ExportItem.fromData,
         )(data.genericStorageDocuments);
         instance.labels = __getCopyArrayFn(ExportItem.fromData)(data.labels);
-        instance.overrideBrokerSettings = data.overrideBrokerSettings;
         instance.overwriteExistingDocuments = data.overwriteExistingDocuments;
         instance.pipelines = __getCopyArrayFn(ExportItem.fromData)(
             data.pipelines,
@@ -1571,6 +1564,7 @@ export class DataSinkType {
 
 export class DatasetMetadata implements Storable {
     '@class': 'org.apache.streampipes.model.dataset.DatasetMetadata';
+    'description': string;
     'elementId': string;
     'eventSchema': EventSchema;
     'measureName': string;
@@ -1580,6 +1574,7 @@ export class DatasetMetadata implements Storable {
     'rev': string;
     'schemaUpdateStrategy': DatasetMetadataSchemaUpdateStrategy;
     'schemaVersion': string;
+    'storageName': string;
     'timestampField': string;
 
     static 'fromData'(
@@ -1591,6 +1586,7 @@ export class DatasetMetadata implements Storable {
         }
         const instance = target || new DatasetMetadata();
         instance['@class'] = data['@class'];
+        instance.description = data.description;
         instance.elementId = data.elementId;
         instance.eventSchema = EventSchema.fromData(data.eventSchema);
         instance.measureName = data.measureName;
@@ -1602,6 +1598,7 @@ export class DatasetMetadata implements Storable {
         instance.rev = data.rev;
         instance.schemaUpdateStrategy = data.schemaUpdateStrategy;
         instance.schemaVersion = data.schemaVersion;
+        instance.storageName = data.storageName;
         instance.timestampField = data.timestampField;
         return instance;
     }
@@ -1667,6 +1664,110 @@ export class EdgeValidationStatus {
             data.notifications,
         );
         instance.validationStatusType = data.validationStatusType;
+        return instance;
+    }
+}
+
+export class EndpointAttribute {
+    key: string;
+    label: string;
+    value: string;
+
+    static fromData(
+        data: EndpointAttribute,
+        target?: EndpointAttribute,
+    ): EndpointAttribute {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new EndpointAttribute();
+        instance.key = data.key;
+        instance.label = data.label;
+        instance.value = data.value;
+        return instance;
+    }
+}
+
+export class EndpointResolutionRequest {
+    appId: string;
+    modelType: EndpointResolutionModelType;
+    staticProperties: StaticPropertyUnion[];
+
+    static fromData(
+        data: EndpointResolutionRequest,
+        target?: EndpointResolutionRequest,
+    ): EndpointResolutionRequest {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new EndpointResolutionRequest();
+        instance.appId = data.appId;
+        instance.modelType = data.modelType;
+        instance.staticProperties = __getCopyArrayFn(
+            StaticProperty.fromDataUnion,
+        )(data.staticProperties);
+        return instance;
+    }
+}
+
+export class EndpointResolutionResponse {
+    endpoints: ExternalEndpoint[];
+    supported: boolean;
+
+    static fromData(
+        data: EndpointResolutionResponse,
+        target?: EndpointResolutionResponse,
+    ): EndpointResolutionResponse {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new EndpointResolutionResponse();
+        instance.endpoints = __getCopyArrayFn(ExternalEndpoint.fromData)(
+            data.endpoints,
+        );
+        instance.supported = data.supported;
+        return instance;
+    }
+}
+
+export class EndpointResolutionResult implements Storable {
+    appId: string;
+    checkedAt: number;
+    elementId: string;
+    endpoints: ExternalEndpoint[];
+    error: string;
+    resolvedAt: number;
+    resourceId: string;
+    resourceRev: string;
+    resourceType: EndpointResolutionModelType;
+    rev: string;
+    sinkElementId: string;
+    status: EndpointResolutionStatus;
+    version: number;
+
+    static fromData(
+        data: EndpointResolutionResult,
+        target?: EndpointResolutionResult,
+    ): EndpointResolutionResult {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new EndpointResolutionResult();
+        instance.appId = data.appId;
+        instance.checkedAt = data.checkedAt;
+        instance.elementId = data.elementId;
+        instance.endpoints = __getCopyArrayFn(ExternalEndpoint.fromData)(
+            data.endpoints,
+        );
+        instance.error = data.error;
+        instance.resolvedAt = data.resolvedAt;
+        instance.resourceId = data.resourceId;
+        instance.resourceRev = data.resourceRev;
+        instance.resourceType = data.resourceType;
+        instance.rev = data.rev;
+        instance.sinkElementId = data.sinkElementId;
+        instance.status = data.status;
+        instance.version = data.version;
         return instance;
     }
 }
@@ -1763,7 +1864,7 @@ export class ErrorMessage extends Message {
 }
 
 export class EventGrounding {
-    transportProtocols: TransportProtocolUnion[];
+    topicDefinition: TopicDefinitionUnion;
 
     static fromData(
         data: EventGrounding,
@@ -1773,9 +1874,9 @@ export class EventGrounding {
             return data;
         }
         const instance = target || new EventGrounding();
-        instance.transportProtocols = __getCopyArrayFn(
-            TransportProtocol.fromDataUnion,
-        )(data.transportProtocols);
+        instance.topicDefinition = TopicDefinition.fromDataUnion(
+            data.topicDefinition,
+        );
         return instance;
     }
 }
@@ -2139,6 +2240,30 @@ export class ExtensionItemInstallationRequest {
     }
 }
 
+export class ExternalEndpoint {
+    attributes: EndpointAttribute[];
+    direction: EndpointDirection;
+    protocol: string;
+    uri: string;
+
+    static fromData(
+        data: ExternalEndpoint,
+        target?: ExternalEndpoint,
+    ): ExternalEndpoint {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new ExternalEndpoint();
+        instance.attributes = __getCopyArrayFn(EndpointAttribute.fromData)(
+            data.attributes,
+        );
+        instance.direction = data.direction;
+        instance.protocol = data.protocol;
+        instance.uri = data.uri;
+        return instance;
+    }
+}
+
 export class FieldStatusInfo {
     additionalInfo: string;
     fieldStatus: FieldStatus;
@@ -2336,82 +2461,19 @@ export class GuessSchema {
     }
 }
 
-export class TransportProtocol {
-    '@class':
-        | 'org.apache.streampipes.model.grounding.KafkaTransportProtocol'
-        | 'org.apache.streampipes.model.grounding.MqttTransportProtocol'
-        | 'org.apache.streampipes.model.grounding.NatsTransportProtocol'
-        | 'org.apache.streampipes.model.grounding.PulsarTransportProtocol';
-    'brokerHostname': string;
-    'elementId': string;
-    'topicDefinition': TopicDefinitionUnion;
+export class ImpactItem {
+    depth: number;
+    node: TopologyNode;
+    path: string[];
 
-    static 'fromData'(
-        data: TransportProtocol,
-        target?: TransportProtocol,
-    ): TransportProtocol {
+    static fromData(data: ImpactItem, target?: ImpactItem): ImpactItem {
         if (!data) {
             return data;
         }
-        const instance = target || new TransportProtocol();
-        instance['@class'] = data['@class'];
-        instance.brokerHostname = data.brokerHostname;
-        instance.elementId = data.elementId;
-        instance.topicDefinition = TopicDefinition.fromDataUnion(
-            data.topicDefinition,
-        );
-        return instance;
-    }
-
-    static 'fromDataUnion'(
-        data: TransportProtocolUnion,
-    ): TransportProtocolUnion {
-        if (!data) {
-            return data;
-        }
-        switch (data['@class']) {
-            case 'org.apache.streampipes.model.grounding.KafkaTransportProtocol':
-                return KafkaTransportProtocol.fromData(data);
-            case 'org.apache.streampipes.model.grounding.MqttTransportProtocol':
-                return MqttTransportProtocol.fromData(data);
-            case 'org.apache.streampipes.model.grounding.NatsTransportProtocol':
-                return NatsTransportProtocol.fromData(data);
-            case 'org.apache.streampipes.model.grounding.PulsarTransportProtocol':
-                return PulsarTransportProtocol.fromData(data);
-        }
-    }
-}
-
-export class KafkaTransportProtocol extends TransportProtocol {
-    '@class': 'org.apache.streampipes.model.grounding.KafkaTransportProtocol';
-    'acks': string;
-    'batchSize': string;
-    'bootstrapServers': string;
-    'groupId': string;
-    'kafkaPort': number;
-    'lingerMs': number;
-    'maxRequestSize': string;
-    'messageMaxBytes': string;
-    'offset': string;
-
-    static 'fromData'(
-        data: KafkaTransportProtocol,
-        target?: KafkaTransportProtocol,
-    ): KafkaTransportProtocol {
-        if (!data) {
-            return data;
-        }
-        const instance = target || new KafkaTransportProtocol();
-        super.fromData(data, instance);
-        instance.acks = data.acks;
-        instance.batchSize = data.batchSize;
-        instance.bootstrapServers = data.bootstrapServers;
-        instance.groupId = data.groupId;
-        instance.kafkaPort = data.kafkaPort;
-        instance.lingerMs = data.lingerMs;
-        instance.maxRequestSize = data.maxRequestSize;
-        instance.messageMaxBytes = data.messageMaxBytes;
-        instance.offset = data.offset;
+        const instance = target || new ImpactItem();
+        instance.depth = data.depth;
+        instance.node = TopologyNode.fromData(data.node);
+        instance.path = __getCopyArrayFn(__identity<string>())(data.path);
         return instance;
     }
 }
@@ -2677,44 +2739,6 @@ export class MoveRuleDescription extends SchemaTransformationRuleDescription {
         super.fromData(data, instance);
         instance.newRuntimeKey = data.newRuntimeKey;
         instance.oldRuntimeKey = data.oldRuntimeKey;
-        return instance;
-    }
-}
-
-export class MqttTransportProtocol extends TransportProtocol {
-    '@class': 'org.apache.streampipes.model.grounding.MqttTransportProtocol';
-    'port': number;
-
-    static 'fromData'(
-        data: MqttTransportProtocol,
-        target?: MqttTransportProtocol,
-    ): MqttTransportProtocol {
-        if (!data) {
-            return data;
-        }
-        const instance = target || new MqttTransportProtocol();
-        super.fromData(data, instance);
-        instance.port = data.port;
-        return instance;
-    }
-}
-
-export class NatsTransportProtocol extends TransportProtocol {
-    '@class': 'org.apache.streampipes.model.grounding.NatsTransportProtocol';
-    'port': number;
-    'token': string;
-
-    static 'fromData'(
-        data: NatsTransportProtocol,
-        target?: NatsTransportProtocol,
-    ): NatsTransportProtocol {
-        if (!data) {
-            return data;
-        }
-        const instance = target || new NatsTransportProtocol();
-        super.fromData(data, instance);
-        instance.port = data.port;
-        instance.token = data.token;
         return instance;
     }
 }
@@ -3401,22 +3425,6 @@ export class PropertyValueSpecification {
         instance.maxValue = data.maxValue;
         instance.minValue = data.minValue;
         instance.step = data.step;
-        return instance;
-    }
-}
-
-export class PulsarTransportProtocol extends TransportProtocol {
-    '@class': 'org.apache.streampipes.model.grounding.PulsarTransportProtocol';
-
-    static 'fromData'(
-        data: PulsarTransportProtocol,
-        target?: PulsarTransportProtocol,
-    ): PulsarTransportProtocol {
-        if (!data) {
-            return data;
-        }
-        const instance = target || new PulsarTransportProtocol();
-        super.fromData(data, instance);
         return instance;
     }
 }
@@ -4170,6 +4178,7 @@ export class SpServiceRegistration implements Storable {
     rev: string;
     scheme: string;
     status: SpServiceStatus;
+    supportedProtocols: string[];
     supportedScriptLanguages: ScriptMetadata[];
     svcGroup: string;
     svcId: string;
@@ -4197,6 +4206,9 @@ export class SpServiceRegistration implements Storable {
         instance.rev = data.rev;
         instance.scheme = data.scheme;
         instance.status = data.status;
+        instance.supportedProtocols = __getCopyArrayFn(__identity<string>())(
+            data.supportedProtocols,
+        );
         instance.supportedScriptLanguages = __getCopyArrayFn(
             ScriptMetadata.fromData,
         )(data.supportedScriptLanguages);
@@ -4369,6 +4381,188 @@ export class TimestampTranfsformationRuleDescription extends ValueTransformation
         instance.mode = data.mode;
         instance.multiplier = data.multiplier;
         instance.runtimeKey = data.runtimeKey;
+        return instance;
+    }
+}
+
+export class TopologyEdge {
+    attributes: EndpointAttribute[];
+    relation: string;
+    source: string;
+    target: string;
+
+    static fromData(data: TopologyEdge, target?: TopologyEdge): TopologyEdge {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new TopologyEdge();
+        instance.attributes = __getCopyArrayFn(EndpointAttribute.fromData)(
+            data.attributes,
+        );
+        instance.relation = data.relation;
+        instance.source = data.source;
+        instance.target = data.target;
+        return instance;
+    }
+}
+
+export class TopologyFinding {
+    message: string;
+    nodeId: string;
+    reason: string;
+    relatedNodeIds: string[];
+    rule: string;
+    severity: TopologyFindingSeverity;
+
+    static fromData(
+        data: TopologyFinding,
+        target?: TopologyFinding,
+    ): TopologyFinding {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new TopologyFinding();
+        instance.message = data.message;
+        instance.nodeId = data.nodeId;
+        instance.reason = data.reason;
+        instance.relatedNodeIds = __getCopyArrayFn(__identity<string>())(
+            data.relatedNodeIds,
+        );
+        instance.rule = data.rule;
+        instance.severity = data.severity;
+        return instance;
+    }
+}
+
+export class TopologyFindingRuleDescription {
+    contributedBy: string;
+    description: string;
+    id: string;
+    label: string;
+
+    static fromData(
+        data: TopologyFindingRuleDescription,
+        target?: TopologyFindingRuleDescription,
+    ): TopologyFindingRuleDescription {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new TopologyFindingRuleDescription();
+        instance.contributedBy = data.contributedBy;
+        instance.description = data.description;
+        instance.id = data.id;
+        instance.label = data.label;
+        return instance;
+    }
+}
+
+export class TopologyFindings {
+    failedRules: string[];
+    findings: TopologyFinding[];
+    nodeTypes: TopologyNodeType[];
+    nodes: TopologyNode[];
+    rules: TopologyFindingRuleDescription[];
+
+    static fromData(
+        data: TopologyFindings,
+        target?: TopologyFindings,
+    ): TopologyFindings {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new TopologyFindings();
+        instance.failedRules = __getCopyArrayFn(__identity<string>())(
+            data.failedRules,
+        );
+        instance.findings = __getCopyArrayFn(TopologyFinding.fromData)(
+            data.findings,
+        );
+        instance.nodeTypes = __getCopyArrayFn(TopologyNodeType.fromData)(
+            data.nodeTypes,
+        );
+        instance.nodes = __getCopyArrayFn(TopologyNode.fromData)(data.nodes);
+        instance.rules = __getCopyArrayFn(
+            TopologyFindingRuleDescription.fromData,
+        )(data.rules);
+        return instance;
+    }
+}
+
+export class TopologyGraph {
+    edges: TopologyEdge[];
+    nodeTypes: TopologyNodeType[];
+    nodes: TopologyNode[];
+    truncated: boolean;
+
+    static fromData(
+        data: TopologyGraph,
+        target?: TopologyGraph,
+    ): TopologyGraph {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new TopologyGraph();
+        instance.edges = __getCopyArrayFn(TopologyEdge.fromData)(data.edges);
+        instance.nodeTypes = __getCopyArrayFn(TopologyNodeType.fromData)(
+            data.nodeTypes,
+        );
+        instance.nodes = __getCopyArrayFn(TopologyNode.fromData)(data.nodes);
+        instance.truncated = data.truncated;
+        return instance;
+    }
+}
+
+export class TopologyNode {
+    assetIds: string[];
+    attributes: { [index: string]: string };
+    elementId: string;
+    id: string;
+    label: string;
+    status: TopologyNodeStatus;
+    type: string;
+
+    static fromData(data: TopologyNode, target?: TopologyNode): TopologyNode {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new TopologyNode();
+        instance.assetIds = __getCopyArrayFn(__identity<string>())(
+            data.assetIds,
+        );
+        instance.attributes = __getCopyObjectFn(__identity<string>())(
+            data.attributes,
+        );
+        instance.elementId = data.elementId;
+        instance.id = data.id;
+        instance.label = data.label;
+        instance.status = data.status;
+        instance.type = data.type;
+        return instance;
+    }
+}
+
+export class TopologyNodeType {
+    contributedBy: string;
+    detailRoute: string;
+    icon: string;
+    id: string;
+    label: string;
+    layer: TopologyLayer;
+
+    static fromData(
+        data: TopologyNodeType,
+        target?: TopologyNodeType,
+    ): TopologyNodeType {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new TopologyNodeType();
+        instance.contributedBy = data.contributedBy;
+        instance.detailRoute = data.detailRoute;
+        instance.icon = data.icon;
+        instance.id = data.id;
+        instance.label = data.label;
+        instance.layer = data.layer;
         return instance;
     }
 }
@@ -4629,6 +4823,12 @@ export type DatasetMetadataSchemaUpdateStrategy =
 
 export type EdgeValidationStatusType = 'COMPLETE' | 'INCOMPLETE' | 'INVALID';
 
+export type EndpointDirection = 'INBOUND' | 'OUTBOUND';
+
+export type EndpointResolutionModelType = 'ADAPTER' | 'DATA_SINK';
+
+export type EndpointResolutionStatus = 'OK' | 'UNSUPPORTED' | 'FAILED';
+
 export type EventPropertyUnion =
     EventPropertyList | EventPropertyNested | EventPropertyPrimitive;
 
@@ -4740,6 +4940,14 @@ export type StreamTransformationRuleDescriptionUnion =
 export type TopicDefinitionUnion =
     SimpleTopicDefinition | WildcardTopicDefinition;
 
+export type TopologyFindingSeverity = 'ERROR' | 'WARNING' | 'INFO';
+
+export type TopologyLayer =
+    'SOURCE' | 'INGEST' | 'PROCESS' | 'STORE' | 'CONSUME' | 'PRESENT';
+
+export type TopologyNodeStatus =
+    'RUNNING' | 'STOPPED' | 'WARNING' | 'ERROR' | 'NONE';
+
 export type TransformationRuleDescriptionUnion =
     | AddTimestampRuleDescription
     | AddValueTransformationRuleDescription
@@ -4753,12 +4961,6 @@ export type TransformationRuleDescriptionUnion =
     | MoveRuleDescription
     | ChangeDatatypeTransformationRuleDescription
     | CorrectionValueTransformationRuleDescription;
-
-export type TransportProtocolUnion =
-    | KafkaTransportProtocol
-    | MqttTransportProtocol
-    | NatsTransportProtocol
-    | PulsarTransportProtocol;
 
 export type ValidationInfoLevel = 'INFO' | 'ERROR';
 

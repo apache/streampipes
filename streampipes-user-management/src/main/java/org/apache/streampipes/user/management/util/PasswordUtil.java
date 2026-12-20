@@ -18,6 +18,8 @@
 
 package org.apache.streampipes.user.management.util;
 
+import org.apache.streampipes.model.client.user.UserAccount;
+
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 
@@ -48,6 +50,17 @@ public class PasswordUtil {
     SecretKeyFactory skf = SecretKeyFactory.getInstance(SECRET_KEY_ALGORITHM_NAME);
     byte[] hash = skf.generateSecret(spec).getEncoded();
     return iterations + ":" + toHex(salt) + ":" + toHex(hash);
+  }
+
+  public static String hashNewLocalPassword(UserAccount account, String newPassword)
+      throws NoSuchAlgorithmException, InvalidKeySpecException {
+    if (!UserAccount.LOCAL.equals(account.getProvider())) {
+      throw new IllegalArgumentException("The password is managed by the external identity provider.");
+    }
+    if (newPassword == null || newPassword.isBlank()) {
+      throw new IllegalArgumentException("A new password is required.");
+    }
+    return encryptPassword(newPassword);
   }
 
   private static String toHex(byte[] array) {

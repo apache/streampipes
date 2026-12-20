@@ -25,6 +25,10 @@
     border-bottom: 1px solid var(--color-border-subtle);
 }
 
+:host(.secondary-toolbar--no-border-top) {
+    border-top: none;
+}
+
 :host(.secondary-toolbar--padded) {
     padding: var(--space-xs) var(--space-md);
 }

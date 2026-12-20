@@ -19,34 +19,27 @@ package org.apache.streampipes.rest.impl.dataset;
 
 import org.apache.streampipes.dataexplorer.api.IDatasetMetadataManagement;
 import org.apache.streampipes.dataexplorer.management.DataExplorerDispatcher;
-import org.apache.streampipes.manager.pipeline.update.ChartSchemaUpdateCoordinator;
 import org.apache.streampipes.model.client.user.DefaultPrivilege;
+import org.apache.streampipes.model.dataset.DatasetMetadata;
+import org.apache.streampipes.model.message.Notifications;
 import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.resource.management.permission.SpPermissionEvaluator;
 import org.apache.streampipes.rest.core.base.impl.AbstractAuthGuardedRestResource;
-import org.apache.streampipes.storage.api.explorer.IDatasetMetadataStorage;
+import org.apache.streampipes.rest.shared.exception.SpMessageException;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-import java.util.Objects;
+import java.util.Optional;
 
 public class AbstractDatasetResource extends AbstractAuthGuardedRestResource {
 
   final IDatasetMetadataManagement datasetMetadataManagement;
-  private final IDatasetMetadataStorage datasetMetadataStorage;
-  protected final ChartSchemaUpdateCoordinator chartSchemaUpdateCoordinator;
   private final SpResourceManager resourceManager;
 
-  public AbstractDatasetResource(ChartSchemaUpdateCoordinator chartSchemaUpdateCoordinator,
-                                  SpResourceManager resourceManager) {
-    this.chartSchemaUpdateCoordinator = chartSchemaUpdateCoordinator;
+  public AbstractDatasetResource(SpResourceManager resourceManager) {
     this.resourceManager = resourceManager;
-    this.datasetMetadataStorage = resourceManager.manageDataLakeMeasures().getDb();
-    this.datasetMetadataManagement = new DataExplorerDispatcher().getSchemaManagement(
-            chartSchemaUpdateCoordinator,
-            resourceManager.managePermissions().getDb(),
-            resourceManager.manageDataLakeMeasures().getDb(),
-            resourceManager.getResourceDeletionManager());
+    this.datasetMetadataManagement = new DataExplorerDispatcher().getSchemaManagement(resourceManager);
   }
 
   /**
@@ -68,24 +61,44 @@ public class AbstractDatasetResource extends AbstractAuthGuardedRestResource {
   }
 
   /**
-   * required by Spring expression, do not delete if IDE shows this as unused
-   * @param measurementName the name of the data lake measure
-   * @param permission read or write privilege
-   * @return true if user has permission, false if not or measure does not exist
+   * Resolves the dataset a caller refers to, either by its element ID or by its current name.
    */
-  public boolean checkPermissionByName(String measurementName,
-                                       String permission) {
+  protected Optional<DatasetMetadata> resolveDataset(String identifier) {
+    return datasetMetadataManagement.resolve(identifier);
+  }
 
-    var measure = datasetMetadataStorage.getByMeasureName(measurementName);
-    if (Objects.nonNull(measure)) {
-      var spPermissionEvaluator = new SpPermissionEvaluator(resourceManager.managePermissions().getDb());
-      var authentication = SecurityContextHolder.getContext()
-          .getAuthentication();
-      return spPermissionEvaluator.hasPermission(
-          authentication,
-          measure.getElementId(),
-          permission);
-    }
-    return false;
+  /**
+   * required by Spring expression, do not delete if IDE shows this as unused
+   * @param identifier the element ID or the current name of the dataset
+   * @param permission read or write privilege
+   * @return false if the dataset exists and the user has no permission. An unknown identifier passes, so that the
+   * endpoint can answer "not found", for example for the former name of a renamed dataset.
+   */
+  public boolean hasDatasetPermission(String identifier,
+                                      String permission) {
+    return resolveDataset(identifier)
+        .map(dataset -> hasPermission(dataset, permission))
+        .orElse(true);
+  }
+
+  /**
+   * Resolves the dataset like {@link #resolveDataset(String)} and answers the request with "not found" if there is
+   * none.
+   */
+  protected DatasetMetadata requireDataset(String identifier) {
+    return resolveDataset(identifier)
+        .orElseThrow(() -> new SpMessageException(
+            HttpStatus.NOT_FOUND, Notifications.error("Dataset %s not found".formatted(identifier))));
+  }
+
+  protected boolean hasPermission(DatasetMetadata dataset,
+                                  String permission) {
+    var spPermissionEvaluator = new SpPermissionEvaluator(resourceManager.managePermissions().getDb());
+    var authentication = SecurityContextHolder.getContext()
+        .getAuthentication();
+    return spPermissionEvaluator.hasPermission(
+        authentication,
+        dataset.getElementId(),
+        permission);
   }
 }

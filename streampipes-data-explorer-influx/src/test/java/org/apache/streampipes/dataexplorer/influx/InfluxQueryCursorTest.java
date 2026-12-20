@@ -138,7 +138,8 @@ class InfluxQueryCursorTest {
     var backend = new InfluxQueryBackend("db", () -> connection);
     var dataset = new org.apache.streampipes.model.dataset.DatasetMetadata();
     dataset.setElementId("catalog-id");
-    dataset.setMeasureName("physical");
+    dataset.setMeasureName("Logical name");
+    dataset.setStorageName("physical");
     var cursor = backend.open(dataset,
         org.apache.streampipes.dataexplorer.api.query.QuerySpec.builder().select("*").build());
     cursor.close();

@@ -32,7 +32,8 @@ import com.google.gson.annotations.SerializedName;
 @TsModel
 public class DatasetMetadata implements Storable {
 
-  public static final String ASSERTION_ERROR_MESSAGE = "timestamp field requires a stream prefix (e.g. s0::timestamp)";
+  public static final String ASSERTION_ERROR_MESSAGE =
+      "timestamp field must be a runtime name or a qualified selector (e.g. s0::timestamp)";
   private static final String STREAM_PREFIX_DELIMITER = "::";
 
   protected @SerializedName("_id") String elementId;
@@ -41,6 +42,16 @@ public class DatasetMetadata implements Storable {
   private @SerializedName("_rev") String rev;
 
   private String measureName;
+
+  /**
+   * Physical name of the dataset in the time series storage. Assigned by the server on creation and immutable.
+   */
+  private String storageName;
+
+  /**
+   * Optional free text set by the user. Not set by the dataset sink or the CSV import.
+   */
+  private String description;
 
   private String timestampField;
   private EventSchema eventSchema;
@@ -60,6 +71,8 @@ public class DatasetMetadata implements Storable {
     this.elementId = other.getElementId();
     this.rev = other.getRev();
     this.measureName = other.getMeasureName();
+    this.storageName = other.getStorageName();
+    this.description = other.getDescription();
     this.timestampField = other.getTimestampField();
     this.eventSchema = other.getEventSchema() != null ? new EventSchema(other.getEventSchema()) : null;
     this.pipelineId = other.getPipelineId();
@@ -94,6 +107,22 @@ public class DatasetMetadata implements Storable {
 
   public void setMeasureName(String measureName) {
     this.measureName = measureName;
+  }
+
+  public String getStorageName() {
+    return storageName;
+  }
+
+  public void setStorageName(String storageName) {
+    this.storageName = storageName;
+  }
+
+  public String getDescription() {
+    return description;
+  }
+
+  public void setDescription(String description) {
+    this.description = description;
   }
 
   public EventSchema getEventSchema() {
@@ -133,7 +162,8 @@ public class DatasetMetadata implements Storable {
   }
 
   public void setTimestampField(String timestampField) {
-    assert timestampField.split(STREAM_PREFIX_DELIMITER).length == 2 : ASSERTION_ERROR_MESSAGE;
+    assert !timestampField.isBlank() && (!timestampField.contains(STREAM_PREFIX_DELIMITER)
+        || timestampField.split(STREAM_PREFIX_DELIMITER).length == 2) : ASSERTION_ERROR_MESSAGE;
     this.timestampField = timestampField;
   }
 

@@ -17,6 +17,7 @@
  */
 
 export * from './lib/dialog/base-dialog/base-dialog.model';
+export * from './lib/components/favorite-button/favorite-button.component';
 export * from './lib/dialog/base-dialog/base-dialog.service';
 export * from './lib/dialog/base-dialog/dialog-ref';
 export * from './lib/dialog/data-download-dialog/data-download-dialog.component';
@@ -38,6 +39,7 @@ export * from './lib/dialog/object-manage-dialog/object-manage-dialog.component'
 export * from './lib/dialog/object-manage-dialog/model/object-manage-model.model';
 
 export * from './lib/components/asset-browser/asset-browser-toolbar/asset-browser-toolbar.component';
+export * from './lib/components/asset-browser/asset-browser-toolbar/asset-browser-filter/asset-browser-filter-areas/asset-browser-filter-areas.component';
 export * from './lib/components/basic-header-title/header-title.component';
 export * from './lib/components/basic-inner-panel/basic-inner-panel.component';
 export * from './lib/components/basic-field-description/basic-field-description.component';
@@ -112,3 +114,7 @@ export * from './lib/components/feature-card-host/feature-card.service';
 export * from './lib/pipes/sort-by-runtime-name.pipe';
 
 export * from './lib/services/ui-update.service';
+
+export * from './lib/range-selection/range-selection.directive';
+
+export * from './lib/components/file-drop/file-drop.component';

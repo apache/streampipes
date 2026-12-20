@@ -36,6 +36,29 @@ are in `PRODUCT.md`.
 - Typography: \_typography.scss
 - Spacing: \_spacing.scss
 
+#### Deployment branding
+
+Set optional properties in the deployment's `_custom-variables.scss`. Use
+`:root` for shared values and `.light-mode` and `.dark-mode` for colors
+that depend on the surface. Keep foreground and background pairs together.
+
+| Property                                                                                                | Applies to                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `--font-family`                                                                                         | Full font stack for body, headings, navigation, shared controls and Material. Supply the font files in the consuming build. |
+| `--color-canvas`, `--color-surface`                                                                     | Main content background and Material surfaces                                                                               |
+| `--color-on-surface`, `--color-on-surface-variant`                                                      | Main text and secondary Material text                                                                                       |
+| `--color-on-primary`                                                                                    | Foreground on primary surfaces                                                                                              |
+| `--color-action`, `--color-on-action`                                                                   | Filled primary buttons, including hover and pressed states. Links and focus retain the primary role.                        |
+| `--color-menubar-icon-selected`                                                                         | Selected navigation icon in both sidebar widths                                                                             |
+| `--color-tab-indicator`                                                                                 | Active underline in Material tabs and `sp-page-nav-tabs`                                                                    |
+| `--color-on-success`, `--color-on-warning`, `--color-on-error`, `--color-on-info`, `--color-on-neutral` | Foreground of solid `sp-label` tones. Explicit label colors keep their computed contrast.                                   |
+
+Deployments that provide their own `AppConstants` can set `LOGO_URL` for
+login, setup, startup and kiosk screens and `NAVIGATION_LOGO_URL` for the
+sidebar. Package those assets with the app, for example as
+`assets/img/sp/brand.svg`. Each omitted path uses its existing PNG.
+The `spAppLogo` directive reads `APP_NAME` for alternative text.
+
 ### 4. UI Components
 
 #### Basic Layouts
@@ -121,6 +144,9 @@ consuming component. It works without a workspace and projects arbitrary content
 The toolbar supplies the shared surface, bottom divider, and compact spacing.
 The consumer owns control layout, accessible labels, and behavior. Set
 `[padding]="false"` when projecting a component that already supplies spacing.
+Directly below page tabs, set `[borderTop]="false"` and add no spacing above
+the toolbar: the tab divider is its top edge, as with the table toolbar on the
+Pipelines page (`sp-table [noToolbarBorderTop]="true"`).
 An empty toolbar is hidden. `sp-workspace-container` uses this component internally;
 existing content marked with `workspaceToolbar` needs no changes.
 
@@ -147,6 +173,11 @@ Use `sp-basic-header-title-component` only for embedded headings where a
 Level can be either 1, 2 or 3. Do not use level 1 as a second page title below
 `sp-page-header`. Prefer `sp-split-section` for titled content groups.
 
+The component draws the heading mark, the short primary bar before the title
+(DESIGN.md, "The Heading Mark Rule"). Never recreate it with a local
+`border-left`; restyle it only through `--heading-mark-color`,
+`--heading-mark-width`, `--heading-mark-radius` and `--heading-mark-gap`.
+
 #### Sections
 
 In some views it might make sense to organize the layout based on panels.
@@ -157,6 +188,29 @@ In some views it might make sense to organize the layout based on panels.
 
 Use level to control the size of the section header and margins.
 In views with enough space, we use level=2. In dialogs and in dense layouts, we use level=3.
+
+#### Inner panels
+
+Use `sp-basic-inner-panel` for a bordered, titled block inside a page or a wizard step,
+for example a group of settings or a preview. Its title is the same
+`sp-basic-header-title-component` (with the heading mark) that `sp-split-section` uses;
+pass an optional `description`. `level` is 2 (default) for panels that are sections of a
+page or wizard step, and 3 for panels nested in a section or placed side by side, so the
+panel title always stays above the field labels inside it. Project header actions with the `header` attribute.
+
+```html
+<sp-basic-inner-panel [panelTitle]="A" [description]="B">
+  <button header mat-button>Action</button>
+  ...
+</sp-basic-inner-panel>
+```
+
+`padding` is `default` for form content, `compact` for lists that bring their own
+row spacing, and `none` for tables and previews that run to the panel edge;
+`compact` and `none` add a divider under the header. Set `[collapsible]="true"` and
+bind `[(collapsed)]` for an optional block. Space stacked panels from the parent
+(`flex-col gap-lg`); `innerPadding`, `outerMargin`, `headerHeight` and
+`headerBackground` are deprecated.
 
 #### Status
 
@@ -281,6 +335,25 @@ To render smaller inputs in a dense layout, assign the CSS class `form-field-sma
 
 You can also define an optional tooltip which is shown above the label.
 
+#### File uploads
+
+Use `sp-file-drop` for a file picker with a large drag-and-drop target. Pass
+translated instructions, a short file-type description and a browse-button label.
+The component displays selected filenames below the target and emits
+`filesSelected` for both picker selections and drops. Keep upload progress,
+validation and actions in the feature dialog. Set `multiple` for multi-file uploads.
+
+```html
+<sp-file-drop
+  accept=".csv,text/csv"
+  [label]="'Drag and drop a CSV file here' | translate"
+  [description]="'CSV files only' | translate"
+  [browseLabel]="'Browse files' | translate"
+  [fileNames]="selectedFileNames"
+  (filesSelected)="onFilesSelected($event)"
+></sp-file-drop>
+```
+
 #### Search Select
 
 Use `sp-search-select` when users need to select one or more items from a searchable list, such as datasets, labels, sites, asset types, users, roles or groups.
@@ -400,8 +473,40 @@ For compact inline loading states, use a smaller diameter and row layout:
 #### Tables
 
 For rendering tables, always use the `sp-table` component which comes with pre-defined features for paging, sorting and layout. For server-paged results, set `[showPaginator]="false"` and provide feature-specific pagination controls; this disables client-side pagination. Set `[rowsClickable]="true"` and handle `(rowClicked)` for row activation by click, Enter or Space; nested controls retain their own keyboard behavior.
+For a native table with a flexible name column, put `sp-table-name-column` on
+one data cell per row. Place the name in a span followed by an optional
+`<small class="truncate">` with a tooltip for the full description. Long
+identifiers wrap within the column. Headers inherit the shared semibold weight.
+
 In most cases, table actions should be shown in a popup menu to ensure a clean UI.
 Check the examples to see how to add table actions.
+
+##### Checkbox range selection
+
+`sp-table` supports Shift-click and Shift-Space range selection when
+`showSelectionCheckboxes` is enabled. Arrow keys move checkbox focus; Shift+Arrow
+extends the range, and Space toggles the focused checkbox. The last ordinary activation sets the anchor;
+its checked state determines whether the range is selected or deselected. Ranges
+follow rendered order on the current page, skip disabled items and reset the anchor
+when the visible checkbox sequence changes.
+
+Enabled in Adapter, Pipeline and Data Lake overviews, account/group assignments,
+and application import/export checkbox lists.
+
+For other lists, import `SpRangeSelectionDirective`, add `spRangeSelection` to the
+container and `spRangeSelectionItem` to participating checkboxes. Leave header and
+setting checkboxes unmarked. An optional stable `[spRangeSelection]` context also
+resets the anchor when its value changes.
+
+```html
+<div [spRangeSelection]="items">
+  @for (item of items; track item.id) {
+  <mat-checkbox spRangeSelectionItem [(ngModel)]="item.selected">
+    {{ item.name }}
+  </mat-checkbox>
+  }
+</div>
+```
 
 ### Localization & Internationalization (i18n)
 
