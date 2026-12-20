@@ -110,7 +110,7 @@
     "cypress-multi-reporters": "^2.0.5",
     "deepl-node": "^2.0.0",
     "eslint": "^10.17.0",
-    "eslint-config-prettier": "^10.0.1",
+    "eslint-config-prettier": "^10.2.0",
     "husky": "^9.1.7",
     "js-yaml": "^5.5.0",
     "jsdom": "^31.0.1",
