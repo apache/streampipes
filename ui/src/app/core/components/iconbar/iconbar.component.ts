@@ -22,13 +22,20 @@ import { MatIcon } from '@angular/material/icon';
 import { MatDivider } from '@angular/material/divider';
 import { TranslatePipe } from '@ngx-translate/core';
 import { UpperCasePipe } from '@angular/common';
+import { AppLogoDirective } from '../app-logo.directive';
 
 @Component({
     selector: 'sp-iconbar',
     templateUrl: './iconbar.component.html',
     styleUrls: ['./iconbar.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [MatIcon, MatDivider, TranslatePipe, UpperCasePipe],
+    imports: [
+        AppLogoDirective,
+        MatIcon,
+        MatDivider,
+        TranslatePipe,
+        UpperCasePipe,
+    ],
 })
 export class IconbarComponent
     extends BaseNavigationComponent

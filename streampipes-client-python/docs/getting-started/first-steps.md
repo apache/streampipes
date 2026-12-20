@@ -50,39 +50,53 @@ CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
 Otherwise, you need to start docker first.
 Please read the full guide on how to start StreamPipes with `docker compose` [here](https://streampipes.apache.org/docs/configure-operate-deployment/).
 
-#### Setup StreamPipes with NATS as message broker
-The following shows how you can set up a StreamPipes instance that uses [NATS](https://docs.nats.io/) as messaging layer.
-So in this scenario, we will go with `docker-compose.nats.yml`.
-Thereby, when running locally, we need to add the following port mapping entry to `services.nats.ports`:
-```yaml
-- 4222:4222
-```
+From the StreamPipes repository root, change to the installer directory and choose one of the two brokers below:
 
-After this modification is applied, StreamPipes can simply be started with this command:
 ```bash
-docker-compose -f docker-compose.nats.yml up -d
+cd installer/compose
 ```
 
-Once all services are started, you can access StreamPipes via `http://localhost`.
+The start script generates the required credentials in `.env` on first startup and reuses them on subsequent starts.
+
+#### Setup StreamPipes with NATS as message broker
+
+NATS is the default broker in `docker-compose.yml`. If your Python code consumes or publishes events from the host,
+add the following port mapping to the existing `nats` service in that file and set `BROKER-HOST` to `localhost` in your Python environment:
+
+```yaml
+ports:
+  - "127.0.0.1:4222:4222"
+```
+
+```bash
+./start
+```
+
+On Windows, run `.\start.cmd` instead.
 
 #### Setup StreamPipes with Kafka as message broker
-Alternatively, you can use `docker-compose.yml` to start StreamPipes with Kafka as messaging layer.
-When running locally we have to modify `services.kafka.environment` and add the ports to `services.kafka.ports`:
+
+Choose `docker-compose.kafka.yml` for Kafka. It already advertises `localhost:9094` to host clients.
+To exchange events from the host, add the following port mapping to the existing `kafka` service in that file
+and set `BROKER-HOST` to `localhost` and `KAFKA-PORT` to `9094` in your Python environment:
+
 ```yaml
-environment:
-  KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,OUTSIDE:PLAINTEXT
-  KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://:9092,OUTSIDE://localhost:9094
-  KAFKA_LISTENERS: PLAINTEXT://:9092,OUTSIDE://:9094
-...
 ports:
-  - 9094:9094
-```
-Then, you need to execute the following command:
-```bash
-docker-compose -f docker-compose.yml up -d
+  - "127.0.0.1:9094:9094"
 ```
 
-Once all services are started, you can access StreamPipes via `http://localhost`.
+```bash
+COMPOSE_FILE=docker-compose.kafka.yml ./start
+```
+
+On Windows PowerShell, run:
+
+```powershell
+$env:COMPOSE_FILE = "docker-compose.kafka.yml"
+.\start.cmd
+```
+
+Once the selected stack is running, open StreamPipes at `http://localhost`.
 
 In case you want to have more control over your StreamPipes setup,
 you might take a look at our [deployment CLI](https://streampipes.apache.org/docs/extend-cli/).

@@ -23,7 +23,6 @@ import org.apache.streampipes.extensions.api.connect.context.IAdapterGuessSchema
 import org.apache.streampipes.extensions.api.connect.context.IAdapterRuntimeContext;
 import org.apache.streampipes.extensions.api.extractor.IAdapterParameterExtractor;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
-import org.apache.streampipes.model.connect.guess.GuessSchema;
 import org.apache.streampipes.model.connect.guess.SampleData;
 
 public interface StreamPipesAdapter {
@@ -43,8 +42,6 @@ public interface StreamPipesAdapter {
    */
   default void preprocessAdapterDescription(AdapterDescription adapterDescription) {}
 
-  ;
-
   void onAdapterStarted(
       IAdapterParameterExtractor extractor,
       IEventCollector collector,
@@ -55,13 +52,6 @@ public interface StreamPipesAdapter {
       IAdapterParameterExtractor extractor,
       IAdapterRuntimeContext adapterRuntimeContext
   ) throws AdapterException;
-
-    @Deprecated(forRemoval = true, since = "0.98.0")
-    default GuessSchema onSchemaRequested(
-      IAdapterParameterExtractor extractor,
-      IAdapterGuessSchemaContext adapterGuessSchemaContext) throws AdapterException {
-    throw new UnsupportedOperationException("Event preview is not supported by this adapter.");
-  }
 
   SampleData onSampleDataRequested(
       IAdapterParameterExtractor extractor,

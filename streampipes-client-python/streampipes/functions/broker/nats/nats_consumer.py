@@ -20,6 +20,7 @@ from collections.abc import AsyncIterator
 from nats import connect
 
 from streampipes.functions.broker import Consumer
+from streampipes.functions.broker.internal_broker import InternalBrokerConfig
 
 logger = logging.getLogger(__name__)
 
@@ -27,25 +28,21 @@ logger = logging.getLogger(__name__)
 class NatsConsumer(Consumer):
     """Implementation of a consumer for NATS"""
 
-    async def _make_connection(self, hostname: str, port: int) -> None:
-        """Helper function to connect to a server.
+    async def _make_connection(self, config: InternalBrokerConfig) -> None:
+        """Helper function to connect to the NATS servers.
 
         Parameters
         ----------
-
-        hostname: str
-            The hostname of the server, which the broker connects to.
-
-        port: int
-            The port number of the connection.
+        config: InternalBrokerConfig
+            The connection settings of the internal broker.
 
         Returns
         -------
         None
-
         """
-        self.nats_client = await connect([f"nats://{hostname}:{port}"])
-        logger.info(f"Connecting to NATS at {hostname}:{port}")
+        servers = [f"nats://{endpoint}" for endpoint in config.endpoints]
+        self.nats_client = await connect(servers, token=config.token)
+        logger.info(f"Connecting to NATS at {', '.join(config.endpoints)}")
 
     async def _create_subscription(self) -> None:
         """Creates a subscription to a data stream.

@@ -33,6 +33,7 @@
                     mat-flat-button
                     color="accent"
                     class="small-button btn-margin"
+                    [disabled]="disabled"
                     (click)="selectAllEmitter.emit()"
                 >
                     {{ 'All' | translate }}
@@ -42,6 +43,7 @@
                     mat-flat-button
                     class="small-button mat-basic btn-margin"
                     [attr.data-cy]="'filters-deselect-' + title"
+                    [disabled]="disabled"
                     (click)="deselectAllEmitter.emit()"
                 >
                     {{ 'None' | translate }}

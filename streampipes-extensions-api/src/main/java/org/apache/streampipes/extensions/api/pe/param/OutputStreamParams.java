@@ -44,7 +44,7 @@ public class OutputStreamParams implements Serializable {
   }
 
   private SourceInfo makeSourceInfo(EventGrounding eventGrounding) {
-    return new SourceInfo(eventGrounding.getTransportProtocol().getTopicDefinition()
+    return new SourceInfo(eventGrounding.getTopicDefinition()
         .getActualTopicName(), "o");
   }
 

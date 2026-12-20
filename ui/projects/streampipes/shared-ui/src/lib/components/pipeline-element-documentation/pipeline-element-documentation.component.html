@@ -18,6 +18,7 @@
 
 @if (documentationMarkdown && !error) {
     <markdown
+        class="sp-markdown-documentation"
         [data]="documentationMarkdown"
         [ngClass]="useStyling ? 'note' : ''"
         data-cy="pipeline-element-documentation-markdown"

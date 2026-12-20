@@ -23,8 +23,7 @@
             [checked]="isSelected(field)"
             (change)="toggleFieldSelection(field)"
         >
-            <b>{{ field.runtimeName }}</b
-            ><br />
+            <b>{{ field.runtimeName }}</b><br />
             <small>
                 {{
                     (field.aggregation ? field.aggregation + ', ' : '') +

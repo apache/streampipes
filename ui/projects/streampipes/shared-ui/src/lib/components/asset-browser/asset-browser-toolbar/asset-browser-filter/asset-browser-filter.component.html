@@ -31,6 +31,12 @@
                 [activeFilters]="activeFilters"
             >
             </sp-asset-browser-filter-sites>
+            <sp-asset-browser-filter-areas
+                [sites]="activeFilters.selectedSites"
+                [assets]="assetBrowserData.assets"
+                [activeFilters]="activeFilters"
+            >
+            </sp-asset-browser-filter-areas>
             <sp-asset-browser-filter-labels
                 [labels]="assetBrowserData.labels"
                 [activeFilters]="activeFilters"

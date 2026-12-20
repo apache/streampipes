@@ -27,6 +27,7 @@ import org.apache.streampipes.model.DataProcessorType;
 import org.apache.streampipes.model.extensions.ExtensionAssetType;
 import org.apache.streampipes.model.runtime.Event;
 import org.apache.streampipes.model.schema.PropertyScope;
+import org.apache.streampipes.processors.transformation.jvm.processor.datetime.DurationOutputUnit;
 import org.apache.streampipes.sdk.builder.ProcessingElementBuilder;
 import org.apache.streampipes.sdk.builder.StreamRequirementsBuilder;
 import org.apache.streampipes.sdk.builder.processor.DataProcessorConfiguration;
@@ -34,7 +35,6 @@ import org.apache.streampipes.sdk.helpers.EpProperties;
 import org.apache.streampipes.sdk.helpers.EpRequirements;
 import org.apache.streampipes.sdk.helpers.Labels;
 import org.apache.streampipes.sdk.helpers.Locales;
-import org.apache.streampipes.sdk.helpers.Options;
 import org.apache.streampipes.sdk.helpers.OutputStrategies;
 
 import java.util.LinkedList;
@@ -49,9 +49,6 @@ public class BooleanTimekeepingProcessor implements IStreamPipesDataProcessor {
   public static final String COUNT_FIELD_ID = "count-field";
 
   public static final String OUTPUT_UNIT_ID = "outputUnit";
-  private static final String MILLISECONDS = "Milliseconds";
-  private static final String SECONDS = "Seconds";
-  private static final String MINUTES = "Minutes";
 
   private String leftFieldName;
   private String rightFieldName;
@@ -83,7 +80,7 @@ public class BooleanTimekeepingProcessor implements IStreamPipesDataProcessor {
                     Labels.withId(RIGHT_FIELD_ID),
                     PropertyScope.NONE)
                 .build())
-            .requiredSingleValueSelection(Labels.withId(OUTPUT_UNIT_ID), Options.from(MILLISECONDS, SECONDS, MINUTES))
+            .requiredSingleValueSelection(Labels.withId(OUTPUT_UNIT_ID), DurationOutputUnit.options())
             .outputStrategy(OutputStrategies.append(
                 EpProperties.numberEp(Labels.withId(TIME_FIELD_ID),
                     "measured_time",
@@ -109,12 +106,7 @@ public class BooleanTimekeepingProcessor implements IStreamPipesDataProcessor {
     allPending = new LinkedList<>();
     counter = 0L;
 
-    outputDivisor = 1.0;
-    if (outputUnit.equals(SECONDS)) {
-      outputDivisor = 1000.0;
-    } else if (outputUnit.equals(MINUTES)) {
-      outputDivisor = 60000.0;
-    }
+    outputDivisor = DurationOutputUnit.divisor(outputUnit);
   }
 
   @Override

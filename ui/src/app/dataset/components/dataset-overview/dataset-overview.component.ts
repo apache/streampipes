@@ -70,7 +70,7 @@ import {
     DatasetReference,
     DeleteDatasetDialogComponent,
 } from '../../dialog/delete-dataset/delete-dataset-dialog.component';
-import { SpConfigurationRoutes } from '../../../configuration/configuration.breadcrumb';
+import { SpDatasetRoutes } from '../../dataset.breadcrumb';
 import { DataRetentionDialogComponent } from '../../dialog/data-retention-dialog/data-retention-dialog.component';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { DataRetentionLogDialogComponent } from '../../dialog/data-retention-log-dialog/data-retention-log-dialog.component';
@@ -270,10 +270,9 @@ export class DatasetOverviewComponent
                 this.currentFilterIds = filter?.activeElementIds;
                 this.applyDatasetFilters(this.currentFilterIds);
             });
-        this.breadcrumbService.updateBreadcrumb([
-            SpConfigurationRoutes.BASE,
-            { label: 'Datasets' },
-        ]);
+        this.breadcrumbService.updateBreadcrumb(
+            this.breadcrumbService.getRootLink(SpDatasetRoutes.BASE),
+        );
         this.loadAvailableDatasets();
         const currentUser = this.currentUserService.getCurrentUser();
         this.isAdmin = currentUser.roles.indexOf(UserRole.ROLE_ADMIN) > -1;

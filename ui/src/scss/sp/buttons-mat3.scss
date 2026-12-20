@@ -22,6 +22,19 @@
     @include mat.button-overrides(
         (
             filled-container-shape: var(--radius-sm),
+            filled-container-color: var(--color-action, var(--mat-sys-primary)),
+            filled-label-text-color: var(
+                    --color-on-action,
+                    var(--mat-sys-on-primary)
+                ),
+            filled-state-layer-color: var(
+                    --color-on-action,
+                    var(--mat-sys-on-primary)
+                ),
+            filled-progress-active-indicator-color: var(
+                    --color-on-action,
+                    var(--mat-sys-on-primary)
+                ),
             outlined-container-shape: var(--radius-sm),
             outlined-outline-color: var(--color-border-default),
             outlined-label-text-color: var(--mat-sys-on-surface),
@@ -158,7 +171,7 @@
         ):not(.btn-tertiary):not(.btn-warn):hover:not(:disabled) {
         --mat-button-filled-container-color: color-mix(
             in srgb,
-            var(--color-primary) 88%,
+            var(--color-action, var(--color-primary)) 88%,
             white
         );
         background-color: var(--mat-button-filled-container-color);
@@ -169,7 +182,7 @@
         ):not(.btn-tertiary):not(.btn-warn):active:not(:disabled) {
         --mat-button-filled-container-color: color-mix(
             in srgb,
-            var(--color-primary) 82%,
+            var(--color-action, var(--color-primary)) 82%,
             white
         );
         background-color: var(--mat-button-filled-container-color);

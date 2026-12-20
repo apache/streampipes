@@ -17,7 +17,16 @@
  */
 
 .mat-mdc-tab-group {
-    --mat-tab-active-indicator-color: var(--mat-sys-primary);
+    --mat-tab-active-indicator-color: var(
+        --color-tab-indicator,
+        var(--mat-sys-primary)
+    );
+    --mat-tab-active-hover-indicator-color: var(
+        --mat-tab-active-indicator-color
+    );
+    --mat-tab-active-focus-indicator-color: var(
+        --mat-tab-active-indicator-color
+    );
     --mat-tab-active-label-text-color: var(--mat-sys-primary);
     --mat-tab-active-focus-label-text-color: var(--mat-sys-primary);
     --mat-tab-active-hover-label-text-color: var(--mat-sys-primary);
@@ -74,7 +83,10 @@
  */
 .mat-mdc-tab-group.sp-page-tabs {
     min-width: 0;
-    --mat-tab-active-indicator-color: var(--color-primary);
+    --mat-tab-active-indicator-color: var(
+        --color-tab-indicator,
+        var(--color-primary)
+    );
     --mat-tab-active-label-text-color: var(--color-primary);
     --mat-tab-active-focus-label-text-color: var(--color-primary);
     --mat-tab-active-hover-label-text-color: var(--color-primary);

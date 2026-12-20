@@ -88,7 +88,6 @@ public abstract class AbstractParameterExtractor<T extends InvocableStreamPipesE
         .getInputStreams()
         .get(streamIndex)
         .getEventGrounding()
-        .getTransportProtocol()
         .getTopicDefinition()
         .getActualTopicName();
   }
