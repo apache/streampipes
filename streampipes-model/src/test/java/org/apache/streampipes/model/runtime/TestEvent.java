@@ -22,6 +22,7 @@ import org.apache.streampipes.model.runtime.field.PrimitiveField;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 public class TestEvent {
@@ -42,6 +43,44 @@ public class TestEvent {
     Event event = RuntimeTestUtils.makeSimpleEvent(runtimeMap, RuntimeTestUtils.getSourceInfo());
 
     Assertions.assertEquals(Integer.valueOf(2), event.getFieldBySelector("s0::nested::timestamp2")
+                                                     .getAsPrimitive()
+                                                     .getAsInt());
+  }
+
+  @Test
+  public void testNestedValueAfterSharedPrefix() {
+    Map<String, Object> runtimeMap = new LinkedHashMap<>();
+    runtimeMap.put("sensor", 2);
+    runtimeMap.put("sensorData", RuntimeTestUtils.simpleMap());
+    Event event = RuntimeTestUtils.makeSimpleEvent(runtimeMap, RuntimeTestUtils.getSourceInfo());
+
+    Assertions.assertEquals(Integer.valueOf(1), event.getFieldBySelector("s0::sensorData::timestamp")
+                                                     .getAsPrimitive()
+                                                     .getAsInt());
+  }
+
+  @Test
+  public void testNestedValueBeforeSharedPrefix() {
+    Map<String, Object> runtimeMap = new LinkedHashMap<>();
+    runtimeMap.put("sensorData", RuntimeTestUtils.simpleMap());
+    runtimeMap.put("sensor", 2);
+    Event event = RuntimeTestUtils.makeSimpleEvent(runtimeMap, RuntimeTestUtils.getSourceInfo());
+
+    Assertions.assertEquals(Integer.valueOf(1), event.getFieldBySelector("s0::sensorData::timestamp")
+                                                     .getAsPrimitive()
+                                                     .getAsInt());
+  }
+
+  @Test
+  public void testNestedValueWithSharedPrefixInsideNestedObject() {
+    Map<String, Object> nestedMap = new LinkedHashMap<>();
+    nestedMap.put("sensor", RuntimeTestUtils.simpleMap());
+    nestedMap.put("sensorData", RuntimeTestUtils.multiplePropertiesMap());
+    Map<String, Object> runtimeMap = RuntimeTestUtils.simpleMap();
+    runtimeMap.put("device", nestedMap);
+    Event event = RuntimeTestUtils.makeSimpleEvent(runtimeMap, RuntimeTestUtils.getSourceInfo());
+
+    Assertions.assertEquals(Integer.valueOf(2), event.getFieldBySelector("s0::device::sensorData::sensor1")
                                                      .getAsPrimitive()
                                                      .getAsInt());
   }

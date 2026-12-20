@@ -104,7 +104,8 @@ public class Event {
 
   private Map<String, AbstractField> getNestedItem(String fieldSelector, Map<String,
       AbstractField> currentFieldMap) {
-    String key = currentFieldMap.keySet().stream().filter(fieldSelector::startsWith)
+    String key = currentFieldMap.keySet().stream()
+        .filter(candidate -> fieldSelector.startsWith(candidate + PropertySelectorConstants.PROPERTY_DELIMITER))
         .findFirst().orElseThrow(() -> new IllegalArgumentException("Key not found"));
     return currentFieldMap.get(key).getAsComposite().getRawValue();
   }
