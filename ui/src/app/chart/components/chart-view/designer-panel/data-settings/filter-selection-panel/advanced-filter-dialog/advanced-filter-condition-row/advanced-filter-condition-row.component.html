@@ -16,37 +16,10 @@
   ~
   -->
 
-<div style="display: flex; align-items: center; gap: 4px; flex-wrap: wrap">
-    <sp-filter-selection-panel-row-property-selection
-        [filter]="filterModel"
-        [possibleFields]="possibleFields"
-        (update)="onUpdate()"
-    >
-    </sp-filter-selection-panel-row-property-selection>
-
-    <sp-filter-selection-panel-row-operation-selection
-        [filter]="filterModel"
-        (update)="onUpdate()"
-    >
-    </sp-filter-selection-panel-row-operation-selection>
-
-    @if (!filterModel.field || !tagValues.has(filterModel.field.runtimeName)) {
-        <sp-filter-selection-panel-row-value-input
-            [filter]="filterModel"
-            [tagValues]="tagValues"
-            (update)="onUpdate()"
-        >
-        </sp-filter-selection-panel-row-value-input>
-    } @else {
-        <sp-filter-selection-panel-row-value-autocomplete
-            [filter]="filterModel"
-            [tagValues]="tagValues"
-            (update)="onUpdate()"
-        >
-        </sp-filter-selection-panel-row-value-autocomplete>
-    }
-
-    <button mat-icon-button color="accent" (click)="onRemove()">
-        <mat-icon>remove</mat-icon>
-    </button>
-</div>
+<sp-filter-selection-panel-row
+    [filter]="filterModel"
+    [possibleFields]="possibleFields"
+    [suggestions]="suggestions"
+    (update)="onUpdate()"
+    (removeFilter)="onRemove()"
+/>

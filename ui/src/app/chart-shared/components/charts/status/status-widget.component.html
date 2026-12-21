@@ -26,27 +26,29 @@
     @if (showNoDataInDateRange) {
         <sp-no-data-in-date-range [viewDateRange]="timeSettings" class="h-50">
         </sp-no-data-in-date-range>
-    }
-
-    <div
-        class="status-light-wrapper flex-col justify-center items-center flex-1"
-    >
-        <div class="tl-container">
-            <div
-                class="light"
-                [ngClass]="{
-                    'light-red': !active,
-                    'light-green': active,
-                }"
-            ></div>
+    } @else if (selectedDataType === 'boolean' && active === undefined) {
+        <span>{{ 'No data available.' | translate }}</span>
+    } @else {
+        <div
+            class="status-light-wrapper flex-col justify-center items-center flex-1"
+        >
+            <div class="tl-container">
+                <div
+                    class="light"
+                    [ngClass]="{
+                        'light-red': !active,
+                        'light-green': active,
+                    }"
+                ></div>
+            </div>
         </div>
-    </div>
-    @if (selectedDataType === 'number' && showLastSeen) {
-        <div>
-            <h5>
-                {{ 'Last seen:' | translate }}
-                {{ lastSeenLabel }}
-            </h5>
-        </div>
+        @if (selectedDataType === 'number' && showLastSeen) {
+            <div>
+                <h5>
+                    {{ 'Last seen:' | translate }}
+                    {{ lastSeenLabel }}
+                </h5>
+            </div>
+        }
     }
 </div>

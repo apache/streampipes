@@ -1,0 +1,96 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License.  You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ */
+
+:host {
+    display: block;
+    min-width: 0;
+    font-family: var(--font-default);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--line-height-normal);
+    color: var(--mat-sys-on-surface);
+}
+
+.drop-zone {
+    box-sizing: border-box;
+    min-height: 13rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-sm);
+    padding: var(--space-xl);
+    border: 2px dashed var(--color-border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-1);
+    text-align: center;
+}
+
+.drop-zone:hover,
+.drop-zone:has(:focus-visible) {
+    border-color: var(--color-primary);
+}
+
+:host(.file-drag-active) .drop-zone {
+    border-color: var(--color-primary);
+    border-style: solid;
+    background: var(--color-surface-selected-subtle);
+}
+
+.upload-icon {
+    width: 2rem;
+    height: 2rem;
+    font-size: 2rem;
+    color: var(--color-primary);
+}
+
+.drop-label {
+    font-family: var(--font-emphasized);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+}
+
+.drop-description {
+    font-size: var(--font-size-sm);
+    color: var(--mat-sys-on-surface-variant);
+}
+
+.selected-files {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    margin: var(--space-md) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.selected-file {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    padding: var(--space-sm) var(--space-md);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-sm);
+    font-size: var(--font-size-sm);
+    overflow-wrap: anywhere;
+}
+
+.selected-file mat-icon {
+    flex-shrink: 0;
+    color: var(--mat-sys-on-surface-variant);
+}

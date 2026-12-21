@@ -44,6 +44,7 @@ import { DashboardGridViewComponent } from '../../../dashboard-shared/components
 import { TranslatePipe } from '@ngx-translate/core';
 import { LastUpdatedFormatterService } from '../../../core-services/time-formatting/last-updated-formatter.service';
 import { SpSystemNotificationComponent } from '../../../core/components/system-notification/system-notification.component';
+import { AppLogoDirective } from '../../../core/components/app-logo.directive';
 
 @Component({
     selector: 'sp-dashboard-kiosk',
@@ -51,6 +52,7 @@ import { SpSystemNotificationComponent } from '../../../core/components/system-n
     styleUrl: './dashboard-kiosk.component.scss',
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
+        AppLogoDirective,
         MatToolbar,
         DashboardGridViewComponent,
         SpLabelComponent,

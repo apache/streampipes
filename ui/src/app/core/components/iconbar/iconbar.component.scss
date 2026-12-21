@@ -183,6 +183,7 @@
 }
 
 .menu-group-title {
+    font-family: var(--font-family, revert);
     width: 100%;
     min-height: 2.25rem;
     padding: var(--space-xs) var(--space-sm);
@@ -240,6 +241,7 @@
 
 /* Menu item button */
 .menu-item {
+    font-family: var(--font-family, revert);
     position: relative;
     width: 100%;
     height: var(--mb-item-height);
@@ -280,6 +282,10 @@
     border-color: var(--mb-outline-strong);
     background: var(--mb-item-selected);
     font-weight: var(--font-weight-semibold);
+}
+
+.menu-item-selected .item-icon {
+    color: var(--color-menubar-icon-selected, inherit);
 }
 
 .item-icon {

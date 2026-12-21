@@ -37,9 +37,11 @@ import {
     SpLabel,
 } from '@streampipes/platform-services';
 import {
+    AssetAreaFilter,
     AssetBrowserData,
     AssetFilter,
     FilterResult,
+    getAssetAreas,
 } from './asset-browser.model';
 import { LocalStorageService } from '../../services/local-storage-settings.service';
 import { CurrentUserService } from '../../services/current-user.service';
@@ -150,6 +152,7 @@ export class SpAssetBrowserService {
                 selectedSites: [...data.sites].sort((a, b) =>
                     a.label.localeCompare(b.label),
                 ),
+                selectedAreas: getAssetAreas(data.sites, data.assets),
                 selectedLabels: [...data.labels],
                 selectedTypes: [...this.typeService.getTypeDescriptions()],
                 selectedAssetModels: [...data.assets],
@@ -190,6 +193,18 @@ export class SpAssetBrowserService {
             clonedLoadedAssetData.sites,
             filter.selectedSites,
         );
+        const allAreasSelected =
+            filter.selectedAreas === undefined ||
+            getAssetAreas(
+                filter.selectedSites,
+                clonedLoadedAssetData.assets,
+            ).every(area =>
+                filter.selectedAreas.some(
+                    selected =>
+                        selected.siteId === area.siteId &&
+                        selected.area === area.area,
+                ),
+            );
         const allLabelsSelected = this.allSelected(
             clonedLoadedAssetData.labels,
             filter.selectedLabels,
@@ -199,6 +214,7 @@ export class SpAssetBrowserService {
             allAssetsSelected &&
             allTypesSelected &&
             allSitesSelected &&
+            allAreasSelected &&
             allLabelsSelected
         ) {
             this.currentAssetFilter$.next({
@@ -224,6 +240,11 @@ export class SpAssetBrowserService {
                     a =>
                         allSitesSelected ||
                         this.filterSites(a, filter.selectedSites),
+                )
+                .filter(
+                    a =>
+                        allAreasSelected ||
+                        this.filterAreas(a, filter.selectedAreas),
                 )
                 .map(a =>
                     allLabelsSelected ||
@@ -271,13 +292,30 @@ export class SpAssetBrowserService {
         const previousTypes = this.typeService.getTypeDescriptions();
         const currentTypes = this.typeService.getTypeDescriptions();
 
+        const selectedSites = this.refreshSelectedItems(
+            previousAssetData?.sites ?? [],
+            this.loadedAssetData.sites,
+            activeFilters.selectedSites,
+            site => site._id,
+        );
+
         return {
-            selectedSites: this.refreshSelectedItems(
-                previousAssetData?.sites ?? [],
-                this.loadedAssetData.sites,
-                activeFilters.selectedSites,
-                site => site._id,
-            ),
+            selectedSites,
+            selectedAreas:
+                activeFilters.selectedAreas === undefined
+                    ? getAssetAreas(selectedSites, this.loadedAssetData.assets)
+                    : this.refreshSelectedItems(
+                          getAssetAreas(
+                              activeFilters.selectedSites,
+                              previousAssetData?.assets ?? [],
+                          ),
+                          getAssetAreas(
+                              selectedSites,
+                              this.loadedAssetData.assets,
+                          ),
+                          activeFilters.selectedAreas,
+                          area => JSON.stringify([area.siteId, area.area]),
+                      ),
             selectedLabels: this.refreshSelectedItems(
                 previousAssetData?.labels ?? [],
                 this.loadedAssetData.labels,
@@ -371,6 +409,17 @@ export class SpAssetBrowserService {
         return (
             selectedSites.find(site => asset.assetSite?.siteId === site._id) !==
             undefined
+        );
+    }
+
+    private filterAreas(
+        asset: SpAsset,
+        selectedAreas: AssetAreaFilter[],
+    ): boolean {
+        return selectedAreas.some(
+            area =>
+                area.siteId === asset.assetSite?.siteId &&
+                area.area === asset.assetSite?.area,
         );
     }
 

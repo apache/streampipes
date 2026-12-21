@@ -35,7 +35,7 @@ async function main() {
         const apiKey = programArgs[3].trim();
         console.log('Starting to fetch translations.');
 
-        const translator = new deepl.Translator(apiKey);
+        const translator = new deepl.DeepLClient(apiKey);
 
         const fileToTranslatePath = `./deployment/i18n/${language}.json`;
 

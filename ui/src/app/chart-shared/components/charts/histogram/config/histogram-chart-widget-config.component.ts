@@ -24,10 +24,7 @@ import {
 } from '../model/histogram-chart-widget.model';
 import { DataExplorerField } from '@streampipes/platform-services';
 import { SpVisualizationConfigOuterComponent } from '../../../chart-config/visualization-config-outer/visualization-config-outer.component';
-import {
-    FormFieldComponent,
-    SplitSectionComponent,
-} from '@streampipes/shared-ui';
+import { FormFieldComponent } from '@streampipes/shared-ui';
 import { SelectSinglePropertyConfigComponent } from '../../../chart-config/select-single-property-config/select-single-property-config.component';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { FormsModule } from '@angular/forms';
@@ -35,13 +32,17 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslatePipe } from '@ngx-translate/core';
 
+import { ChartNumberDirective } from '../../../chart-config/chart-number.directive';
+import { ChartSettingsSectionComponent } from '../../../chart-config/settings-section.component';
+
 @Component({
     selector: 'sp-histogram-widget-config',
     templateUrl: './histogram-chart-widget-config.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
+        ChartNumberDirective,
         SpVisualizationConfigOuterComponent,
-        SplitSectionComponent,
+        ChartSettingsSectionComponent,
         SelectSinglePropertyConfigComponent,
         MatCheckbox,
         FormsModule,
@@ -58,22 +59,6 @@ export class SpHistogramChartWidgetConfigComponent extends BaseWidgetConfig<
     setSelectedProperty(field: DataExplorerField) {
         this.currentlyConfiguredWidget.visualizationConfig.selectedProperty =
             field;
-        this.triggerViewRefresh();
-    }
-
-    onNumBinChange(numberOfBins: number): void {
-        this.currentlyConfiguredWidget.visualizationConfig.numberOfBins =
-            numberOfBins;
-        this.triggerViewRefresh();
-    }
-
-    onDomainMinChange(value: number) {
-        this.currentlyConfiguredWidget.visualizationConfig.domainMin = value;
-        this.triggerViewRefresh();
-    }
-
-    onDomainMaxChange(value: number) {
-        this.currentlyConfiguredWidget.visualizationConfig.domainMax = value;
         this.triggerViewRefresh();
     }
 

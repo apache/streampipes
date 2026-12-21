@@ -57,14 +57,14 @@ export class ResultLabelService {
     ): void {
         const normalizedLabel = label.trim();
         const fallback = fallbackLabel ?? field.fullDbName;
-        const overrides = this.getOverrides(queryConfig);
+        const overrides = { ...this.getOverrides(queryConfig) };
         const key = this.makeFieldKey(field);
 
         if (!normalizedLabel || normalizedLabel === fallback) {
             delete overrides[key];
-            return;
+        } else {
+            overrides[key] = normalizedLabel;
         }
-
-        overrides[key] = normalizedLabel;
+        queryConfig.resultLabelOverrides = overrides;
     }
 }

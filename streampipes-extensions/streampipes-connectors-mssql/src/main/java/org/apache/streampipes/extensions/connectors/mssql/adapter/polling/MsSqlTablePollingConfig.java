@@ -24,6 +24,7 @@ import org.apache.streampipes.model.staticproperty.RuntimeResolvableOneOfStaticP
 
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.List;
 
 public record MsSqlTablePollingConfig(
     String host,
@@ -36,11 +37,13 @@ public record MsSqlTablePollingConfig(
     String timezone,
     MsSqlTableIdentifier table,
     String sequenceColumn,
+    List<String> tieBreakers,
     int pollingIntervalSeconds,
     int batchSize,
     int maxRowsPerPoll
 ) {
 
+  public static final String TIE_BREAKERS_KEY = "tie-breakers";
   public static final String HOST_KEY = "host";
   public static final String PORT_KEY = "port";
   public static final String DATABASE_KEY = "database";
@@ -57,6 +60,18 @@ public record MsSqlTablePollingConfig(
 
   public static final int DEFAULT_BATCH_SIZE = 500;
   public static final int DEFAULT_MAX_ROWS_PER_POLL = 10_000;
+
+  public MsSqlTablePollingConfig {
+    tieBreakers = List.copyOf(tieBreakers);
+  }
+
+  public MsSqlTablePollingConfig(String host, int port, String database, String username, String password,
+                                 boolean encrypt, boolean trustServerCertificate, String timezone,
+                                 MsSqlTableIdentifier table, String sequenceColumn, int pollingIntervalSeconds,
+                                 int batchSize, int maxRowsPerPoll) {
+    this(host, port, database, username, password, encrypt, trustServerCertificate, timezone, table,
+        sequenceColumn, List.of(), pollingIntervalSeconds, batchSize, maxRowsPerPoll);
+  }
 
   public static MsSqlTablePollingConfig from(IStaticPropertyExtractor extractor) {
     return from(extractor, true, true);
@@ -76,6 +91,8 @@ public record MsSqlTablePollingConfig(
         extractor.singleValueParameter(TIMEZONE_KEY, String.class),
         selectedTable(extractor, requireTable),
         selectedRuntimeValue(extractor, SEQUENCE_COLUMN_KEY, requireSequenceColumn),
+        extractor.getStaticPropertyByName(TIE_BREAKERS_KEY) == null ? List.of()
+            : extractor.singleValueParameterFromCollection(TIE_BREAKERS_KEY, String.class),
         extractor.singleValueParameter(POLLING_INTERVAL_SECONDS_KEY, Integer.class),
         extractor.singleValueParameter(BATCH_SIZE_KEY, Integer.class),
         extractor.singleValueParameter(MAX_ROWS_PER_POLL_KEY, Integer.class)

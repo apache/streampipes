@@ -339,4 +339,11 @@ public class DatatypeUtilsTest {
     assertEquals("100.000", actualValue);
   }
 
+  @Test
+  public void getTypeClass_OtherNumberNotationsStayString() {
+    for (var value : new String[] {"12F", "12d", "1e5", "+6", "6.", " 6", "NaN", "Infinity"}) {
+      assertSame(String.class, DatatypeUtils.getTypeClass(value, false), value);
+      assertSame(String.class, DatatypeUtils.getTypeClass(value, true), value);
+    }
+  }
 }

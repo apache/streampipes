@@ -18,8 +18,8 @@
 
 :root {
     --font-size-base: 1rem;
-    --font-default: Roboto-Regular, Arial, sans-serif;
-    --font-emphasized: Roboto, Arial, sans-serif;
+    --font-default: var(--font-family, Roboto-Regular, Arial, sans-serif);
+    --font-emphasized: var(--font-family, Roboto, Arial, sans-serif);
 
     /* Fluid font sizes using clamp(min, fluid, max) */
     --font-size-2xs: clamp(0.65rem, 0.63rem + 0.08vw, 0.7rem); /* ~10–11px */
@@ -169,6 +169,6 @@ p {
 }
 
 .font-emphasized {
-    font-family: var(--font-emphasized) sans-serif;
+    font-family: var(--font-emphasized);
     font-weight: 700;
 }

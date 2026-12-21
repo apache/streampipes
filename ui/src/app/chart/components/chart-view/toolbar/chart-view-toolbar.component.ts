@@ -68,6 +68,9 @@ export class ChartViewToolbarComponent implements OnInit {
     createMode = false;
 
     @Input()
+    canSaveChart = false;
+
+    @Input()
     timeSettings: TimeSettings;
 
     @Input()

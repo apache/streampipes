@@ -21,7 +21,17 @@
     height: 100%;
     overflow-y: hidden;
     overflow-x: hidden;
-    margin-left: 5px;
+}
+
+.designer-tab-label {
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-semibold);
+
+    mat-icon {
+        font-size: 1.25rem;
+        width: 1.25rem;
+        height: 1.25rem;
+    }
 }
 
 .scroll-tab-content {
@@ -32,12 +42,4 @@
 .no-overflow {
     overflow-x: hidden;
     overflow-y: hidden;
-}
-
-.new-widget-section {
-    flex: 1 1 50px;
-    box-sizing: border-box;
-    min-height: 50px;
-    max-height: 50px;
-    border-top: 1px solid var(--color-bg-3);
 }
