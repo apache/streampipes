@@ -119,7 +119,7 @@
     "ng-packagr": "^22.3.0",
     "prettier": "3.10.2",
     "typescript": "6.0.3",
-    "vitest": "^4.1.12"
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "monaco-editor": {
