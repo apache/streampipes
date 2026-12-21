@@ -27,14 +27,11 @@ import org.apache.streampipes.extensions.api.pe.routing.SpOutputCollector;
 import org.apache.streampipes.model.DataProcessorType;
 import org.apache.streampipes.model.extensions.ExtensionAssetType;
 import org.apache.streampipes.model.runtime.Event;
-import org.apache.streampipes.model.schema.PropertyScope;
-import org.apache.streampipes.processors.geo.jvm.jts.helper.SpGeometryBuilder;
+import org.apache.streampipes.processors.geo.jvm.jts.processor.validation.GeometryValidationInput;
 import org.apache.streampipes.processors.geo.jvm.jts.processor.validation.ValidationOutput;
 import org.apache.streampipes.processors.geo.jvm.jts.processor.validation.ValidationType;
 import org.apache.streampipes.sdk.builder.ProcessingElementBuilder;
-import org.apache.streampipes.sdk.builder.StreamRequirementsBuilder;
 import org.apache.streampipes.sdk.builder.processor.DataProcessorConfiguration;
-import org.apache.streampipes.sdk.helpers.EpRequirements;
 import org.apache.streampipes.sdk.helpers.Labels;
 import org.apache.streampipes.sdk.helpers.Locales;
 import org.apache.streampipes.sdk.helpers.Options;
@@ -47,13 +44,12 @@ import org.slf4j.LoggerFactory;
 import java.util.List;
 
 public class GeometryValidationProcessor implements IStreamPipesDataProcessor {
-  public static final String GEOM_KEY = "geom-key";
-  public static final String EPSG_KEY = "epsg-key";
-  public static final String VALIDATION_OUTPUT_KEY = "validation-output-key";
+  public static final String GEOM_KEY = GeometryValidationInput.GEOM_KEY;
+  public static final String EPSG_KEY = GeometryValidationInput.EPSG_KEY;
+  public static final String VALIDATION_OUTPUT_KEY = ValidationOutput.KEY;
   public static final String VALIDATION_TYPE_KEY = "validation-type-key";
-  private String geometryMapper;
-  private String epsgMapper;
-  private String outputChoice;
+  private GeometryValidationInput input;
+  private ValidationOutput outputChoice;
   private boolean isEmptySelected;
   private boolean isSimpleSelected;
   private boolean isMultiSelected = false;
@@ -69,26 +65,11 @@ public class GeometryValidationProcessor implements IStreamPipesDataProcessor {
             .category(DataProcessorType.GEO)
             .withAssets(ExtensionAssetType.DOCUMENTATION, ExtensionAssetType.ICON)
             .withLocales(Locales.EN)
-            .requiredStream(StreamRequirementsBuilder
-                                .create()
-                                .requiredPropertyWithUnaryMapping(
-                                    EpRequirements.semanticTypeReq("http://www.opengis.net/ont/geosparql#Geometry"),
-                                    Labels.withId(GEOM_KEY),
-                                    PropertyScope.MEASUREMENT_PROPERTY
-                                )
-                                .requiredPropertyWithUnaryMapping(
-                                    EpRequirements.semanticTypeReq("http://data.ign.fr/def/ignf#CartesianCS"),
-                                    Labels.withId(EPSG_KEY),
-                                    PropertyScope.MEASUREMENT_PROPERTY
-                                )
-                                .build())
+            .requiredStream(GeometryValidationInput.requirements())
             .outputStrategy(OutputStrategies.keep())
             .requiredSingleValueSelection(
                 Labels.withId(VALIDATION_OUTPUT_KEY),
-                Options.from(
-                    ValidationOutput.VALID.name(),
-                    ValidationOutput.INVALID.name()
-                )
+                ValidationOutput.options()
             )
             .requiredMultiValueSelection(
                 Labels.withId(VALIDATION_TYPE_KEY),
@@ -107,21 +88,14 @@ public class GeometryValidationProcessor implements IStreamPipesDataProcessor {
       SpOutputCollector spOutputCollector,
       EventProcessorRuntimeContext runtimeContext
   ) throws SpRuntimeException {
-    this.geometryMapper = params.extractor()
-                                .mappingPropertyValue(GEOM_KEY);
-    this.epsgMapper = params.extractor()
-                            .mappingPropertyValue(EPSG_KEY);
+    this.input = GeometryValidationInput.from(params.extractor());
 
     String readValidationOutput = params.extractor()
                                         .selectedSingleValue(VALIDATION_OUTPUT_KEY, String.class);
     List<String> readValidationType = params.extractor()
                                             .selectedMultiValues(VALIDATION_TYPE_KEY, String.class);
 
-    if (readValidationOutput.equals(ValidationOutput.VALID.name())) {
-      this.outputChoice = ValidationOutput.VALID.name();
-    } else {
-      this.outputChoice = ValidationOutput.INVALID.name();
-    }
+    this.outputChoice = ValidationOutput.fromSelection(readValidationOutput);
     if (readValidationType.size() == 0) {
       throw new SpRuntimeException("You have to chose at least one validation type");
     } else if (readValidationType.size() == 2) {
@@ -141,14 +115,7 @@ public class GeometryValidationProcessor implements IStreamPipesDataProcessor {
 
   @Override
   public void onEvent(Event event, SpOutputCollector collector) throws SpRuntimeException {
-    String geom = event.getFieldBySelector(geometryMapper)
-                       .getAsPrimitive()
-                       .getAsString();
-    Integer sourceEpsg = event.getFieldBySelector(epsgMapper)
-                              .getAsPrimitive()
-                              .getAsInt();
-
-    Geometry geometry = SpGeometryBuilder.createSPGeom(geom, sourceEpsg);
+    Geometry geometry = input.readGeometry(event);
 
     boolean itIsNotValid = false;
 
@@ -160,14 +127,8 @@ public class GeometryValidationProcessor implements IStreamPipesDataProcessor {
       itIsNotValid = !geometry.isSimple();
     }
 
-    if (outputChoice.equals(ValidationOutput.VALID.name())) {
-      if (!itIsNotValid) {
-        collector.collect(event);
-      }
-    } else if (outputChoice.equals(ValidationOutput.INVALID.name())) {
-      if (itIsNotValid) {
-        collector.collect(event);
-      }
+    if (outputChoice.matches(!itIsNotValid)) {
+      collector.collect(event);
     }
   }
 
