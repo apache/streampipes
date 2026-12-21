@@ -78,7 +78,7 @@
         <milvus-sdk-java.version>2.5.10</milvus-sdk-java.version>
         <mqtt-client.version>1.4.2</mqtt-client.version>
         <nats.version>2.27.0</nats.version>
-        <okhttp.version>4.12.0</okhttp.version>
+        <okhttp.version>4.12.1</okhttp.version>
         <opennlp.version>3.0.0</opennlp.version>
         <parquet.version>1.18.2</parquet.version>
         <protobuf.version>4.37.0</protobuf.version>
@@ -92,10 +92,10 @@
         <siddhi.version>5.1.27</siddhi.version>
         <simple-java-mail.version>9.3.2</simple-java-mail.version>
         <slack-api.version>1.4.0</slack-api.version>
-        <springdoc.version>3.2.0</springdoc.version>
+        <springdoc.version>3.3.0</springdoc.version>
         <swagger.version>2.2.55</swagger.version>
         <tsfile.version>2.4.0</tsfile.version>
-        <xz.version>1.12</xz.version>
+        <xz.version>1.13</xz.version>
 
         <!-- streampipes-maven-plugin -->
         <file-management.version>3.2.0</file-management.version>

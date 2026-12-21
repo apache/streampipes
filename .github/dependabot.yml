@@ -42,6 +42,10 @@ updates:
         update-types: [ "version-update:semver-major" ]
       - dependency-name: "org.springdoc:*"
         update-types: [ "version-update:semver-major" ]
+      # TsFile must match the version the IoTDB client (iotdb-session) is built
+      # on, otherwise dependency convergence fails; it is raised by hand together
+      # with iotdb.version
+      - dependency-name: "org.apache.tsfile:*"
     # The Maven backlog is large (~50 pending updates per run); a low limit lets
     # long-lived PRs crowd out important ones such as Spring Boot
     open-pull-requests-limit: 15
