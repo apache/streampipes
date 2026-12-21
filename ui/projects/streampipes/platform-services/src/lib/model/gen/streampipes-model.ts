@@ -17,7 +17,7 @@
  * under the License.
  */
 // @ts-nocheck
-// Generated using typescript-generator version 3.2.1263 on 2026-12-11 17:36:54.
+// Generated using typescript-generator version 3.2.1263 on 2026-12-11 21:39:45.
 
 export class NamedStreamPipesEntity implements Storable {
     '@class':
@@ -2480,7 +2480,6 @@ export class ImpactItem {
 
 export class KeepOutputStrategy extends OutputStrategy {
     '@class': 'org.apache.streampipes.model.output.KeepOutputStrategy';
-    'eventName': string;
     'keepBoth': boolean;
 
     static 'fromData'(
@@ -2492,7 +2491,6 @@ export class KeepOutputStrategy extends OutputStrategy {
         }
         const instance = target || new KeepOutputStrategy();
         super.fromData(data, instance);
-        instance.eventName = data.eventName;
         instance.keepBoth = data.keepBoth;
         return instance;
     }
