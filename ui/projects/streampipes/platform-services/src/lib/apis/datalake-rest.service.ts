@@ -170,19 +170,13 @@ export class DatalakeRestService {
         index: string,
         fieldNames: string[],
     ): Observable<Map<string, string[]>> {
-        if (fieldNames.length === 0) {
-            return of(new Map<string, string[]>());
-        } else {
-            return this.http
-                .get(
-                    this.dataLakeUrl +
-                        '/measurements/' +
-                        encodeURIComponent(index) +
-                        '/tags?fields=' +
-                        fieldNames.toString(),
-                )
-                .pipe(map(r => r as Map<string, string[]>));
-        }
+        if (!fieldNames.length) return of(new Map<string, string[]>());
+        return this.http
+            .get<Record<string, string[]>>(
+                `${this.dataLakeUrl}/measurements/${encodeURIComponent(index)}/tags`,
+                { params: { fields: fieldNames.join(',') } },
+            )
+            .pipe(map(response => new Map(Object.entries(response))));
     }
 
     downloadRawData(

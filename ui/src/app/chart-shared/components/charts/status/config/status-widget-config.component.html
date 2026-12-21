@@ -16,33 +16,40 @@
 ~
 -->
 
-<sp-visualization-config-outer
-    [configurationValid]="
-        currentlyConfiguredWidget.visualizationConfig.configurationValid
-    "
->
-    <sp-split-section [level]="3" [title]="'Settings' | translate">
+@let config = currentlyConfiguredWidget.visualizationConfig;
+<sp-visualization-config-outer [configurationValid]="config.configurationValid">
+    <sp-chart-settings-section
+        [heading]="'Status rule' | translate"
+        [description]="
+            config.selectedDataType === 'boolean'
+                ? ('Boolean Value' | translate)
+                : ('Numeric Value' | translate)
+        "
+        [initiallyOpen]="true"
+    >
         <sp-form-field [level]="3" [label]="'Select Value Type' | translate">
             <mat-radio-group
-                [(ngModel)]="
-                    currentlyConfiguredWidget.visualizationConfig
-                        .selectedDataType
-                "
+                [(ngModel)]="config.selectedDataType"
                 (change)="selectDataType($event.source.value)"
             >
                 <mat-radio-button [value]="'number'">{{
                     'Numeric Value' | translate
                 }}</mat-radio-button>
-                <mat-radio-button [value]="'boolean'">{{
-                    'Boolean Value' | translate
-                }}</mat-radio-button>
+                <mat-radio-button
+                    [value]="'boolean'"
+                    [disabled]="!fieldProvider.booleanFields.length"
+                    >{{ 'Boolean Value' | translate }}</mat-radio-button
+                >
             </mat-radio-group>
+            @if (!fieldProvider.booleanFields.length) {
+                <small>{{
+                    'Select a Boolean field on the Data tab to use Boolean mode.'
+                        | translate
+                }}</small>
+            }
         </sp-form-field>
 
-        @if (
-            currentlyConfiguredWidget.visualizationConfig.selectedDataType ===
-            'number'
-        ) {
+        @if (config.selectedDataType === 'number') {
             <sp-form-field
                 [level]="3"
                 [label]="'Interval [sec]' | translate"
@@ -53,23 +60,19 @@
             >
                 <mat-form-field color="accent">
                     <input
-                        type="number"
-                        [(ngModel)]="
-                            currentlyConfiguredWidget.visualizationConfig
-                                .selectedInterval
-                        "
                         matInput
-                        (input)="selectInterval($event.target.valueAsNumber)"
+                        type="number"
                         min="0"
+                        step="any"
+                        [(spChartNumber)]="config.selectedInterval"
+                        (spChartNumberChange)="triggerViewRefresh()"
                     />
                 </mat-form-field>
             </sp-form-field>
 
             <mat-checkbox
                 color="accent"
-                [(ngModel)]="
-                    currentlyConfiguredWidget.visualizationConfig.showLastSeen
-                "
+                [(ngModel)]="config.showLastSeen"
                 (ngModelChange)="showLastSeen($event)"
             >
                 {{ 'Show Last Seen Timestamp' | translate }}
@@ -77,28 +80,18 @@
         }
 
         @if (
-            currentlyConfiguredWidget.visualizationConfig.selectedDataType ===
-            'boolean'
+            config.selectedDataType === 'boolean' &&
+            fieldProvider.booleanFields.length
         ) {
-            <sp-form-field [level]="3" [label]="'Field' | translate">
-                <sp-select-single-property-config
-                    [availableProperties]="fieldProvider.booleanFields"
-                    [selectedProperty]="
-                        currentlyConfiguredWidget.visualizationConfig
-                            .selectedBooleanFieldToObserve
-                    "
-                    (changeSelectedProperty)="
-                        selectBooleanFieldToObserve($event)
-                    "
-                    class="flex-1"
-                ></sp-select-single-property-config>
-            </sp-form-field>
+            <sp-select-single-property-config
+                [label]="'Field' | translate"
+                [availableProperties]="fieldProvider.booleanFields"
+                [selectedProperty]="config.selectedBooleanFieldToObserve"
+                (changeSelectedProperty)="selectBooleanFieldToObserve($event)"
+            />
             <sp-form-field [level]="3" [label]="'Select Mapping' | translate">
                 <mat-radio-group
-                    [(ngModel)]="
-                        currentlyConfiguredWidget.visualizationConfig
-                            .selectedMappingGreenTrue
-                    "
+                    [(ngModel)]="config.selectedMappingGreenTrue"
                     (change)="selectMappingGreenTrue($event.source.value)"
                 >
                     <div class="flex-col">
@@ -120,5 +113,5 @@
                 </mat-radio-group>
             </sp-form-field>
         }
-    </sp-split-section>
+    </sp-chart-settings-section>
 </sp-visualization-config-outer>

@@ -63,4 +63,12 @@ public class AdaptersIntegrationTest {
     }
 
   }
+
+  @Test
+  @Order(5)
+  public void testS3Adapter() throws Exception {
+    try (S3AdapterTester s3AdapterTester = new S3AdapterTester()) {
+      s3AdapterTester.run();
+    }
+  }
 }

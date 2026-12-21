@@ -19,13 +19,14 @@
 <div class="flex-row items-center">
     <mat-checkbox
         color="accent"
+        [attr.data-cy]="'chart-field-' + field.runtimeName"
         [(ngModel)]="field.selected"
         (change)="triggerConfigurationUpdate()"
     >
         {{ field.runtimeName }}
     </mat-checkbox>
     <div class="flex-row justify-end items-center flex-1">
-        @if (!(sourceConfig.queryType === 'raw')) {
+        @if (queryType !== 'raw') {
             <mat-form-field
                 appearance="outline"
                 color="accent"

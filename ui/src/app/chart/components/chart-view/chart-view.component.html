@@ -35,6 +35,7 @@
                 [timeSettings]="timeSettings"
                 [editMode]="editMode"
                 [createMode]="createMode"
+                [canSaveChart]="canSaveChart"
                 [configuredWidget]="dataView"
                 [hasDataExplorerWritePrivileges]="
                     hasDataExplorerWritePrivileges
@@ -103,8 +104,10 @@
                             <div class="flex-col flex-100">
                                 <sp-chart-designer-panel
                                     [currentlyConfiguredWidget]="dataView"
-                                    [dataLakeMeasure]="dataLakeMeasure"
-                                    (addWidgetEmitter)="onAddWidget($event)"
+                                    (datasetChanged)="latestQueryResults = []"
+                                    (defaultWidgetCreated)="
+                                        onDefaultWidgetCreated()
+                                    "
                                     class="flex-100"
                                 >
                                 </sp-chart-designer-panel>
@@ -124,11 +127,7 @@
                                 class="flex-col flex-1"
                                 style="min-height: 0; overflow: hidden"
                             >
-                                @if (
-                                    dataView &&
-                                    dataView.dataConfig?.sourceConfigs?.length >
-                                        0
-                                ) {
+                                @if (hasDataset) {
                                     <sp-chart-container
                                         class="flex-1"
                                         style="display: block; min-height: 0"
@@ -149,6 +148,15 @@
                                         "
                                     >
                                     </sp-chart-container>
+                                } @else if (
+                                    editMode &&
+                                    dataView?.dataConfig?.sourceConfigs?.length
+                                ) {
+                                    <div
+                                        class="flex-1 flex-row items-center justify-center"
+                                    >
+                                        {{ 'Select a dataset' | translate }}
+                                    </div>
                                 }
                             </div>
 

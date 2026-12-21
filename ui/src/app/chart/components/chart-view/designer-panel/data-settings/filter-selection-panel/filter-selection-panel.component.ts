@@ -18,25 +18,27 @@
 
 import {
     Component,
+    viewChild,
     Input,
-    OnInit,
+    OnChanges,
+    output,
     inject,
     ChangeDetectionStrategy,
 } from '@angular/core';
 import {
-    DatalakeRestService,
-    FilterExpressionGroup,
-    getSourceConfigDatasetIdentifier,
+    isCompleteFilter,
+    DatasetMetadata,
+    FieldConfig,
     SelectedFilter,
     SourceConfig,
 } from '@streampipes/platform-services';
+import { FilterSuggestions } from './filter-suggestions';
 import { ChartConfigurationService } from '../../../../../../chart-shared/services/chart-configuration.service';
 import { ChartFieldProviderService } from '../../../../../../chart-shared/services/chart-field-provider.service';
 import {
     DialogService,
     PanelType,
     SpAlertBannerComponent,
-    SplitSectionComponent,
 } from '@streampipes/shared-ui';
 import { MatButton } from '@angular/material/button';
 import { FilterSelectionPanelRowComponent } from './filter-selection-panel-row/filter-selection-panel-row.component';
@@ -46,23 +48,27 @@ import {
     AdvancedFilterDialogResult,
 } from './advanced-filter-dialog/advanced-filter-dialog.component';
 import { FilterExpressionPreviewService } from './filter-expression-preview.service';
+import { ChartSettingsSectionComponent } from '../../../../../../chart-shared/components/chart-config/settings-section.component';
 
 @Component({
+    providers: [FilterSuggestions],
     selector: 'sp-filter-selection-panel',
     templateUrl: './filter-selection-panel.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
-        SplitSectionComponent,
+        ChartSettingsSectionComponent,
         MatButton,
         FilterSelectionPanelRowComponent,
         TranslatePipe,
         SpAlertBannerComponent,
     ],
 })
-export class FilterSelectionPanelComponent implements OnInit {
+export class FilterSelectionPanelComponent implements OnChanges {
+    readonly section = viewChild.required(ChartSettingsSectionComponent);
+
     private widgetConfigService = inject(ChartConfigurationService);
     private fieldProviderService = inject(ChartFieldProviderService);
-    private dataLakeRestService = inject(DatalakeRestService);
+    readonly suggestions = inject(FilterSuggestions);
     private dialogService = inject(DialogService);
     private filterExpressionPreviewService = inject(
         FilterExpressionPreviewService,
@@ -70,47 +76,36 @@ export class FilterSelectionPanelComponent implements OnInit {
 
     @Input() sourceConfig: SourceConfig;
 
-    tagValues: Map<string, string[]> = new Map<string, string[]>();
+    // The parent reuses sourceConfig when changing the dataset.
+    @Input() measure: DatasetMetadata;
+    readonly filtersEdited = output<void>();
+    possibleFields: FieldConfig[] = [];
+    private completeRows = new WeakSet<SelectedFilter>();
 
-    ngOnInit(): void {
-        this.sourceConfig.queryConfig.selectedFilters.forEach(filter => {
+    get activeFilterCount(): number {
+        return this.sourceConfig.queryConfig.selectedFilters.filter(
+            isCompleteFilter,
+        ).length;
+    }
+
+    ngOnChanges(): void {
+        this.suggestions.reset(this.sourceConfig);
+        const filters = this.sourceConfig.queryConfig.selectedFilters;
+        this.completeRows = new WeakSet(filters.filter(isCompleteFilter));
+        filters.forEach(filter => {
             filter.chainingOperator ??= 'AND';
         });
 
-        this.sourceConfig.queryConfig.fields.forEach(f => {
-            this.tagValues.set(f.runtimeName, []);
-        });
-        const fieldProvider = this.fieldProviderService.generateFieldLists([
-            this.sourceConfig,
-        ]);
-        this.sourceConfig.queryConfig.fields
-            .filter(f =>
-                fieldProvider.booleanFields.find(
-                    df =>
-                        df.measure === this.sourceConfig.measureName &&
-                        df.runtimeName === f.runtimeName,
-                ),
-            )
-            .forEach(f => this.tagValues.set(f.runtimeName, ['true', 'false']));
-        const fields = this.sourceConfig.queryConfig.fields
-            .filter(f =>
-                fieldProvider.dimensionFields.find(
-                    df =>
-                        df.measure === this.sourceConfig.measureName &&
-                        df.runtimeName === f.runtimeName,
-                ),
-            )
-            .map(f => f.runtimeName);
-        this.dataLakeRestService
-            .getTagValues(
-                getSourceConfigDatasetIdentifier(this.sourceConfig),
-                fields,
-            )
-            .subscribe(response => {
-                Object.keys(response).forEach(key => {
-                    this.tagValues.set(key, response[key]);
-                });
-            });
+        // Filters run before aggregation, so dimensions remain available in every mode.
+        this.possibleFields = this.measure.eventSchema.eventProperties.map(
+            property => ({
+                runtimeName: property.runtimeName,
+                numeric:
+                    this.fieldProviderService.isNumber(property) &&
+                    !this.fieldProviderService.isDimensionProperty(property),
+                selected: false,
+            }),
+        );
     }
 
     addFilter() {
@@ -120,21 +115,34 @@ export class FilterSelectionPanelComponent implements OnInit {
             chainingOperator: 'AND',
         };
         this.sourceConfig.queryConfig.selectedFilters.push(newFilter);
-        this.widgetConfigService.notify({
-            refreshData: true,
-            refreshView: true,
-        });
-        this.updateWidget();
+        this.filtersEdited.emit();
     }
 
     remove(index: number) {
-        this.sourceConfig.queryConfig.selectedFilters.splice(index, 1);
+        const [removed] = this.sourceConfig.queryConfig.selectedFilters.splice(
+            index,
+            1,
+        );
+        this.simpleFilterEdited(isCompleteFilter(removed));
+    }
 
-        this.widgetConfigService.notify({
-            refreshData: true,
-            refreshView: true,
-        });
-        this.updateWidget();
+    onFilterChange(filter: SelectedFilter): void {
+        // Clearing an applied row changes the query. Editing a draft does not.
+        const wasComplete = this.completeRows.has(filter);
+        const complete = isCompleteFilter(filter);
+        if (complete) {
+            this.completeRows.add(filter);
+        } else {
+            this.completeRows.delete(filter);
+        }
+        this.simpleFilterEdited(wasComplete || complete);
+    }
+
+    private simpleFilterEdited(affectsQuery: boolean): void {
+        this.filtersEdited.emit();
+        if (affectsQuery && !this.hasAdvancedFilterExpression()) {
+            this.refreshQuery();
+        }
     }
 
     openAdvancedFilterDialog(): void {
@@ -147,11 +155,10 @@ export class FilterSelectionPanelComponent implements OnInit {
                 data: {
                     existingExpression:
                         this.sourceConfig.queryConfig.filterExpression,
-                    selectedFilters: this.cloneSelectedFilters(
+                    selectedFilters:
                         this.sourceConfig.queryConfig.selectedFilters,
-                    ),
-                    possibleFields: this.sourceConfig.queryConfig.fields,
-                    tagValues: this.tagValues,
+                    possibleFields: this.possibleFields,
+                    suggestions: this.suggestions,
                 },
             },
         );
@@ -167,10 +174,11 @@ export class FilterSelectionPanelComponent implements OnInit {
                     delete this.sourceConfig.queryConfig.filterExpression;
                 } else if (result.action === 'save' && result.expression) {
                     this.sourceConfig.queryConfig.filterExpression =
-                        this.cloneExpression(result.expression);
+                        result.expression;
                 }
 
-                this.updateWidget();
+                this.filtersEdited.emit();
+                this.refreshQuery();
             });
     }
 
@@ -180,7 +188,8 @@ export class FilterSelectionPanelComponent implements OnInit {
 
     disableAdvancedFilter(): void {
         delete this.sourceConfig.queryConfig.filterExpression;
-        this.updateWidget();
+        this.filtersEdited.emit();
+        this.refreshQuery();
     }
 
     advancedFilterSummary(): string {
@@ -189,57 +198,10 @@ export class FilterSelectionPanelComponent implements OnInit {
         );
     }
 
-    updateWidget() {
-        if (this.sourceConfig.queryConfig.filterExpression) {
-            this.widgetConfigService.notify({
-                refreshData: true,
-                refreshView: true,
-            });
-            return;
-        }
-
-        let update = true;
-        this.sourceConfig.queryConfig.selectedFilters.forEach(filter => {
-            const hasValue =
-                filter.value !== undefined &&
-                filter.value !== null &&
-                filter.value !== '';
-            if (!filter.field || !hasValue || !filter.operator) {
-                update = false;
-            }
+    private refreshQuery(): void {
+        this.widgetConfigService.notify({
+            refreshData: true,
+            refreshView: true,
         });
-
-        if (update) {
-            this.widgetConfigService.notify({
-                refreshData: true,
-                refreshView: true,
-            });
-        }
-    }
-
-    private cloneExpression(
-        expression: FilterExpressionGroup,
-    ): FilterExpressionGroup {
-        return {
-            type: 'group',
-            operator: expression.operator ?? 'AND',
-            children: expression.children.map(child =>
-                child.type === 'group'
-                    ? this.cloneExpression(child)
-                    : {
-                          type: 'condition',
-                          field: child.field,
-                          operator: child.operator,
-                          condition: child.condition,
-                      },
-            ),
-        };
-    }
-
-    private cloneSelectedFilters(filters: SelectedFilter[]): SelectedFilter[] {
-        return filters.map(filter => ({
-            ...filter,
-            field: filter.field ? { ...(filter.field as any) } : undefined,
-        }));
     }
 }

@@ -1,0 +1,78 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License.  You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ */
+
+:host {
+    display: block;
+}
+
+[preview] sp-chart-type-preview {
+    width: 100%;
+}
+
+button {
+    background: transparent;
+    color: var(--color-default-text);
+    cursor: pointer;
+    font: inherit;
+    text-align: start;
+    overflow-wrap: anywhere;
+    border-radius: var(--radius-xs);
+    border: 1px solid transparent;
+    min-width: 0;
+    &:focus-visible {
+        outline: 2px solid var(--color-primary);
+        outline-offset: -2px;
+    }
+}
+
+.chart-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+    gap: var(--space-2xs);
+    padding: var(--space-xs);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.chart-option {
+    min-height: 3rem;
+    padding: var(--space-xs) var(--space-sm);
+    &:hover {
+        background: var(--color-bg-1);
+    }
+    &[aria-pressed='true'] {
+        color: var(--color-primary);
+        background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+        font-weight: var(--font-weight-semibold);
+    }
+    mat-icon {
+        margin-inline-start: auto;
+        width: 1.15rem;
+        height: 1.15rem;
+        font-size: 1.15rem;
+        flex-shrink: 0;
+    }
+}
+
+.option-description {
+    color: var(--color-secondary-text);
+    padding: var(--space-sm) var(--space-md);
+    border-top: 1px solid var(--color-border-subtle);
+    min-height: 2lh;
+    box-sizing: content-box;
+}
