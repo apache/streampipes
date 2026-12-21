@@ -1,0 +1,124 @@
+<!--
+~ Licensed to the Apache Software Foundation (ASF) under one or more
+~ contributor license agreements.  See the NOTICE file distributed with
+~ this work for additional information regarding copyright ownership.
+~ The ASF licenses this file to You under the Apache License, Version 2.0
+~ (the "License"); you may not use this file except in compliance with
+~ the License.  You may obtain a copy of the License at
+~
+~    http://www.apache.org/licenses/LICENSE-2.0
+~
+~ Unless required by applicable law or agreed to in writing, software
+~ distributed under the License is distributed on an "AS IS" BASIS,
+~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+~ See the License for the specific language governing permissions and
+~ limitations under the License.
+~
+-->
+
+@let filtersRemoved = change.removedFilters.length > 0;
+<sp-alert-banner
+    class="dataset-changes"
+    data-cy="chart-dataset-changes"
+    role="status"
+    [type]="filtersRemoved ? 'warning' : 'info'"
+    [icon]="filtersRemoved ? 'warning' : 'info'"
+    [title]="
+        (change.advancedRemoved
+            ? 'Advanced filter removed'
+            : filtersRemoved
+              ? 'Incompatible filters removed'
+              : 'Field selection updated'
+        ) | translate
+    "
+>
+    <div class="change-summary flex-col gap-xs mt-xs">
+        @if (change.advancedRemoved) {
+            <span>{{
+                (activeSimpleFilters
+                    ? 'The entire advanced filter was removed. Simple filters now apply.'
+                    : 'The entire advanced filter was removed. No filters are active.'
+                ) | translate
+            }}</span>
+        }
+        @if (filtersRemoved) {
+            <span
+                >{{ 'Incompatible filter fields' | translate }} ·
+                {{ change.removedFilters.join(', ') }}</span
+            >
+        }
+        @if (change.removedFields.length) {
+            <span
+                >{{ 'Unavailable fields' | translate }} ·
+                {{ change.removedFields.join(', ') }}</span
+            >
+        }
+        @if (change.changedFields.length) {
+            <span
+                >{{ 'Semantic type changed' | translate }} ·
+                {{ change.changedFields.join(', ') }}</span
+            >
+        }
+        @if (change.removedGroups.length) {
+            <span
+                >{{ 'Grouping removed' | translate }} ·
+                {{ change.removedGroups.join(', ') }}</span
+            >
+        }
+    </div>
+    <div class="flex-row flex-wrap gap-xs mt-xs">
+        @if (filtersRemoved) {
+            <button
+                type="button"
+                mat-button
+                class="small-button"
+                data-cy="chart-review-filters"
+                (click)="review.emit('filter')"
+            >
+                {{ 'Review filters' | translate }}
+            </button>
+        } @else if (
+            change.removedFields.length || change.changedFields.length
+        ) {
+            <button
+                type="button"
+                mat-button
+                class="small-button"
+                data-cy="chart-review-fields"
+                (click)="review.emit('field')"
+            >
+                {{ 'Choose fields' | translate }}
+            </button>
+        } @else if (canGroup && change.removedGroups.length) {
+            <button
+                type="button"
+                mat-button
+                class="small-button"
+                data-cy="chart-review-group"
+                (click)="review.emit('group')"
+            >
+                {{ 'Group by' | translate }}
+            </button>
+        }
+        @if (canUndo) {
+            <button
+                type="button"
+                mat-button
+                class="small-button"
+                data-cy="chart-undo-dataset"
+                (click)="undo.emit()"
+            >
+                {{ 'Undo dataset switch' | translate }}
+            </button>
+        }
+        <button
+            type="button"
+            mat-button
+            class="small-button"
+            data-cy="chart-dismiss-changes"
+            (click)="dismiss.emit()"
+        >
+            {{ 'Dismiss' | translate }}
+        </button>
+    </div>
+</sp-alert-banner>

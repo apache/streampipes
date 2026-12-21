@@ -42,8 +42,6 @@ public interface StreamPipesAdapter {
    */
   default void preprocessAdapterDescription(AdapterDescription adapterDescription) {}
 
-  ;
-
   void onAdapterStarted(
       IAdapterParameterExtractor extractor,
       IEventCollector collector,

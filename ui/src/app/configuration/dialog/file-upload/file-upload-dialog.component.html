@@ -27,64 +27,28 @@
             </sp-alert-banner>
         }
         @if (this.duplicateFileNames.length === 0) {
-            <div class="flex-100 flex-row">
-                <div class="flex-100" style="margin: 5px; width: 100%">
-                    <mat-form-field
-                        style="width: 95%"
-                        (click)="fileInput.click()"
-                        color="accent"
-                    >
-                        <input
-                            matInput
-                            [placeholder]="'File' | translate"
-                            disabled
-                            (value)="(fileNames)"
-                        />
-                        <input
-                            #fileInput
-                            type="file"
-                            style="display: none"
-                            (change)="handleFileInput($event.target.files)"
-                            data-cy="sp-file-management-file-input"
-                            multiple
-                        />
-                        <div>
-                            @for (filename of fileNames; track filename) {
-                                <div class="flex-col">
-                                    {{ filename }}
-                                </div>
-                            }
-                            @if (uploadStatus > 0) {
-                                <mat-progress-bar
-                                    mode="determinate"
-                                    value="{{ uploadStatus }}"
-                                    color="accent"
-                                ></mat-progress-bar>
-                            }
-                        </div>
-                        <button
-                            color="accent"
-                            matSuffix
-                            mat-button
-                            style="min-width: 0"
-                        >
-                            @if (uploadStatus < 99) {
-                                <mat-icon>insert_drive_file</mat-icon>
-                            }
-                            @if (uploadStatus === 100) {
-                                <mat-icon class="green-icon"
-                                    >check_circle</mat-icon
-                                >
-                            }
-                        </button>
-                        @if (!hasInput) {
-                            <mat-error>
-                                {{ errorMessage }}
-                            </mat-error>
-                        }
-                    </mat-form-field>
+            <sp-file-drop
+                [label]="'Drag and drop files here' | translate"
+                [description]="
+                    'Any file type. Select one or more files.' | translate
+                "
+                [browseLabel]="'Browse files' | translate"
+                [multiple]="true"
+                [fileNames]="fileNames"
+                fileInputDataCy="sp-file-management-file-input"
+                (filesSelected)="handleFileInput($event)"
+                data-cy="sp-file-management-file-drop-zone"
+            ></sp-file-drop>
+            @if (uploadStatus > 0) {
+                <mat-progress-bar
+                    mode="determinate"
+                    [value]="uploadStatus"
+                    color="accent"
+                ></mat-progress-bar>
+            }
+            @if (fileNames.length > 0) {
+                <div>
                     <button
-                        mat-button
                         mat-flat-button
                         class="mat-basic mt-10"
                         (click)="removeFilesFromUpload()"
@@ -92,7 +56,7 @@
                         {{ 'Clear' | translate }}
                     </button>
                 </div>
-            </div>
+            }
         }
         @if (this.duplicateFileNames.length !== 0) {
             <div class="flex-col" style="width: 100%">

@@ -18,6 +18,11 @@
 
 import {
     Component,
+    DestroyRef,
+    afterNextRender,
+    AfterRenderRef,
+    Injector,
+    signal,
     EventEmitter,
     Input,
     OnDestroy,
@@ -28,50 +33,49 @@ import {
     ChangeDetectionStrategy,
 } from '@angular/core';
 import {
+    isCompleteFilter,
     DataExplorerDataConfig,
     DataExplorerWidgetModel,
+    DataExplorerField,
     DatasetMetadata,
     DatasetSummaryDto,
     DatalakeRestService,
     getSourceConfigDatasetIdentifier,
     SourceConfig,
+    QueryConfig,
 } from '@streampipes/platform-services';
-import { Tuple2 } from '../../../../../core-model/base/Tuple2';
+import { buildQueryFields } from './query-fields';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ChartConfigurationService } from '../../../../../chart-shared/services/chart-configuration.service';
 import { FieldSelectionPanelComponent } from './field-selection-panel/field-selection-panel.component';
 import { GroupSelectionPanelComponent } from './group-selection-panel/group-selection-panel.component';
 import { TableVisConfig } from '../../../../../chart-shared/components/charts/table/model/table-widget.model';
 import { ChartFieldProviderService } from '../../../../../chart-shared/services/chart-field-provider.service';
-import { FieldProvider } from '../../../../../chart-shared/models/dataview-dashboard.model';
+import { ResultLabelService } from '../../../../../chart-shared/services/result-label.service';
 import { ChartTypeService } from '../../../../../chart-shared/services/chart-type.service';
+import { MatButton } from '@angular/material/button';
+import { SpAlertBannerComponent } from '@streampipes/shared-ui';
+import { merge, Subscription } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
-    MatAccordion,
-    MatExpansionPanel,
-    MatExpansionPanelHeader,
-} from '@angular/material/expansion';
-import { MatButton, MatIconButton } from '@angular/material/button';
-import { MatTooltip } from '@angular/material/tooltip';
-import {
-    FormFieldComponent,
-    SpAlertBannerComponent,
-    SearchSelectComponent,
-    SplitSectionComponent,
-} from '@streampipes/shared-ui';
-import { MatFormField } from '@angular/material/form-field';
-import { MatIcon } from '@angular/material/icon';
-import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
+    DEFAULT_RAW_LIMIT,
+    QueryConfigurationComponent,
+} from './query-configuration.component';
+import { DatasetChangesBannerComponent } from './dataset-changes-banner.component';
+import { DatasetPickerComponent } from './dataset-picker.component';
 import { FormsModule } from '@angular/forms';
-import { NgClass } from '@angular/common';
 import { MatCheckbox } from '@angular/material/checkbox';
-import { MatInput } from '@angular/material/input';
-import { AggregateConfigurationComponent } from './aggregate-configuration/aggregate-configuration.component';
-import { FillConfigurationComponent } from './fill-configuration/fill-configuration.component';
+import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { FilterSelectionPanelComponent } from './filter-selection-panel/filter-selection-panel.component';
 import { OrderSelectionPanelComponent } from './order-selection-panel/order-selection-panel.component';
 import { ResultLabelConfigurationComponent } from './result-label-configuration/result-label-configuration.component';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Observable } from 'rxjs';
+import { ChartSettingsSectionComponent } from '../../../../../chart-shared/components/chart-config/settings-section.component';
+import {
+    DatasetChanges,
+    hasDatasetChanges,
+    reconcileDataset,
+} from './dataset-reconciliation';
 
 @Component({
     selector: 'sp-chart-data-settings',
@@ -80,26 +84,15 @@ import { Observable } from 'rxjs';
     styleUrls: ['./chart-data-settings.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
-        MatAccordion,
-        MatExpansionPanel,
-        MatExpansionPanelHeader,
-        MatIconButton,
-        MatTooltip,
-        SplitSectionComponent,
+        ChartSettingsSectionComponent,
+        DatasetChangesBannerComponent,
+        QueryConfigurationComponent,
+        DatasetPickerComponent,
         SpAlertBannerComponent,
         MatButton,
-        MatFormField,
-        MatIcon,
-        MatRadioGroup,
         FormsModule,
-        NgClass,
-        MatRadioButton,
-        FormFieldComponent,
         MatCheckbox,
-        MatInput,
-        SearchSelectComponent,
-        AggregateConfigurationComponent,
-        FillConfigurationComponent,
+        MatProgressSpinner,
         FieldSelectionPanelComponent,
         FilterSelectionPanelComponent,
         GroupSelectionPanelComponent,
@@ -112,23 +105,20 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
     private datalakeRestService = inject(DatalakeRestService);
     private widgetConfigService = inject(ChartConfigurationService);
     private fieldProviderService = inject(ChartFieldProviderService);
+    private resultLabels = inject(ResultLabelService);
     private widgetTypeService = inject(ChartTypeService);
     private router = inject(Router);
     private route = inject(ActivatedRoute);
 
-    @Input() dataConfig: DataExplorerDataConfig;
-    @Input() dataLakeMeasure: DatasetMetadata;
-    @Input() newWidgetMode: boolean;
-    @Input() widgetId: string;
-    @Input() currentlyConfiguredWidget: DataExplorerWidgetModel;
+    @Input({ required: true })
+    currentlyConfiguredWidget: DataExplorerWidgetModel;
+    @Output() defaultWidgetCreated = new EventEmitter<void>();
+    @Output() datasetChanged = new EventEmitter<void>();
 
-    @Output() createWidgetEmitter: EventEmitter<
-        Tuple2<DatasetMetadata, DataExplorerWidgetModel>
-    > = new EventEmitter<Tuple2<DatasetMetadata, DataExplorerWidgetModel>>();
-    @Output() dataLakeMeasureChange: EventEmitter<DatasetMetadata> =
-        new EventEmitter<DatasetMetadata>();
-    @Output() configureVisualizationEmitter: EventEmitter<void> =
-        new EventEmitter<void>();
+    get dataConfig(): DataExplorerDataConfig {
+        return this.currentlyConfiguredWidget
+            .dataConfig as DataExplorerDataConfig;
+    }
 
     @ViewChild('fieldSelectionPanel')
     fieldSelectionPanel: FieldSelectionPanelComponent;
@@ -136,65 +126,95 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
     @ViewChild('groupSelectionPanel')
     groupSelectionPanel: GroupSelectionPanelComponent;
 
-    availableDatasets: DatasetSummaryDto[] = [];
+    private readonly destroyRef = inject(DestroyRef);
+    readonly datasetListState = signal<'loading' | 'ready' | 'error'>(
+        'loading',
+    );
+    readonly availableDatasets = signal<DatasetSummaryDto[]>([]);
     selectedDataset: DatasetSummaryDto | undefined;
 
-    private pendingDatasetRefresh = false;
-    private dataRefreshTimeout?: ReturnType<typeof setTimeout>;
-
-    step = 0;
-
-    expandFieldsDataSource = true;
-    expandFieldsQuery = true;
+    changes?: DatasetChanges;
+    undoState?: {
+        measure: DatasetMetadata;
+        query: QueryConfig;
+        visualization: DataExplorerWidgetModel['visualizationConfig'];
+    };
+    readonly loadingDataset = signal(false);
+    readonly failedDataset = signal<
+        { name: string; dataset?: DatasetSummaryDto } | undefined
+    >(undefined);
+    private measurementRequest?: Subscription;
+    private readonly pendingDatasetRefresh = signal(false);
+    private readonly injector = inject(Injector);
+    private refreshAfterRender?: AfterRenderRef;
+    private automaticFields = false;
+    resultFields: DataExplorerField[] = [];
 
     get sourceConfig(): SourceConfig | undefined {
         return this.dataConfig?.sourceConfigs?.[0];
     }
 
+    get datasetChangePending(): boolean {
+        return this.loadingDataset() || this.pendingDatasetRefresh();
+    }
+
+    constructor() {
+        // Undo is only safe until the user edits the new chart.
+        merge(
+            this.widgetConfigService.configurationChangedSubject,
+            this.widgetTypeService.chartTypeChangeSubject,
+        )
+            .pipe(takeUntilDestroyed())
+            .subscribe(change => {
+                if (!('datasetChange' in change)) {
+                    this.undoState = undefined;
+                }
+            });
+    }
+
     ngOnInit(): void {
-        this.syncCurrentMeasure();
+        if (this.sourceConfig?.measure) {
+            this.applySelectedMeasurement(this.sourceConfig.measure, 'initial');
+        }
         this.loadPipelinesAndDatasets();
     }
 
     ngOnDestroy(): void {
-        clearTimeout(this.dataRefreshTimeout);
+        this.measurementRequest?.unsubscribe();
+        this.refreshAfterRender?.destroy();
     }
 
-    loadPipelinesAndDatasets() {
-        this.datalakeRestService.getMeasurementSummary().subscribe(response => {
-            this.availableDatasets = response.resources.sort((a, b) =>
-                a.measureName.localeCompare(b.measureName),
-            );
-            this.syncSelectedDatasetSummary();
+    loadPipelinesAndDatasets(): void {
+        this.datasetListState.set('loading');
+        this.datalakeRestService
+            .getMeasurementSummary()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+                next: response => {
+                    this.initializeDatasets(response.resources);
+                    this.datasetListState.set('ready');
+                },
+                error: () => this.datasetListState.set('error'),
+            });
+    }
 
-            if (!this.sourceConfig) {
-                const defaultDataset = this.findDefaultDataset();
-                this.initializeSourceConfig(defaultDataset);
-                if (defaultDataset !== undefined) {
-                    this.selectedDataset = defaultDataset;
-                    this.loadMeasurement(
-                        this.datalakeRestService.getMeasurement(
-                            defaultDataset.elementId,
-                        ),
-                        true,
-                        true,
-                    );
-                }
-            } else if (
+    private initializeDatasets(datasets: DatasetSummaryDto[]): void {
+        this.availableDatasets.set(
+            datasets.sort((a, b) => a.measureName.localeCompare(b.measureName)),
+        );
+        if (!this.sourceConfig) {
+            const dataset = this.findDefaultDataset();
+            this.initializeSourceConfig(dataset);
+            if (dataset) this.loadMeasurement(dataset);
+        } else {
+            this.syncSelectedDatasetSummary();
+            if (
                 !this.sourceConfig.measure &&
-                this.sourceConfig.measureName
+                getSourceConfigDatasetIdentifier(this.sourceConfig)
             ) {
-                // the identifier is the element ID, or the name for charts stored
-                // before they referenced datasets by ID; byName resolves both
-                this.loadMeasurement(
-                    this.datalakeRestService.getMeasurementByName(
-                        getSourceConfigDatasetIdentifier(this.sourceConfig),
-                    ),
-                    false,
-                    false,
-                );
+                this.loadMeasurement();
             }
-        });
+        }
     }
 
     findDefaultDataset(): DatasetSummaryDto | undefined {
@@ -206,110 +226,248 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
             ? this.findDatasetSummary(requestedDataset)
             : undefined;
 
-        return matchingDataset ?? this.availableDatasets[0];
+        return matchingDataset ?? this.availableDatasets()[0];
     }
 
-    updateMeasure(sourceConfig: SourceConfig, dataset: DatasetSummaryDto) {
-        sourceConfig.datasetId = dataset.elementId;
-        sourceConfig.measureName = dataset.measureName;
-        this.selectedDataset = dataset;
-        this.loadMeasurement(
-            this.datalakeRestService.getMeasurement(dataset.elementId),
-            true,
-            true,
-        );
+    @ViewChild(FilterSelectionPanelComponent)
+    private filters?: FilterSelectionPanelComponent;
+    @ViewChild(DatasetPickerComponent) private picker?: DatasetPickerComponent;
+
+    focusFields(): void {
+        this.openSection('field');
     }
 
-    onDatasetSelectionChange(
-        sourceConfig: SourceConfig,
-        selectedDataset: DatasetSummaryDto | DatasetSummaryDto[] | undefined,
-    ): void {
-        if (Array.isArray(selectedDataset)) {
-            return;
-        }
-
-        if (!selectedDataset) {
-            this.clearMeasure(sourceConfig);
-            return;
-        }
-
-        this.updateMeasure(sourceConfig, selectedDataset);
+    openSection(panel: 'field' | 'filter' | 'group'): void {
+        const target = {
+            field: this.fieldSelectionPanel,
+            group: this.groupSelectionPanel,
+            filter: this.filters,
+        }[panel];
+        if (target) target.section().open(true);
+        else this.picker?.focus();
     }
 
-    private clearMeasure(sourceConfig: SourceConfig): void {
+    clearMeasure(sourceConfig: SourceConfig): void {
+        this.cancelMeasurement();
+        this.dismissChanges();
+        this.refreshAfterRender?.destroy();
+        this.pendingDatasetRefresh.set(false);
+        this.automaticFields = false;
+        this.resultFields = [];
         sourceConfig.datasetId = undefined;
         sourceConfig.measureName = '';
         sourceConfig.measure = undefined;
         sourceConfig.queryConfig.fields = [];
         sourceConfig.queryConfig.groupBy = [];
+        sourceConfig.queryConfig.selectedFilters = [];
+        delete sourceConfig.queryConfig.filterExpression;
+        sourceConfig.queryConfig.resultLabelOverrides = {};
         this.selectedDataset = undefined;
+        this.datasetChanged.emit();
     }
 
-    private loadMeasurement(
-        measure$: Observable<DatasetMetadata>,
-        resetQueryConfig: boolean,
-        refreshData: boolean,
-    ): void {
-        measure$.subscribe(measure =>
-            this.applySelectedMeasurement(
-                measure,
-                resetQueryConfig,
-                refreshData,
-            ),
-        );
+    private cancelMeasurement(): void {
+        this.measurementRequest?.unsubscribe();
+        this.loadingDataset.set(false);
+        this.failedDataset.set(undefined);
+    }
+
+    loadMeasurement(dataset?: DatasetSummaryDto): void {
+        this.cancelMeasurement();
+        const source = this.sourceConfig;
+        if (!source) return;
+        if (dataset) {
+            this.selectedDataset = dataset;
+            if (source.measure?.elementId === dataset.elementId) {
+                source.datasetId = dataset.elementId;
+                source.measureName = dataset.measureName;
+                return;
+            }
+        }
+
+        // Saved charts can still reference a dataset by name. The byName endpoint resolves both.
+        const request = dataset
+            ? this.datalakeRestService.getMeasurement(dataset.elementId)
+            : this.datalakeRestService.getMeasurementByName(
+                  getSourceConfigDatasetIdentifier(source),
+              );
+        this.loadingDataset.set(true);
+        this.measurementRequest = request.subscribe({
+            next: measure => {
+                this.loadingDataset.set(false);
+                // Keep the active query and dataset ID together until the request succeeds.
+                this.applySelectedMeasurement(
+                    measure,
+                    dataset ? 'select' : 'initial',
+                );
+            },
+            error: () => {
+                this.syncSelectedDatasetSummary();
+                this.loadingDataset.set(false);
+                this.failedDataset.set({
+                    name: dataset?.measureName ?? source.measureName,
+                    dataset,
+                });
+            },
+        });
     }
 
     private applySelectedMeasurement(
         measure: DatasetMetadata,
-        resetQueryConfig: boolean,
-        refreshData: boolean,
+        action: 'select' | 'initial' | 'restore',
     ): void {
         const sourceConfig = this.sourceConfig;
         if (!sourceConfig) {
             return;
         }
 
-        this.dataLakeMeasure = measure;
-        this.dataLakeMeasureChange.emit(measure);
-        sourceConfig.datasetId = measure.elementId;
-        sourceConfig.measureName = measure.measureName;
-        sourceConfig.measure = measure;
+        const previousMeasure = sourceConfig.measure;
+        const switchingDataset = sourceConfig.datasetId
+            ? sourceConfig.datasetId !== measure.elementId
+            : !!sourceConfig.measureName &&
+              sourceConfig.measureName !== measure.measureName;
+        if (action === 'select' && switchingDataset) {
+            const { query, changes } = reconcileDataset(
+                previousMeasure,
+                measure,
+                sourceConfig.queryConfig,
+                this.fieldProviderService,
+                this.automaticFields,
+            );
+            this.changes = changes;
+            this.undoState =
+                previousMeasure && changes?.removedFilters.length
+                    ? {
+                          measure: previousMeasure,
+                          query: sourceConfig.queryConfig,
+                          visualization: structuredClone(
+                              this.currentlyConfiguredWidget
+                                  .visualizationConfig,
+                          ),
+                      }
+                    : undefined;
+            this.retainCompatibleLabels(query);
+            sourceConfig.queryConfig = query;
+        }
+        // An embedded schema can be older than the saved source identifier.
+        if (action !== 'initial' || !previousMeasure) {
+            sourceConfig.datasetId = measure.elementId;
+            sourceConfig.measureName = measure.measureName;
+            sourceConfig.measure = measure;
+        }
         this.selectedDataset = this.findDatasetSummary(measure.elementId);
 
-        if (!resetQueryConfig) {
-            return;
+        if (action === 'restore') {
+            this.updateResultFields();
+        } else {
+            if (action === 'initial' || !previousMeasure) {
+                this.automaticFields =
+                    !sourceConfig.queryConfig.fields?.length &&
+                    !this.changes?.removedFields.length;
+            }
+            this.prepareFields();
         }
-
-        this.pendingDatasetRefresh = refreshData;
-        sourceConfig.queryConfig.fields = [];
-        if (this.fieldSelectionPanel) {
-            this.fieldSelectionPanel.applyDefaultFields();
-        }
-
-        sourceConfig.queryConfig.groupBy = [];
-        if (this.groupSelectionPanel) {
-            this.groupSelectionPanel.applyDefaultFields();
-        }
-
-        if (refreshData && this.fieldSelectionPanel) {
-            this.scheduleDataRefresh();
+        const created = this.createDefaultWidget();
+        if (created || action !== 'initial') {
+            this.scheduleDataRefresh(
+                action === 'restore' ? 'restore' : 'switch',
+            );
         }
     }
 
-    private syncCurrentMeasure(): void {
-        if (this.sourceConfig?.measure) {
-            this.dataLakeMeasure = this.sourceConfig.measure;
-            this.dataLakeMeasureChange.emit(this.sourceConfig.measure);
+    private prepareFields(): void {
+        const source = this.sourceConfig;
+        Object.assign(
+            source.queryConfig,
+            buildQueryFields(
+                source,
+                this.fieldProviderService,
+                this.automaticFields,
+            ),
+        );
+        this.updateResultFields();
+    }
+
+    private updateResultFields(): void {
+        this.resultFields = this.fieldProviderService
+            .generateFieldLists([this.sourceConfig])
+            .allFields.sort((a, b) => a.fullDbName.localeCompare(b.fullDbName));
+    }
+
+    private retainCompatibleLabels(query: QueryConfig): void {
+        if (!query.resultLabelOverrides) return;
+        // Keep labels for compatible fields across raw and aggregated query modes.
+        const keys = new Set<string>();
+        for (const field of query.fields) {
+            for (const aggregation of [
+                undefined,
+                ...(field.aggregations ?? []),
+            ]) {
+                keys.add(
+                    this.resultLabels.makeFieldKey({
+                        fullDbName: this.fieldProviderService.makeFullDbName(
+                            field,
+                            aggregation,
+                        ),
+                        sourceIndex: 0,
+                    }),
+                );
+            }
         }
-        this.syncSelectedDatasetSummary();
+        for (const key of Object.keys(query.resultLabelOverrides)) {
+            if (!keys.has(key)) delete query.resultLabelOverrides[key];
+        }
+    }
+
+    get activeSimpleFilters(): boolean {
+        return this.sourceConfig.queryConfig.selectedFilters.some(
+            isCompleteFilter,
+        );
+    }
+
+    dismissChanges(): void {
+        this.changes = undefined;
+        this.undoState = undefined;
+    }
+
+    onSectionEdited(panel: 'field' | 'filter' | 'group'): void {
+        if (panel === 'field') {
+            this.automaticFields = false;
+            this.updateResultFields();
+        }
+        if (!this.changes) return;
+        const change = { ...this.changes };
+
+        this.undoState = undefined;
+        if (panel === 'field') {
+            change.removedFields = [];
+            change.changedFields = [];
+        } else if (panel === 'group') {
+            change.removedGroups = [];
+        } else {
+            change.removedFilters = [];
+            change.advancedRemoved = false;
+        }
+        this.changes = hasDatasetChanges(change) ? change : undefined;
+    }
+
+    undoDatasetSwitch(): void {
+        const previous = this.undoState;
+        if (!previous) return;
+        this.dismissChanges();
+        this.cancelMeasurement();
+        this.sourceConfig.queryConfig = previous.query;
+        this.currentlyConfiguredWidget.visualizationConfig =
+            previous.visualization;
+        this.applySelectedMeasurement(previous.measure, 'restore');
     }
 
     private syncSelectedDatasetSummary(): void {
-        if (this.sourceConfig?.measureName) {
-            this.selectedDataset = this.findDatasetSummary(
-                getSourceConfigDatasetIdentifier(this.sourceConfig),
-            );
-        }
+        this.selectedDataset = this.sourceConfig
+            ? this.findDatasetSummary(
+                  getSourceConfigDatasetIdentifier(this.sourceConfig),
+              )
+            : undefined;
     }
 
     /** Dataset names cannot equal a dataset ID, so matching both is unambiguous. */
@@ -317,17 +475,32 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
         datasetIdOrName: string,
     ): DatasetSummaryDto | undefined {
         return (
-            this.availableDatasets.find(
+            this.availableDatasets().find(
                 dataset => dataset.elementId === datasetIdOrName,
             ) ??
-            this.availableDatasets.find(
+            this.availableDatasets().find(
                 dataset => dataset.measureName === datasetIdOrName,
             )
         );
     }
 
+    get hasGroupableFields(): boolean {
+        return !!this.sourceConfig.queryConfig.groupBy?.length;
+    }
+
+    get hasGrouping(): boolean {
+        return (
+            this.sourceConfig.queryConfig.groupBy?.some(
+                field => field.selected,
+            ) ?? false
+        );
+    }
+
+    @ViewChild(QueryConfigurationComponent)
+    queryConfiguration?: QueryConfigurationComponent;
+
     changeDataAggregation() {
-        this.fieldSelectionPanel.applyDefaultFields();
+        this.prepareFields();
         this.triggerDataRefresh();
     }
 
@@ -340,9 +513,11 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
             datasetId: dataset?.elementId,
             measureName: dataset?.measureName ?? '',
             queryConfig: {
+                fields: [],
+                groupBy: [],
                 selectedFilters: [],
                 resultLabelOverrides: {},
-                limit: 100,
+                limit: DEFAULT_RAW_LIMIT,
                 page: 1,
                 aggregationTimeUnit: 'd',
                 aggregationValue: 1,
@@ -352,7 +527,7 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
         };
     }
 
-    makeVisualizationConfig(fields: FieldProvider): TableVisConfig {
+    private makeVisualizationConfig(): TableVisConfig {
         return {
             configurationValid: true,
             highlightedColumns: [],
@@ -360,49 +535,23 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
             pageSize: 20,
             stickyHeaders: true,
             searchValue: '',
-            selectedColumns: fields.allFields,
+            selectedColumns: [...this.resultFields],
         };
     }
 
-    onInitialFieldSelection(): void {
-        const defaultWidgetCreated = this.createDefaultWidget();
-        if (defaultWidgetCreated || this.pendingDatasetRefresh) {
-            this.scheduleDataRefresh();
-        }
-    }
+    private createDefaultWidget(): boolean {
+        const widget = this.currentlyConfiguredWidget;
+        if (widget.widgetType) return false;
 
-    createDefaultWidget(): boolean {
-        if (this.checkIfDefaultTableShouldBeShown()) {
-            const fields = this.fieldProviderService.generateFieldLists(
-                this.dataConfig.sourceConfigs,
-            );
-            this.currentlyConfiguredWidget.visualizationConfig =
-                this.makeVisualizationConfig(fields);
-            this.currentlyConfiguredWidget.widgetType = 'table';
-            this.widgetTypeService.notify({
-                widgetId: this.currentlyConfiguredWidget.elementId,
-                newWidgetTypeId: this.currentlyConfiguredWidget.widgetType,
-                deferInitialDataLoad: true,
-            });
-
-            this.createWidgetEmitter.emit({
-                a: this.dataLakeMeasure,
-                b: this.currentlyConfiguredWidget,
-            });
-
-            return true;
-        }
-
-        return false;
-    }
-
-    /**
-     * This method checks if there is at least one data source and that no widget type is already configured.
-     */
-    checkIfDefaultTableShouldBeShown(): boolean {
-        return (
-            !!this.sourceConfig && !this.currentlyConfiguredWidget.widgetType
-        );
+        widget.visualizationConfig = this.makeVisualizationConfig();
+        widget.widgetType = 'table';
+        this.widgetTypeService.notify({
+            widgetId: widget.elementId,
+            newWidgetTypeId: widget.widgetType,
+            deferInitialDataLoad: true,
+        });
+        this.defaultWidgetCreated.emit();
+        return true;
     }
 
     triggerDataRefresh() {
@@ -412,18 +561,31 @@ export class ChartDataSettingsComponent implements OnInit, OnDestroy {
         });
     }
 
-    private scheduleDataRefresh(): void {
-        this.pendingDatasetRefresh = false;
-        clearTimeout(this.dataRefreshTimeout);
-        this.dataRefreshTimeout = setTimeout(() => this.triggerDataRefresh());
-    }
-
-    toggleExpandFieldsDataSource() {
-        this.expandFieldsDataSource = !this.expandFieldsDataSource;
-    }
-
-    toggleExpandFieldsQuery() {
-        this.expandFieldsQuery = !this.expandFieldsQuery;
+    private scheduleDataRefresh(
+        datasetChange: 'switch' | 'restore' = 'switch',
+    ): void {
+        // Keep saving disabled until the visualization has remapped its fields.
+        this.pendingDatasetRefresh.set(true);
+        this.datasetChanged.emit();
+        this.refreshAfterRender?.destroy();
+        this.refreshAfterRender = afterNextRender(
+            () => {
+                if (
+                    !this.sourceConfig.queryConfig.fields.some(
+                        field => field.selected,
+                    )
+                ) {
+                    this.fieldSelectionPanel?.section().open();
+                }
+                this.widgetConfigService.notify({
+                    refreshData: true,
+                    refreshView: true,
+                    datasetChange,
+                });
+                this.pendingDatasetRefresh.set(false);
+            },
+            { injector: this.injector },
+        );
     }
 
     navigateToConnect(): void {

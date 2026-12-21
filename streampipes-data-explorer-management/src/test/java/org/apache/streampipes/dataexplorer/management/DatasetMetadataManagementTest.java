@@ -24,6 +24,7 @@ import org.apache.streampipes.manager.pipeline.update.ChartSchemaUpdateCoordinat
 import org.apache.streampipes.manager.pipeline.update.DatasetSinkReferences;
 import org.apache.streampipes.model.dataset.DatasetMetadata;
 import org.apache.streampipes.model.dataset.DatasetMetadataSchemaUpdateStrategy;
+import org.apache.streampipes.model.dataset.RetentionTimeConfig;
 import org.apache.streampipes.model.schema.EventProperty;
 import org.apache.streampipes.resource.management.ResourceDeletionManager;
 import org.apache.streampipes.storage.api.explorer.IDatasetMetadataStorage;
@@ -34,6 +35,8 @@ import org.apache.streampipes.vocabulary.XSD;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mockito;
 
 import java.net.URI;
@@ -43,6 +46,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -568,6 +572,62 @@ public class DatasetMetadataManagementTest {
     var result = management().createOrUpdateMeasurement(measure, null);
 
     assertEquals("Sensor data of hall 3", result.getDescription());
+  }
+
+  @Test
+  void newMeasurementIgnoresRetentionOfTheCaller() {
+    var measure = getNewMeasure(DatasetMetadataSchemaUpdateStrategy.UPDATE_SCHEMA);
+    measure.setRetentionTime(new RetentionTimeConfig());
+
+    var result = management().createOrUpdateMeasurement(measure, null);
+
+    assertNull(result.getRetentionTime());
+    verify(dataLakeStorageMock).persist(result);
+  }
+
+  @ParameterizedTest
+  @EnumSource(DatasetMetadataSchemaUpdateStrategy.class)
+  void existingMeasurementKeepsStoredRetention(DatasetMetadataSchemaUpdateStrategy strategy) {
+    var retention = new RetentionTimeConfig();
+    var stored = storedMeasure("id-1", "testMeasure", "physical");
+    stored.setRetentionTime(retention);
+    when(dataLakeStorageMock.getByMeasureName("testMeasure")).thenReturn(stored);
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(stored);
+    var measure = getNewMeasure(strategy);
+    measure.setRetentionTime(new RetentionTimeConfig());
+
+    var result = management().createOrUpdateMeasurement(measure, null);
+
+    assertSame(retention, result.getRetentionTime());
+    verify(dataLakeStorageMock).updateElement(result);
+  }
+
+  @ParameterizedTest
+  @EnumSource(DatasetMetadataSchemaUpdateStrategy.class)
+  void existingMeasurementWithoutRetentionIgnoresRetentionOfTheCaller(DatasetMetadataSchemaUpdateStrategy strategy) {
+    var stored = storedMeasure("id-1", "testMeasure", "physical");
+    when(dataLakeStorageMock.getByMeasureName("testMeasure")).thenReturn(stored);
+    when(dataLakeStorageMock.getElementById("id-1")).thenReturn(stored);
+    var measure = getNewMeasure(strategy);
+    measure.setRetentionTime(new RetentionTimeConfig());
+
+    var result = management().createOrUpdateMeasurement(measure, null);
+
+    assertNull(result.getRetentionTime());
+  }
+
+  @Test
+  void updateStoresTheGivenRetention() {
+    var retention = new RetentionTimeConfig();
+    when(dataLakeStorageMock.getElementById("id-1"))
+        .thenReturn(storedMeasure("id-1", "machine", "machine_table"));
+    var update = storedMeasure("id-1", "machine", "machine_table");
+    update.setRetentionTime(retention);
+
+    management().updateMeasurement(update);
+
+    assertSame(retention, update.getRetentionTime());
+    verify(dataLakeStorageMock).updateElement(update);
   }
 
   @Test

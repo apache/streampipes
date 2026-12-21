@@ -27,35 +27,21 @@ import {
 } from '@angular/core';
 import { DataExplorerWidgetModel } from '@streampipes/platform-services';
 import { ChartTypeService } from '../../../../../chart-shared/services/chart-type.service';
-import {
-    MatOption,
-    MatSelect,
-    MatSelectChange,
-    MatSelectTrigger,
-} from '@angular/material/select';
 import { IWidget } from '../../../../../chart-shared/models/dataview-dashboard.model';
 import { ChartRegistry } from '../../../../../chart-shared/registry/chart-registry.service';
-import { SplitSectionComponent } from '@streampipes/shared-ui';
-import { MatFormField } from '@angular/material/form-field';
-import { MatIcon } from '@angular/material/icon';
+import { ChartTypePickerComponent } from './chart-type-picker.component';
 import { NgComponentOutlet } from '@angular/common';
-import { TranslatePipe } from '@ngx-translate/core';
+import { ChartAppearanceSettingsComponent } from '../appearance-settings/chart-appearance-settings.component';
 
 @Component({
     selector: 'sp-chart-visualisation-settings',
     host: { class: 'flex-row' },
     templateUrl: './chart-visualisation-settings.component.html',
-    styleUrls: ['./chart-visualisation-settings.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
-        SplitSectionComponent,
-        MatFormField,
-        MatSelect,
-        MatSelectTrigger,
-        MatOption,
-        MatIcon,
+        ChartAppearanceSettingsComponent,
+        ChartTypePickerComponent,
         NgComponentOutlet,
-        TranslatePipe,
     ],
 })
 export class ChartVisualisationSettingsComponent implements OnInit, OnChanges {
@@ -85,10 +71,11 @@ export class ChartVisualisationSettingsComponent implements OnInit, OnChanges {
         );
     }
 
-    triggerWidgetTypeChange(ev: MatSelectChange) {
+    triggerWidgetTypeChange(id: string): void {
+        this.currentlyConfiguredWidget.widgetType = id;
         this.widgetTypeService.notify({
             widgetId: this.currentlyConfiguredWidget.elementId,
-            newWidgetTypeId: ev.value,
+            newWidgetTypeId: id,
         });
         this.selectWidget();
     }

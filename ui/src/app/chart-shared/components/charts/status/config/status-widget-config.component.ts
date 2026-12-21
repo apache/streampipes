@@ -24,10 +24,7 @@ import {
 } from '../model/status-widget.model';
 import { DataExplorerField } from '@streampipes/platform-services';
 import { SpVisualizationConfigOuterComponent } from '../../../chart-config/visualization-config-outer/visualization-config-outer.component';
-import {
-    FormFieldComponent,
-    SplitSectionComponent,
-} from '@streampipes/shared-ui';
+import { FormFieldComponent } from '@streampipes/shared-ui';
 import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { FormsModule } from '@angular/forms';
 import { MatFormField } from '@angular/material/form-field';
@@ -36,14 +33,18 @@ import { MatCheckbox } from '@angular/material/checkbox';
 import { SelectSinglePropertyConfigComponent } from '../../../chart-config/select-single-property-config/select-single-property-config.component';
 import { TranslatePipe } from '@ngx-translate/core';
 
+import { ChartNumberDirective } from '../../../chart-config/chart-number.directive';
+import { ChartSettingsSectionComponent } from '../../../chart-config/settings-section.component';
+
 @Component({
     selector: 'sp-data-explorer-status-widget-config',
     templateUrl: './status-widget-config.component.html',
     styleUrls: ['./status-widget-config.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
+        ChartNumberDirective,
         SpVisualizationConfigOuterComponent,
-        SplitSectionComponent,
+        ChartSettingsSectionComponent,
         FormFieldComponent,
         MatRadioGroup,
         FormsModule,
@@ -62,12 +63,6 @@ export class StatusWidgetConfigComponent extends BaseWidgetConfig<
     selectDataType(selectedDataType: string): void {
         this.currentlyConfiguredWidget.visualizationConfig.selectedDataType =
             selectedDataType;
-        this.triggerViewRefresh();
-    }
-
-    selectInterval(selectedInterval: number): void {
-        this.currentlyConfiguredWidget.visualizationConfig.selectedInterval =
-            selectedInterval;
         this.triggerViewRefresh();
     }
 
@@ -92,14 +87,15 @@ export class StatusWidgetConfigComponent extends BaseWidgetConfig<
     }
 
     protected applyWidgetConfig(config: StatusVisConfig): void {
+        config.selectedDataType ??= 'number';
         config.selectedBooleanFieldToObserve =
             this.fieldService.getSelectedField(
                 config.selectedBooleanFieldToObserve,
-                this.fieldProvider.allFields,
-                () => this.fieldProvider.allFields[0],
+                this.fieldProvider.booleanFields,
+                () => this.fieldProvider.booleanFields[0],
             );
-        this.currentlyConfiguredWidget.visualizationConfig.selectedInterval ??= 5;
-        this.currentlyConfiguredWidget.visualizationConfig.selectedMappingGreenTrue ??= true;
+        config.selectedInterval ??= 5;
+        config.selectedMappingGreenTrue ??= true;
     }
     protected requiredFieldsForChartPresent(): boolean {
         return true;

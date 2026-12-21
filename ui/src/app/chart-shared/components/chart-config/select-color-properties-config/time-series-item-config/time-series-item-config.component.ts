@@ -35,7 +35,8 @@ import { MatCheckbox } from '@angular/material/checkbox';
 import { NgStyle } from '@angular/common';
 import { MatIconButton } from '@angular/material/button';
 import { MatTooltip } from '@angular/material/tooltip';
-import { ColorPickerDirective } from 'ngx-color-picker';
+import { ChartColorPickerComponent } from '../../chart-color-picker.component';
+import { FormFieldComponent } from '@streampipes/shared-ui';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { FormsModule } from '@angular/forms';
@@ -55,8 +56,9 @@ import { MatIcon } from '@angular/material/icon';
         NgStyle,
         MatIconButton,
         MatTooltip,
-        ColorPickerDirective,
+        ChartColorPickerComponent,
         MatFormField,
+        FormFieldComponent,
         MatInput,
         FormsModule,
         MatSelect,
