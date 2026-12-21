@@ -49,12 +49,6 @@
     background: var(--color-bg-0);
 }
 
-sp-workspace-container {
-    position: relative;
-    --designer-width: 21.875rem;
-    --designer-toggle-width: 2.5rem;
-}
-
 .designer-panel-container {
     width: 100%;
     height: 100%;
@@ -89,23 +83,14 @@ sp-workspace-container {
     overflow: hidden;
 }
 
-.panel-toggle-button {
-    position: absolute;
-    top: 1rem;
-    inset-inline-end: calc(var(--designer-width) + 0.5rem);
-    z-index: 2;
-    background: var(--mat-sys-surface, #fff);
-    box-shadow: 0 0.125rem 0.5rem rgb(0 0 0 / 15%);
+.grid-workspace .dashboard-content {
+    background: var(--page-canvas);
 }
 
-.panel-toggle-button-collapsed {
-    inset-inline-end: 1rem;
-}
-
-.grid-workspace {
-    .dashboard-content {
-        background: var(--page-canvas);
-    }
+sp-workspace-container {
+    position: relative;
+    --designer-width: 21.875rem;
+    --designer-toggle-width: 2.5rem;
 
     // Keep the toggle in the tab strip, clear of the widget menus and drag handles.
     .designer-panel ::ng-deep .mat-mdc-tab-header {
@@ -113,6 +98,8 @@ sp-workspace-container {
     }
 
     .panel-toggle-button {
+        position: absolute;
+        z-index: 2;
         inset-block-start: 0;
         inset-inline-end: calc(
             var(--designer-width) - var(--designer-toggle-width)

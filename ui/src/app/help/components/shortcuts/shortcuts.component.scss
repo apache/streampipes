@@ -16,21 +16,6 @@
  *
  */
 
-:host {
-    display: flex;
-}
-
-.shortcuts-content {
-    gap: var(--space-sm);
-}
-
-.shortcuts-list {
-    background: var(--color-bg-0);
-    border: 1px solid var(--color-border-subtle, var(--color-bg-3));
-    border-radius: var(--button-border-radius);
-    overflow: hidden;
-}
-
 .shortcut-entry {
     display: flex;
     align-items: flex-start;

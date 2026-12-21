@@ -16,51 +16,41 @@
   ~
   -->
 
-<div
-    class="data-view-preview-outer"
+<button
+    class="chart-add flex-row flex-1 items-center gap-sm"
+    type="button"
     [attr.data-cy]="chartItem.dataCyId"
     [attr.title]="chartItem.chart.name"
+    [attr.aria-label]="('Add' | translate) + ' ' + chartItem.chart.name"
     (click)="addChart()"
 >
-    <div class="chart-preview-header">
-        <div
-            class="chart-preview-icon-shell"
-            [attr.title]="chartItem.widgetTypeLabel"
-        >
-            <mat-icon>{{ chartItem.widgetTypeIcon }}</mat-icon>
-        </div>
-
-        <div class="chart-preview-copy">
-            <div class="chart-preview-title-row">
-                <h5 class="chart-preview-title">{{ chartItem.chart.name }}</h5>
-            </div>
-
-            <div class="chart-preview-meta">
-                @if (chartItem.chart.datasetName) {
-                    <span
-                        class="chart-preview-meta-item chart-preview-dataset"
-                        [attr.title]="chartItem.chart.datasetName"
-                    >
-                        {{ chartItem.chart.datasetName }}
-                    </span>
-                }
-            </div>
-        </div>
-    </div>
-
-    <div class="chart-preview-actions">
-        <button
-            mat-icon-button
-            type="button"
-            [attr.aria-label]="'Preview chart' | translate"
-            [attr.title]="'Preview chart' | translate"
-            (click)="openPreview($event)"
-            data-cy="chart-preview-feature-card"
-        >
-            <mat-icon>visibility</mat-icon>
-        </button>
-        <div class="chart-preview-add-indicator">
-            <mat-icon>add</mat-icon>
-        </div>
-    </div>
-</div>
+    <sp-chart-type-preview
+        [chart]="chartItem.chartType"
+        [attr.title]="chartItem.chartType.label"
+    />
+    <span class="chart-copy flex-col flex-1 gap-2xs">
+        <span class="chart-title truncate">{{ chartItem.chart.name }}</span>
+        @if (chartItem.chart.datasetName) {
+            <span
+                class="chart-dataset truncate"
+                [attr.title]="chartItem.chart.datasetName"
+            >
+                {{ chartItem.chart.datasetName }}
+            </span>
+        }
+    </span>
+    <mat-icon class="flex-none">add</mat-icon>
+</button>
+<button
+    mat-icon-button
+    type="button"
+    class="flex-none"
+    [attr.aria-label]="
+        ('Preview chart' | translate) + ' ' + chartItem.chart.name
+    "
+    [attr.title]="'Preview chart' | translate"
+    (click)="openPreview()"
+    data-cy="chart-preview-feature-card"
+>
+    <mat-icon>visibility</mat-icon>
+</button>

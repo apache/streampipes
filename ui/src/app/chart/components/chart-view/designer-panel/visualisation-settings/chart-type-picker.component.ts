@@ -22,7 +22,7 @@ import { MatIcon } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 import { DataExplorerWidgetModel } from '@streampipes/platform-services';
 import { IWidget } from '../../../../../chart-shared/models/dataview-dashboard.model';
-import { ChartTypePreviewComponent } from './chart-type-preview.component';
+import { ChartTypePreviewComponent } from '../../../../../chart-shared/components/chart-type-preview/chart-type-preview.component';
 
 type ChartType = IWidget<DataExplorerWidgetModel>;
 
