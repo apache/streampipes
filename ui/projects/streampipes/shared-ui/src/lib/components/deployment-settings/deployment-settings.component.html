@@ -48,6 +48,18 @@
                 >
                 </sp-search-select>
             </sp-form-field>
+            @if (!hasDesiredServiceTags) {
+                <div
+                    class="mt-10 text-sm"
+                    data-cy="deployment-no-tags-hint"
+                    role="status"
+                >
+                    {{
+                        'No service tag selected: any available service is used.'
+                            | translate
+                    }}
+                </div>
+            }
             @if (unavailableServiceTags.length > 0) {
                 <sp-alert-banner
                     class="mt-10"

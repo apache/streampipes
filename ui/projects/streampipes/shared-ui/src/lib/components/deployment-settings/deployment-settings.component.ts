@@ -127,6 +127,13 @@ export class SpDeploymentSettingsComponent implements OnInit, OnChanges {
         );
     }
 
+    /**
+     * Without a selected tag the restriction has no effect: the resource runs on any service.
+     */
+    get hasDesiredServiceTags(): boolean {
+        return this.deploymentConfiguration.desiredServiceTags?.length > 0;
+    }
+
     get unavailableServiceTagNames(): string {
         return this.unavailableServiceTags.map(tag => tag.value).join(', ');
     }

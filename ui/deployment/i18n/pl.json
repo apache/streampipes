@@ -920,6 +920,7 @@
   "No running adapters": "Brak uruchomionych adapterów",
   "No running pipeline elements": "Brak uruchomionych elementów strumienia",
   "No running service has the service tags: {{tags}}": "Żadna działająca usługa nie ma tagów usług: {{tags}}",
+  "No service tag selected: any available service is used.": "Nie wybrano tagu usługi: używana jest dowolna dostępna usługa.",
   "No successful writes yet": "Brak udanych zapisów",
   "No table rows match the current filter.": "Żaden wiersz tabeli nie pasuje do bieżącego filtra.",
   "Node Details": "Szczegóły węzła",

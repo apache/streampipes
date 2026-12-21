@@ -144,17 +144,15 @@ export class CustomizeComponent implements OnInit, AfterViewInit {
 
     ngOnInit(): void {
         this.originalDialogWidth = this.dialogRef.currentConfig().width;
-        this.cachedPipelineElement = this.jsPlumbService.clone(
-            this.pipelineElement.payload,
-        ) as InvocablePipelineElementUnion;
+        this.cachedPipelineElement = this.withDeploymentConfiguration(
+            this.jsPlumbService.clone(
+                this.pipelineElement.payload,
+            ) as InvocablePipelineElementUnion,
+        );
         this.completedConfigurations =
             this.staticPropertyUtils.initializeCompletedConfigurations(
                 this.cachedPipelineElement.staticProperties,
             );
-        this.cachedPipelineElement.deploymentConfiguration ??=
-            new ExtensionDeploymentConfiguration();
-        this.cachedPipelineElement.deploymentConfiguration.desiredServiceTags ??=
-            [];
         this.serviceTagService.getCustomServiceTags().subscribe({
             next: tags => (this.serviceTags = tags),
             // Without the running tags, treat the configured ones as available instead of
@@ -254,6 +252,19 @@ export class CustomizeComponent implements OnInit, AfterViewInit {
         );
     }
 
+    /**
+     * Every element shown in the dialog needs a deployment configuration, also one which replaces
+     * the first one when a template is loaded or reset.
+     */
+    private withDeploymentConfiguration(
+        element: InvocablePipelineElementUnion,
+    ): InvocablePipelineElementUnion {
+        element.deploymentConfiguration ??=
+            new ExtensionDeploymentConfiguration();
+        element.deploymentConfiguration.desiredServiceTags ??= [];
+        return element;
+    }
+
     triggerUpdate(configurationInfo: ConfigurationInfo) {
         this.completedStaticProperty = { ...configurationInfo };
     }
@@ -297,9 +308,11 @@ export class CustomizeComponent implements OnInit, AfterViewInit {
 
     loadTemplate(event: any) {
         if (!event.value) {
-            this.cachedPipelineElement = this.jsPlumbService.clone(
-                this.pipelineElement.payload,
-            ) as InvocablePipelineElementUnion;
+            this.cachedPipelineElement = this.withDeploymentConfiguration(
+                this.jsPlumbService.clone(
+                    this.pipelineElement.payload,
+                ) as InvocablePipelineElementUnion,
+            );
             this.selectedTemplate = false;
         } else {
             this.selectedTemplate = event.value;
@@ -311,7 +324,9 @@ export class CustomizeComponent implements OnInit, AfterViewInit {
                     )
                     .subscribe(pe => {
                         this.cachedPipelineElement =
-                            pe as InvocablePipelineElementUnion;
+                            this.withDeploymentConfiguration(
+                                pe as InvocablePipelineElementUnion,
+                            );
                     });
             } else {
                 this.pipelineElementTemplateService
@@ -321,7 +336,9 @@ export class CustomizeComponent implements OnInit, AfterViewInit {
                     )
                     .subscribe(pe => {
                         this.cachedPipelineElement =
-                            pe as InvocablePipelineElementUnion;
+                            this.withDeploymentConfiguration(
+                                pe as InvocablePipelineElementUnion,
+                            );
                     });
             }
         }

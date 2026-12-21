@@ -190,8 +190,11 @@ public abstract class InvocableStreamPipesEntity
 
   private static ExtensionDeploymentConfiguration copyOf(ExtensionDeploymentConfiguration other) {
     var copy = new ExtensionDeploymentConfiguration();
-    if (other != null && other.getDesiredServiceTags() != null) {
-      copy.setDesiredServiceTags(new HashSet<>(other.getDesiredServiceTags()));
+    if (other != null) {
+      copy.setSelectedEndpointUrl(other.getSelectedEndpointUrl());
+      if (other.getDesiredServiceTags() != null) {
+        copy.setDesiredServiceTags(new HashSet<>(other.getDesiredServiceTags()));
+      }
     }
     return copy;
   }

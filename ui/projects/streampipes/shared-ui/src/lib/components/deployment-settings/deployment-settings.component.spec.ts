@@ -119,4 +119,15 @@ describe('SpDeploymentSettingsComponent', () => {
             [],
         );
     });
+
+    it('reports a restriction without tags as having no effect', () => {
+        const component = create([tag('edge')], [tag('edge')]);
+        component.ngOnInit();
+        expect(component.hasDesiredServiceTags).toBe(true);
+
+        component.onServiceTagsChange([]);
+
+        expect(component.deploymentMode).toBe('filter');
+        expect(component.hasDesiredServiceTags).toBe(false);
+    });
 });

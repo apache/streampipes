@@ -46,7 +46,7 @@ public final class ExtensionPlacement {
       return List.of();
     }
     return services.stream()
-        .filter(service -> service.getStatus() != SpServiceStatus.UNHEALTHY)
+        .filter(service -> service != null && service.getStatus() != SpServiceStatus.UNHEALTHY)
         .filter(service -> canRunOn(service, request))
         .toList();
   }

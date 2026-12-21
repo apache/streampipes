@@ -27,6 +27,7 @@ import org.apache.streampipes.svcdiscovery.api.model.SpServiceUrlProvider;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -107,6 +108,16 @@ class ExtensionPlacementTest {
     assertEquals(SINK_TAG, request.elementTag());
     assertEquals(Set.of(), request.desiredTags());
     assertEquals(List.of(), ExtensionPlacement.candidates(null, request));
+  }
+
+  @Test
+  void missingServiceEntriesAreSkipped() {
+    var central = service("central", SINK_TAG);
+    var services = new ArrayList<SpServiceRegistration>();
+    services.add(null);
+    services.add(central);
+
+    assertEquals(List.of(central), ExtensionPlacement.candidates(services, request()));
   }
 
   @Test
