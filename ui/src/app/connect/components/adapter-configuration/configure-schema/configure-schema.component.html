@@ -84,7 +84,8 @@
                 }}
             </mat-slide-toggle>
             <button
-                mat-button
+                mat-flat-button
+                class="btn-tertiary"
                 data-cy="open-documentation"
                 (click)="openDocumentation()"
             >
@@ -148,7 +149,7 @@
         </div>
     </sp-basic-inner-panel>
     <div class="flex-row flex-wrap items-center justify-end gap-sm">
-        <button class="mat-basic" mat-flat-button (click)="cancel()">
+        <button class="btn-tertiary" mat-flat-button (click)="cancel()">
             {{ 'Cancel' | translate }}
         </button>
         <button

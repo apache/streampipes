@@ -173,8 +173,8 @@
     border-top: 1px solid var(--color-border-subtle);
 }
 
-.selection-toolbar__left {
-    flex: 1 1 auto;
+.selection-toolbar {
+    container: selection-toolbar / inline-size;
 }
 
 .grouping-toolbar__select {
@@ -189,14 +189,8 @@
     flex: 1 1 auto;
 }
 
-.selection-toolbar__actions-inline {
-    margin-left: var(--space-xs);
-    align-items: center;
-}
-
 .selection-toolbar__right {
-    margin-left: auto;
-    align-self: center;
+    flex: 1 1 auto;
 }
 
 .view-mode-toggle {
@@ -217,14 +211,12 @@
     padding: 0 var(--space-sm);
 }
 
-.selection-toolbar__actions-inline .mat-mdc-form-field,
 .grouping-toolbar__controls .mat-mdc-form-field,
 .selection-toolbar__left .mat-mdc-form-field,
 .grouping-toolbar__left .mat-mdc-form-field {
     margin-bottom: 0;
 }
 
-.selection-toolbar__actions-inline button[mat-flat-button],
 .grouping-toolbar__controls .view-mode-toggle {
     align-self: center;
 }
@@ -236,6 +228,39 @@
 .table-search-field {
     width: min(17rem, 100%);
     min-width: 0;
+}
+
+// Flex lines are chosen before shrinking. Start search at its compact width
+// so the two groups stay together, then grow it into the available space.
+.selection-toolbar__right .table-search-field {
+    width: 8rem;
+    flex: 1 1 auto;
+    max-width: 17rem;
+}
+
+@container selection-toolbar (max-width: 82rem) {
+    .selection-toolbar__action-select {
+        width: 12rem;
+    }
+
+    .selection-toolbar--active .grouping-toolbar__select {
+        width: 8rem;
+    }
+}
+
+@container selection-toolbar (max-width: 74rem) {
+    .selection-toolbar--active .table-favorites {
+        min-width: 2.25rem;
+        padding-inline: 0;
+
+        mat-icon {
+            margin: 0;
+        }
+
+        .table-favorites__label {
+            display: none;
+        }
+    }
 }
 
 .table-search-field input {

@@ -76,15 +76,31 @@
     flex: 1 1 100%;
 }
 
-.mat-mdc-tab.chart-designer-tab {
-    flex-basis: 0;
-    min-width: max-content;
-    padding-inline: var(--space-sm);
-    border-radius: 0;
-    height: 2.75rem;
+.sp-designer-tabs > .mat-mdc-tab-header {
+    .mat-mdc-tab {
+        flex-basis: 0;
+        min-width: max-content;
+        padding-inline: var(--space-sm);
+        border-radius: 0;
+        height: var(--designer-tab-height);
 
-    &[aria-selected='true'] {
-        background: var(--color-surface-selected);
+        &[aria-selected='true'] {
+            background: var(--color-surface-selected);
+        }
+    }
+
+    .mdc-tab__text-label {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-sm);
+        font-size: var(--font-size-md);
+        font-weight: var(--font-weight-semibold);
+
+        .mat-icon {
+            font-size: 1.25rem;
+            width: 1.25rem;
+            height: 1.25rem;
+        }
     }
 }
 

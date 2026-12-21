@@ -90,7 +90,7 @@ import {
     MatDrawerContainer,
     MatDrawerContent,
 } from '@angular/material/sidenav';
-import { MatTab, MatTabGroup } from '@angular/material/tabs';
+import { MatTab, MatTabGroup, MatTabLabel } from '@angular/material/tabs';
 import { ChartSelectionComponent } from './chart-selection-panel/chart-selection/chart-selection.component';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
@@ -125,6 +125,7 @@ import { AsyncPipe } from '@angular/common';
         MatDrawerContent,
         MatTabGroup,
         MatTab,
+        MatTabLabel,
         ChartSelectionComponent,
         FormFieldComponent,
         MatFormField,

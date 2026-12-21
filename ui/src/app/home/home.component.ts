@@ -22,8 +22,10 @@ import {
     OnDestroy,
     OnInit,
     signal,
+    viewChild,
     ChangeDetectionStrategy,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { HomeService } from './home.service';
 import {
     CurrentUserService,
@@ -73,6 +75,7 @@ import { TranslatePipe } from '@ngx-translate/core';
         HomeAssetMapComponent,
         SpAlertBannerComponent,
         HomeAssetTableComponent,
+        NgTemplateOutlet,
         TranslatePipe,
     ],
 })
@@ -89,6 +92,7 @@ export class HomeComponent implements OnInit, OnDestroy {
 
     currentUser: UserInfo;
     selectedView = signal<string>('table');
+    readonly assetTable = viewChild(HomeAssetTableComponent);
     contentLoaded = false;
 
     private homeService = inject(HomeService);

@@ -64,7 +64,8 @@
                         </div>
                     }
                     <button
-                        mat-button
+                        mat-flat-button
+                        class="btn-tertiary"
                         (click)="openDocumentation()"
                         [matTooltip]="'Show documentation' | translate"
                     >
@@ -85,15 +86,7 @@
         </div>
     </sp-basic-inner-panel>
 
-    <div class="flex-row flex-wrap items-center justify-end gap-sm">
-        <button
-            class="mat-basic"
-            mat-flat-button
-            (click)="cancel()"
-            data-cy="connect-new-adapter-cancel"
-        >
-            {{ 'Cancel' | translate }}
-        </button>
+    <div class="flex-row flex-wrap items-center gap-sm">
         <button
             mat-button
             mat-flat-button
@@ -103,16 +96,28 @@
         >
             {{ 'Save as template' | translate }}
         </button>
-        <div id="specific-settings-next-button">
+        <div
+            class="flex-row flex-auto flex-wrap items-center justify-end gap-sm"
+        >
             <button
-                [disabled]="!specificAdapterSettingsFormValid"
-                data-cy="adapter-settings-next-button"
-                (click)="next()"
-                color="accent"
+                class="btn-tertiary"
                 mat-flat-button
+                (click)="cancel()"
+                data-cy="connect-new-adapter-cancel"
             >
-                {{ 'Next' | translate }}
+                {{ 'Cancel' | translate }}
             </button>
+            <div id="specific-settings-next-button">
+                <button
+                    [disabled]="!specificAdapterSettingsFormValid"
+                    data-cy="adapter-settings-next-button"
+                    (click)="next()"
+                    color="accent"
+                    mat-flat-button
+                >
+                    {{ 'Next' | translate }}
+                </button>
+            </div>
         </div>
     </div>
 </div>

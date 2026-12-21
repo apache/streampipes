@@ -32,6 +32,7 @@ import {
     inject,
     ChangeDetectionStrategy,
 } from '@angular/core';
+import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatPaginator, PageEvent } from '@angular/material/paginator';
 import { MatCheckbox } from '@angular/material/checkbox';
@@ -119,6 +120,7 @@ const TIMESTAMP_MASK = 'yyyy-mm-dd HH:mm:ss.SSS';
         NoDataInDateRangeComponent,
         TooMuchDataComponent,
         MatPaginator,
+        MatButton,
         MatIcon,
         MatCheckbox,
         FormsModule,

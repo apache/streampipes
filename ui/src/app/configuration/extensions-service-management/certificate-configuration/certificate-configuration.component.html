@@ -88,7 +88,7 @@
                 <div class="flex-row gap-sm">
                     <button
                         mat-flat-button
-                        class="mat-basic"
+                        class="btn-tertiary"
                         [matTooltip]="'Certificate Details' | translate"
                         matTooltipPosition="above"
                         [attr.data-cy]="
@@ -101,6 +101,7 @@
                     </button>
                     <button
                         mat-flat-button
+                        class="btn-tertiary"
                         (click)="
                             certificate.state === 'TRUSTED'
                                 ? onStateChange(certificate, 'REJECTED')
@@ -119,7 +120,7 @@
                     </button>
                     <button
                         mat-flat-button
-                        class="btn-warn"
+                        class="btn-tertiary btn-warn"
                         [matTooltip]="'Delete certificate' | translate"
                         matTooltipPosition="above"
                         [attr.data-cy]="

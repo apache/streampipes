@@ -264,6 +264,12 @@ export class SpTableComponent<T>
      */
     @Input() flexRows = false;
     @Input() noToolbarBorderTop = false;
+    /** Let a parent header render controlsTemplate in place of the table toolbar. */
+    @Input() externalControls = false;
+    @ViewChild('pageSelectionControl')
+    protected pageSelectionControl?: MatCheckbox | MatButton;
+    @ViewChild('tableControls', { static: true })
+    controlsTemplate: TemplateRef<unknown>;
     @Input() rowsClickable = false;
     @Input() showPaginator = true;
     @Input() showActionsMenu = false;

@@ -349,9 +349,9 @@ Always use `mat-flat-button` style.
 There are different forms of buttons that we can use:
 
 - Primary buttons are rendered when no other CSS classes are applied. Primary buttons serve to identify an action.
-- Secondary buttons are applied with the `btn-secondary` css class (for legacy reasons, also `mat-basic` is possible)
-- Tertiary buttons are applied with the `btn-tertiary` css class. They are transparent until hovered. Use them for actions that repeat many times on a page, such as card footers, where tinted buttons would compete with the content.
-- Warning/Error buttons are applied with the `btn-warn` css class.
+- Use `btn-secondary` for supporting navigation and toolbar actions such as Back, Save as template and Favorites. The legacy `mat-basic` class uses the same theme-tinted fill and transparent border.
+- Use `btn-tertiary` for actions that repeat in rows or cards, including Edit on adapter fields and Start on pipeline cards. Use it for Cancel, Close and Documentation as well. These buttons stay transparent at rest.
+- Use `btn-warn` for destructive actions. Use `class="btn-tertiary btn-warn"` for repeated actions such as Delete in a table row to preserve the error color.
 
 Smaller buttons can be applied with the `small-button` css class. Use small buttons only in dense layouts.
 
@@ -512,6 +512,18 @@ In list and grouped modes, the toolbar, scrollable columns and paginator share
 a single bordered surface. Avoid a second card around `sp-table`. Use `[noBorder]="true"` when
 embedding the table in a panel with its own border, and
 `[noToolbarBorderTop]="true"` if the panel already supplies that divider.
+
+For an embedded table with space in the section header, set `[externalControls]="true"`
+and render the table's `controlsTemplate` with `ngTemplateOutlet` in the header.
+This moves Favorites, search and view controls together. The table still owns
+their state and keeps selection actions and active filter chips above the rows.
+
+With `[showSelectionCheckboxes]="true"`, use the header checkbox in list and
+grouped views to toggle the current page. Card view uses a secondary **Select
+visible** button with the `select_all` icon to add the current page to the
+selection. The selection count, tertiary **Clear selection** button with the
+`deselect` icon and bulk actions apply across pages and filters. They appear
+only while a selection exists.
 
 Project custom filters and result counts into a single element with the
 `tableToolbar` attribute inside `sp-table`. The table supplies its padding

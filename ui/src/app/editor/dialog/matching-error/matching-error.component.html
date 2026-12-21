@@ -31,7 +31,7 @@
                     mat-flat-button
                     (click)="toggleStatusDetailsVisible()"
                     type="button"
-                    class="mt-md mat-basic"
+                    class="mt-md btn-tertiary"
                 >
                     @if (!statusDetailsVisible) {
                         <div>
@@ -60,7 +60,12 @@
     </div>
     <mat-divider></mat-divider>
     <div class="sp-dialog-actions actions-align-right">
-        <button mat-button mat-flat-button class="mat-basic" (click)="close()">
+        <button
+            mat-button
+            mat-flat-button
+            class="btn-tertiary"
+            (click)="close()"
+        >
             {{ 'Close' | translate }}
         </button>
     </div>

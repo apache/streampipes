@@ -105,7 +105,7 @@ sp-workspace-container {
             var(--designer-width) - var(--designer-toggle-width)
         );
         width: calc(var(--designer-toggle-width) - 1px);
-        height: var(--mat-tab-container-height);
+        height: var(--designer-tab-height);
         border-radius: 0;
         background: var(--page-surface);
         box-shadow: none;

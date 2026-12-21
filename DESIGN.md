@@ -98,7 +98,7 @@ rounded: "{rounded.sm}"
 padding: "0 1.3rem"
 height: "2.5rem"
 button-secondary:
-backgroundColor: "{colors.surface}"
+backgroundColor: "color-mix(in srgb, {colors.deep-signal-indigo} 14%, {colors.surface})"
 textColor: "{colors.deep-signal-indigo}"
 typography: "{typography.label}"
 rounded: "{rounded.sm}"
@@ -411,10 +411,17 @@ Shared components are compact, dependable, and familiar. Prefer the existing
   `-0.01em` tracking, and `1.3rem` horizontal padding.
 - **Hover / Focus:** Hover and active states mix the current theme color rather
   than introduce a new hue. Keyboard focus uses the shared three-pixel focus ring.
-- **Secondary / Warning:** Secondary actions use a subtle primary-tinted surface;
-  destructive actions use the dedicated error role. Both stay flat at rest.
-- **Tertiary:** Actions that repeat many times on a page, such as card footers, stay
-  transparent at rest and show the primary tint only on hover.
+- **Secondary** buttons support navigation and toolbar actions such as Back,
+  Save as template and Favorites. Use primary text and icons on the base surface
+  tinted with 14% theme primary at rest, 19% on hover and 23% on press. Keep
+  the border transparent.
+- **Tertiary** buttons are the default for actions repeated in rows and cards,
+  including Edit on each adapter field. Also use them for low-priority actions
+  such as Cancel, Close and Documentation. Keep the icon and label visible on
+  a transparent background. Tint the surface with 8% on hover and 12% on press.
+- **Warning** actions use the dedicated error role. For repeated destructive
+  actions such as Delete or Revoke, combine the warning color with the
+  tertiary button's transparent background and interaction states.
 
 ### Chips
 

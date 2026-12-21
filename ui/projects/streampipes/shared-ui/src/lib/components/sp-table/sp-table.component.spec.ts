@@ -55,6 +55,7 @@ interface TestRow {
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
         SpTableComponent,
+        NgTemplateOutlet,
         MatColumnDef,
         MatHeaderCellDef,
         MatCellDef,
@@ -64,10 +65,16 @@ interface TestRow {
         MatSortHeader,
     ],
     template: `
+        @if (externalControls) {
+            <header>
+                <ng-container [ngTemplateOutlet]="table().controlsTemplate" />
+            </header>
+        }
         <sp-table
             [dataSource]="dataSource"
             [columns]="columns"
             [assetContextConfig]="assetContextConfig"
+            [externalControls]="externalControls"
             [favoriteIds]="favoriteIds"
             [nameSearchConfig]="nameSearchConfig"
             [showSelectionCheckboxes]="showSelectionCheckboxes"
@@ -98,6 +105,7 @@ class SpTableHostComponent {
     readonly table = viewChild.required(SpTableComponent<TestRow>);
     readonly sort = viewChild.required(MatSort);
     favoriteIds?: ReadonlySet<string>;
+    externalControls = false;
     nameSearchConfig?: SpTableNameSearchConfig<TestRow>;
     showSelectionCheckboxes = false;
 
@@ -331,6 +339,26 @@ describe('SpTableComponent grouped view', () => {
                 .groupedSections.flatMap(section => section.rows)
                 .map(row => row._id),
         ).toEqual(['r2']);
+    });
+
+    it('renders Favorites and search in the parent header without a duplicate toolbar', () => {
+        host.assetContextConfig = undefined;
+        host.favoriteIds = new Set(['r2']);
+        host.nameSearchConfig = { enabled: true };
+        host.externalControls = true;
+        fixture.detectChanges();
+        const root = fixture.nativeElement as HTMLElement;
+        expect(root.querySelector('.grouping-toolbar')).toBeNull();
+        expect(root.querySelector('header input')).not.toBeNull();
+        const button = root.querySelector<HTMLButtonElement>(
+            'header [data-cy="sp-table-favorites-filter"]',
+        );
+        button.click();
+        fixture.detectChanges();
+        expect(button.getAttribute('aria-pressed')).toBe('true');
+        expect(host.table().visiblePageRows.map(row => row._id)).toEqual([
+            'r2',
+        ]);
     });
 
     it('shows an empty favorites filter even without search or grouping controls', () => {
@@ -763,6 +791,120 @@ describe('SpTableComponent card view', () => {
         ).toBe(1);
         expect(query(fixture, '.table-search-field').length).toBe(1);
         expect(query(fixture, '.view-mode-toggle').length).toBe(1);
+    });
+
+    it.each(['list', 'grouped', 'cards'] as const)(
+        'uses one page selection control and shows the selection count and clear action in the %s view',
+        async mode => {
+            const fixture = await setup(SpTableCardHostComponent);
+            const table = fixture.componentInstance.table();
+            const translate = TestBed.inject(TranslateService);
+            translate.setTranslation('en', {
+                '{{count}} selected': '{{count}} selected',
+            });
+            translate.use('en');
+            table.setViewMode(mode);
+            fixture.detectChanges();
+
+            const cards = mode === 'cards';
+            const buttons = query(
+                fixture,
+                '.selection-toolbar button[data-cy="sp-table-select-visible"]',
+            );
+            const checkboxes = query(
+                fixture,
+                'th [data-cy="sp-table-select-all-checkbox"] input',
+            );
+            expect(buttons).toHaveLength(cards ? 1 : 0);
+            expect(checkboxes).toHaveLength(cards ? 0 : 1);
+            const checkbox = checkboxes[0] as HTMLInputElement;
+            const control = cards ? buttons[0] : checkbox;
+            if (cards) {
+                expect(control.textContent).toContain('Select visible');
+                expect(
+                    control.querySelector('mat-icon').textContent.trim(),
+                ).toBe('select_all');
+            } else {
+                expect(checkbox.getAttribute('aria-label')).toBe(
+                    'Select visible',
+                );
+            }
+            const clear = () =>
+                query(fixture, '[data-cy="sp-table-select-none"]')[0];
+            const count = () =>
+                query(
+                    fixture,
+                    '[data-cy="sp-table-selection-count"]',
+                )[0]?.textContent.trim();
+            expect(clear()).toBeUndefined();
+            expect(count()).toBeUndefined();
+
+            const item = cards
+                ? 'sp-table-card-checkbox'
+                : 'sp-table-row-checkbox';
+            query(fixture, '[data-cy="' + item + '"] input')[0].click();
+            fixture.detectChanges();
+            if (!cards) {
+                expect(checkbox.indeterminate).toBe(true);
+            }
+            expect(count()).toBe('1 selected');
+
+            control.click();
+            fixture.detectChanges();
+            if (!cards) {
+                expect(checkbox.checked).toBe(true);
+                expect(checkbox.indeterminate).toBe(false);
+            }
+            expect(count()).toBe('2 selected');
+            expect(clear().classList.contains('btn-tertiary')).toBe(true);
+            expect(clear().querySelector('mat-icon').textContent.trim()).toBe(
+                'deselect',
+            );
+
+            clear().focus();
+            clear().click();
+            fixture.detectChanges();
+            expect(table.selectedRows).toHaveLength(0);
+            expect(clear()).toBeUndefined();
+            expect(count()).toBeUndefined();
+            expect(document.activeElement).toBe(control);
+        },
+    );
+
+    it('adds only visible cards to the selection and clears it across pages and filters', async () => {
+        const fixture = await setupInCardMode();
+        const host = fixture.componentInstance;
+        const table = host.table();
+        host.dataSource.data = Array.from({ length: 12 }, (_, index) => ({
+            _id: 'r' + index,
+            name: 'Row ' + index,
+        }));
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        query(fixture, '[data-cy="sp-table-card-checkbox"] input')[0].click();
+        table.paginator.nextPage();
+        fixture.detectChanges();
+        const selectVisible = query(
+            fixture,
+            '[data-cy="sp-table-select-visible"]',
+        )[0] as HTMLButtonElement;
+        selectVisible.click();
+        fixture.detectChanges();
+        expect(table.selectedRows.map(row => row._id)).toEqual([
+            'r0',
+            'r10',
+            'r11',
+        ]);
+
+        host.dataSource.filter = 'no matches';
+        await fixture.whenStable();
+        fixture.detectChanges();
+        expect(selectVisible.disabled).toBe(true);
+        query(fixture, '[data-cy="sp-table-select-none"]')[0].click();
+        fixture.detectChanges();
+        expect(table.selectedRows).toHaveLength(0);
     });
 
     it('selects cards with their checkboxes, named after the row', async () => {

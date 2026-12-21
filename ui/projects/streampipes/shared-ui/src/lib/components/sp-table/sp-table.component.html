@@ -26,80 +26,88 @@
         <div class="table-toolbar">
             <ng-content select="[tableToolbar]"></ng-content>
         </div>
-        @if (
-            (shouldShowGroupingControls ||
-                shouldShowNameSearch ||
-                favoriteIds) &&
-            !showSelectionToolbar
-        ) {
+        @let showTableControls =
+            !externalControls &&
+            (shouldShowGroupingControls || shouldShowNameSearch || favoriteIds);
+        @if (showTableControls && !showSelectionToolbar) {
             <div
-                class="grouping-toolbar flex-row flex-wrap justify-between items-center content-center gap-md"
+                class="grouping-toolbar flex-row flex-wrap justify-between items-center content-center gap-sm"
                 [class.no-toolbar-border-top]="noToolbarBorderTop"
             >
                 <div class="grouping-toolbar__spacer flex-1"></div>
                 <div
-                    class="grouping-toolbar__controls flex-row flex-wrap justify-end items-center content-center gap-md"
+                    class="grouping-toolbar__controls flex-row flex-wrap justify-end items-center content-center gap-sm"
                 >
-                    @if (favoriteIds) {
-                        <ng-container
-                            *ngTemplateOutlet="favoritesFilter"
-                        ></ng-container>
-                    }
-                    @if (shouldShowNameSearch) {
-                        <ng-container *ngTemplateOutlet="nameSearchField">
-                        </ng-container>
-                    }
-                    @if (shouldShowGroupingControls) {
-                        <ng-container *ngTemplateOutlet="groupingControls">
-                        </ng-container>
-                    }
+                    <ng-container *ngTemplateOutlet="tableControls" />
                 </div>
             </div>
         }
 
-        @if (showSelectionToolbar) {
+        @if (
+            showSelectionToolbar &&
+            (showTableControls || showCardView || selectedRows.length)
+        ) {
             <div
                 class="selection-toolbar flex-row flex-wrap justify-between items-center content-center gap-sm"
                 [class.no-toolbar-border-top]="noToolbarBorderTop"
+                [class.selection-toolbar--active]="selectedRows.length > 0"
                 data-cy="sp-table-selection-toolbar"
             >
                 <div
                     class="selection-toolbar__left flex-row flex-wrap items-center content-center gap-sm"
                 >
-                    <div
-                        class="flex-row flex-wrap items-center content-center gap-2xs"
-                    >
+                    @if (showCardView) {
                         <button
+                            #pageSelectionControl="matButton"
                             mat-flat-button
+                            type="button"
                             class="mat-basic"
                             data-cy="sp-table-select-visible"
                             (click)="selectVisiblePageRows()"
                             [disabled]="!visiblePageRows.length"
                         >
-                            <mat-icon>select_all</mat-icon>
+                            <mat-icon aria-hidden="true">select_all</mat-icon>
                             {{ 'Select visible' | translate }}
                         </button>
-                        <button
-                            mat-flat-button
-                            class="mat-basic"
-                            data-cy="sp-table-select-none"
-                            (click)="clearSelection()"
-                            [disabled]="!selectedRows.length"
-                        >
-                            <mat-icon>deselect</mat-icon>
-                            {{ 'Select none' | translate }}
-                        </button>
-                    </div>
+                    }
+                    @if (selectedRows.length) {
+                        <div class="flex-row items-center gap-sm">
+                            <span
+                                role="status"
+                                class="text-sm"
+                                data-cy="sp-table-selection-count"
+                            >
+                                {{
+                                    '{{count}} selected'
+                                        | translate
+                                            : { count: selectedRows.length }
+                                }}
+                            </span>
+                            <button
+                                mat-flat-button
+                                class="btn-tertiary"
+                                data-cy="sp-table-select-none"
+                                (click)="
+                                    clearSelection();
+                                    pageSelectionControl?.focus()
+                                "
+                            >
+                                <mat-icon aria-hidden="true">deselect</mat-icon>
+                                {{ 'Clear selection' | translate }}
+                            </button>
+                        </div>
+                    }
 
                     @if (
                         selectedRows.length && hasMultiActionsToolbarControls()
                     ) {
-                        <div
-                            class="selection-toolbar__actions-inline flex-row items-center gap-2xs"
-                        >
+                        <div class="flex-row items-center gap-sm">
                             @if (hasBuiltInMultiActionSelect()) {
-                                <mat-form-field class="form-field-small">
+                                <mat-form-field
+                                    class="form-field-small selection-toolbar__action-select"
+                                >
                                     <mat-select
+                                        [panelWidth]="null"
                                         data-cy="sp-table-multi-action-select"
                                         panelClass="small-select-panel"
                                         [placeholder]="
@@ -167,27 +175,11 @@
                     }
                 </div>
 
-                @if (
-                    shouldShowGroupingControls ||
-                    shouldShowNameSearch ||
-                    favoriteIds
-                ) {
+                @if (showTableControls) {
                     <div
                         class="selection-toolbar__right flex-row flex-wrap justify-end items-center content-center gap-sm"
                     >
-                        @if (favoriteIds) {
-                            <ng-container
-                                *ngTemplateOutlet="favoritesFilter"
-                            ></ng-container>
-                        }
-                        @if (shouldShowNameSearch) {
-                            <ng-container *ngTemplateOutlet="nameSearchField">
-                            </ng-container>
-                        }
-                        @if (shouldShowGroupingControls) {
-                            <ng-container *ngTemplateOutlet="groupingControls">
-                            </ng-container>
-                        }
+                        <ng-container *ngTemplateOutlet="tableControls" />
                     </div>
                 }
             </div>
@@ -370,10 +362,25 @@
         }
     </ng-template>
 
+    <ng-template #tableControls>
+        @if (favoriteIds) {
+            <ng-container *ngTemplateOutlet="favoritesFilter"></ng-container>
+        }
+        @if (shouldShowNameSearch) {
+            <ng-container *ngTemplateOutlet="nameSearchField"> </ng-container>
+        }
+        @if (shouldShowGroupingControls) {
+            <ng-container *ngTemplateOutlet="groupingControls"> </ng-container>
+        }
+    </ng-template>
+
     <ng-template #favoritesFilter>
         <button
             type="button"
             mat-flat-button
+            class="table-favorites"
+            [attr.aria-label]="'Favorites' | translate"
+            [matTooltip]="'Favorites' | translate"
             [class.btn-secondary]="!favoritesOnly"
             [attr.aria-pressed]="favoritesOnly"
             data-cy="sp-table-favorites-filter"
@@ -382,7 +389,9 @@
             <mat-icon aria-hidden="true">{{
                 favoritesOnly ? 'star' : 'star_border'
             }}</mat-icon>
-            {{ 'Favorites' | translate }}
+            <span class="table-favorites__label">{{
+                'Favorites' | translate
+            }}</span>
         </button>
     </ng-template>
 
@@ -515,16 +524,20 @@
                         *matHeaderCellDef
                         class="checkbox-multi-select"
                     >
-                        <mat-checkbox
-                            data-cy="sp-table-select-all-checkbox"
-                            [checked]="areAllVisibleRowsSelected()"
-                            [indeterminate]="areSomeVisibleRowsSelected()"
-                            (change)="
-                                toggleSelectAllVisibleRows($event.checked)
-                            "
-                            (click)="$event.stopPropagation()"
-                        >
-                        </mat-checkbox>
+                        @if (!showCardView) {
+                            <mat-checkbox
+                                #pageSelectionControl
+                                data-cy="sp-table-select-all-checkbox"
+                                [aria-label]="'Select visible' | translate"
+                                [disabled]="!visiblePageRows.length"
+                                [checked]="areAllVisibleRowsSelected()"
+                                [indeterminate]="areSomeVisibleRowsSelected()"
+                                (change)="
+                                    toggleSelectAllVisibleRows($event.checked)
+                                "
+                                (click)="$event.stopPropagation()"
+                            />
+                        }
                     </th>
                     <td
                         mat-cell
