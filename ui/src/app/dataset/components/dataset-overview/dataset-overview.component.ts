@@ -62,6 +62,8 @@ import {
     SpTableActionsDirective,
     SpTableAssetContextConfig,
     SpTableCardDirective,
+    SpTableColumnFilterComponent,
+    SpTableColumnFilterConfig,
     SpTableComponent,
     SpTableMultiActionExecuteEvent,
     SpTableMultiActionOption,
@@ -72,7 +74,7 @@ import {
 } from '../../dialog/delete-dataset/delete-dataset-dialog.component';
 import { SpDatasetRoutes } from '../../dataset.breadcrumb';
 import { DataRetentionDialogComponent } from '../../dialog/data-retention-dialog/data-retention-dialog.component';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { _, TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { DataRetentionLogDialogComponent } from '../../dialog/data-retention-log-dialog/data-retention-log-dialog.component';
 import { UserPrivilege } from '../../../core/auth/user-privilege.enum';
 import { UserRole } from '../../../core/auth/user-role.enum';
@@ -124,6 +126,7 @@ export function toSaveErrorMessage(error: unknown): string | undefined {
         MatButton,
         TranslatePipe,
         SpTableComponent,
+        SpTableColumnFilterComponent,
         SpBasicViewComponent,
         SpPageHeaderComponent,
         SpTableActionsDirective,
@@ -231,6 +234,38 @@ export class DatasetOverviewComponent
         });
     }
 
+    readonly columnFilters: SpTableColumnFilterConfig<DatasetOverviewEntry>[] =
+        [
+            { columnId: 'name', label: _('Name'), type: 'text' },
+            {
+                columnId: 'pipeline',
+                label: _('Related Pipeline'),
+                type: 'text',
+                // A dataset can exist without a pipeline that writes to it.
+                allowEmpty: true,
+            },
+            {
+                columnId: 'lastEvent',
+                label: _('Last event'),
+                type: 'date',
+                // 0 means the dataset has no events yet.
+                value: dataset => dataset.lastEvent || undefined,
+            },
+            {
+                columnId: 'retention',
+                label: _('Retention'),
+                type: 'enum',
+                options: [
+                    { value: 'Configured', label: _('Configured') },
+                    { value: 'Not configured', label: _('Not configured') },
+                ],
+                value: dataset =>
+                    dataset.retentionConfigured
+                        ? 'Configured'
+                        : 'Not configured',
+            },
+        ];
+
     displayedColumns: string[] = [
         'name',
         'assetContext',
@@ -293,7 +328,12 @@ export class DatasetOverviewComponent
         );
         this.tableSubscriptions.add(
             this.dataSource.connect().subscribe(datasets => {
-                this.receiveLastEventTimes(datasets);
+                // The last event filter needs the times of all datasets, not only the shown ones.
+                this.receiveLastEventTimes(
+                    this.isLastEventFiltered()
+                        ? this.dataSource.data
+                        : datasets,
+                );
             }),
         );
     }
@@ -543,7 +583,15 @@ export class DatasetOverviewComponent
                 datasets.forEach(dataset => {
                     dataset.lastEvent = latestEvents[dataset.elementId] ?? 0;
                 });
+                if (this.isLastEventFiltered()) {
+                    this.spTable.refreshColumnFilters();
+                }
             });
+    }
+
+    /** Checks whether the user filters the datasets by their last event. */
+    private isLastEventFiltered(): boolean {
+        return this.spTable?.columnFilterService.isActive('lastEvent') ?? false;
     }
 
     applyLastEventLoadingStatus(
