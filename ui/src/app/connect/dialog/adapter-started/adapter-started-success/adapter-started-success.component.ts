@@ -17,12 +17,7 @@
  */
 
 import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
-import {
-    ErrorMessage,
-    PipelineOperationStatus,
-    SpLogMessage,
-} from '@streampipes/platform-services';
-import { PipelineStartedStatusComponent } from '../../../../core-ui/pipeline/pipeline-started-status/pipeline-started-status.component';
+import { SpLogMessage } from '@streampipes/platform-services';
 import { MatDivider } from '@angular/material/divider';
 import { SpExceptionDetailsComponent } from '@streampipes/shared-ui';
 
@@ -32,16 +27,9 @@ import { SpExceptionDetailsComponent } from '@streampipes/shared-ui';
     templateUrl: './adapter-started-success.component.html',
     styleUrls: ['./adapter-started-success.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [
-        PipelineStartedStatusComponent,
-        MatDivider,
-        SpExceptionDetailsComponent,
-    ],
+    imports: [MatDivider, SpExceptionDetailsComponent],
 })
 export class SpAdapterStartedSuccessComponent {
-    @Input()
-    templateErrorMessage: ErrorMessage;
-
     @Input()
     adapterInstallationSuccessMessage = '';
 
@@ -50,12 +38,6 @@ export class SpAdapterStartedSuccessComponent {
 
     @Input()
     deletedFromAsset = '';
-
-    @Input()
-    pipelineOperationStatus: PipelineOperationStatus;
-
-    @Input()
-    saveInDataLake: boolean;
 
     @Input()
     adapterErrorMessage: SpLogMessage;

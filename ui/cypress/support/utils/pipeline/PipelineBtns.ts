@@ -21,6 +21,14 @@ export class PipelineBtns {
         return cy.dataCy('status-pipeline-green', { timeout: 10000 });
     }
 
+    public static startPipeline() {
+        return cy.dataCy('start-pipeline-button');
+    }
+
+    public static managingResourceLink() {
+        return cy.dataCy('managing-resource-link');
+    }
+
     public static stopPipeline() {
         return cy.dataCy('stop-pipeline-button', { timeout: 10000 });
     }
@@ -166,7 +174,9 @@ export class PipelineBtns {
     }
 
     public static pipelineSyncProblemIcon() {
-        return cy.dataCy('pipeline-sync-problem-icon', { timeout: 60000 });
+        return cy
+            .dataCy('pipeline-sync-problem-icon', { timeout: 60000 })
+            .find('mat-icon');
     }
 
     public static pipelineNotification() {

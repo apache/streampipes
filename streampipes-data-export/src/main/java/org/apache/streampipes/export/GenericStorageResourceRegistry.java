@@ -18,6 +18,8 @@
 
 package org.apache.streampipes.export;
 
+import org.apache.streampipes.model.pipeline.OutputProducer;
+
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -37,6 +39,26 @@ public class GenericStorageResourceRegistry {
     if (existing != null && !existing.equals(registration)) {
       throw new IllegalArgumentException("Resource type already registered for " + appDocType);
     }
+  }
+
+  public Optional<ResourceRegistration<?>> outputProducerFor(String className) {
+    return registrations.values().stream()
+        .filter(this::isOutputProducer)
+        .filter(entry -> entry.permissions().resourceClass().getCanonicalName().equals(className))
+        .findFirst();
+  }
+
+  public boolean hasOutputProducers() {
+    return registrations.values().stream()
+        .anyMatch(this::isOutputProducer);
+  }
+
+  public boolean requiresManagementApi(String appDocType) {
+    return find(appDocType).filter(this::isOutputProducer).isPresent();
+  }
+
+  private boolean isOutputProducer(ResourceRegistration<?> entry) {
+    return OutputProducer.class.isAssignableFrom(entry.permissions().resourceClass());
   }
 
   public Optional<ResourceRegistration<?>> find(String appDocType) {

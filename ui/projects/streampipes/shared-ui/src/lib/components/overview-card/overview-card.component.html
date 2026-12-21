@@ -29,23 +29,26 @@
             <ng-content select="[cardSelect]" />
         </div>
         <div class="card-identity">
-            <div
-                class="card-title"
-                role="heading"
-                aria-level="2"
-                [matTooltip]="title()"
-            >
-                @if (titleClickable()) {
-                    <button
-                        type="button"
-                        class="card-title-link"
-                        (click)="titleClick.emit()"
-                    >
+            <div class="card-title-row">
+                <div
+                    class="card-title"
+                    role="heading"
+                    aria-level="2"
+                    [matTooltip]="title()"
+                >
+                    @if (titleClickable()) {
+                        <button
+                            type="button"
+                            class="card-title-link"
+                            (click)="titleClick.emit()"
+                        >
+                            {{ title() }}
+                        </button>
+                    } @else {
                         {{ title() }}
-                    </button>
-                } @else {
-                    {{ title() }}
-                }
+                    }
+                </div>
+                <ng-content select="[cardTitleSuffix]" />
             </div>
             @if (description()) {
                 <p class="card-description" [matTooltip]="description()">

@@ -23,17 +23,23 @@ import org.apache.streampipes.audit.events.adapter.AdapterCreationReason;
 import org.apache.streampipes.commons.exceptions.NoServiceEndpointsAvailableException;
 import org.apache.streampipes.commons.exceptions.connect.AdapterException;
 import org.apache.streampipes.commons.prometheus.adapter.AdapterMetrics;
+import org.apache.streampipes.connect.management.compact.PersistPipelineHandler;
 import org.apache.streampipes.loadbalance.LoadManager;
 import org.apache.streampipes.loadbalance.pipeline.ExtensionsLogProvider;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestManager;
 import org.apache.streampipes.manager.execution.endpoint.ExtensionsServiceEndpointGenerator;
+import org.apache.streampipes.manager.pipeline.ManagedOutputService;
+import org.apache.streampipes.manager.pipeline.ManagedOutputs;
 import org.apache.streampipes.manager.util.GroundingUtils;
 import org.apache.streampipes.manager.verification.TypedElementVerifier;
 import org.apache.streampipes.model.SpDataStream;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
+import org.apache.streampipes.model.graph.DataSinkInvocation;
+import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.util.ElementIdGenerator;
 import org.apache.streampipes.resource.management.AdapterResourceManager;
 import org.apache.streampipes.resource.management.SpResourceManager;
+import org.apache.streampipes.storage.api.exceptions.StorageConflictException;
 import org.apache.streampipes.storage.api.system.IExtensionsServiceStorage;
 import org.apache.streampipes.svcdiscovery.api.model.SpServiceUrlProvider;
 
@@ -60,6 +66,7 @@ public class AdapterMasterManagement {
   private final SpResourceManager resourceManager;
   private final AdapterResourceManager adapterResourceManager;
   private final AdapterAuditRecorder adapterAudit;
+  private final ManagedOutputService managedOutputs;
 
   public AdapterMasterManagement(SpResourceManager resourceManager,
                                  AdapterMetrics adapterMetrics,
@@ -67,6 +74,7 @@ public class AdapterMasterManagement {
                                  IExtensionsServiceStorage extensionsServiceStorage,
                                  ExtensionServiceRequestManager requestManager,
                                  AdapterAuditRecorder adapterAudit) {
+    this.managedOutputs = new ManagedOutputService(resourceManager, requestManager);
     this.adapterAudit = Objects.requireNonNull(adapterAudit);
     this.extensionsServiceStorage = extensionsServiceStorage;
     this.adapterMetrics = adapterMetrics;
@@ -81,20 +89,36 @@ public class AdapterMasterManagement {
                          String principalSid)
       throws AdapterException {
 
+    addAdapter(adapterDescription, adapterId, principalSid, List.of());
+  }
+
+  public void addAdapter(AdapterDescription adapterDescription, String adapterId, String principalSid,
+                         List<DataSinkInvocation> sinks) throws AdapterException {
     boolean adapterPersisted = false;
     String streamId = null;
     boolean streamCreated;
+    adapterDescription.setElementId(adapterId);
+    adapterDescription.setManagedPipelineIds(List.of());
     try {
       streamId = ElementIdGenerator.makeElementId(SpDataStream.class);
-      adapterDescription.setElementId(adapterId);
       adapterDescription.setCreatedAt(System.currentTimeMillis());
       adapterDescription.setCorrespondingDataStreamElementId(streamId);
       adapterDescription.setEventGrounding(GroundingUtils.createEventGrounding());
       AdapterTransformationConfigDefaults.applyTo(adapterDescription);
-      adapterResourceManager.encryptAndCreate(adapterDescription);
-      adapterPersisted = true;
+      adapterDescription.setRunning(false);
+      if (sinks.isEmpty()) {
+        adapterResourceManager.encryptAndCreate(adapterDescription);
+        adapterPersisted = true;
+      }
+      var stream = new SourcesManagement().createAdapterDataStream(adapterDescription, streamId);
+      if (!sinks.isEmpty()) {
+        var configured = managedOutputs.configure(adapterDescription.managingResource(), stream, sinks, List.of());
+        managedOutputs.save(adapterDescription, List.of(), configured, principalSid,
+            () -> adapterResourceManager.encryptAndCreate(adapterDescription));
+        adapterPersisted = true;
+      }
 
-      streamCreated = createDataStreamForAdapter(adapterDescription, adapterId, streamId, principalSid);
+      streamCreated = installDataSource(stream, principalSid);
     } catch (AdapterException | RuntimeException e) {
       adapterAudit.created(principalSid, adapterId, streamId,
           adapterPersisted ? AuditOutcome.PARTIAL : AuditOutcome.FAILED,
@@ -106,15 +130,43 @@ public class AdapterMasterManagement {
         streamCreated ? null : AdapterCreationReason.STREAM_CREATION_REJECTED);
   }
 
-  boolean createDataStreamForAdapter(AdapterDescription adapterDescription, String adapterId,
-                                          String streamId, String principalSid)
+  public DataSinkInvocation prepareOutputSink(SpDataStream stream, DataSinkInvocation requested, String adapterName) {
+    var sink = managedOutputs.prepareSink(stream, requested);
+    PersistPipelineHandler.applyDatasetDefaults(sink, adapterName);
+    return sink;
+  }
+
+  public ManagedOutputs describeOutputs(AdapterDescription adapter, boolean editable) {
+    var streamId = adapter.getCorrespondingDataStreamElementId();
+    var target = new ManagedOutputs.Target("output", streamId, adapter.getName());
+    return managedOutputs.describe(adapter, List.of(target), editable);
+  }
+
+  public List<Pipeline> outputs(AdapterDescription adapter) {
+    return managedOutputs.resolve(adapter);
+  }
+
+  void saveWithOutputs(AdapterDescription adapter, List<Pipeline> configured, List<Pipeline> previous)
       throws AdapterException {
-    var storedDescription =
-        new SourcesManagement().createAdapterDataStream(adapterDescription, streamId);
-    storedDescription.setCorrespondingAdapterId(adapterId);
-    boolean success = installDataSource(storedDescription, principalSid);
-    LOG.info("Install source (source URL: {} in backend", adapterDescription.getElementId());
-    return success;
+    var owner = configured.stream().anyMatch(p -> p.getRev() == null)
+        ? resourceManager.managePermissions().findForObjectId(adapter.getCorrespondingDataStreamElementId())
+            .stream().findFirst().orElseThrow().getOwnerSid() : null;
+    managedOutputs.save(adapter, previous, configured, owner, () -> adapterResourceManager.encryptAndUpdate(adapter));
+  }
+
+  List<String> migrateOutputs(List<Pipeline> previous, List<Pipeline> configured) {
+    return managedOutputs.migrate(previous, configured);
+  }
+
+  List<Pipeline> configureOutputs(AdapterDescription adapter, SpDataStream stream, List<Pipeline> previous,
+                                  AdapterUpdateManagement.OutputUpdate update) {
+    if (update != null && !managedOutputs.revision(adapter, previous).equals(update.revision())) {
+      throw new StorageConflictException("The adapter outputs have changed since they were opened");
+    }
+    var sinks = update == null
+        ? previous.stream().map(child -> child.getActions().getFirst()).toList()
+        : update.sinks();
+    return managedOutputs.configure(adapter.managingResource(), stream, sinks, previous);
   }
 
   public AdapterDescription getAdapter(String elementId) throws AdapterException {
@@ -132,18 +184,25 @@ public class AdapterMasterManagement {
    * @throws AdapterException when adapter can not be stopped
    */
   public void deleteAdapter(String elementId) throws AdapterException {
+    var stored = getAdapter(elementId);
     LoadManager.tryLockForAdapter();
     try {
       // Stop stream adapter
       try {
-        stopAdapter(elementId, true);
+        stopAdapter(stored, true);
       } catch (AdapterException e) {
+        if (!outputs(stored).isEmpty()) {
+          throw e;
+        }
         LOG.info("Could not stop adapter: " + elementId, e);
       }
 
       AdapterDescription adapter = adapterResourceManager.getDb().getElementById(elementId);
       // Delete adapter
+      var children = outputs(adapter);
+      managedOutputs.prepareUpdate(adapter, children);
       adapterResourceManager.delete(elementId);
+      managedOutputs.migrate(children, List.of());
       ExtensionsLogProvider.INSTANCE.remove(elementId);
       LOG.info("Successfully deleted adapter: " + elementId);
 
@@ -172,49 +231,61 @@ public class AdapterMasterManagement {
     stopAdapter(ad, forceStop, null);
   }
 
-  public void stopAdapter(AdapterDescription ad, boolean forceStop, String actor) throws AdapterException {
-    boolean forced = false;
+  public List<String> stopAdapter(AdapterDescription ad, boolean forceStop, String actor) throws AdapterException {
     boolean stopped = false;
     LoadManager.tryLockForAdapter();
     try {
-      try {
-        var service = extensionsServiceStorage.findAll().stream()
-            .filter(svc -> {
-              if (ad.getSelectedServiceId() != null) {
-                return svc.getSvcId().equals(ad.getSelectedServiceId());
-              } else {
-                return svc.getServiceUrl().equals(ad.getSelectedEndpointUrl());
-              }
-            })
-            .findFirst().orElseThrow(AdapterException::new);
-        workerRestClient.stopAdapter(service, ad);
-        stopped = true;
-      } catch (AdapterException e) {
-        if (!forceStop) {
-          throw new AdapterException("Could not stop adapter", e);
-        } else {
-          forced = true;
-          ad.setRunning(false);
-          ad.setSelectedEndpointUrl(null);
-          adapterResourceManager.getDb().updateElement(ad);
-          stopped = true;
+      boolean wasRunning = ad.isRunning();
+      boolean forced = wasRunning && stopWorker(ad, forceStop);
+      stopped = true;
+      var warnings = managedOutputs.stopOutputs(ad, forceStop);
+      if (wasRunning) {
+        ExtensionsLogProvider.INSTANCE.reset(ad.getElementId());
+
+        // remove the adapter from the metrics manager so that
+        // no metrics for this adapter are exposed anymore
+        try {
+          adapterMetrics.remove(ad.getElementId(), ad.getName());
+        } catch (NoSuchElementException e) {
+          LOG.error("Could not remove adapter metrics for adapter {}", ad.getName());
         }
       }
-      ExtensionsLogProvider.INSTANCE.reset(ad.getElementId());
-
-      // remove the adapter from the metrics manager so that
-      // no metrics for this adapter are exposed anymore
-      try {
-        adapterMetrics.remove(ad.getElementId(), ad.getName());
-      } catch (NoSuchElementException e) {
-        LOG.error("Could not remove adapter metrics for adapter {}", ad.getName());
-      }
-      adapterAudit.stopped(actor, ad.getElementId(), forced ? AuditOutcome.PARTIAL : AuditOutcome.SUCCEEDED, forced);
+      adapterAudit.stopped(actor, ad.getElementId(),
+          forced || !warnings.isEmpty() ? AuditOutcome.PARTIAL : AuditOutcome.SUCCEEDED, forceStop);
+      return warnings;
     } catch (AdapterException | RuntimeException e) {
-      adapterAudit.stopped(actor, ad.getElementId(), stopped ? AuditOutcome.PARTIAL : AuditOutcome.FAILED, forced);
+      if (!stopped && forceStop) {
+        managedOutputs.forceStopAfterFailure(ad, e);
+      }
+      adapterAudit.stopped(actor, ad.getElementId(), stopped ? AuditOutcome.PARTIAL : AuditOutcome.FAILED, forceStop);
       throw e;
     } finally {
       LoadManager.unLockForAdapter();
+    }
+  }
+
+  private boolean stopWorker(AdapterDescription ad, boolean forceStop) throws AdapterException {
+    try {
+      var service = extensionsServiceStorage.findAll().stream()
+          .filter(svc -> {
+            if (ad.getSelectedServiceId() != null) {
+              return svc.getSvcId().equals(ad.getSelectedServiceId());
+            } else {
+              return svc.getServiceUrl().equals(ad.getSelectedEndpointUrl());
+            }
+          })
+          .findFirst().orElseThrow(AdapterException::new);
+      workerRestClient.stopAdapter(service, ad);
+      return false;
+    } catch (AdapterException e) {
+      if (!forceStop) {
+        throw new AdapterException("Could not stop adapter", e);
+      }
+      ad.setRunning(false);
+      ad.setSelectedEndpointUrl(null);
+      ad.setSelectedServiceId(null);
+      adapterResourceManager.getDb().updateElement(ad);
+      return true;
     }
   }
 
@@ -222,15 +293,16 @@ public class AdapterMasterManagement {
     startAdapter(elementId, null);
   }
 
-  public void startAdapter(String elementId, String actor) throws AdapterException {
-    startAdapter(getAdapter(elementId), actor);
+  public List<String> startAdapter(String elementId, String actor) throws AdapterException {
+    return startAdapter(getAdapter(elementId), actor);
   }
 
   public void startAdapter(AdapterDescription ad) throws AdapterException {
     startAdapter(ad, null);
   }
 
-  public void startAdapter(AdapterDescription ad, String actor) throws AdapterException {
+  public List<String> startAdapter(AdapterDescription ad, String actor) throws AdapterException {
+    List<String> warnings;
     boolean started = false;
     LoadManager.tryLockForAdapter();
     try {
@@ -245,8 +317,15 @@ public class AdapterMasterManagement {
         ad.setSelectedServiceId(service.getSvcId());
         ad = adapterResourceManager.getDb().updateElement(ad);
 
-        // Invoke adapter instance
-        workerRestClient.invokeStreamAdapter(service, ad);
+        var stored = ad;
+        try {
+          warnings = managedOutputs.startProducer(stored, () -> {
+            workerRestClient.invokeStreamAdapter(service, stored);
+            return null;
+          }).warnings();
+        } catch (IllegalStateException failure) {
+          throw new AdapterException(failure.getMessage(), failure);
+        }
         started = true;
 
         // register the adapter at the metrics manager so that the AdapterHealthCheck
@@ -258,7 +337,8 @@ public class AdapterMasterManagement {
         throw new AdapterException("Could not start adapter due to unavailable service endpoint",
             e);
       }
-      adapterAudit.started(actor, ad.getElementId(), AuditOutcome.SUCCEEDED);
+      adapterAudit.started(actor, ad.getElementId(), warnings.isEmpty() ? AuditOutcome.SUCCEEDED : AuditOutcome.PARTIAL);
+      return warnings;
     } catch (AdapterException | RuntimeException e) {
       adapterAudit.started(actor, ad.getElementId(), started ? AuditOutcome.PARTIAL : AuditOutcome.FAILED);
       throw e;
@@ -267,7 +347,7 @@ public class AdapterMasterManagement {
     }
   }
 
-  private boolean installDataSource(SpDataStream stream, String principalSid) throws AdapterException {
+  boolean installDataSource(SpDataStream stream, String principalSid) throws AdapterException {
     var storageApi = resourceManager.getPipelineElementDescriptionStorage();
     var verifier = new TypedElementVerifier<>(
         stream,

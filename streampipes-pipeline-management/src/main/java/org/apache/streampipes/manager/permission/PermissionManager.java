@@ -20,13 +20,27 @@ package org.apache.streampipes.manager.permission;
 import org.apache.streampipes.model.client.user.Permission;
 import org.apache.streampipes.model.client.user.PermissionBuilder;
 import org.apache.streampipes.model.pipeline.Pipeline;
+import org.apache.streampipes.resource.management.PermissionResourceManager;
+import org.apache.streampipes.storage.api.exceptions.StorageConflictException;
 
 public class PermissionManager {
 
-  public Permission makePermission(Pipeline pipeline,
-                                   String ownerSid) {
-    return PermissionBuilder
-        .create(pipeline.getPipelineId(), pipeline.getClass(), ownerSid)
-        .build();
+  public Permission makePermission(Pipeline pipeline, String ownerSid, PermissionResourceManager permissions) {
+    var permission = PermissionBuilder.create(pipeline.getPipelineId(), Pipeline.class, ownerSid).build();
+    if (pipeline.isManaged()) {
+      var parent = pipeline.getManagedBy();
+      var adapter = "adapter".equals(parent.resourceType());
+      var permissionId = adapter ? pipeline.getStreams().getFirst().getElementId() : parent.resourceId();
+      var parents = permissions.findForObjectId(permissionId);
+      // A new adapter installs its stream after its sinks. Both start private with the same owner.
+      if (parents.isEmpty() && adapter) {
+        return permission;
+      }
+      if (parents.size() != 1) {
+        throw new StorageConflictException("Expected one managing permission for " + permissionId);
+      }
+      permission.inheritAccess(parents.getFirst());
+    }
+    return permission;
   }
 }

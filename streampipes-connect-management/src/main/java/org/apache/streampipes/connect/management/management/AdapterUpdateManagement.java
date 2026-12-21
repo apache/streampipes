@@ -26,10 +26,13 @@ import org.apache.streampipes.manager.pipeline.update.DataStreamUpdateManagement
 import org.apache.streampipes.model.SpDataStream;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
 import org.apache.streampipes.model.connect.adapter.PipelineUpdateInfo;
+import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.resource.management.AdapterResourceManager;
 import org.apache.streampipes.resource.management.DataStreamResourceManager;
 import org.apache.streampipes.resource.management.SpResourceManager;
+import org.apache.streampipes.storage.api.exceptions.StorageConflictException;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class AdapterUpdateManagement {
@@ -56,33 +59,60 @@ public class AdapterUpdateManagement {
     updateAdapter(ad, null);
   }
 
-  public void updateAdapter(AdapterDescription ad, String actor) throws AdapterException {
-    AdapterEditedDetails changes = editChanges.detect(
-        adapterResourceManager.getDb().getElementById(ad.getElementId()), ad);
+  public List<String> updateAdapter(AdapterDescription ad, String actor) throws AdapterException {
+    return updateAdapter(ad, actor, null);
+  }
+
+  public record OutputUpdate(String revision, List<DataSinkInvocation> sinks) {
+  }
+
+  public List<String> updateAdapter(AdapterDescription ad, String actor, OutputUpdate outputs)
+      throws AdapterException {
+    var warnings = new ArrayList<String>();
+    var id = ad.getElementId();
+    var previous = adapterResourceManager.getDb().getElementById(id);
+    if (ad.getRev() != null && !ad.getRev().equals(previous.getRev())) {
+      throw new StorageConflictException("The adapter has changed since it was opened");
+    }
+    AdapterEditedDetails changes = editChanges.detect(previous, ad);
     boolean persisted = false;
+    boolean stoppedForEdit = false;
     try {
       // update adapter in database
       AdapterTransformationConfigDefaults.applyTo(ad);
-      this.adapterResourceManager.encryptAndUpdate(ad);
-      persisted = true;
-      boolean shouldRestart = ad.isRunning();
-
-      if (ad.isRunning()) {
-        this.adapterMasterManagement.stopAdapter(ad.getElementId(), true, actor);
-      }
-
-      // update data source
       var updatedDataStream = this.updateDataSource(ad);
+      var children = adapterMasterManagement.outputs(previous);
+      var configured = adapterMasterManagement.configureOutputs(previous, updatedDataStream, children, outputs);
+      boolean shouldRestart = previous.isRunning();
+      if (shouldRestart) {
+        warnings.addAll(adapterMasterManagement.stopAdapter(previous, false, actor));
+        stoppedForEdit = true;
+        children = adapterMasterManagement.outputs(previous);
+        ad.setRev(adapterMasterManagement.getAdapter(id).getRev());
+      }
+      ad.setRunning(false);
+      adapterMasterManagement.saveWithOutputs(ad, configured, children);
+      persisted = true;
       dataStreamUpdateManagement.updateDataStream(updatedDataStream);
+      warnings.addAll(adapterMasterManagement.migrateOutputs(children, configured));
 
       if (shouldRestart) {
-        this.adapterMasterManagement.startAdapter(ad.getElementId(), actor);
+        warnings.addAll(adapterMasterManagement.startAdapter(id, actor));
       }
     } catch (AdapterException | RuntimeException e) {
+      if (stoppedForEdit && !persisted) {
+        try {
+          adapterMasterManagement.startAdapter(id, actor);
+        } catch (AdapterException | RuntimeException restartFailure) {
+          e.addSuppressed(restartFailure);
+        }
+      }
       adapterAudit.edited(actor, ad.getElementId(), persisted ? AuditOutcome.PARTIAL : AuditOutcome.FAILED, changes);
       throw e;
     }
-    adapterAudit.edited(actor, ad.getElementId(), AuditOutcome.SUCCEEDED, changes);
+    adapterAudit.edited(actor, ad.getElementId(), warnings.isEmpty() ? AuditOutcome.SUCCEEDED : AuditOutcome.PARTIAL,
+        changes);
+    return warnings;
   }
 
   public List<PipelineUpdateInfo> checkPipelineMigrations(AdapterDescription adapterDescription) {

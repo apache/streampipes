@@ -20,7 +20,9 @@ package org.apache.streampipes.rest.impl.connect;
 
 import org.apache.streampipes.connect.management.management.AdapterUpdateManagement;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
+import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.resource.management.SpResourceManager;
+import org.apache.streampipes.serializers.json.JacksonSerializer;
 import org.apache.streampipes.user.management.model.PrincipalUserDetails;
 
 import org.junit.jupiter.api.Test;
@@ -41,6 +43,31 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class AdapterResourceUpdateTest {
+
+  @Test
+  void partialSuccessIdentifiesOutputWarnings() {
+    var result = AdapterResource.operationResult("Adapter started", List.of("First", "Second"));
+    var notification = result.getNotifications().getFirst();
+    assertEquals("Output warning", notification.getDescription());
+    assertEquals("First\nSecond", notification.getAdditionalInformation());
+  }
+
+  @Test
+  void sinkConfigurationRoundTripsOutsideTheAdapter() throws Exception {
+    var mapper = JacksonSerializer.getObjectMapper();
+    var sink = new DataSinkInvocation();
+    sink.setAppId("archive");
+    sink.setStaticProperties(List.of());
+    var request = new AdapterResource.CreateAdapterRequest(adapter("owned", "owned-stream"), List.of(sink));
+    var json = mapper.writeValueAsString(request);
+    var restored = mapper.readValue(json, AdapterResource.CreateAdapterRequest.class);
+    assertEquals("owned", restored.adapter().getElementId());
+    assertEquals("archive", restored.sinks().getFirst().getAppId());
+    var parent = mapper.readTree(json).get("adapter");
+    assertNull(parent.get("persistPipelineIds"));
+    assertNull(parent.get("persistPipelines"));
+    assertNull(parent.get("sinks"));
+  }
 
   @Test
   void rejectsVictimAdapterWithOwnedStreamBeforeEitherOperation() throws Exception {
@@ -75,7 +102,13 @@ class AdapterResourceUpdateTest {
 
       assertEquals(200, resource.updateAdapter(submitted).getStatusCode().value());
       assertEquals(200, resource.performPipelineMigrationPreflight(submitted).getStatusCode().value());
-      verify(updates).updateAdapter(submitted, "user");
+      verify(updates).updateAdapter(submitted, "user", null);
+      var clear = new AdapterUpdateManagement.OutputUpdate("revision", List.of());
+      var request = new AdapterResource.UpdateAdapterRequest(submitted, clear);
+      assertEquals(200, resource.updateWithOutputs(request).getStatusCode().value());
+      verify(updates).updateAdapter(submitted, "user", clear);
+      var missing = new AdapterResource.UpdateAdapterRequest(submitted, null);
+      assertEquals(400, resource.updateWithOutputs(missing).getStatusCode().value());
       verify(updates).checkPipelineMigrations(submitted);
     });
   }
@@ -90,6 +123,9 @@ class AdapterResourceUpdateTest {
       assertEquals(403, preflight.getStatusCode().value());
       assertNull(update.getBody());
       assertNull(preflight.getBody());
+      var clear = new AdapterUpdateManagement.OutputUpdate("revision", List.of());
+      var request = new AdapterResource.UpdateAdapterRequest(submitted, clear);
+      assertEquals(403, resource.updateWithOutputs(request).getStatusCode().value());
       verifyNoInteractions(updates);
     });
   }

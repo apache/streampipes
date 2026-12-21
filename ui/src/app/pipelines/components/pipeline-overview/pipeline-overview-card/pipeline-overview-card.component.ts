@@ -37,12 +37,15 @@ import {
 } from '@streampipes/shared-ui';
 import { getPipelineStatus } from '../pipeline-status';
 
+import { ManagingResourceLinkComponent } from '../../managing-resource-link/managing-resource-link.component';
+
 @Component({
     selector: 'sp-pipeline-overview-card',
     templateUrl: './pipeline-overview-card.component.html',
     styleUrls: ['./pipeline-overview-card.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
+        ManagingResourceLinkComponent,
         DatePipe,
         MatButton,
         MatIcon,

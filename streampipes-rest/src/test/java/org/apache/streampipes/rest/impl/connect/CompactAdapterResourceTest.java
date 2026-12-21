@@ -38,6 +38,7 @@ import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.lang.reflect.Field;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -113,7 +114,7 @@ class CompactAdapterResourceTest {
     var response = resource.addAdapterCompact(compactAdapter(new CreateOptions(false, true)));
 
     assertEquals(HttpStatus.OK, response.getStatusCode());
-    verify(adapterManagement).addAdapter(any(), eq(ADAPTER_ID), eq(USER_SID));
+    verify(adapterManagement).addAdapter(any(), eq(ADAPTER_ID), eq(USER_SID), eq(List.of()));
     verify(adapterManagement).startAdapter(ADAPTER_ID, USER_SID);
     verify(eventPublisher).publishEvent(new AdapterSavedEvent(ADAPTER_ID));
     verifyNoInteractions(descriptionStorage);
@@ -126,7 +127,7 @@ class CompactAdapterResourceTest {
     var response = resource.addAdapterCompact(compactAdapter(null));
 
     assertEquals(HttpStatus.OK, response.getStatusCode());
-    verify(adapterManagement).addAdapter(any(), eq(ADAPTER_ID), eq(USER_SID));
+    verify(adapterManagement).addAdapter(any(), eq(ADAPTER_ID), eq(USER_SID), eq(List.of()));
     verify(adapterManagement, never()).startAdapter(any(String.class));
     verify(adapterManagement, never()).startAdapter(any(String.class), any());
   }
@@ -154,9 +155,8 @@ class CompactAdapterResourceTest {
         () -> resource.addAdapterCompact(compactAdapter(new CreateOptions(true, false)))
     );
 
-    assertEquals("Could not start persist pipeline", exception.getMessage());
-    verify(adapterManagement).addAdapter(any(), eq(ADAPTER_ID), eq(USER_SID));
-    verify(adapterManagement).getAdapter(ADAPTER_ID);
+    assertEquals("Data Lake persistence template is missing", exception.getMessage());
+    verifyNoInteractions(adapterManagement, eventPublisher);
   }
 
   private static void authenticateWith(String... authorities) {

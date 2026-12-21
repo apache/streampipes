@@ -25,13 +25,46 @@ import { PlatformServicesCommons } from './commons.service';
 import {
     AdapterDescription,
     CompactAdapter,
+    DataSinkInvocation,
+    EventSchema,
     Message,
+    PipelineHealthStatus,
     PipelineUpdateInfo,
 } from '../model/gen/streampipes-model';
 import {
     AdapterSummaryDto,
     ResourceSummaryDto,
 } from '../model/resource/resource-summary.model';
+
+export interface OutputSink {
+    id?: string;
+    configuration: DataSinkInvocation;
+    datasetName?: string;
+    running?: boolean;
+    healthStatus?: PipelineHealthStatus;
+    notifications?: string[];
+}
+
+export interface ManagedOutput {
+    target: {
+        key: string;
+        name: string;
+        streamId: string;
+    };
+    sinks: OutputSink[];
+}
+
+export interface ManagedOutputs {
+    revision: string;
+    running: boolean;
+    editable: boolean;
+    outputs: ManagedOutput[];
+}
+
+export interface AdapterOutputUpdate {
+    revision: string;
+    sinks: DataSinkInvocation[];
+}
 
 @Injectable({
     providedIn: 'root',
@@ -55,6 +88,23 @@ export class AdapterService {
     getAdapterSummary(): Observable<ResourceSummaryDto<AdapterSummaryDto>> {
         return this.http.get<ResourceSummaryDto<AdapterSummaryDto>>(
             `${this.connectPath}/master/adapters/summary`,
+        );
+    }
+
+    getOutputs(id: string): Observable<ManagedOutputs> {
+        const url = `${this.adapterMasterUrl}${encodeURIComponent(id)}/outputs`;
+        return this.http.get<ManagedOutputs>(url).pipe(
+            map(view => {
+                for (const output of view.outputs) {
+                    for (const sink of output.sinks) {
+                        sink.configuration = DataSinkInvocation.fromData(
+                            sink.configuration,
+                            new DataSinkInvocation(),
+                        );
+                    }
+                }
+                return view;
+            }),
         );
     }
 
@@ -115,16 +165,50 @@ export class AdapterService {
             .pipe(map(response => Message.fromData(response as any)));
     }
 
-    addAdapter(adapter: AdapterDescription): Observable<Message> {
+    prepareOutputSink(
+        schema: EventSchema,
+        sink: DataSinkInvocation,
+        adapterName?: string,
+    ): Observable<DataSinkInvocation> {
         return this.http
-            .post(`${this.connectPath}/master/adapters`, adapter)
-            .pipe(map(response => Message.fromData(response as any)));
+            .post<DataSinkInvocation>(
+                `${this.connectPath}/master/adapters/prepare-output-sink`,
+                { schema, sink, adapterName },
+            )
+            .pipe(
+                map(result =>
+                    DataSinkInvocation.fromData(
+                        result,
+                        new DataSinkInvocation(),
+                    ),
+                ),
+            );
     }
 
-    updateAdapter(adapter: AdapterDescription): Observable<Message> {
+    addAdapter(
+        adapter: AdapterDescription,
+        sinks: DataSinkInvocation[] = [],
+    ): Observable<Message> {
+        const url = `${this.connectPath}/master/adapters`;
         return this.http
-            .put(`${this.connectPath}/master/adapters`, adapter)
-            .pipe(map(response => Message.fromData(response as any)));
+            .post<Message>(
+                sinks.length ? `${url}/with-outputs` : url,
+                sinks.length ? { adapter, sinks } : adapter,
+            )
+            .pipe(map(response => Message.fromData(response)));
+    }
+
+    updateAdapter(
+        adapter: AdapterDescription,
+        outputs?: AdapterOutputUpdate,
+    ): Observable<Message> {
+        const url = `${this.connectPath}/master/adapters`;
+        return this.http
+            .put<Message>(
+                outputs ? `${url}/with-outputs` : url,
+                outputs ? { adapter, outputs } : adapter,
+            )
+            .pipe(map(response => Message.fromData(response)));
     }
 
     performPipelineMigrationPreflight(

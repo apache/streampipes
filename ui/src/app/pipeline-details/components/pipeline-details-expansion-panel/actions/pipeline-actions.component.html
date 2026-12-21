@@ -53,8 +53,8 @@
             color="accent"
             [matTooltip]="'Modify Pipeline' | translate"
             matTooltipPosition="above"
-            [disabled]="!hasWritePipelinePrivileges"
-            (click)="pipelineOperationsService.modifyPipeline(pipeline._id)"
+            [disabled]="!hasWritePipelinePrivileges || !!pipeline.managedBy"
+            (click)="pipelineOperationsService.modifyPipeline(pipeline)"
         >
             <mat-icon>mode_edit</mat-icon>
         </button>
@@ -66,12 +66,10 @@
             color="accent"
             [matTooltip]="'Delete Pipeline' | translate"
             matTooltipPosition="above"
-            [disabled]="!hasWritePipelinePrivileges"
+            [disabled]="!hasWritePipelinePrivileges || !!pipeline.managedBy"
             (click)="
                 pipelineOperationsService.showDeleteDialog(
-                    pipeline.elementId,
-                    pipeline.name,
-                    pipeline.running,
+                    pipeline,
                     reloadPipelineEmitter,
                     this.switchToPipelineView
                 )

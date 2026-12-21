@@ -18,7 +18,8 @@
 
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideTranslateService } from '@ngx-translate/core';
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
+import { provideRouter, Router } from '@angular/router';
 import { PipelineSummaryDto } from '@streampipes/platform-services';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PipelineOverviewCardComponent } from './pipeline-overview-card.component';
@@ -84,11 +85,42 @@ describe('PipelineOverviewCardComponent', () => {
     beforeEach(async () => {
         await TestBed.configureTestingModule({
             imports: [PipelineOverviewCardHostComponent],
-            providers: [provideTranslateService()],
+            providers: [provideTranslateService(), provideRouter([])],
         }).compileComponents();
         fixture = TestBed.createComponent(PipelineOverviewCardHostComponent);
         host = fixture.componentInstance;
         fixture.detectChanges();
+    });
+
+    it('shows the managing resource and lifecycle controls for managed outputs', async () => {
+        const translate = TestBed.inject(TranslateService);
+        translate.setTranslation('en', {
+            'This pipeline is managed by {{id}}':
+                'This pipeline is managed by {{id}}',
+        });
+        translate.use('en');
+        await update({
+            managedBy: { resourceType: 'adapter', resourceId: 'adapter-1' },
+        });
+        const link = byCy('managing-resource-link');
+        expect(link.getAttribute('aria-label')).toBe(
+            'This pipeline is managed by adapter-1',
+        );
+        expect(link.getAttribute('href')).toBe('/connect/details/adapter-1');
+        const navigate = vi
+            .spyOn(TestBed.inject(Router), 'navigateByUrl')
+            .mockResolvedValue(true);
+        link.click();
+        expect(navigate).toHaveBeenCalledOnce();
+        expect(host.showDetails).not.toHaveBeenCalled();
+        byCy('pipeline-card-stop').click();
+        expect(host.stopPipeline).toHaveBeenCalledOnce();
+        expect(byCy('pipeline-card-edit').disabled).toBe(true);
+        await update({ running: false });
+        byCy('pipeline-card-start').click();
+        expect(host.startPipeline).toHaveBeenCalledOnce();
+        card().querySelector<HTMLElement>('.card-title-link').click();
+        expect(host.showDetails).toHaveBeenCalledOnce();
     });
 
     it('shows identity, status and facts', () => {

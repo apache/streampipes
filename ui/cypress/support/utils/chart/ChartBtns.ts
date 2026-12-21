@@ -443,8 +443,24 @@ export class ChartBtns {
         return cy.get(`[data-cy="data-explorer-table-header-${fieldName}"]`);
     }
 
+    public static timeSeriesConfigToggle() {
+        return cy.dataCy('time-series-item-config-toggle');
+    }
+
+    public static timeSeriesType() {
+        return cy.dataCy('time-series-item-config-type').find('mat-select');
+    }
+
+    public static timeSeriesChart() {
+        return cy.dataCy('time-series-chart');
+    }
+
+    public static matOptions() {
+        return cy.get('mat-option');
+    }
+
     public static matOptionByText(text: string | RegExp) {
-        return cy.get('mat-option').contains(text);
+        return ChartBtns.matOptions().contains(text);
     }
 
     public static columnFilterTrigger(column: string) {

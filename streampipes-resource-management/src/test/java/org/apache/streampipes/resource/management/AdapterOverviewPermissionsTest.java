@@ -21,8 +21,10 @@ package org.apache.streampipes.resource.management;
 import org.apache.streampipes.model.client.user.DefaultRole;
 import org.apache.streampipes.model.client.user.Permission;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
+import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.resource.management.permission.SpPermissionEvaluator;
 import org.apache.streampipes.storage.api.connect.IAdapterStorage;
+import org.apache.streampipes.storage.api.pipeline.IPipelineStorage;
 import org.apache.streampipes.storage.api.user.IPermissionStorage;
 import org.apache.streampipes.user.management.model.PrincipalUserDetails;
 
@@ -52,6 +54,31 @@ class AdapterOverviewPermissionsTest {
 
     assertTrue(new SpPermissionEvaluator(storage).hasPermission(auth, "adapter-stream", "READ"));
     verifyNoInteractions(storage);
+  }
+
+  @Test
+  void pipelineOverviewIncludesReadableManagedOutputs() {
+    var storage = mock(IPipelineStorage.class);
+    var permissions = mock(IPermissionStorage.class);
+    var manager = mock(PermissionResourceManager.class);
+    when(manager.getDb()).thenReturn(permissions);
+    var pipelines = new PipelineResourceManager(storage, manager, null);
+    var principal = mock(PrincipalUserDetails.class);
+    when(principal.getAllObjectPermissions()).thenReturn(Set.of("output", "standalone"));
+    var output = new Pipeline();
+    output.setPipelineId("output");
+    output.setManagedBy(adapter("adapter").managingResource());
+    var standalone = new Pipeline();
+    standalone.setPipelineId("standalone");
+    var hidden = new Pipeline();
+    hidden.setPipelineId("hidden");
+    hidden.setManagedBy(output.getManagedBy());
+    when(storage.findAll()).thenReturn(List.of(output, standalone, hidden));
+
+    var summary = pipelines.getSummary(new UsernamePasswordAuthenticationToken(principal, null));
+    assertEquals(2, summary.totalCount());
+    assertEquals(output.getManagedBy(), summary.resources().getFirst().managedBy());
+    assertEquals("standalone", summary.resources().getLast().elementId());
   }
 
   @Test

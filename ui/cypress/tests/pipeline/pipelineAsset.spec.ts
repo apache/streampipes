@@ -63,7 +63,7 @@ describe('Test Saving Pipeline with Asset Link', () => {
             assetName1,
             assetName2,
         ]);
-        PipelineUtils.goToPipelines();
+        PipelineUtils.checkPipelineListed(initialPipelineName);
     });
 
     it('Add Pipeline to Asset during creation', () => {

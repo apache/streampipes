@@ -26,13 +26,21 @@ import org.apache.streampipes.audit.events.adapter.AdapterCreatedDetails;
 import org.apache.streampipes.audit.events.adapter.AdapterCreationReason;
 import org.apache.streampipes.commons.exceptions.connect.AdapterException;
 import org.apache.streampipes.commons.prometheus.adapter.AdapterMetricsManager;
+import org.apache.streampipes.connect.management.compact.PersistPipelineHandler;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestManager;
 import org.apache.streampipes.manager.util.GroundingUtils;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
+import org.apache.streampipes.model.dataset.DatasetSinkBinding;
+import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.model.grounding.EventGrounding;
+import org.apache.streampipes.model.staticproperty.FreeTextStaticProperty;
+import org.apache.streampipes.model.staticproperty.MappingPropertyUnary;
+import org.apache.streampipes.model.staticproperty.OneOfStaticProperty;
+import org.apache.streampipes.model.staticproperty.Option;
 import org.apache.streampipes.resource.management.AdapterResourceManager;
 import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.storage.api.connect.IAdapterStorage;
+import org.apache.streampipes.storage.api.exceptions.StorageConflictException;
 import org.apache.streampipes.storage.api.system.IExtensionsServiceStorage;
 
 import org.junit.jupiter.api.Assertions;
@@ -43,7 +51,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
@@ -55,6 +62,48 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 public class AdapterMasterManagementTest {
+
+  @Test
+  void defaultsOnlyApplyToNewDatasetSinks() {
+    var sink = new DataSinkInvocation();
+    sink.setAppId(DatasetSinkBinding.APP_ID);
+    var name = new FreeTextStaticProperty(DatasetSinkBinding.DATASET_NAME_KEY, "", "");
+    var timestamp = new MappingPropertyUnary("timestamp_mapping", "", "");
+    timestamp.setMapsFromOptions(List.of("s0::measuredAt", "s0::receivedAt"));
+    var schema = new OneOfStaticProperty("schema_update", "", "");
+    schema.setOptions(List.of(new Option("Update schema"), new Option("Extend existing schema", true)));
+    sink.setStaticProperties(List.of(name, timestamp, schema));
+
+    PersistPipelineHandler.applyDatasetDefaults(sink, "Press 1");
+    Assertions.assertEquals("Press 1", name.getValue());
+    Assertions.assertEquals("s0::measuredAt", timestamp.getSelectedProperty());
+    Assertions.assertTrue(schema.getOptions().getFirst().isSelected());
+    Assertions.assertFalse(schema.getOptions().getLast().isSelected());
+
+    name.setValue("Pressure history");
+    timestamp.setSelectedProperty("s0::receivedAt");
+    PersistPipelineHandler.applyDatasetDefaults(sink, null);
+    sink.setAppId("another-sink");
+    PersistPipelineHandler.applyDatasetDefaults(sink, "Press 2");
+    Assertions.assertEquals("Pressure history", name.getValue());
+    Assertions.assertEquals("s0::receivedAt", timestamp.getSelectedProperty());
+  }
+
+  @Test
+  void rejectsStaleOutputEditsBeforeConfiguringSinks() {
+    var resources = mock(SpResourceManager.class, org.mockito.Mockito.RETURNS_DEEP_STUBS);
+    var manager = new AdapterMasterManagement(resources, null, null, null, null,
+        new AdapterAuditRecorder(AuditService.disabled()));
+    var adapter = new AdapterDescription();
+    adapter.setElementId("adapter");
+    adapter.setCorrespondingDataStreamElementId("stream");
+    adapter.setRev("1");
+    var revision = manager.describeOutputs(adapter, true).revision();
+    var clear = new AdapterUpdateManagement.OutputUpdate(revision, List.of());
+    Assertions.assertTrue(manager.configureOutputs(adapter, null, List.of(), clear).isEmpty());
+    adapter.setRev("2");
+    assertThrows(StorageConflictException.class, () -> manager.configureOutputs(adapter, null, List.of(), clear));
+  }
 
   @Test
   public void getAdapter_FailNull() {
@@ -167,11 +216,11 @@ public class AdapterMasterManagementTest {
     var audit = mock(AuditService.class);
     when(resources.manageAdapters()).thenReturn(adapters);
     var manager = spy(new AdapterMasterManagement(resources, null, null, null, null, new AdapterAuditRecorder(audit)));
-    doReturn(!failStream).when(manager).createDataStreamForAdapter(any(), anyString(), anyString(), anyString());
+    doReturn(!failStream).when(manager).installDataSource(any(), anyString());
     boolean throwsStream = reason == AdapterCreationReason.STREAM_CREATION_FAILED;
     if (throwsStream) {
       doThrow(new AdapterException("sensitive stream error")).when(manager)
-          .createDataStreamForAdapter(any(), anyString(), anyString(), anyString());
+          .installDataSource(any(), anyString());
     }
     var adapter = new AdapterDescription();
     if (failAdapter) {
@@ -191,7 +240,7 @@ public class AdapterMasterManagementTest {
     if (!failAdapter) {
       var order = inOrder(adapters, manager, audit);
       order.verify(adapters).encryptAndCreate(adapter);
-      order.verify(manager).createDataStreamForAdapter(eq(adapter), eq("adapter-1"), anyString(), eq("user-1"));
+      order.verify(manager).installDataSource(adapter.getDataStream(), "user-1");
       order.verify(audit).record(StandardAuditEvents.ADAPTER_CREATE, expected, "user-1", "adapter-1", details);
     }
   }

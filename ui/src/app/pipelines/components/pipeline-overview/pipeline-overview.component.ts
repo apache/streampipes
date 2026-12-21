@@ -68,12 +68,15 @@ import { getPipelineStatus, PipelineStatus } from './pipeline-status';
 import { FavoriteToggleComponent } from '../../../favorites/favorite-toggle.component';
 import { FavoritesStore } from '../../../favorites/favorites.store';
 
+import { ManagingResourceLinkComponent } from '../managing-resource-link/managing-resource-link.component';
+
 @Component({
     selector: 'sp-pipeline-overview',
     templateUrl: './pipeline-overview.component.html',
     styleUrls: ['./pipeline-overview.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
+        ManagingResourceLinkComponent,
         FavoriteToggleComponent,
         SpTableComponent,
         MatSort,

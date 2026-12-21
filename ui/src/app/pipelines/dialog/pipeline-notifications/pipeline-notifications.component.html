@@ -52,7 +52,10 @@
             data-cy="acknowledge-pipeline-notification-btn"
             (click)="acknowledgeAndClose()"
         >
-            {{ 'Acknowledge' | translate }}
+            {{
+                (pipelineSummary.managedBy ? 'Close' : 'Acknowledge')
+                    | translate
+            }}
         </button>
     </div>
 </div>

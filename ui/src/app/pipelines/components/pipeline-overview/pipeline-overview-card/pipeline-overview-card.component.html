@@ -24,6 +24,12 @@
     (titleClick)="showDetails.emit()"
     data-cy="pipeline-overview-card"
 >
+    @if (pipeline().managedBy; as managingResource) {
+        <sp-managing-resource-link
+            cardTitleSuffix
+            [managingResource]="managingResource"
+        />
+    }
     @if (icon(); as moduleIcon) {
         <mat-icon cardIcon aria-hidden="true">{{ moduleIcon }}</mat-icon>
     }
@@ -41,7 +47,7 @@
                 <button
                     type="button"
                     class="notifications-link"
-                    [disabled]="!hasWritePrivileges()"
+                    [disabled]="!hasWritePrivileges() && !pipeline().managedBy"
                     [attr.aria-label]="
                         notificationCount() +
                         ' ' +
@@ -118,6 +124,7 @@
             type="button"
             mat-flat-button
             class="btn-tertiary"
+            [disabled]="!!pipeline().managedBy"
             data-cy="pipeline-card-edit"
             (click)="editPipeline.emit()"
         >

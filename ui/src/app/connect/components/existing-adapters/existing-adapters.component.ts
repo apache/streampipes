@@ -16,6 +16,8 @@
  *
  */
 
+import { adapterOutputWarning } from '../../services/adapter-output-warning';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import {
     Component,
     inject,
@@ -29,6 +31,7 @@ import {
     AdapterDescription,
     AdapterMonitoringService,
     AdapterService,
+    Message,
     AdapterSummaryDto,
     PipelineElementAssetService,
     SpLogMessage,
@@ -161,6 +164,7 @@ export class ExistingAdaptersComponent implements OnInit, OnDestroy {
     startAdapterErrorText = 'Could not start adapter';
     stopAdapterErrorText = 'Could not stop adapter';
 
+    private snackBar = inject(MatSnackBar);
     private adapterService = inject(AdapterService);
     private dialogService = inject(DialogService);
     private currentUserService = inject(CurrentUserService);
@@ -221,9 +225,7 @@ export class ExistingAdaptersComponent implements OnInit, OnDestroy {
         this.adapterService
             .startAdapterByElementId(adapter.elementId)
             .subscribe(
-                _ => {
-                    this.getAdaptersRunning();
-                },
+                result => this.onAdapterAction(adapter, result),
                 error => {
                     this.operationInProgressAdapterId = undefined;
                     this.openAdapterStatusErrorDialog(
@@ -240,9 +242,7 @@ export class ExistingAdaptersComponent implements OnInit, OnDestroy {
         this.adapterService
             .stopAdapterByElementId(adapter.elementId, forceStop)
             .subscribe(
-                _ => {
-                    this.getAdaptersRunning();
-                },
+                result => this.onAdapterAction(adapter, result),
                 error => {
                     this.operationInProgressAdapterId = undefined;
                     this.openAdapterStatusErrorDialog(
@@ -252,6 +252,18 @@ export class ExistingAdaptersComponent implements OnInit, OnDestroy {
                     );
                 },
             );
+    }
+
+    private onAdapterAction(adapter: AdapterSummaryDto, result: Message): void {
+        const warning = adapterOutputWarning(result);
+        if (warning) {
+            this.snackBar.open(
+                adapter.name + ' — ' + warning,
+                this.translate.instant('Close'),
+                { duration: 10000 },
+            );
+        }
+        this.getAdaptersRunning();
     }
 
     startStopSelectedAdapters(

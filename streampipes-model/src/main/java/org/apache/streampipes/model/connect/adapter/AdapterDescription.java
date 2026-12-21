@@ -24,6 +24,8 @@ import org.apache.streampipes.model.connect.TransformationConfig;
 import org.apache.streampipes.model.connect.rules.TransformationRuleDescription;
 import org.apache.streampipes.model.deployment.ExtensionDeploymentConfiguration;
 import org.apache.streampipes.model.grounding.EventGrounding;
+import org.apache.streampipes.model.pipeline.ManagingResource;
+import org.apache.streampipes.model.pipeline.OutputProducer;
 import org.apache.streampipes.model.schema.EventSchema;
 import org.apache.streampipes.model.shared.annotation.TsModel;
 import org.apache.streampipes.model.staticproperty.StaticProperty;
@@ -33,11 +35,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 @TsModel
-public class AdapterDescription extends VersionedNamedStreamPipesEntity {
+public class AdapterDescription extends VersionedNamedStreamPipesEntity implements OutputProducer {
 
   protected SpDataStream dataStream;
 
   protected boolean running;
+
   private EventGrounding eventGrounding;
 
   private String icon;
@@ -61,6 +64,7 @@ public class AdapterDescription extends VersionedNamedStreamPipesEntity {
   private String correspondingDataStreamElementId;
 
   private TransformationConfig transformationConfig;
+  private List<String> managedPipelineIds = List.of();
 
   public AdapterDescription() {
     super();
@@ -85,6 +89,7 @@ public class AdapterDescription extends VersionedNamedStreamPipesEntity {
 
   public AdapterDescription(AdapterDescription other) {
     super(other);
+    setManagedPipelineIds(other.getManagedPipelineIds());
     this.config = new Cloner().staticProperties(other.getConfig());
     this.rules = other.getRules();
     this.icon = other.getIcon();
@@ -101,6 +106,26 @@ public class AdapterDescription extends VersionedNamedStreamPipesEntity {
     this.running = other.isRunning();
     this.deploymentConfiguration = other.getDeploymentConfiguration();
     this.transformationConfig = other.getTransformationConfig();
+  }
+
+  @Override
+  public List<String> getManagedPipelineIds() {
+    return managedPipelineIds == null ? List.of() : managedPipelineIds;
+  }
+
+  @Override
+  public void setManagedPipelineIds(List<String> ids) {
+    managedPipelineIds = ids == null ? List.of() : List.copyOf(ids);
+  }
+
+  @Override
+  public ManagingResource managingResource() {
+    return new ManagingResource("adapter", getElementId());
+  }
+
+  @Override
+  public List<String> outputStreamIds() {
+    return correspondingDataStreamElementId == null ? List.of() : List.of(correspondingDataStreamElementId);
   }
 
   public String getRev() {

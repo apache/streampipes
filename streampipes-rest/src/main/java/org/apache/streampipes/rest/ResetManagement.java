@@ -140,7 +140,7 @@ public class ResetManagement {
     PipelineCanvasMetadataCacheManager.removeCanvasMetadataFromCache(username);
   }
 
-  private void stopAndDeleteAllPipelines(ExtensionServiceRequestManager requestManager) {
+  void stopAndDeleteAllPipelines(ExtensionServiceRequestManager requestManager) {
     List<Pipeline> allPipelines = pipelineManager.getAllPipelines();
     allPipelines.forEach(pipeline -> {
       pipelineManager.stopPipeline(pipeline.getPipelineId(), true, requestManager);

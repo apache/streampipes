@@ -26,6 +26,7 @@ import org.apache.streampipes.model.client.user.Permission;
 import org.apache.streampipes.model.client.user.PermissionEntry;
 import org.apache.streampipes.model.client.user.PrincipalType;
 import org.apache.streampipes.model.client.user.UserAccount;
+import org.apache.streampipes.model.connect.adapter.AdapterDescription;
 import org.apache.streampipes.model.dataset.DatasetMetadata;
 import org.apache.streampipes.model.file.FileMetadata;
 import org.apache.streampipes.model.pipeline.Pipeline;
@@ -36,6 +37,7 @@ import org.apache.streampipes.storage.api.exceptions.StorageException;
 import org.apache.streampipes.storage.api.exceptions.StorageNotFoundException;
 import org.apache.streampipes.storage.api.exceptions.StorageQueryException;
 import org.apache.streampipes.storage.couchdb.constants.GenericCouchDbConstants;
+import org.apache.streampipes.storage.couchdb.impl.connect.AdapterInstanceStorageImpl;
 import org.apache.streampipes.storage.couchdb.impl.explorer.DatasetMetadataStorage;
 import org.apache.streampipes.storage.couchdb.impl.pipeline.PipelineStorageImpl;
 import org.apache.streampipes.storage.couchdb.impl.system.FileMetadataStorageImpl;
@@ -207,6 +209,39 @@ public class CouchDbStoragesIntegrationTest {
     users.add("mutable, as before");
     assertEquals(List.of(), pipelines.getPipelinesUsingAdapter("adapter-2"));
     assertEquals(1, pipelines.findAll().size());
+  }
+
+  @Test
+  void storesManagedPipelineIdsOnTheAdapter() {
+    var pipelines = new PipelineStorageImpl(stores);
+    var independent = new Pipeline();
+    independent.setPipelineId("independent");
+    pipelines.persist(independent);
+    var existing = pipelines.getElementById("independent");
+    assertFalse(existing.isManaged());
+    var adapters = new AdapterInstanceStorageImpl(stores);
+    var output = new Pipeline();
+    output.setPipelineId("managed-sink");
+    var adapter = new AdapterDescription();
+    adapter.setElementId("managed-adapter");
+    output.setManagedBy(adapter.managingResource());
+    pipelines.persist(output);
+    adapter.setManagedPipelineIds(List.of(output.getPipelineId()));
+    adapters.persist(adapter);
+
+    var stored = adapters.getElementById(adapter.getElementId());
+    assertEquals(List.of("managed-sink"), stored.getManagedPipelineIds());
+    assertEquals(stored.getManagedPipelineIds(), new AdapterDescription(stored).getManagedPipelineIds());
+    var row = stores.database("pipeline").raw().get("managed-sink");
+    assertEquals(Map.of("resourceId", adapter.getElementId(), "resourceType", "adapter"), row.get("managedBy"));
+    assertTrue(row.containsKey("actions"));
+    var read = pipelines.getElementById("managed-sink");
+    assertEquals(adapter.managingResource(), read.getManagedBy());
+    read.setRunning(true);
+    assertTrue(pipelines.updateElement(read).isRunning());
+    pipelines.deleteElement(existing);
+    pipelines.deleteElement(read);
+    adapters.deleteElement(stored);
   }
 
   @Test

@@ -31,11 +31,13 @@ import org.apache.streampipes.export.resolver.PipelineResolver;
 import org.apache.streampipes.export.utils.ArchiveEntryNames;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestManager;
 import org.apache.streampipes.manager.file.FileManager;
+import org.apache.streampipes.manager.pipeline.ManagedOutputService;
 import org.apache.streampipes.manager.pipeline.PipelineManager;
 import org.apache.streampipes.model.export.AssetExportConfiguration;
 import org.apache.streampipes.model.export.ExportConfiguration;
 import org.apache.streampipes.model.export.ExportItem;
 import org.apache.streampipes.model.export.StreamPipesApplicationPackage;
+import org.apache.streampipes.model.pipeline.OutputProducer;
 import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.serializers.json.JacksonSerializer;
 import org.apache.streampipes.storage.api.exceptions.StorageException;
@@ -187,6 +189,25 @@ public class ExportPackageGenerator {
               exportedGenericStorageDocumentIds);
         }
       });
+    }
+
+    // Include each selected producer's outputs using the same archive format and importer as other pipelines.
+    var outputs = new ManagedOutputService(resourceManager, extensionServiceRequestManager);
+    var pipelineResolver = new PipelineResolver(extensionServiceRequestManager, pipelineManager, pipelineResourceManager);
+    Consumer<OutputProducer> addOutputs = owner -> outputs.resolve(owner)
+        .forEach(p -> addDoc(builder, p.getPipelineId(), pipelineResolver, manifest::addPipeline));
+    exportConfiguration.getAssetExportConfiguration().stream().flatMap(config -> config.getAdapters().stream())
+        .filter(ExportItem::isSelected).map(item -> resourceManager.manageAdapters().getDb().getElementById(item.getResourceId()))
+        .filter(java.util.Objects::nonNull).forEach(addOutputs);
+    for (var id : exportedGenericStorageDocumentIds) {
+      var document = resourceManager.getGenericStorage().findOneWithNullIfEmpty(id);
+      if (document != null) {
+        genericStorageResolvers.registrationFor(document)
+            .map(entry -> entry.permissions().resourceClass())
+            .filter(OutputProducer.class::isAssignableFrom)
+            .map(type -> (OutputProducer) JacksonSerializer.getObjectMapper().convertValue(document, type))
+            .ifPresent(addOutputs);
+      }
     }
 
     builder.addManifest(defaultMapper.writeValueAsString(manifest));
