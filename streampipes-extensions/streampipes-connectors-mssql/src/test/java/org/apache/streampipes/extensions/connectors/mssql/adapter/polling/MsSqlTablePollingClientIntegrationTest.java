@@ -178,6 +178,32 @@ class MsSqlTablePollingClientIntegrationTest {
   }
 
   @Test
+  void rejectsBoundaryTiesBeforeEmissionAndRetriesFromTheSameCursor() throws Exception {
+    var view = new MsSqlTableIdentifier(table.schema(), viewName);
+    var client = new MsSqlTablePollingClient(config(view, "event_day", "event_time"));
+    client.validateConfiguration();
+    try (var connection = client.openConnection(); var statement = connection.createStatement();
+         var startup = client.openSession()) {
+      String insert = "INSERT INTO " + table.displayName() + " (sequence_id, batch_id, event_time) VALUES ";
+      statement.executeUpdate(insert + "(1, 10, 'a')");
+      var emitted = new java.util.ArrayList<Object>();
+      var poller = new MsSqlTablePoller(new MsSqlPollingSettings(1, 1), startup.currentSchema(), "batch_id",
+          startup.maximumSequence(), client, event -> emitted.add(event.get("sequence_id")), null);
+      statement.executeUpdate(insert + "(2, 10, 'b'), (3, 10, 'B'), (4, 10, 'c')");
+      var failure = assertThrows(SQLException.class, poller::poll);
+      assertTrue(failure.getMessage().contains("duplicate"));
+      assertTrue(emitted.isEmpty());
+
+      statement.executeUpdate("DELETE FROM " + table.displayName() + " WHERE sequence_id = 3");
+      poller.poll();
+      assertEquals(List.of(BigDecimal.valueOf(2)), emitted);
+      poller.poll();
+      poller.poll();
+      assertEquals(List.of(BigDecimal.valueOf(2), BigDecimal.valueOf(4)), emitted);
+    }
+  }
+
+  @Test
   void validatesCompositeOrderUsingTheColumnCollation() throws Exception {
     var view = new MsSqlTableIdentifier(table.schema(), viewName);
     var client = new MsSqlTablePollingClient(config(view, "EVENT_TIME"));

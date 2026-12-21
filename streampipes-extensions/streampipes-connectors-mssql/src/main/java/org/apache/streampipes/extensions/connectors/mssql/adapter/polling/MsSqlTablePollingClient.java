@@ -366,12 +366,13 @@ public class MsSqlTablePollingClient implements MsSqlPollingRowSource {
       List<String> key = quotedKey();
       String order = String.join(", ", key);
       // SQL Server ranks text using each column's collation. The rank is local to this batch.
-      String rank = tieBreakers.isEmpty() ? "" : ", DENSE_RANK() OVER (ORDER BY " + order + ")";
+      String rank = ", DENSE_RANK() OVER (ORDER BY " + order + ")";
       String sql = "SELECT TOP (?) *" + rank + " FROM " + table.displayName()
           + (cursor.isPresent() ? " WHERE " + afterPredicate(key) : "")
           + " ORDER BY " + order;
       try (PreparedStatement statement = prepare(connection, sql)) {
-        statement.setInt(1, limit);
+        // Check one extra key before committing a batch that might split a tie.
+        statement.setLong(1, (long) limit + 1);
         if (cursor.isPresent()) {
           List<Object> values = new ArrayList<>();
           values.add(cursor.get().primary());
@@ -389,10 +390,13 @@ public class MsSqlTablePollingClient implements MsSqlPollingRowSource {
           ResultSetMetaData resultMetadata = resultSet.getMetaData();
           Map<String, MsSqlColumn> columnsByName = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
           schema.forEach(column -> columnsByName.put(column.name(), column));
-          int eventColumns = resultMetadata.getColumnCount() - (tieBreakers.isEmpty() ? 0 : 1);
+          int eventColumns = resultMetadata.getColumnCount() - 1;
           while (resultSet.next()) {
-            if (!tieBreakers.isEmpty() && resultSet.getLong(eventColumns + 1) != rows.size() + 1L) {
-              throw new SQLException("SQL Server returned a duplicate or out-of-order composite key.");
+            if (resultSet.getLong(eventColumns + 1) != rows.size() + 1L) {
+              throw new SQLException("SQL Server returned a duplicate or out-of-order polling key.");
+            }
+            if (rows.size() == limit) {
+              break;
             }
             Map<String, Object> event = new LinkedHashMap<>();
             MsSqlCursor rowCursor = cursor(resultSet);
