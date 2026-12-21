@@ -79,7 +79,7 @@ export class DashboardGridViewComponent
             cellHeight: this.getGridCellHeight(),
             disableResize: !this.editMode,
             disableDrag: !this.editMode,
-            float: true,
+            mode: 'float',
             resizable: {
                 handles: 'w,e,se',
             },
