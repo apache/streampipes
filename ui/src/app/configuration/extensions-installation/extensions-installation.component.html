@@ -18,6 +18,7 @@
 
 <div>
     <sp-split-section
+        [compact]="true"
         [title]="'Available Extensions' | translate"
         [subtitle]="
             'Install, update, or remove extensions for this installation.'
@@ -140,38 +141,42 @@
                 </button>
             </div>
         </div>
-
-        @if (endpointItemsLoadingComplete) {
-            <div class="extensions-grid">
-                @for (
-                    endpointItem of endpointItems
-                        | pipelineElementTypeFilter: selectedTab
-                        | pipelineElementNameFilter: filterTerm
-                        | pipelineElementInstallationStatusFilter
-                            : selectedInstallationStatus
-                        | orderBy: 'asc' : 'name';
-                    track endpointItem
-                ) {
-                    <sp-endpoint-item
-                        [itemSelected]="isSelected(endpointItem)"
-                        [item]="endpointItem"
-                        (triggerInstallation)="triggerInstallation($event)"
-                        (click)="toggleSelected(endpointItem)"
-                    ></sp-endpoint-item>
-                }
-            </div>
-        } @else {
-            <div class="extensions-loading">
-                <sp-spinner
-                    [diameter]="20"
-                    layout="row"
-                    gap="8px"
-                    [text]="
-                        'Searching for available extensions, please wait...'
-                            | translate
-                    "
-                ></sp-spinner>
-            </div>
-        }
     </sp-split-section>
+    @if (endpointItemsLoadingComplete) {
+        <sp-overview-card-grid class="sp-catalog-grid">
+            @for (
+                endpointItem of endpointItems
+                    | pipelineElementTypeFilter: selectedTab
+                    | pipelineElementNameFilter: filterTerm
+                    | pipelineElementInstallationStatusFilter
+                        : selectedInstallationStatus
+                    | orderBy: 'asc' : 'name';
+                track endpointItem
+            ) {
+                <sp-endpoint-item
+                    [itemSelected]="isSelected(endpointItem)"
+                    [item]="endpointItem"
+                    (triggerInstallation)="triggerInstallation($event)"
+                    (selectionChange)="toggleSelected(endpointItem)"
+                    (click)="toggleSelected(endpointItem)"
+                ></sp-endpoint-item>
+            } @empty {
+                <div class="sp-panel-empty" role="status">
+                    {{ 'No results found' | translate }}
+                </div>
+            }
+        </sp-overview-card-grid>
+    } @else {
+        <div class="extensions-loading">
+            <sp-spinner
+                [diameter]="20"
+                layout="row"
+                gap="8px"
+                [text]="
+                    'Searching for available extensions, please wait...'
+                        | translate
+                "
+            ></sp-spinner>
+        </div>
+    }
 </div>

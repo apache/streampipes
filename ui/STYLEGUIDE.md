@@ -287,14 +287,23 @@ card shows a primary border and tint like a selected table row.
 </sp-overview-card>
 ```
 
+For catalogs, use `sp-overview-card-grid` with class `sp-catalog-grid` and
+`sp-overview-card` with class `sp-catalog-card`. This keeps names readable in
+narrower columns and aligns the footers within each row. Supply `[logoUrl]` and
+project a fallback icon with `cardIcon`. Set `[headingLevel]="3"` when the
+catalog sits below a section heading. Keep the grid outside the filter panel.
+
 To add a card view to an `sp-table`, declare a `spTableCard` template. It adds the
 cards toggle and renders the current page in an `sp-overview-card-grid`. Its
 `actions`, `assetContext` and `selection` context values are the table's cell
 templates, so the feature card link, the action menu and multi-select stay the
 same in every view. The selection checkbox only renders with
 `showSelectionCheckboxes`; the selection and its toolbar are shared by all view
-modes. On cards, the
-asset context stays on one line and summarizes further entries as `+N`. Set
+modes. In card mode, the toolbar and filters share a single surface above the
+grid. Cards sit directly on the page background, aligned with the toolbar and
+paginator. Let `sp-table` handle this spacing and avoid wrapping the grid in
+another panel. On cards, the asset context stays on one line and summarizes
+further entries as `+N`. Set
 `rememberViewMode` on overview pages to keep the chosen view mode and grouping in
 local storage. The setting is shared, so cards chosen on one overview page also
 open the others in cards; a table that lacks the mode shows its list.
@@ -499,8 +508,8 @@ For compact inline loading states, use a smaller diameter and row layout:
 
 #### Tables
 
-The table toolbar, scrollable columns and paginator share a single bordered
-surface. Avoid a second card around `sp-table`. Use `[noBorder]="true"` when
+In list and grouped modes, the toolbar, scrollable columns and paginator share
+a single bordered surface. Avoid a second card around `sp-table`. Use `[noBorder]="true"` when
 embedding the table in a panel with its own border, and
 `[noToolbarBorderTop]="true"` if the panel already supplies that divider.
 

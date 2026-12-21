@@ -16,147 +16,29 @@
   ~
   -->
 
-<div spRangeSelection class="table-outer flex-col" [class.no-border]="noBorder">
-    <div class="table-toolbar">
-        <ng-content select="[tableToolbar]"></ng-content>
-    </div>
-    @if (
-        (shouldShowGroupingControls || shouldShowNameSearch || favoriteIds) &&
-        !showSelectionToolbar
-    ) {
-        <div
-            class="grouping-toolbar flex-row flex-wrap justify-between items-center content-center gap-md"
-            [class.no-toolbar-border-top]="noToolbarBorderTop"
-        >
-            <div class="grouping-toolbar__spacer flex-1"></div>
-            <div
-                class="grouping-toolbar__controls flex-row flex-wrap justify-end items-center content-center gap-md"
-            >
-                @if (favoriteIds) {
-                    <ng-container
-                        *ngTemplateOutlet="favoritesFilter"
-                    ></ng-container>
-                }
-                @if (shouldShowNameSearch) {
-                    <ng-container *ngTemplateOutlet="nameSearchField">
-                    </ng-container>
-                }
-                @if (shouldShowGroupingControls) {
-                    <ng-container *ngTemplateOutlet="groupingControls">
-                    </ng-container>
-                }
-            </div>
+<div
+    spRangeSelection
+    class="table-outer flex-col"
+    [class.table-outer--cards]="showCardView"
+    [class.no-border]="noBorder"
+>
+    <div class="table-controls">
+        <div class="table-toolbar">
+            <ng-content select="[tableToolbar]"></ng-content>
         </div>
-    }
-
-    @if (showSelectionToolbar) {
-        <div
-            class="selection-toolbar flex-row flex-wrap justify-between items-center content-center gap-sm"
-            [class.no-toolbar-border-top]="noToolbarBorderTop"
-            data-cy="sp-table-selection-toolbar"
-        >
-            <div
-                class="selection-toolbar__left flex-row flex-wrap items-center content-center gap-sm"
-            >
-                <div
-                    class="flex-row flex-wrap items-center content-center gap-2xs"
-                >
-                    <button
-                        mat-flat-button
-                        class="mat-basic"
-                        data-cy="sp-table-select-visible"
-                        (click)="selectVisiblePageRows()"
-                        [disabled]="!visiblePageRows.length"
-                    >
-                        <mat-icon>select_all</mat-icon>
-                        {{ 'Select visible' | translate }}
-                    </button>
-                    <button
-                        mat-flat-button
-                        class="mat-basic"
-                        data-cy="sp-table-select-none"
-                        (click)="clearSelection()"
-                        [disabled]="!selectedRows.length"
-                    >
-                        <mat-icon>deselect</mat-icon>
-                        {{ 'Select none' | translate }}
-                    </button>
-                </div>
-
-                @if (selectedRows.length && hasMultiActionsToolbarControls()) {
-                    <div
-                        class="selection-toolbar__actions-inline flex-row items-center gap-2xs"
-                    >
-                        @if (hasBuiltInMultiActionSelect()) {
-                            <mat-form-field class="form-field-small">
-                                <mat-select
-                                    data-cy="sp-table-multi-action-select"
-                                    panelClass="small-select-panel"
-                                    [placeholder]="'Select action' | translate"
-                                    [value]="selectedMultiAction"
-                                    (valueChange)="
-                                        onSelectedMultiActionChange($event)
-                                    "
-                                >
-                                    @for (
-                                        actionOption of multiActionOptions;
-                                        track actionOption.value
-                                    ) {
-                                        <mat-option
-                                            [value]="actionOption.value"
-                                            [attr.data-cy]="
-                                                'sp-table-multi-action-option-' +
-                                                actionOption.value
-                                            "
-                                            [disabled]="actionOption.disabled"
-                                        >
-                                            @if (actionOption.icon) {
-                                                <mat-icon
-                                                    class="selection-toolbar__action-option-icon"
-                                                >
-                                                    {{ actionOption.icon }}
-                                                </mat-icon>
-                                            }
-                                            {{ actionOption.label | translate }}
-                                        </mat-option>
-                                    }
-                                </mat-select>
-                            </mat-form-field>
-                        }
-
-                        @if (multiActionsTemplate) {
-                            <ng-container
-                                *ngTemplateOutlet="
-                                    multiActionsTemplate;
-                                    context: multiActionsContext
-                                "
-                            >
-                            </ng-container>
-                        }
-
-                        @if (showMultiActionsExecuteButton) {
-                            <button
-                                mat-flat-button
-                                data-cy="sp-table-multi-action-execute"
-                                (click)="emitMultiActionsExecute()"
-                                [disabled]="
-                                    isMultiActionsExecuteButtonDisabled()
-                                "
-                            >
-                                {{ multiActionsExecuteLabel | translate }}
-                            </button>
-                        }
-                    </div>
-                }
-            </div>
-
-            @if (
-                shouldShowGroupingControls ||
+        @if (
+            (shouldShowGroupingControls ||
                 shouldShowNameSearch ||
-                favoriteIds
-            ) {
+                favoriteIds) &&
+            !showSelectionToolbar
+        ) {
+            <div
+                class="grouping-toolbar flex-row flex-wrap justify-between items-center content-center gap-md"
+                [class.no-toolbar-border-top]="noToolbarBorderTop"
+            >
+                <div class="grouping-toolbar__spacer flex-1"></div>
                 <div
-                    class="selection-toolbar__right flex-row flex-wrap justify-end items-center content-center gap-sm"
+                    class="grouping-toolbar__controls flex-row flex-wrap justify-end items-center content-center gap-md"
                 >
                     @if (favoriteIds) {
                         <ng-container
@@ -172,129 +54,270 @@
                         </ng-container>
                     }
                 </div>
-            }
-        </div>
-    }
+            </div>
+        }
 
-    @if (showColumnFilterBar) {
-        <sp-secondary-toolbar
-            [borderTop]="false"
-            role="group"
-            [attr.aria-label]="'Column filters' | translate"
-            data-cy="sp-table-filter-bar"
-        >
-            <div class="flex-row flex-wrap items-center content-center gap-sm">
-                @if (columnFilterService.hasActiveFilters()) {
-                    <span
-                        class="column-filter-bar__label flex-row items-center gap-2xs"
-                    >
-                        <mat-icon aria-hidden="true">filter_list</mat-icon>
-                        {{ 'Filters' | translate }}
-                    </span>
-                }
-                @for (
-                    config of columnFilterService.activeConfigs();
-                    track config.columnId
-                ) {
-                    @let summary = columnFilterService.summary(config.columnId);
-                    <sp-label
-                        class="column-filter-chip"
-                        tone="neutral"
-                        shape="pill"
-                        size="small"
+        @if (showSelectionToolbar) {
+            <div
+                class="selection-toolbar flex-row flex-wrap justify-between items-center content-center gap-sm"
+                [class.no-toolbar-border-top]="noToolbarBorderTop"
+                data-cy="sp-table-selection-toolbar"
+            >
+                <div
+                    class="selection-toolbar__left flex-row flex-wrap items-center content-center gap-sm"
+                >
+                    <div
+                        class="flex-row flex-wrap items-center content-center gap-2xs"
                     >
                         <button
+                            mat-flat-button
+                            class="mat-basic"
+                            data-cy="sp-table-select-visible"
+                            (click)="selectVisiblePageRows()"
+                            [disabled]="!visiblePageRows.length"
+                        >
+                            <mat-icon>select_all</mat-icon>
+                            {{ 'Select visible' | translate }}
+                        </button>
+                        <button
+                            mat-flat-button
+                            class="mat-basic"
+                            data-cy="sp-table-select-none"
+                            (click)="clearSelection()"
+                            [disabled]="!selectedRows.length"
+                        >
+                            <mat-icon>deselect</mat-icon>
+                            {{ 'Select none' | translate }}
+                        </button>
+                    </div>
+
+                    @if (
+                        selectedRows.length && hasMultiActionsToolbarControls()
+                    ) {
+                        <div
+                            class="selection-toolbar__actions-inline flex-row items-center gap-2xs"
+                        >
+                            @if (hasBuiltInMultiActionSelect()) {
+                                <mat-form-field class="form-field-small">
+                                    <mat-select
+                                        data-cy="sp-table-multi-action-select"
+                                        panelClass="small-select-panel"
+                                        [placeholder]="
+                                            'Select action' | translate
+                                        "
+                                        [value]="selectedMultiAction"
+                                        (valueChange)="
+                                            onSelectedMultiActionChange($event)
+                                        "
+                                    >
+                                        @for (
+                                            actionOption of multiActionOptions;
+                                            track actionOption.value
+                                        ) {
+                                            <mat-option
+                                                [value]="actionOption.value"
+                                                [attr.data-cy]="
+                                                    'sp-table-multi-action-option-' +
+                                                    actionOption.value
+                                                "
+                                                [disabled]="
+                                                    actionOption.disabled
+                                                "
+                                            >
+                                                @if (actionOption.icon) {
+                                                    <mat-icon
+                                                        class="selection-toolbar__action-option-icon"
+                                                    >
+                                                        {{ actionOption.icon }}
+                                                    </mat-icon>
+                                                }
+                                                {{
+                                                    actionOption.label
+                                                        | translate
+                                                }}
+                                            </mat-option>
+                                        }
+                                    </mat-select>
+                                </mat-form-field>
+                            }
+
+                            @if (multiActionsTemplate) {
+                                <ng-container
+                                    *ngTemplateOutlet="
+                                        multiActionsTemplate;
+                                        context: multiActionsContext
+                                    "
+                                >
+                                </ng-container>
+                            }
+
+                            @if (showMultiActionsExecuteButton) {
+                                <button
+                                    mat-flat-button
+                                    data-cy="sp-table-multi-action-execute"
+                                    (click)="emitMultiActionsExecute()"
+                                    [disabled]="
+                                        isMultiActionsExecuteButtonDisabled()
+                                    "
+                                >
+                                    {{ multiActionsExecuteLabel | translate }}
+                                </button>
+                            }
+                        </div>
+                    }
+                </div>
+
+                @if (
+                    shouldShowGroupingControls ||
+                    shouldShowNameSearch ||
+                    favoriteIds
+                ) {
+                    <div
+                        class="selection-toolbar__right flex-row flex-wrap justify-end items-center content-center gap-sm"
+                    >
+                        @if (favoriteIds) {
+                            <ng-container
+                                *ngTemplateOutlet="favoritesFilter"
+                            ></ng-container>
+                        }
+                        @if (shouldShowNameSearch) {
+                            <ng-container *ngTemplateOutlet="nameSearchField">
+                            </ng-container>
+                        }
+                        @if (shouldShowGroupingControls) {
+                            <ng-container *ngTemplateOutlet="groupingControls">
+                            </ng-container>
+                        }
+                    </div>
+                }
+            </div>
+        }
+
+        @if (showColumnFilterBar) {
+            <sp-secondary-toolbar
+                [borderTop]="false"
+                role="group"
+                [attr.aria-label]="'Column filters' | translate"
+                data-cy="sp-table-filter-bar"
+            >
+                <div
+                    class="flex-row flex-wrap items-center content-center gap-sm"
+                >
+                    @if (columnFilterService.hasActiveFilters()) {
+                        <span
+                            class="column-filter-bar__label flex-row items-center gap-2xs"
+                        >
+                            <mat-icon aria-hidden="true">filter_list</mat-icon>
+                            {{ 'Filters' | translate }}
+                        </span>
+                    }
+                    @for (
+                        config of columnFilterService.activeConfigs();
+                        track config.columnId
+                    ) {
+                        @let summary =
+                            columnFilterService.summary(config.columnId);
+                        <sp-label
+                            class="column-filter-chip"
+                            tone="neutral"
+                            shape="pill"
+                            size="small"
+                        >
+                            <button
+                                type="button"
+                                class="column-filter-chip__main"
+                                aria-haspopup="dialog"
+                                [attr.aria-expanded]="
+                                    columnFilterService.isOpen(config.columnId)
+                                "
+                                [attr.data-cy]="
+                                    'sp-table-filter-chip-' + config.columnId
+                                "
+                                (click)="
+                                    openColumnFilter(
+                                        config.columnId,
+                                        $any($event.currentTarget)
+                                    )
+                                "
+                            >
+                                <span class="column-filter-chip__column"
+                                    >{{ config.label | translate }}:</span
+                                >
+                                @if (summary?.operator) {
+                                    {{ summary.operator | translate }}
+                                }
+                                @for (
+                                    value of summary?.values ?? [];
+                                    track $index
+                                ) {
+                                    {{ value | translate
+                                    }}{{ $last ? '' : ',' }}
+                                }
+                                @if (summary?.hiddenValueCount) {
+                                    +{{ summary.hiddenValueCount }}
+                                }
+                                {{ summary?.text }}
+                            </button>
+                            <button
+                                type="button"
+                                class="column-filter-chip__remove flex-row items-center justify-center"
+                                [attr.aria-label]="
+                                    ('Remove filter' | translate) +
+                                    ': ' +
+                                    (config.label | translate)
+                                "
+                                [attr.data-cy]="
+                                    'sp-table-filter-chip-remove-' +
+                                    config.columnId
+                                "
+                                (click)="clearColumnFilter(config.columnId)"
+                            >
+                                <mat-icon aria-hidden="true">close</mat-icon>
+                            </button>
+                        </sp-label>
+                    }
+                    @if (showAddColumnFilter) {
+                        <button
                             type="button"
-                            class="column-filter-chip__main"
+                            mat-flat-button
+                            class="btn-tertiary small-button"
                             aria-haspopup="dialog"
-                            [attr.aria-expanded]="
-                                columnFilterService.isOpen(config.columnId)
-                            "
-                            [attr.data-cy]="
-                                'sp-table-filter-chip-' + config.columnId
-                            "
+                            data-cy="sp-table-add-filter"
                             (click)="
                                 openColumnFilter(
-                                    config.columnId,
+                                    undefined,
                                     $any($event.currentTarget)
                                 )
                             "
                         >
-                            <span class="column-filter-chip__column"
-                                >{{ config.label | translate }}:</span
-                            >
-                            @if (summary?.operator) {
-                                {{ summary.operator | translate }}
-                            }
-                            @for (
-                                value of summary?.values ?? [];
-                                track $index
-                            ) {
-                                {{ value | translate }}{{ $last ? '' : ',' }}
-                            }
-                            @if (summary?.hiddenValueCount) {
-                                +{{ summary.hiddenValueCount }}
-                            }
-                            {{ summary?.text }}
+                            <mat-icon aria-hidden="true">add</mat-icon>
+                            <span>{{ 'Add filter' | translate }}</span>
                         </button>
+                    }
+                    @if (columnFilterService.hasActiveFilters()) {
                         <button
                             type="button"
-                            class="column-filter-chip__remove flex-row items-center justify-center"
-                            [attr.aria-label]="
-                                ('Remove filter' | translate) +
-                                ': ' +
-                                (config.label | translate)
-                            "
-                            [attr.data-cy]="
-                                'sp-table-filter-chip-remove-' + config.columnId
-                            "
-                            (click)="clearColumnFilter(config.columnId)"
+                            mat-flat-button
+                            class="btn-tertiary small-button"
+                            data-cy="sp-table-clear-filters"
+                            (click)="clearAllColumnFilters()"
                         >
-                            <mat-icon aria-hidden="true">close</mat-icon>
+                            <span>{{ 'Clear all' | translate }}</span>
                         </button>
-                    </sp-label>
-                }
-                @if (showAddColumnFilter) {
-                    <button
-                        type="button"
-                        mat-flat-button
-                        class="btn-tertiary small-button"
-                        aria-haspopup="dialog"
-                        data-cy="sp-table-add-filter"
-                        (click)="
-                            openColumnFilter(
-                                undefined,
-                                $any($event.currentTarget)
-                            )
-                        "
-                    >
-                        <mat-icon aria-hidden="true">add</mat-icon>
-                        <span>{{ 'Add filter' | translate }}</span>
-                    </button>
-                }
-                @if (columnFilterService.hasActiveFilters()) {
-                    <button
-                        type="button"
-                        mat-flat-button
-                        class="btn-tertiary small-button"
-                        data-cy="sp-table-clear-filters"
-                        (click)="clearAllColumnFilters()"
-                    >
-                        <span>{{ 'Clear all' | translate }}</span>
-                    </button>
-                }
-                @if (columnFilterService.hasActiveFilters()) {
-                    <span
-                        class="column-filter-bar__count"
-                        data-cy="sp-table-filter-count"
-                    >
-                        {{ filteredRowCount }} {{ 'of' | translate }}
-                        {{ totalRowCount }}
-                    </span>
-                }
-            </div>
-        </sp-secondary-toolbar>
-    }
+                    }
+                    @if (columnFilterService.hasActiveFilters()) {
+                        <span
+                            class="column-filter-bar__count"
+                            data-cy="sp-table-filter-count"
+                        >
+                            {{ filteredRowCount }} {{ 'of' | translate }}
+                            {{ totalRowCount }}
+                        </span>
+                    }
+                </div>
+            </sp-secondary-toolbar>
+        }
+    </div>
 
     <ng-template
         cdkConnectedOverlay
@@ -467,7 +490,7 @@
                 }
             </sp-overview-card-grid>
             @if (!visiblePageRows.length) {
-                <div class="sp-table-cards__empty" data-cy="no-table-entries">
+                <div class="sp-panel-empty" data-cy="no-table-entries">
                     <ng-container *ngTemplateOutlet="emptyState"></ng-container>
                 </div>
             }

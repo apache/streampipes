@@ -185,7 +185,9 @@ describe('SpTableComponent grouped view', () => {
     it('projects custom controls inside the card and outside the scrolling rows', () => {
         const card = fixture.nativeElement.querySelector('.table-outer');
         expect(
-            card.querySelector(':scope > .table-toolbar #filter'),
+            card.querySelector(
+                ':scope > .table-controls .table-toolbar #filter',
+            ),
         ).toBeTruthy();
         expect(card.querySelector('.table-scroll #filter')).toBeNull();
     });
@@ -195,7 +197,9 @@ describe('SpTableComponent grouped view', () => {
         fixture.detectChanges();
 
         const card = fixture.nativeElement.querySelector('.table-outer');
-        expect(card.querySelector(':scope > .selection-toolbar')).toBeTruthy();
+        expect(
+            card.querySelector(':scope > .table-controls .selection-toolbar'),
+        ).toBeTruthy();
         expect(
             card.querySelector(':scope > .table-scroll > table'),
         ).toBeTruthy();
@@ -620,6 +624,26 @@ describe('SpTableComponent card view', () => {
                 'sp-table--hidden',
             ),
         ).toBe(true);
+    });
+
+    it('keeps the card grid separate from controls and pagination only in card mode', async () => {
+        const fixture = await setupInCardMode();
+        const layout = '.table-outer--cards';
+        expect(
+            query(fixture, layout + ' > .table-controls .selection-toolbar'),
+        ).toHaveLength(1);
+        expect(
+            query(fixture, layout + ' > .sp-table-cards sp-overview-card-grid'),
+        ).toHaveLength(1);
+        expect(query(fixture, layout + ' > .paginator-container')).toHaveLength(
+            1,
+        );
+
+        for (const mode of ['list', 'grouped'] as const) {
+            fixture.componentInstance.table().setViewMode(mode);
+            fixture.detectChanges();
+            expect(query(fixture, layout)).toHaveLength(0);
+        }
     });
 
     it('returns to the table rows when leaving the card view', async () => {

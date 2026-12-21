@@ -29,13 +29,40 @@
 
 .table-outer {
     min-width: 0;
-    border: var(--page-border);
-    border-radius: var(--radius-md);
-    background: var(--page-surface);
     overflow: clip;
 }
 
-.no-border {
+.table-outer:not(.table-outer--cards) > .table-controls {
+    display: contents;
+}
+
+// List and grouped rows share one surface. Cards sit directly on the page.
+.table-outer:not(.table-outer--cards),
+.table-outer--cards > .table-controls,
+.table-outer--cards > .paginator-container {
+    border: var(--page-border);
+    border-radius: var(--radius-md);
+    background: var(--page-surface);
+}
+
+.table-outer--cards {
+    gap: var(--page-gap, var(--space-lg));
+
+    > .table-controls {
+        overflow: clip;
+    }
+
+    > .table-scroll {
+        display: none;
+    }
+
+    > .table-controls > :last-child {
+        border-bottom: none;
+    }
+}
+
+.table-outer.no-border,
+.table-outer--cards.no-border > :is(.table-controls, .paginator-container) {
     border: none;
     border-radius: 0;
 }
@@ -141,6 +168,7 @@
 }
 
 .no-border
+    > .table-controls
     > :is(.selection-toolbar, .grouping-toolbar):not(.no-toolbar-border-top) {
     border-top: 1px solid var(--color-border-subtle);
 }
@@ -482,16 +510,6 @@
 
 .sp-table--hidden {
     display: none;
-}
-
-.sp-table-cards {
-    padding: var(--space-md);
-}
-
-.sp-table-cards__empty {
-    margin: 0;
-    color: var(--mat-sys-on-surface-variant);
-    font-size: var(--font-size-sm);
 }
 
 .card-asset-context {
