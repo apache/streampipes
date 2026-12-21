@@ -19,18 +19,19 @@
 package org.apache.streampipes.extensions.connectors.s3.route;
 
 import org.apache.camel.Exchange;
-import org.apache.camel.Expression;
-import org.apache.camel.LoggingLevel;
 import org.apache.camel.builder.RouteBuilder;
-import org.apache.camel.model.ProcessorDefinition;
+import org.apache.camel.component.aws2.s3.AWS2S3Endpoint;
+import org.apache.camel.model.RouteDefinition;
 import org.apache.camel.spi.IdempotentRepository;
-import software.amazon.awssdk.core.exception.SdkException;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.function.BiConsumer;
 
-
+/**
+ * Polls the bucket and hands every listed object to the {@link S3ObjectIngestor}.
+ *
+ * <p>Camel only lists the bucket and fetches object metadata. It neither downloads nor modifies
+ * objects: its delete/move-after-read also fires for objects the adapter did not ingest.</p>
+ */
 public class S3IngestRoute extends RouteBuilder {
 
   public static final String ROUTE_ID = "streampipes-s3-ingest";
@@ -38,113 +39,68 @@ public class S3IngestRoute extends RouteBuilder {
   static final String KEY_HEADER = "CamelAwsS3Key";
   static final String ETAG_HEADER = "CamelAwsS3ETag";
 
-  static final int MAX_REDELIVERIES = 3;
-  static final long INITIAL_REDELIVERY_DELAY_MS = 1_000L;
-  static final double REDELIVERY_BACKOFF_MULTIPLIER = 2.0;
-
   private final S3IngestSettings settings;
-  private final S3ObjectHandler handler;
+  private final S3ObjectIngestor ingestor;
   private final IdempotentRepository idempotentRepository;
   private final BiConsumer<String, Exception> errorReporter;
 
   public S3IngestRoute(
       S3IngestSettings settings,
+      S3ObjectStore objects,
       S3ObjectHandler handler,
       IdempotentRepository idempotentRepository,
       BiConsumer<String, Exception> errorReporter
   ) {
     this.settings = settings;
-    this.handler = handler;
     this.idempotentRepository = idempotentRepository;
     this.errorReporter = errorReporter;
+    this.ingestor = new S3ObjectIngestor(settings, objects, handler, idempotentRepository, errorReporter);
   }
 
   @Override
-  public void configure() {
-    onException(PartialObjectException.class)
-        .handled(true)
-        .maximumRedeliveries(0)
-        .process(this::report);
+  public void configure() throws Exception {
+    // Started and stopped with the context; the file-backed repository loads its file on start.
+    getContext().addService(idempotentRepository);
 
-    onException(IOException.class, SdkException.class)
-        .handled(true)
-        .maximumRedeliveries(MAX_REDELIVERIES)
-        .redeliveryDelay(INITIAL_REDELIVERY_DELAY_MS)
-        .backOffMultiplier(REDELIVERY_BACKOFF_MULTIPLIER)
-        .useExponentialBackOff()
-        .retryAttemptedLogLevel(LoggingLevel.DEBUG)
-        .process(this::report);
-
+    // The ingestor reports object failures itself, so what arrives here is a failed poll.
     onException(Exception.class)
         .handled(true)
-        .maximumRedeliveries(0)
-        .process(this::report);
+        .process(exchange -> errorReporter.accept(
+            header(exchange, KEY_HEADER),
+            exchange.getProperty(Exchange.EXCEPTION_CAUGHT, Exception.class)));
 
-    ProcessorDefinition<?> pipeline = from(endpointUri())
+    source()
         .routeId(ROUTE_ID)
-        .filter(exchange -> settings.pattern()
-            .matches(exchange.getIn().getHeader(KEY_HEADER, String.class)));
+        .process(exchange -> ingestor.onObject(header(exchange, KEY_HEADER), header(exchange, ETAG_HEADER)));
+  }
 
-    if (idempotentRepository != null) {
-      pipeline = pipeline
-          .idempotentConsumer(idempotencyExpression(), idempotentRepository)
-          .eager(true)
-          .removeOnFailure(false);
+  /**
+   * The polling S3 endpoint. Overridden in tests to feed the route without a bucket.
+   */
+  protected RouteDefinition source() {
+    var endpoint = getContext().getEndpoint(endpointUri(), AWS2S3Endpoint.class);
+    var prefix = settings.pattern().literalPrefix();
+    if (!prefix.isEmpty()) {
+      // Set on the configuration rather than in the URI, so no character of a key needs escaping.
+      endpoint.getConfiguration().setPrefix(prefix);
     }
-
-    pipeline.process(exchange -> {
-      var key = exchange.getIn().getHeader(KEY_HEADER, String.class);
-      try (InputStream body = exchange.getIn().getBody(InputStream.class)) {
-        handler.handle(key, body);
-      }
-    });
+    return from(endpoint);
   }
 
-  private void report(Exchange exchange) {
-    var cause = exchange.getProperty(Exchange.EXCEPTION_CAUGHT, Exception.class);
-    errorReporter.accept(exchange.getIn().getHeader(KEY_HEADER, String.class), cause);
-  }
-
-  private Expression idempotencyExpression() {
-    return new Expression() {
-      @Override
-      public <T> T evaluate(Exchange exchange, Class<T> type) {
-        var value = idempotencyKey(
-            exchange.getIn().getHeader(KEY_HEADER, String.class),
-            exchange.getIn().getHeader(ETAG_HEADER, String.class));
-        return exchange.getContext().getTypeConverter().convertTo(type, exchange, value);
-      }
-    };
-  }
-
-  static String idempotencyKey(String objectKey, String etag) {
-    var cleanedEtag = etag == null ? "" : etag.replace("\"", "");
-    return objectKey + "|" + cleanedEtag;
+  private static String header(Exchange exchange, String name) {
+    return exchange.getIn().getHeader(name, String.class);
   }
 
   private String endpointUri() {
-    var uri = new StringBuilder("aws2-s3://").append(settings.connection().bucket())
-        .append("?amazonS3Client=#s3Client")
-        .append("&autoCreateBucket=false")
-        .append("&includeBody=true")
-        .append("&includeFolders=false")
-        .append("&bridgeErrorHandler=true")
-        .append("&delay=").append(settings.pollDelayMs())
-        .append("&maxMessagesPerPoll=").append(settings.maxPerPoll());
-
-    var prefix = settings.pattern().literalPrefix();
-    if (!prefix.isEmpty()) {
-      uri.append("&prefix=RAW(").append(prefix).append(")");
-    }
-
-    switch (settings.afterRead()) {
-      case DELETE -> uri.append("&deleteAfterRead=true");
-      case MOVE -> uri.append("&moveAfterRead=true")
-          .append("&deleteAfterRead=true")
-          .append("&destinationBucket=").append(settings.archiveBucket());
-      case KEEP_IN_MEMORY, KEEP_PERSISTENT -> uri.append("&deleteAfterRead=false");
-      default -> throw new IllegalStateException("Unhandled action: " + settings.afterRead());
-    }
-    return uri.toString();
+    return "aws2-s3://" + settings.connection().bucket()
+        + "?amazonS3Client=#s3Client"
+        + "&autoCreateBucket=false"
+        + "&ignoreBody=true"
+        + "&includeFolders=false"
+        + "&bridgeErrorHandler=true"
+        + "&deleteAfterRead=false"
+        + "&moveAfterRead=false"
+        + "&delay=" + settings.pollDelayMs()
+        + "&maxMessagesPerPoll=" + settings.maxPerPoll();
   }
 }

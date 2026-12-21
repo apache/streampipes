@@ -52,33 +52,27 @@ class S3ObjectProcessorTest {
       new S3ObjectProcessor(new LineParser(), collected::add);
 
   @Test
-  void emitsEveryParsedEventAndCountsTheObject() throws Exception {
+  void emitsEveryParsedEvent() throws Exception {
     processor.handle("input/a.txt", body("one", "two", "three"));
 
     assertEquals(
         List.of(Map.of("line", "one"), Map.of("line", "two"), Map.of("line", "three")),
         collected);
-    assertEquals(1, processor.objectsProcessed());
-    assertEquals(3, processor.eventsEmitted());
   }
 
   @Test
-  void emptyObjectIsProcessedWithoutEvents() throws Exception {
+  void emptyObjectEmitsNoEvents() throws Exception {
     processor.handle("input/empty.txt", body());
 
     assertTrue(collected.isEmpty());
-    assertEquals(1, processor.objectsProcessed());
-    assertEquals(0, processor.eventsEmitted());
   }
 
   @Test
-  void countersAccumulateAcrossObjects() throws Exception {
+  void eventsOfSeveralObjectsAreAllEmitted() throws Exception {
     processor.handle("input/a.txt", body("one", "two"));
     processor.handle("input/b.txt", body("three"));
 
     assertEquals(3, collected.size());
-    assertEquals(2, processor.objectsProcessed());
-    assertEquals(3, processor.eventsEmitted());
   }
 
   @Test
@@ -91,36 +85,50 @@ class S3ObjectProcessorTest {
     assertEquals(2, error.eventsEmitted());
     assertInstanceOf(ParseException.class, error.getCause());
 
-    // The two events before the failure stay emitted; the object is not counted as processed.
+    // The two events before the failure stay emitted.
     assertEquals(List.of(Map.of("line", "one"), Map.of("line", "two")), collected);
-    assertEquals(0, processor.objectsProcessed());
-    assertEquals(2, processor.eventsEmitted());
   }
 
   @Test
-  void parserFailureBeforeAnyEventReportsZeroEmittedEvents() {
-    var error = assertThrows(
-        PartialObjectException.class,
+  void parserFailureBeforeAnyEventIsPassedOnUnwrapped() {
+    // Nothing was emitted, so this is not a partial object and may be read again.
+    assertThrows(
+        ParseException.class,
         () -> processor.handle("input/broken.txt", body(LineParser.FAIL)));
 
-    assertEquals(0, error.eventsEmitted());
     assertTrue(collected.isEmpty());
-    assertEquals(0, processor.objectsProcessed());
   }
 
   @Test
-  void collectorFailureIsAlsoWrappedAsPartialObject() {
+  void collectorFailureOnTheFirstEventIsPassedOnUnwrapped() {
     var collectorError = new IllegalStateException("collector down");
     var failingProcessor = new S3ObjectProcessor(new LineParser(), event -> {
       throw collectorError;
     });
 
     var error = assertThrows(
-        PartialObjectException.class,
+        IllegalStateException.class,
         () -> failingProcessor.handle("input/a.txt", body("one")));
 
+    assertSame(collectorError, error);
+  }
+
+  @Test
+  void collectorFailureAfterTheFirstEventIsWrappedAsPartialObject() {
+    var collectorError = new IllegalStateException("collector down");
+    var failingProcessor = new S3ObjectProcessor(new LineParser(), event -> {
+      if (!collected.isEmpty()) {
+        throw collectorError;
+      }
+      collected.add(event);
+    });
+
+    var error = assertThrows(
+        PartialObjectException.class,
+        () -> failingProcessor.handle("input/a.txt", body("one", "two")));
+
     assertSame(collectorError, error.getCause());
-    assertEquals(0, error.eventsEmitted());
+    assertEquals(1, error.eventsEmitted());
   }
 
   private static InputStream body(String... lines) {

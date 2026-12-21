@@ -32,7 +32,6 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class IdempotentRepositoriesTest {
@@ -58,14 +57,14 @@ class IdempotentRepositoriesTest {
     var fileRepository = assertInstanceOf(FileIdempotentRepository.class, repository);
     assertEquals(IdempotentRepositories.storeFile(elementId).toFile(), fileRepository.getFileStore());
     assertEquals(IdempotentRepositories.MAX_FILE_STORE_BYTES, fileRepository.getMaxFileStoreSize());
-    assertEquals(IdempotentRepositories.DROP_OLDEST_BYTES, fileRepository.getDropOldestFileStore());
+    assertEquals(IdempotentRepositories.DROP_OLDEST_ENTRIES, fileRepository.getDropOldestFileStore());
   }
 
   @ParameterizedTest
   @EnumSource(value = AfterReadAction.class, names = {"MOVE", "DELETE"})
-  void destructiveActionsNeedNoRepository(AfterReadAction action) {
-    // The object is gone from the source bucket after reading, so there is nothing to deduplicate.
-    assertNull(IdempotentRepositories.create(action, "sp:adapter:1"));
+  void destructiveActionsRememberFailedObjectsInMemory(AfterReadAction action) {
+    // Read objects leave the source bucket; only objects that failed and stayed behind are tracked.
+    assertInstanceOf(MemoryIdempotentRepository.class, IdempotentRepositories.create(action, "sp:adapter:1"));
   }
 
   @Test

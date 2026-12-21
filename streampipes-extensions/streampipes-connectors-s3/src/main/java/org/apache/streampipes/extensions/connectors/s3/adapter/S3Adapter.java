@@ -34,6 +34,7 @@ import org.apache.streampipes.extensions.connectors.s3.route.ObjectKeyPattern;
 import org.apache.streampipes.extensions.connectors.s3.route.S3IngestRoute;
 import org.apache.streampipes.extensions.connectors.s3.route.S3IngestSettings;
 import org.apache.streampipes.extensions.connectors.s3.runtime.IdempotentRepositories;
+import org.apache.streampipes.extensions.connectors.s3.runtime.S3BucketObjectStore;
 import org.apache.streampipes.extensions.connectors.s3.runtime.S3ObjectProcessor;
 import org.apache.streampipes.extensions.connectors.s3.runtime.ThrottledErrorReporter;
 import org.apache.streampipes.extensions.management.connect.adapter.parser.CsvParser;
@@ -56,7 +57,6 @@ import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
 import software.amazon.awssdk.services.s3.model.S3Object;
 
 import java.io.InputStream;
-import java.util.Comparator;
 import java.util.Optional;
 
 
@@ -78,7 +78,9 @@ public class S3Adapter implements StreamPipesAdapter {
   static final String POLL_INTERVAL_MS = "poll-interval-ms";
 
   private static final long DEFAULT_POLL_INTERVAL_MS = 10_000L;
-  private static final int MAX_MESSAGES_PER_POLL = 10;
+  // Objects listed per poll, including those that are skipped. A poll only fetches metadata, so
+  // this bounds the number of HEAD requests per poll, not memory.
+  private static final int MAX_MESSAGES_PER_POLL = 100;
 
   private CamelContext camelContext;
   private S3Client s3Client;
@@ -133,17 +135,17 @@ public class S3Adapter implements StreamPipesAdapter {
       throw new AdapterException(e.getMessage(), e);
     }
 
-    var ingestSettings = ingestSettings(extractor, connection);
-    var processor = new S3ObjectProcessor(extractor.selectedParser(), collector);
-    var errorReporter = new ThrottledErrorReporter(adapterRuntimeContext.getLogger());
-    var repository = IdempotentRepositories.create(
-        ingestSettings.afterRead(), extractor.getAdapterDescription().getElementId());
-
+    var context = new DefaultCamelContext();
     try {
-      var context = new DefaultCamelContext();
-      context.setStreamCaching(false);
+      var ingestSettings = ingestSettings(extractor, connection);
+      var objects = new S3BucketObjectStore(client, ingestSettings);
+      var processor = new S3ObjectProcessor(extractor.selectedParser(), collector);
+      var errorReporter = new ThrottledErrorReporter(adapterRuntimeContext.getLogger());
+      var repository = IdempotentRepositories.create(
+          ingestSettings.afterRead(), extractor.getAdapterDescription().getElementId());
+
       context.getRegistry().bind("s3Client", client);
-      context.addRoutes(new S3IngestRoute(ingestSettings, processor, repository, errorReporter));
+      context.addRoutes(new S3IngestRoute(ingestSettings, objects, processor, repository, errorReporter));
       context.start();
 
       this.camelContext = context;
@@ -151,6 +153,7 @@ public class S3Adapter implements StreamPipesAdapter {
       LOG.info("Started S3 adapter for s3://{}/{} ({})",
           connection.bucket(), ingestSettings.pattern(), ingestSettings.afterRead());
     } catch (Exception e) {
+      context.stop();
       client.close();
       throw new AdapterException("Could not start the S3 ingest route: " + e.getMessage(), e);
     }
@@ -219,7 +222,9 @@ public class S3Adapter implements StreamPipesAdapter {
         .contents().stream()
         .map(S3Object::key)
         .filter(pattern::matches)
-        .min(Comparator.naturalOrder());
+        // S3 lists keys in ascending order, so the first match is the smallest one and the
+        // paginator fetches no page beyond it.
+        .findFirst();
   }
 
   private S3ConnectionSettings connectionSettings(IAdapterParameterExtractor extractor) {

@@ -87,21 +87,9 @@
             <artifactId>junit-jupiter-params</artifactId>
             <scope>test</scope>
         </dependency>
-        <!--
-          Testcontainers core only. There is deliberately no
-          org.testcontainers:minio dependency: that module does not exist for
-          the Testcontainers 2.x line this build resolves, and its container
-          hard-codes the withdrawn minio/minio image. Integration tests use a
-          GenericContainer pinned to the same images as ../../s3-test-env.
-        -->
         <dependency>
-            <groupId>org.testcontainers</groupId>
-            <artifactId>testcontainers</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.awaitility</groupId>
-            <artifactId>awaitility</artifactId>
+            <groupId>org.apache.camel</groupId>
+            <artifactId>camel-direct</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

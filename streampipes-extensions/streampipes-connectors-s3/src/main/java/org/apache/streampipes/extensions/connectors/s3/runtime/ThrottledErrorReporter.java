@@ -22,7 +22,6 @@ import org.apache.streampipes.extensions.api.monitoring.IExtensionsLogger;
 import org.apache.streampipes.extensions.connectors.s3.route.PartialObjectException;
 
 import java.time.Duration;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiConsumer;
 import java.util.function.LongSupplier;
 
@@ -34,9 +33,9 @@ public class ThrottledErrorReporter implements BiConsumer<String, Exception> {
   private final long intervalMillis;
   private final LongSupplier clock;
 
-  private final AtomicLong suppressedSinceLastReport = new AtomicLong();
-  private final AtomicLong lastReportedAt = new AtomicLong(Long.MIN_VALUE);
-  private volatile String lastSignature;
+  private long suppressedSinceLastReport;
+  private long lastReportedAt;
+  private String lastSignature;
 
   public ThrottledErrorReporter(IExtensionsLogger logger) {
     this(logger, DEFAULT_INTERVAL, System::currentTimeMillis);
@@ -49,31 +48,21 @@ public class ThrottledErrorReporter implements BiConsumer<String, Exception> {
   }
 
   @Override
-  public void accept(String objectKey, Exception error) {
+  public synchronized void accept(String objectKey, Exception error) {
     var signature = signatureOf(objectKey, error);
     var now = clock.getAsLong();
+    var isRepeat = signature.equals(lastSignature);
 
-    synchronized (this) {
-      var isNewFault = !signature.equals(lastSignature);
-      var intervalElapsed = now - lastReportedAt.get() >= intervalMillis;
-
-      if (isNewFault) {
-        lastSignature = signature;
-        suppressedSinceLastReport.set(0);
-        lastReportedAt.set(now);
-        report(objectKey, error, 0);
-        return;
-      }
-
-      if (intervalElapsed) {
-        var suppressed = suppressedSinceLastReport.getAndSet(0);
-        lastReportedAt.set(now);
-        report(objectKey, error, suppressed);
-        return;
-      }
-
-      suppressedSinceLastReport.incrementAndGet();
+    if (isRepeat && now - lastReportedAt < intervalMillis) {
+      suppressedSinceLastReport++;
+      return;
     }
+    // Suppressed repeats belong to the fault they repeated, so a new fault starts at zero.
+    var suppressed = isRepeat ? suppressedSinceLastReport : 0;
+    lastSignature = signature;
+    lastReportedAt = now;
+    suppressedSinceLastReport = 0;
+    report(objectKey, error, suppressed);
   }
 
   private void report(String objectKey, Exception error, long suppressed) {
@@ -94,6 +83,8 @@ public class ThrottledErrorReporter implements BiConsumer<String, Exception> {
   }
 
   private static String signatureOf(String objectKey, Exception error) {
-    return error.getClass().getName() + "|" + String.valueOf(error.getMessage()) + "|" + objectKey;
+    // Not the message: parsers put per-attempt details into it (such as the identity of the
+    // stream), which would make every retry of the same object look like a new fault.
+    return error.getClass().getName() + "|" + objectKey;
   }
 }

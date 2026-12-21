@@ -20,7 +20,6 @@ package org.apache.streampipes.extensions.connectors.s3.client;
 
 import software.amazon.awssdk.core.exception.SdkClientException;
 import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.model.NoSuchBucketException;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 
 
@@ -33,9 +32,6 @@ public final class S3ConnectionValidator {
       throws S3ConnectionException {
     try {
       client.listObjectsV2(request -> request.bucket(settings.bucket()).maxKeys(1));
-    } catch (NoSuchBucketException e) {
-      throw new S3ConnectionException(
-          "Bucket '%s' does not exist at %s.".formatted(settings.bucket(), settings.endpointUrl()), e);
     } catch (S3Exception e) {
       var status = e.statusCode();
       if (status == 401 || status == 403) {

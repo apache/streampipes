@@ -36,8 +36,6 @@ public class S3ObjectProcessor implements S3ObjectHandler {
 
   private final IParser parser;
   private final IEventCollector collector;
-  private final AtomicLong objectsProcessed = new AtomicLong();
-  private final AtomicLong eventsEmitted = new AtomicLong();
 
   public S3ObjectProcessor(IParser parser, IEventCollector collector) {
     this.parser = parser;
@@ -46,25 +44,19 @@ public class S3ObjectProcessor implements S3ObjectHandler {
 
   @Override
   public void handle(String objectKey, InputStream body) throws Exception {
-    var emittedForObject = new AtomicLong();
+    var emitted = new AtomicLong();
     try {
       parser.parse(body, event -> {
         collector.collect(event);
-        emittedForObject.incrementAndGet();
-        eventsEmitted.incrementAndGet();
+        emitted.incrementAndGet();
       });
-      objectsProcessed.incrementAndGet();
-      LOG.debug("Parsed {} into {} event(s)", objectKey, emittedForObject.get());
+      LOG.debug("Parsed {} into {} event(s)", objectKey, emitted.get());
     } catch (Exception e) {
-      throw new PartialObjectException(objectKey, emittedForObject.get(), e);
+      if (emitted.get() == 0) {
+        // Nothing left the adapter, so the caller is free to read the object again.
+        throw e;
+      }
+      throw new PartialObjectException(objectKey, emitted.get(), e);
     }
-  }
-
-  public long objectsProcessed() {
-    return objectsProcessed.get();
-  }
-
-  public long eventsEmitted() {
-    return eventsEmitted.get();
   }
 }

@@ -30,30 +30,34 @@ import java.nio.file.Path;
 
 public final class IdempotentRepositories {
 
-
   static final int CACHE_SIZE = 10_000;
 
   static final long MAX_FILE_STORE_BYTES = 8L * 1024 * 1024;
-  static final long DROP_OLDEST_BYTES = 2L * 1024 * 1024;
+  // A number of entries, not bytes: how many of the oldest keys are dropped once the file is full.
+  static final long DROP_OLDEST_ENTRIES = 5_000;
 
   private IdempotentRepositories() {
   }
 
- 
   public static IdempotentRepository create(AfterReadAction action, String adapterElementId) {
     return switch (action) {
-      case KEEP_IN_MEMORY -> MemoryIdempotentRepository.memoryIdempotentRepository(CACHE_SIZE);
       case KEEP_PERSISTENT -> fileRepository(adapterElementId);
-      case MOVE, DELETE -> null;
+      // Move and delete take successfully read objects out of the bucket, so the repository only
+      // has to remember the objects that failed and were left behind.
+      case KEEP_IN_MEMORY, MOVE, DELETE -> MemoryIdempotentRepository.memoryIdempotentRepository(CACHE_SIZE);
     };
   }
 
   private static IdempotentRepository fileRepository(String adapterElementId) {
-    var repository = FileIdempotentRepository.fileIdempotentRepository(
-        storeFile(adapterElementId).toFile(), CACHE_SIZE, MAX_FILE_STORE_BYTES);
-    if (repository instanceof FileIdempotentRepository fileRepository) {
-      fileRepository.setDropOldestFileStore(DROP_OLDEST_BYTES);
-    }
+    return fileRepository(storeFile(adapterElementId));
+  }
+
+  static FileIdempotentRepository fileRepository(Path storeFile) {
+    var repository = new FileIdempotentRepository();
+    repository.setFileStore(storeFile.toFile());
+    repository.setCacheSize(CACHE_SIZE);
+    repository.setMaxFileStoreSize(MAX_FILE_STORE_BYTES);
+    repository.setDropOldestFileStore(DROP_OLDEST_ENTRIES);
     return repository;
   }
 

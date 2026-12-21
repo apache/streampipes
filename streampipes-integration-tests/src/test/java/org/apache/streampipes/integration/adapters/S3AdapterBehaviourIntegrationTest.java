@@ -31,6 +31,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 
 import java.time.Duration;
@@ -108,6 +109,50 @@ public class S3AdapterBehaviourIntegrationTest {
         () -> !S3TestSupport.objectExists(s3Client, bucket, key),
         TIMEOUT,
         "The object was not deleted after it was read");
+  }
+
+  @Test
+  public void deleteLeavesObjectsOutsideThePatternAlone() throws Exception {
+    String bucket = createBucket("delete-scope");
+    // shares the listing prefix "input/" with the pattern "input/*", but a single star does not cross "/"
+    String outsidePattern = PREFIX + "nested/event-000.json";
+    String key = S3TestSupport.eventKey(PREFIX, 0);
+    S3TestSupport.putJson(s3Client, bucket, outsidePattern, testEvent(99));
+    S3TestSupport.putJson(s3Client, bucket, key, testEvent(0));
+
+    List<Map<String, Object>> events = start(extractor(bucket, S3TestSupport.DELETE, Map.of()));
+
+    S3TestSupport.awaitUntil(
+        () -> !S3TestSupport.objectExists(s3Client, bucket, key),
+        TIMEOUT,
+        "The matching object was not deleted after it was read");
+    // both objects come with the same poll; give the adapter time to get past the second one
+    Thread.sleep(S3TestSupport.POLL_INTERVAL_MS * 4);
+    assertEquals(List.of(testEvent(0)), List.copyOf(events));
+    assertTrue(
+        S3TestSupport.objectExists(s3Client, bucket, outsidePattern),
+        "An object that does not match the pattern was deleted");
+  }
+
+  @Test
+  public void deleteKeepsObjectThatCouldNotBeParsed() throws Exception {
+    String bucket = createBucket("delete-broken");
+    String brokenKey = PREFIX + "broken.json";
+    String key = S3TestSupport.eventKey(PREFIX, 0);
+    s3Client.putObject(b -> b.bucket(bucket).key(brokenKey), RequestBody.fromString("{ this is not json"));
+    S3TestSupport.putJson(s3Client, bucket, key, testEvent(0));
+
+    List<Map<String, Object>> events = start(extractor(bucket, S3TestSupport.DELETE, Map.of()));
+
+    S3TestSupport.awaitUntil(
+        () -> !S3TestSupport.objectExists(s3Client, bucket, key),
+        TIMEOUT,
+        "The readable object was not deleted after it was read");
+    Thread.sleep(S3TestSupport.POLL_INTERVAL_MS * 4);
+    assertEquals(List.of(testEvent(0)), List.copyOf(events));
+    assertTrue(
+        S3TestSupport.objectExists(s3Client, bucket, brokenKey),
+        "An object that could not be ingested was deleted");
   }
 
   @Test

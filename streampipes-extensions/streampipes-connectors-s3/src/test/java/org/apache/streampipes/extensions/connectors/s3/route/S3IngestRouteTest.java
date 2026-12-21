@@ -18,57 +18,110 @@
 
 package org.apache.streampipes.extensions.connectors.s3.route;
 
+import org.apache.streampipes.extensions.connectors.s3.client.S3ConnectionSettings;
+
+import org.apache.camel.CamelContext;
+import org.apache.camel.impl.DefaultCamelContext;
+import org.apache.camel.model.RouteDefinition;
+import org.apache.camel.spi.IdempotentRepository;
+import org.apache.camel.support.processor.idempotent.FileIdempotentRepository;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
+/**
+ * Runs the route definition, fed through a direct endpoint instead of a polled bucket. What the
+ * poll delivers for an object is its key and ETag as headers. The decisions per object are tested
+ * in {@link S3ObjectIngestorTest}.
+ */
 class S3IngestRouteTest {
 
-  private static final String KEY = "data/2026/events.json";
+  private static final String KEY = "input/a.json";
+
+  private final List<String> handled = new ArrayList<>();
 
   @Test
-  void idempotencyKeyStripsQuotesFromEtag() {
-    // S3 returns the ETag wrapped in double quotes.
-    assertEquals(KEY + "|9b2cf535f27731c974343645a3985328",
-        S3IngestRoute.idempotencyKey(KEY, "\"9b2cf535f27731c974343645a3985328\""));
+  void polledObjectReachesTheHandler(@TempDir Path dir) throws Exception {
+    var context = start(dir.resolve("seen.txt"));
+    try {
+      poll(context, KEY, "\"etag-1\"");
+    } finally {
+      context.stop();
+    }
+
+    assertEquals(List.of(KEY), handled);
   }
 
   @Test
-  void idempotencyKeyKeepsUnquotedEtag() {
-    assertEquals(KEY + "|abc", S3IngestRoute.idempotencyKey(KEY, "abc"));
+  void fileRepositoryRemembersObjectsAcrossRestarts(@TempDir Path dir) throws Exception {
+    var storeFile = dir.resolve("seen.txt");
+
+    var first = start(storeFile);
+    try {
+      poll(first, KEY, "\"etag-1\"");
+    } finally {
+      first.stop();
+    }
+
+    // A new context and a new repository on the same file, as after an adapter restart.
+    var second = start(storeFile);
+    try {
+      poll(second, KEY, "\"etag-1\"");
+      poll(second, "input/b.json", "\"etag-2\"");
+    } finally {
+      second.stop();
+    }
+
+    assertEquals(List.of(KEY, "input/b.json"), handled);
   }
 
-  @Test
-  void idempotencyKeyKeepsMultipartEtagSuffix() {
-    assertEquals(KEY + "|abc-3", S3IngestRoute.idempotencyKey(KEY, "\"abc-3\""));
+  private CamelContext start(Path storeFile) throws Exception {
+    var settings = new S3IngestSettings(
+        new S3ConnectionSettings("http://localhost:9000", "us-east-1", "access", "secret", "bucket"),
+        ObjectKeyPattern.compile("input/*.json"),
+        AfterReadAction.KEEP_PERSISTENT,
+        null,
+        1_000L,
+        10);
+    IdempotentRepository repository = FileIdempotentRepository.fileIdempotentRepository(storeFile.toFile(), 100);
+
+    var context = new DefaultCamelContext();
+    context.addRoutes(new S3IngestRoute(
+        settings, new EmptyObjects(), (key, body) -> handled.add(key), repository, (key, error) -> { }) {
+      @Override
+      protected RouteDefinition source() {
+        return from("direct:poll");
+      }
+    });
+    context.start();
+    return context;
   }
 
-  @Test
-  void idempotencyKeyToleratesMissingEtag() {
-    assertEquals(KEY + "|", S3IngestRoute.idempotencyKey(KEY, null));
+  private static void poll(CamelContext context, String key, String etag) throws Exception {
+    try (var template = context.createProducerTemplate()) {
+      template.sendBodyAndHeaders("direct:poll", null, Map.of(
+          S3IngestRoute.KEY_HEADER, key,
+          S3IngestRoute.ETAG_HEADER, etag));
+    }
   }
 
-  @Test
-  void quotedAndUnquotedEtagGiveTheSameKey() {
-    assertEquals(
-        S3IngestRoute.idempotencyKey(KEY, "\"abc\""),
-        S3IngestRoute.idempotencyKey(KEY, "abc"));
-  }
+  private static final class EmptyObjects implements S3ObjectStore {
 
-  @Test
-  void overwrittenObjectGetsANewKey() {
-    // Uploading new content under the same key changes the ETag, so the object is read again.
-    assertNotEquals(
-        S3IngestRoute.idempotencyKey(KEY, "\"etag-v1\""),
-        S3IngestRoute.idempotencyKey(KEY, "\"etag-v2\""));
-  }
+    @Override
+    public InputStream open(String objectKey) {
+      return new ByteArrayInputStream(new byte[0]);
+    }
 
-  @Test
-  void sameEtagUnderDifferentKeysGivesDifferentKeys() {
-    // Identical content under two keys gives identical ETags; both objects must still be read.
-    assertNotEquals(
-        S3IngestRoute.idempotencyKey("a.json", "\"same\""),
-        S3IngestRoute.idempotencyKey("b.json", "\"same\""));
+    @Override
+    public void afterRead(String objectKey) {
+    }
   }
 }
