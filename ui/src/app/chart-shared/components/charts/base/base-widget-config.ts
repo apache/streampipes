@@ -27,6 +27,7 @@ import {
     FieldProvider,
 } from '../../../models/dataview-dashboard.model';
 import { ChartFieldProviderService } from '../../../services/chart-field-provider.service';
+import { chartFieldLabel } from '../../chart-config/chart-field-label.component';
 import { Subscription } from 'rxjs';
 
 @Directive()
@@ -76,6 +77,8 @@ export abstract class BaseWidgetConfig<
         return this.currentlyConfiguredWidget.visualizationConfig
             .configurationValid;
     }
+
+    protected readonly fieldLabel = chartFieldLabel;
 
     makeFields() {
         const sourceConfigs: SourceConfig[] =

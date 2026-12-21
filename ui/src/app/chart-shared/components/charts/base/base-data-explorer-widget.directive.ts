@@ -174,20 +174,23 @@ export abstract class BaseDataExplorerWidgetDirective<
             this.widgetConfigurationService.configurationChangedSubject.subscribe(
                 refreshMessage => {
                     if (refreshMessage.refreshData) {
-                        const newFieldsProvider =
-                            this.fieldService.generateFieldLists(sourceConfigs);
-                        const addedFields = this.fieldService.getAddedFields(
-                            this.fieldProvider.allFields,
-                            newFieldsProvider.allFields,
-                        );
-                        const removedFields =
-                            this.fieldService.getRemovedFields(
-                                this.fieldProvider.allFields,
-                                newFieldsProvider.allFields,
-                            );
+                        const previous = this.fieldProvider.allFields;
                         this.fieldProvider =
                             this.fieldService.generateFieldLists(sourceConfigs);
-                        this.handleUpdatedFields(addedFields, removedFields);
+                        // Undo already restored the chart's exact column and series selections.
+                        if (refreshMessage.datasetChange !== 'restore') {
+                            const current = this.fieldProvider.allFields;
+                            this.handleUpdatedFields(
+                                this.fieldService.getAddedFields(
+                                    previous,
+                                    current,
+                                ),
+                                this.fieldService.getRemovedFields(
+                                    previous,
+                                    current,
+                                ),
+                            );
+                        }
                         this.updateData();
                     }
                     if (refreshMessage.refreshView) {

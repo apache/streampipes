@@ -20,16 +20,11 @@ import {
     Component,
     EventEmitter,
     Input,
-    OnInit,
     Output,
     inject,
     ChangeDetectionStrategy,
 } from '@angular/core';
-import {
-    EventPropertyUnion,
-    FieldConfig,
-    SourceConfig,
-} from '@streampipes/platform-services';
+import { FieldConfig, SourceConfig } from '@streampipes/platform-services';
 import { ChartConfigurationService } from '../../../../../../chart-shared/services/chart-configuration.service';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { FormsModule } from '@angular/forms';
@@ -51,22 +46,16 @@ import { TranslatePipe } from '@ngx-translate/core';
         TranslatePipe,
     ],
 })
-export class FieldSelectionComponent implements OnInit {
+export class FieldSelectionComponent {
     private widgetConfigService = inject(ChartConfigurationService);
 
     @Input() field: FieldConfig;
-    @Input() sourceConfig: SourceConfig;
+    @Input() queryType: SourceConfig['queryType'];
 
-    @Output() addFieldEmitter: EventEmitter<EventPropertyUnion> =
-        new EventEmitter<EventPropertyUnion>();
-
-    ngOnInit() {
-        if (!this.field.aggregations) {
-            this.field.aggregations = [];
-        }
-    }
+    @Output() fieldEdited = new EventEmitter<void>();
 
     triggerConfigurationUpdate() {
+        this.fieldEdited.emit();
         this.widgetConfigService.notify({
             refreshData: true,
             refreshView: true,
