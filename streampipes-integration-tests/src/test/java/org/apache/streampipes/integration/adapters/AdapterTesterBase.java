@@ -20,6 +20,7 @@ package org.apache.streampipes.integration.adapters;
 import org.apache.streampipes.commons.exceptions.connect.AdapterException;
 import org.apache.streampipes.extensions.api.connect.IAdapterConfiguration;
 import org.apache.streampipes.extensions.api.connect.StreamPipesAdapter;
+import org.apache.streampipes.extensions.api.connect.context.IAdapterRuntimeContext;
 import org.apache.streampipes.sdk.extractor.AdapterParameterExtractor;
 
 import org.testcontainers.shaded.com.google.common.collect.Maps;
@@ -96,9 +97,18 @@ public abstract class AdapterTesterBase implements AutoCloseable {
       counter++;
      
      
-    }), null);
+    }), getAdapterRuntimeContext());
     return adapter;
 
+  }
+
+  /**
+   * Runtime context passed to the adapter on start and stop. Defaults to {@code null};
+   * override it for adapters that use the context (e.g. its logger).
+   * @return the runtime context for the adapter under test
+   */
+  protected IAdapterRuntimeContext getAdapterRuntimeContext() {
+    return null;
   }
 
   /**
@@ -157,7 +167,7 @@ public abstract class AdapterTesterBase implements AutoCloseable {
    */
   public void stopAdapter() throws AdapterException {
     if (adapter != null) {
-      adapter.onAdapterStopped(null, null);
+      adapter.onAdapterStopped(null, getAdapterRuntimeContext());
     }
   }
 }
