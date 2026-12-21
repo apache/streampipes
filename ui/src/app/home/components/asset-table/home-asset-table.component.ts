@@ -44,9 +44,14 @@ import {
     MatTableDataSource,
 } from '@angular/material/table';
 import { Router } from '@angular/router';
-import { SpLabelComponent, SpTableComponent } from '@streampipes/shared-ui';
+import {
+    SpLabelComponent,
+    SpTableColumnFilterComponent,
+    SpTableColumnFilterConfig,
+    SpTableComponent,
+} from '@streampipes/shared-ui';
 import { AssetTableLinkPreviewComponent } from './asset-table-link-preview/asset-table-link-preview.component';
-import { TranslatePipe } from '@ngx-translate/core';
+import { _, TranslatePipe } from '@ngx-translate/core';
 import { FavoriteToggleComponent } from '../../../favorites/favorite-toggle.component';
 import { FavoritesStore } from '../../../favorites/favorites.store';
 
@@ -70,6 +75,7 @@ import { FavoritesStore } from '../../../favorites/favorites.store';
         AssetTableLinkPreviewComponent,
         TranslatePipe,
         FavoriteToggleComponent,
+        SpTableColumnFilterComponent,
     ],
 })
 export class HomeAssetTableComponent implements OnInit, OnChanges {
@@ -92,6 +98,35 @@ export class HomeAssetTableComponent implements OnInit, OnChanges {
         'location',
         'area',
         'assetLinks',
+    ];
+
+    // Cells show "-" for missing values, which the filters treat as empty.
+    readonly columnFilters: SpTableColumnFilterConfig<SpAssetModel>[] = [
+        { columnId: 'assetName', label: _('Asset'), type: 'text' },
+        {
+            columnId: 'assetType',
+            label: _('Type'),
+            type: 'enum',
+            value: asset =>
+                asset.assetType?.isa95AssetType
+                    ? this.getIsa95Type(asset)
+                    : undefined,
+        },
+        {
+            columnId: 'location',
+            label: _('Location'),
+            type: 'enum',
+            value: asset =>
+                asset.assetSite?.siteId
+                    ? this.sites[asset.assetSite.siteId]?.label
+                    : undefined,
+        },
+        {
+            columnId: 'area',
+            label: _('Area'),
+            type: 'enum',
+            value: asset => asset.assetSite?.area || undefined,
+        },
     ];
 
     @ViewChild(MatSort)
