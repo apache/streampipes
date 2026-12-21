@@ -28,6 +28,7 @@ import org.apache.streampipes.model.DataProcessorType;
 import org.apache.streampipes.model.extensions.ExtensionAssetType;
 import org.apache.streampipes.model.runtime.Event;
 import org.apache.streampipes.model.schema.PropertyScope;
+import org.apache.streampipes.processors.textmining.jvm.processor.UploadedTextModel;
 import org.apache.streampipes.sdk.builder.ProcessingElementBuilder;
 import org.apache.streampipes.sdk.builder.StreamRequirementsBuilder;
 import org.apache.streampipes.sdk.builder.processor.DataProcessorConfiguration;
@@ -41,10 +42,6 @@ import opennlp.tools.langdetect.Language;
 import opennlp.tools.langdetect.LanguageDetector;
 import opennlp.tools.langdetect.LanguageDetectorME;
 import opennlp.tools.langdetect.LanguageDetectorModel;
-
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
-import java.io.InputStream;
 
 public class LanguageDetectionProcessor implements IStreamPipesDataProcessor {
 
@@ -96,23 +93,11 @@ public class LanguageDetectionProcessor implements IStreamPipesDataProcessor {
       SpOutputCollector collector,
       EventProcessorRuntimeContext context
   ) {
-    String filename = params.extractor()
-                            .selectedFilename(BINARY_FILE_KEY);
-    byte[] fileContent = context.getStreamPipesClient()
-                                .fileApi()
-                                .getFileContent(filename);
+    byte[] fileContent = UploadedTextModel.fetch(params, context, BINARY_FILE_KEY);
     this.detection = params.extractor()
                            .mappingPropertyValue(DETECTION_FIELD_KEY);
 
-    InputStream modelIn = new ByteArrayInputStream(fileContent);
-    LanguageDetectorModel model;
-    try {
-      model = new LanguageDetectorModel(modelIn);
-    } catch (IOException e) {
-      throw new SpRuntimeException("Error when loading the uploaded model.", e);
-    }
-
-    languageDetector = new LanguageDetectorME(model);
+    languageDetector = new LanguageDetectorME(UploadedTextModel.parse(fileContent, LanguageDetectorModel::new));
   }
 
   @Override
