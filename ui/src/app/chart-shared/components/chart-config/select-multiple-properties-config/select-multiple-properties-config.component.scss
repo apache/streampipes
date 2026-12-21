@@ -16,12 +16,10 @@
  *
  */
 
-::ng-deep .mat-form-field-wrapper {
-    padding-bottom: 0;
-}
-
 .field-scroll-panel {
-    max-height: 200px;
+    max-block-size: min(14rem, 35vh);
+    border-top: 1px solid var(--color-border-subtle);
+    padding-top: var(--space-xs);
     overflow-y: auto;
     overflow-x: hidden;
 }

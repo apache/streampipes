@@ -1,0 +1,207 @@
+<!--
+~ Licensed to the Apache Software Foundation (ASF) under one or more
+~ contributor license agreements.  See the NOTICE file distributed with
+~ this work for additional information regarding copyright ownership.
+~ The ASF licenses this file to You under the Apache License, Version 2.0
+~ (the "License"); you may not use this file except in compliance with
+~ the License.  You may obtain a copy of the License at
+~
+~    http://www.apache.org/licenses/LICENSE-2.0
+~
+~ Unless required by applicable law or agreed to in writing, software
+~ distributed under the License is distributed on an "AS IS" BASIS,
+~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+~ See the License for the specific language governing permissions and
+~ limitations under the License.
+~
+-->
+
+<sp-designer-picker
+    [label]="'Dataset' | translate"
+    [value]="current() || ('Select a dataset' | translate)"
+    dataCy="data-explorer-select-data-set"
+    [(open)]="open"
+    (openChange)="resetSearch()"
+>
+    <mat-icon preview class="dataset-icon">storage</mat-icon>
+    <ng-template #pickerOptions>
+        @let asset = selectedAsset();
+        @let choosingAsset = browsingAssets() && !asset;
+        @let placeholder =
+            (choosingAsset ? 'Search assets' : 'Search datasets') | translate;
+        <div class="form-field-small flex-col gap-sm p-md picker-content">
+            @if (datasetAssets().length) {
+                <div
+                    class="flex-row flex-wrap items-center justify-between gap-sm"
+                >
+                    @if (asset) {
+                        <button
+                            mat-button
+                            class="small-button"
+                            type="button"
+                            (click)="resetSearch(true); filter.focus()"
+                        >
+                            <mat-icon>arrow_back</mat-icon
+                            ><span class="asset-label" [title]="asset.label">{{
+                                asset.label
+                            }}</span>
+                        </button>
+                    }
+                    <button
+                        mat-button
+                        type="button"
+                        class="small-button"
+                        data-cy="chart-browse-assets"
+                        (click)="resetSearch(!browsingAssets()); filter.focus()"
+                    >
+                        {{
+                            (browsingAssets()
+                                ? 'Search all datasets'
+                                : 'Browse by asset'
+                            ) | translate
+                        }}
+                    </button>
+                </div>
+            }
+            <mat-form-field
+                class="flex-none"
+                appearance="outline"
+                subscriptSizing="dynamic"
+            >
+                <mat-icon matPrefix>search</mat-icon>
+                <input
+                    matInput
+                    #filter
+                    cdkFocusInitial
+                    autocomplete="off"
+                    [attr.data-cy]="
+                        choosingAsset
+                            ? 'chart-asset-search'
+                            : 'chart-dataset-search'
+                    "
+                    [attr.aria-label]="placeholder"
+                    [placeholder]="placeholder"
+                    [value]="search()"
+                    (input)="
+                        search.set(filter.value); confirmingClear.set(false)
+                    "
+                    (keydown)="navigate($event, filter, results)"
+                />
+                @if (search()) {
+                    <button
+                        mat-icon-button
+                        matSuffix
+                        type="button"
+                        [attr.aria-label]="'Clear search' | translate"
+                        data-cy="chart-clear-search"
+                        (click)="search.set(''); filter.focus()"
+                    >
+                        <mat-icon>close</mat-icon>
+                    </button>
+                }
+            </mat-form-field>
+            <div
+                class="picker-results"
+                #results
+                (keydown)="navigate($event, filter, results)"
+            >
+                @if (choosingAsset) {
+                    @for (option of filteredAssets(); track option.id) {
+                        <button
+                            type="button"
+                            class="picker-option"
+                            data-cy="chart-asset-option"
+                            (click)="
+                                resetSearch(true, option.id); filter.focus()
+                            "
+                        >
+                            {{ option.label }}
+                        </button>
+                    } @empty {
+                        <small role="status">{{
+                            'No results found' | translate
+                        }}</small>
+                    }
+                } @else {
+                    @for (
+                        dataset of filteredDatasets();
+                        track dataset.elementId
+                    ) {
+                        @let active = dataset.measureName === current();
+                        <button
+                            type="button"
+                            class="picker-option flex-row items-center gap-md"
+                            [attr.aria-pressed]="active"
+                            [attr.data-cy]="
+                                (asset
+                                    ? 'chart-asset-dataset-'
+                                    : 'chart-dataset-') + dataset.measureName
+                            "
+                            (click)="open.set(false); selected.emit(dataset)"
+                        >
+                            <span class="flex-col flex-1">
+                                {{ dataset.measureName }}
+                                @for (
+                                    path of asset?.paths?.get(
+                                        dataset.elementId
+                                    );
+                                    track path
+                                ) {
+                                    @if (path !== asset.label) {
+                                        <small>{{ path }}</small>
+                                    }
+                                }
+                            </span>
+                            @if (active) {
+                                <mat-icon>check</mat-icon>
+                            }
+                        </button>
+                    } @empty {
+                        <small role="status">{{
+                            'No results found' | translate
+                        }}</small>
+                    }
+                }
+            </div>
+            @if (current() && !browsingAssets() && !search()) {
+                @if (confirmingClear()) {
+                    <small>{{
+                        'This also clears fields, filters, grouping and labels.'
+                            | translate
+                    }}</small>
+                    <div class="flex-row flex-wrap gap-sm">
+                        <button
+                            mat-button
+                            type="button"
+                            class="small-button"
+                            (click)="confirmingClear.set(false); filter.focus()"
+                        >
+                            {{ 'Cancel' | translate }}
+                        </button>
+                        <button
+                            mat-button
+                            type="button"
+                            class="small-button"
+                            data-cy="chart-confirm-clear-dataset"
+                            (click)="open.set(false); cleared.emit()"
+                        >
+                            {{ 'Clear dataset selection' | translate }}
+                        </button>
+                    </div>
+                } @else {
+                    <div>
+                        <button
+                            mat-button
+                            type="button"
+                            class="small-button"
+                            data-cy="chart-clear-dataset"
+                            (click)="confirmingClear.set(true)"
+                        >
+                            {{ 'Clear dataset selection' | translate }}…
+                        </button>
+                    </div>
+                }
+            }
+        </div>
+    </ng-template>
+</sp-designer-picker>

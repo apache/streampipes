@@ -16,11 +16,11 @@
 ~
 -->
 
-<div class="mb-10 flex-col">
+<div class="flex-col gap-sm">
     <mat-checkbox
         [(ngModel)]="axisConfig.autoScaleActive"
         (change)="viewRefreshEmitter.emit()"
-        >{{ 'Auto-scale {{title}}' | translate:{ title: title } }}
+        >{{ 'Auto-scale {{title}}' | translate: { title: title } }}
     </mat-checkbox>
     @if (!axisConfig.autoScaleActive) {
         <sp-form-field [level]="3" [label]="'Min' | translate">
