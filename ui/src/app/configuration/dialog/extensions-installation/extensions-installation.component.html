@@ -21,9 +21,15 @@
         @if (page === 'preview') {
             <div class="md-dialog-content flex-100" style="padding: 20px">
                 <h4>
-                    {{ 'You are about to {{ action }} the following elements:' |
-                    translate:{ action: (install ? ('install' | translate) :
-                    ('uninstall' | translate)) } }}
+                    {{
+                        'You are about to {{ action }} the following elements:'
+                            | translate
+                                : {
+                                      action: install
+                                          ? ('install' | translate)
+                                          : ('uninstall' | translate),
+                                  }
+                    }}
                 </h4>
                 @for (
                     endpointItem of endpointItemsToInstall;
@@ -45,13 +51,22 @@
                 @for (status of installationStatus; track status) {
                     <div>
                         <h4>
-                            {{ '{{action}} {{ current }} of {{ total }} ({{
+                            {{
+                                '{{action}} {{ current }} of {{ total }} ({{
                                 name
-                            }})...{{ status }}' | translate:{ action: (install ?
-                            ('Installing' | translate) : ('Uninstalling' |
-                            translate)), current: (status.id + 1), total:
-                            endpointItemsToInstall.length, name: status.name,
-                            status: status.status } }}
+                            }})...{{ status }}'
+                                    | translate
+                                        : {
+                                              action: install
+                                                  ? ('Installing' | translate)
+                                                  : ('Uninstalling'
+                                                    | translate),
+                                              current: status.id + 1,
+                                              total: endpointItemsToInstall.length,
+                                              name: status.name,
+                                              status: status.status,
+                                          }
+                            }}
                         </h4>
                         <div class="flex-row">
                             @if (status.details) {

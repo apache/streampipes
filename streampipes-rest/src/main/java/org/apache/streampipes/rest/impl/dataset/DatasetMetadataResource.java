@@ -146,6 +146,7 @@ public class DatasetMetadataResource extends AbstractDatasetResource {
 
   /**
    * Updates the dataset. A changed name renames the dataset; the storage name cannot be changed.
+   * The stored retention configuration is kept, it is only changed through the cleanup endpoints.
    */
   @PutMapping(path = "{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
    @PreAuthorize("this.hasWriteAuthority() and hasPermission(#elementId, 'WRITE')")
@@ -163,6 +164,7 @@ public class DatasetMetadataResource extends AbstractDatasetResource {
         if (!newName.equals(oldName)) {
           datasetAudit.renamed(getAuthenticatedUserSid(), elementId, oldName, newName);
         }
+        measure.setRetentionTime(storedMeasure.getRetentionTime());
         this.datasetMetadataManagement.updateMeasurement(measure);
         datasetAudit.edited(getAuthenticatedUserSid(), elementId);
         return ok();

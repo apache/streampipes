@@ -18,12 +18,17 @@
 
 import {
     FieldConfig,
-    FilterExpressionCondition,
     FilterExpressionGroup,
     MissingValueBehaviour,
     SelectedFilter,
 } from '../model/datalake/data-lake-query-config.model';
 import { DatalakeQueryParameters } from '../model/datalake/DatalakeQueryParameters';
+
+import {
+    buildFilterExpression,
+    isCompleteFilter,
+    normalizeConditionValue,
+} from './filter-utils';
 
 export class DatalakeQueryParameterBuilder {
     private queryParams: DatalakeQueryParameters;
@@ -163,19 +168,15 @@ export class DatalakeQueryParameterBuilder {
     public withFilters(
         filterConditions: SelectedFilter[],
     ): DatalakeQueryParameterBuilder {
-        const validFilters = filterConditions.filter(filter =>
-            this.isValidFilter(filter),
-        );
+        const validFilters = filterConditions.filter(isCompleteFilter);
         const hasOrConnector = validFilters.some(
             (filter, index) => index > 0 && filter.chainingOperator === 'OR',
         );
 
         if (hasOrConnector) {
-            this.queryParams.filterExpression = JSON.stringify(
-                this.buildChainedExpression(validFilters),
+            return this.withFilterExpression(
+                buildFilterExpression(validFilters),
             );
-            delete this.queryParams.filter;
-            return this;
         }
 
         const filters = validFilters.map(
@@ -207,73 +208,6 @@ export class DatalakeQueryParameterBuilder {
         return this;
     }
 
-    private buildChainedExpression(
-        filterConditions: SelectedFilter[],
-    ): FilterExpressionGroup {
-        let expression: FilterExpressionCondition | FilterExpressionGroup =
-            this.toExpressionCondition(filterConditions[0]);
-
-        for (let i = 1; i < filterConditions.length; i++) {
-            const currentFilter = filterConditions[i];
-            expression = {
-                type: 'group',
-                operator: currentFilter.chainingOperator ?? 'AND',
-                children: [
-                    expression,
-                    this.toExpressionCondition(currentFilter),
-                ],
-            };
-        }
-
-        if (expression.type === 'condition') {
-            return {
-                type: 'group',
-                operator: 'AND',
-                children: [expression],
-            };
-        }
-
-        return expression;
-    }
-
-    private toExpressionCondition(
-        filter: SelectedFilter,
-    ): FilterExpressionCondition {
-        return {
-            type: 'condition',
-            field: filter.field!.runtimeName,
-            operator: filter.operator,
-            condition: this.normalizeConditionValue(filter.value),
-        };
-    }
-
-    private normalizeConditionValue(value: any): any {
-        if (
-            typeof value === 'string' &&
-            value.startsWith('"') &&
-            value.endsWith('"') &&
-            value.length >= 2
-        ) {
-            return value.substring(1, value.length - 1);
-        }
-
-        if (typeof value === 'string') {
-            if (value.toLowerCase() === 'true') {
-                return true;
-            }
-
-            if (value.toLowerCase() === 'false') {
-                return false;
-            }
-
-            if (value !== '' && !Number.isNaN(Number(value))) {
-                return Number(value);
-            }
-        }
-
-        return value;
-    }
-
     private normalizeExpressionGroup(
         group: FilterExpressionGroup,
     ): FilterExpressionGroup {
@@ -287,20 +221,10 @@ export class DatalakeQueryParameterBuilder {
                           type: 'condition',
                           field: child.field,
                           operator: child.operator,
-                          condition: this.normalizeConditionValue(
-                              child.condition,
-                          ),
+                          condition: normalizeConditionValue(child.condition),
                       },
             ),
         };
-    }
-
-    private isValidFilter(filter: SelectedFilter): boolean {
-        const hasValue =
-            filter.value !== undefined &&
-            filter.value !== null &&
-            filter.value !== '';
-        return !!filter.field && !!filter.operator && hasValue;
     }
 
     public withMissingValueBehaviour(

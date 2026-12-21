@@ -29,12 +29,14 @@ import { MatIcon } from '@angular/material/icon';
 import { MatDivider } from '@angular/material/divider';
 import { MatButton } from '@angular/material/button';
 import { SpSpinnerComponent } from '@streampipes/shared-ui';
+import { AppLogoDirective } from '../../../core/components/app-logo.directive';
 
 @Component({
     selector: 'sp-setup',
     templateUrl: './setup.component.html',
     styleUrls: ['./setup.component.scss'],
     imports: [
+        AppLogoDirective,
         FormsModule,
         MatFormField,
         MatLabel,

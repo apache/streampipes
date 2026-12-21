@@ -82,6 +82,31 @@ describe('DataViewQueryGeneratorService', () => {
         );
     });
 
+    it('keeps the result cap when leaving automatic aggregation', () => {
+        const { service } = setup();
+        const source = makeSourceConfig({ queryType: 'aggregated' });
+        source.queryConfig.autoAggregate = true;
+        const query = () => service.generateQuery(0, 1, source, false, 5000);
+        expect(query().autoAggregate).toBe(true);
+        expect(query().maximumAmountOfEvents).toBeUndefined();
+
+        source.queryType = 'raw';
+        expect(query()).toMatchObject({
+            maximumAmountOfEvents: 5000,
+            limit: 10,
+            page: 0,
+        });
+        expect(query().autoAggregate).toBeFalsy();
+        source.queryType = 'single';
+        expect(query()).toMatchObject({
+            maximumAmountOfEvents: 5000,
+            limit: 1,
+        });
+        expect(
+            service.generateQuery(0, 1, source, false).maximumAmountOfEvents,
+        ).toBeUndefined();
+    });
+
     it('sends the dataset ID in batched queries', () => {
         const { service } = setup();
 

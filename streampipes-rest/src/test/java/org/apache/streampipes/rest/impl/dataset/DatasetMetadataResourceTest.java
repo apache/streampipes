@@ -27,6 +27,7 @@ import org.apache.streampipes.dataexplorer.api.IDatasetMetadataManagement;
 import org.apache.streampipes.dataexplorer.management.DatasetNameValidator;
 import org.apache.streampipes.model.client.user.UserAccount;
 import org.apache.streampipes.model.dataset.DatasetMetadata;
+import org.apache.streampipes.model.dataset.RetentionTimeConfig;
 import org.apache.streampipes.model.monitoring.SpLogMessage;
 import org.apache.streampipes.user.management.model.PrincipalUserDetails;
 
@@ -178,6 +179,33 @@ class DatasetMetadataResourceTest {
 
     assertEquals(HttpStatus.OK, response.getStatusCode());
     verify(management).updateMeasurement(argThat(measure -> " Sensor data of hall 3 ".equals(measure.getDescription())));
+  }
+
+  @Test
+  void updateKeepsTheStoredRetention() {
+    var retention = new RetentionTimeConfig();
+    var stored = stored(NAME);
+    stored.setRetentionTime(retention);
+    request.setRetentionTime(new RetentionTimeConfig());
+    when(management.getById("id")).thenReturn(stored);
+    when(management.rename("id", NAME)).thenReturn(stored);
+
+    var response = resource.updateDatasetMetadata("id", request);
+
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    verify(management).updateMeasurement(argThat(measure -> measure.getRetentionTime() == retention));
+  }
+
+  @Test
+  void updateIgnoresRetentionOfTheRequestWhenNoneIsStored() {
+    request.setRetentionTime(new RetentionTimeConfig());
+    when(management.getById("id")).thenReturn(stored(NAME));
+    when(management.rename("id", NAME)).thenReturn(stored(NAME));
+
+    var response = resource.updateDatasetMetadata("id", request);
+
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    verify(management).updateMeasurement(argThat(measure -> measure.getRetentionTime() == null));
   }
 
   @Test

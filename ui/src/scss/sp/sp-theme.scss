@@ -38,31 +38,31 @@ html {
         (
             color: mat3theme.$primary-palette,
             tertiary: mat3theme.$tertiary-palette,
-            typography: 'Roboto-Regular, Arial',
+            typography: 'var(--font-family, Roboto-Regular, Arial)',
             density: -2,
         ),
         $overrides: (
             primary: var(--color-primary),
             secondary: var(--color-secondary),
-            on-primary: #ccc,
+            on-primary: var(--color-on-primary, #ccc),
             primary-container: mat.get-theme-color(
                     mat3theme.$palettes,
                     primary,
                     95
                 ),
-            surface: #ffffff,
+            surface: var(--color-surface, #ffffff),
             surface-dim: #e0e0e0,
             surface-bright: #ffffff,
             surface-variant: #eaeaea,
             surface-container-lowest: #ffffff,
-            surface-container-low: #fafafa,
+            surface-container-low: var(--color-canvas, #fafafa),
             surface-container: #f5f5f5,
             surface-container-high: #eeeeee,
             surface-container-highest: #e0e0e0,
-            on-surface: #1a1a1a,
-            on-surface-variant: #5e5e5e,
+            on-surface: var(--color-on-surface, #1a1a1a),
+            on-surface-variant: var(--color-on-surface-variant, #5e5e5e),
             surface-tint: transparent,
-            background: #fafafa
+            background: var(--color-canvas, #fafafa)
         )
     );
 
@@ -200,25 +200,25 @@ html {
             (
                 primary: var(--color-primary),
                 secondary: var(--color-secondary),
-                on-primary: #121212,
+                on-primary: var(--color-on-primary, #121212),
                 primary-container: mat.get-theme-color(
                         mat3theme.$palettes,
                         primary,
                         20
                     ),
-                surface: #1e1e1e,
+                surface: var(--color-surface, #1e1e1e),
                 surface-dim: #121212,
                 surface-bright: #3a3a3a,
                 surface-variant: #2a2a2a,
                 surface-container-lowest: #0f0f0f,
-                surface-container-low: #1a1a1a,
+                surface-container-low: var(--color-canvas, #1a1a1a),
                 surface-container: #1e1e1e,
                 surface-container-high: #282828,
                 surface-container-highest: #333333,
-                on-surface: #e0e0e0,
-                on-surface-variant: #b5b5b5,
+                on-surface: var(--color-on-surface, #e0e0e0),
+                on-surface-variant: var(--color-on-surface-variant, #b5b5b5),
                 surface-tint: transparent,
-                background: #121212,
+                background: var(--color-canvas, #121212),
             )
         );
     }

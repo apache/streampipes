@@ -30,6 +30,7 @@ import org.apache.streampipes.model.runtime.Event;
 import org.apache.streampipes.model.runtime.field.ListField;
 import org.apache.streampipes.model.schema.PropertyScope;
 import org.apache.streampipes.processors.textmining.jvm.processor.TextMiningUtil;
+import org.apache.streampipes.processors.textmining.jvm.processor.UploadedTextModel;
 import org.apache.streampipes.sdk.builder.ProcessingElementBuilder;
 import org.apache.streampipes.sdk.builder.StreamRequirementsBuilder;
 import org.apache.streampipes.sdk.builder.processor.DataProcessorConfiguration;
@@ -44,9 +45,6 @@ import opennlp.tools.namefind.NameFinderME;
 import opennlp.tools.namefind.TokenNameFinderModel;
 import opennlp.tools.util.Span;
 
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.List;
 
 public class NameFinderProcessor implements IStreamPipesDataProcessor {
@@ -92,14 +90,10 @@ public class NameFinderProcessor implements IStreamPipesDataProcessor {
       SpOutputCollector collector,
       EventProcessorRuntimeContext runtimeContext
   ) {
-    String filename = params.extractor()
-                            .selectedFilename(MODEL);
-    byte[] fileContent = runtimeContext.getStreamPipesClient()
-                                       .fileApi()
-                                       .getFileContent(filename);
+    byte[] fileContent = UploadedTextModel.fetch(params, runtimeContext, MODEL);
     this.tokens = params.extractor()
                         .mappingPropertyValue(TOKENS_FIELD_KEY);
-    loadModel(fileContent);
+    nameFinder = new NameFinderME(UploadedTextModel.parse(fileContent, TokenNameFinderModel::new));
   }
 
   @Override
@@ -122,14 +116,5 @@ public class NameFinderProcessor implements IStreamPipesDataProcessor {
 
   @Override
   public void onPipelineStopped() {
-  }
-
-  private void loadModel(byte[] modelContent) {
-    try (InputStream modelIn = new ByteArrayInputStream(modelContent)) {
-      TokenNameFinderModel model = new TokenNameFinderModel(modelIn);
-      nameFinder = new NameFinderME(model);
-    } catch (IOException e) {
-      throw new SpRuntimeException("Error when loading the uploaded model.", e);
-    }
   }
 }

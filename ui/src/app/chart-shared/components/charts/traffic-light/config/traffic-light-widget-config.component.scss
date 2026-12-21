@@ -16,11 +16,8 @@
  */
 
 .warning-range-info {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.checkbox-container {
-    margin-top: 20px;
+    margin-top: var(--space-xs);
+    color: var(--color-text-2);
+    font-size: var(--font-size-xs);
+    overflow-wrap: anywhere;
 }

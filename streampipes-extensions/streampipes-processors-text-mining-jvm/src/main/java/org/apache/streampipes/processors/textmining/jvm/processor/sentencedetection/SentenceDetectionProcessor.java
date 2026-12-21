@@ -28,6 +28,7 @@ import org.apache.streampipes.model.DataProcessorType;
 import org.apache.streampipes.model.extensions.ExtensionAssetType;
 import org.apache.streampipes.model.runtime.Event;
 import org.apache.streampipes.model.schema.PropertyScope;
+import org.apache.streampipes.processors.textmining.jvm.processor.UploadedTextModel;
 import org.apache.streampipes.sdk.builder.ProcessingElementBuilder;
 import org.apache.streampipes.sdk.builder.StreamRequirementsBuilder;
 import org.apache.streampipes.sdk.builder.processor.DataProcessorConfiguration;
@@ -38,10 +39,6 @@ import org.apache.streampipes.sdk.helpers.OutputStrategies;
 
 import opennlp.tools.sentdetect.SentenceDetectorME;
 import opennlp.tools.sentdetect.SentenceModel;
-
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
-import java.io.InputStream;
 
 public class SentenceDetectionProcessor implements IStreamPipesDataProcessor {
 
@@ -80,23 +77,11 @@ public class SentenceDetectionProcessor implements IStreamPipesDataProcessor {
       SpOutputCollector collector,
       EventProcessorRuntimeContext runtimeContext
   ) {
-    String filename = params.extractor()
-                            .selectedFilename(BINARY_FILE_KEY);
-    byte[] fileContent = runtimeContext.getStreamPipesClient()
-                                       .fileApi()
-                                       .getFileContent(filename);
+    byte[] fileContent = UploadedTextModel.fetch(params, runtimeContext, BINARY_FILE_KEY);
     this.detection = params.extractor()
                            .mappingPropertyValue(DETECTION_FIELD_KEY);
 
-    InputStream modelIn = new ByteArrayInputStream(fileContent);
-    SentenceModel model;
-    try {
-      model = new SentenceModel(modelIn);
-    } catch (IOException e) {
-      throw new SpRuntimeException("Error when loading the uploaded model.", e);
-    }
-
-    sentenceDetector = new SentenceDetectorME(model);
+    sentenceDetector = new SentenceDetectorME(UploadedTextModel.parse(fileContent, SentenceModel::new));
   }
 
   @Override

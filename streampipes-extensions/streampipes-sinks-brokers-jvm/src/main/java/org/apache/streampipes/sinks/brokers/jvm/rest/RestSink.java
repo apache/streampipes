@@ -146,7 +146,7 @@ public class RestSink implements IStreamPipesDataSink {
     url = parameters.extractor().singleValueParameter(URL_KEY, String.class);
     headerConfigurations = getHeaderConfigurations(parameters.extractor());
     isRetryEnabled = parameters.extractor().slideToggleValue(IS_RETRY_ENABLED_KEY);
-    maxRetries = isRetryEnabled ? parameters.extractor().singleValueParameter(RETRY_DELAY_MS_KEY, Integer.class) : 0;
+    maxRetries = isRetryEnabled ? parameters.extractor().singleValueParameter(RETRY_MAX_RETRIES_KEY, Integer.class) : 0;
     retryDelayMs = isRetryEnabled ? parameters.extractor().singleValueParameter(RETRY_DELAY_MS_KEY, Integer.class) : 0;
   }
 

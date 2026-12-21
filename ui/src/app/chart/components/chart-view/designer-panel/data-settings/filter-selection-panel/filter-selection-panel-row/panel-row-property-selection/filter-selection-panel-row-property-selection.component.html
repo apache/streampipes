@@ -15,16 +15,23 @@
   ~ limitations under the License.
   ~
   -->
-<mat-form-field color="accent" class="w-140-px mr-5" appearance="outline">
-    <mat-label>{{ 'Field' | translate }}</mat-label>
+
+<mat-form-field
+    color="accent"
+    class="w-100"
+    subscriptSizing="dynamic"
+    appearance="outline"
+>
     <mat-select
+        [placeholder]="'Field' | translate"
+        [aria-label]="'Field' | translate"
         [(value)]="filter.field"
         (selectionChange)="updateParentComponent()"
         [compareWith]="compare"
         panelClass="form-field-small min-w-200"
         data-cy="design-panel-data-settings-filter-field"
     >
-        @for (field of possibleFields; track field) {
+        @for (field of possibleFields; track field.runtimeName) {
             <mat-option [value]="field">{{ field.runtimeName }} </mat-option>
         }
     </mat-select>

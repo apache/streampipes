@@ -16,343 +16,194 @@
 ~
 -->
 
-<div class="form-field-small flex-col flex-100">
-    <mat-accordion class="data-source-selection-panel flex-100">
-        @if (sourceConfig) {
-            <mat-expansion-panel
-                [expanded]="step === 0"
-                hideToggle
-                class="expansion-panel"
+<div class="form-field-small flex-col flex-100 p-lg">
+    <div class="mb-lg">
+        @if (datasetListState() === 'loading') {
+            <div class="flex-row items-center gap-sm" role="status">
+                <mat-spinner [diameter]="16" aria-hidden="true" />
+                {{ 'Loading datasets…' | translate }}
+            </div>
+        } @else if (datasetListState() === 'error') {
+            <sp-alert-banner
+                type="error"
+                role="alert"
+                [title]="'Could not load datasets' | translate"
             >
-                <mat-expansion-panel-header class="expansion-panel-header">
-                    <div class="flex-row flex-100">
-                        <span class="text-sm flex-row items-center flex-1">
-                            {{
-                                sourceConfig.measureName ||
-                                    ('Dataset' | translate)
-                            }}
-                        </span>
-                    </div>
-                </mat-expansion-panel-header>
-                <div class="mt-10 p-sm flex-col flex-100">
-                    <sp-split-section
-                        [level]="3"
-                        [title]="'Dataset' | translate"
+                <div>
+                    <button
+                        mat-button
+                        type="button"
+                        class="small-button"
+                        data-cy="chart-retry-datasets"
+                        (click)="loadPipelinesAndDatasets()"
                     >
-                        @if (availableDatasets.length === 0) {
-                            <sp-alert-banner
-                                type="warning"
-                                icon="warning"
-                                [title]="'No datasets available' | translate"
-                                [description]="
-                                    'Please connect an adapter or verify your pipeline is running'
-                                        | translate
-                                "
-                            >
-                            </sp-alert-banner>
-                            <div class="warning-container flex-col">
-                                <div
-                                    class="mt-10 flex-row justify-end items-end gap-sm flex-1"
-                                >
-                                    <button
-                                        mat-flat-button
-                                        class="mat-basic small-button"
-                                        (click)="navigateToConnect()"
-                                    >
-                                        {{ 'Connect Adapter' | translate }}
-                                    </button>
-                                    <button
-                                        mat-flat-button
-                                        class="mat-basic small-button"
-                                        (click)="navigateToPipelines()"
-                                    >
-                                        {{ 'Start Pipeline' | translate }}
-                                    </button>
-                                </div>
-                            </div>
-                        }
-                        @if (availableDatasets.length !== 0) {
-                            <sp-search-select
-                                class="flex-100"
-                                [items]="availableDatasets"
-                                [value]="selectedDataset"
-                                [placeholder]="'Search datasets' | translate"
-                                dataCy="data-explorer-select-data-set"
-                                (valueChange)="
-                                    onDatasetSelectionChange(
-                                        sourceConfig,
-                                        $event
-                                    )
-                                "
-                            >
-                            </sp-search-select>
-                        }
-                    </sp-split-section>
-                    @if (sourceConfig.measureName) {
-                        <sp-split-section
-                            [level]="3"
-                            [title]="'Query' | translate"
-                        >
-                            <div
-                                section-actions
-                                class="header-container flex-1 flex-row"
-                            >
-                                <span class="flex-1"></span>
-                                <button
-                                    mat-icon-button
-                                    class="pull-btn-right"
-                                    [matTooltip]="
-                                        expandFieldsDataSource
-                                            ? ('Expand Less' | translate)
-                                            : ('Expand More' | translate)
-                                    "
-                                    (click)="toggleExpandFieldsQuery()"
-                                >
-                                    <mat-icon>{{
-                                        expandFieldsQuery
-                                            ? 'expand_less'
-                                            : 'expand_more'
-                                    }}</mat-icon>
-                                </button>
-                            </div>
-                            <div>
-                                <mat-radio-group
-                                    class="selection-radio-group"
-                                    [(ngModel)]="sourceConfig.queryType"
-                                    (change)="changeDataAggregation()"
-                                >
-                                    @if (
-                                        expandFieldsQuery ||
-                                        sourceConfig.queryType === 'raw'
-                                    ) {
-                                        <div
-                                            class="radio-option-box flex-col"
-                                            [ngClass]="{
-                                                'radio-option-box-accent':
-                                                    sourceConfig.queryType ===
-                                                    'raw',
-                                            }"
-                                        >
-                                            <mat-radio-button
-                                                class="selection-radio-button"
-                                                [value]="'raw'"
-                                            >
-                                                <span
-                                                    class="font-emphasized text-sm"
-                                                    >{{
-                                                        'Raw' | translate
-                                                    }}</span
-                                                >
-                                            </mat-radio-button>
-                                            <p class="description">
-                                                {{
-                                                    'Show raw data from your data source.'
-                                                        | translate
-                                                }}
-                                            </p>
-                                            @if (
-                                                sourceConfig.queryType === 'raw'
-                                            ) {
-                                                <div
-                                                    class="selection-form-field flex-col flex-100"
-                                                >
-                                                    <sp-form-field
-                                                        class="form-field-small"
-                                                        [level]="3"
-                                                        [label]="
-                                                            'Limit' | translate
-                                                        "
-                                                    >
-                                                        <mat-form-field
-                                                            class="flex-100"
-                                                            color="accent"
-                                                            appearance="outline"
-                                                        >
-                                                            <input
-                                                                [(ngModel)]="
-                                                                    sourceConfig
-                                                                        .queryConfig
-                                                                        .limit
-                                                                "
-                                                                matInput
-                                                                (change)="
-                                                                    triggerDataRefresh()
-                                                                "
-                                                            />
-                                                        </mat-form-field>
-                                                    </sp-form-field>
-                                                    <sp-form-field
-                                                        class="form-field-small"
-                                                        [level]="3"
-                                                        [label]="
-                                                            'Page' | translate
-                                                        "
-                                                    >
-                                                        <mat-form-field
-                                                            class="flex-100"
-                                                            color="accent"
-                                                            appearance="outline"
-                                                        >
-                                                            <input
-                                                                [(ngModel)]="
-                                                                    sourceConfig
-                                                                        .queryConfig
-                                                                        .page
-                                                                "
-                                                                matInput
-                                                                (change)="
-                                                                    triggerDataRefresh()
-                                                                "
-                                                            />
-                                                        </mat-form-field>
-                                                    </sp-form-field>
-                                                </div>
-                                            }
-                                        </div>
-                                    }
-                                    @if (
-                                        expandFieldsQuery ||
-                                        sourceConfig.queryType === 'aggregated'
-                                    ) {
-                                        <div
-                                            data-cy="data-explorer-query-type-aggregated"
-                                            class="radio-option-box flex-col"
-                                            [ngClass]="{
-                                                'radio-option-box-accent':
-                                                    sourceConfig.queryType ===
-                                                    'aggregated',
-                                            }"
-                                        >
-                                            <mat-radio-button
-                                                class="selection-radio-button"
-                                                [value]="'aggregated'"
-                                            >
-                                                {{ 'Aggregated' | translate }}
-                                            </mat-radio-button>
-                                            <p class="description">
-                                                {{
-                                                    'Aggregate raw data by time unit or value.'
-                                                        | translate
-                                                }}
-                                            </p>
-                                            @if (
-                                                sourceConfig.queryType ===
-                                                'aggregated'
-                                            ) {
-                                                <div
-                                                    class="selection-form-field flex-col flex-100"
-                                                >
-                                                    <div
-                                                        data-cy="data-explorer-auto-aggregate-checkbox"
-                                                    >
-                                                        <mat-checkbox
-                                                            color="accent"
-                                                            [(ngModel)]="
-                                                                sourceConfig
-                                                                    .queryConfig
-                                                                    .autoAggregate
-                                                            "
-                                                            (change)="
-                                                                triggerDataRefresh()
-                                                            "
-                                                        >
-                                                            {{
-                                                                'Auto-Aggregate'
-                                                                    | translate
-                                                            }}
-                                                        </mat-checkbox>
-                                                    </div>
-                                                    @if (
-                                                        !sourceConfig
-                                                            .queryConfig
-                                                            .autoAggregate
-                                                    ) {
-                                                        <sp-aggregate-configuration
-                                                            class="aggregate-config"
-                                                            [queryConfig]="
-                                                                sourceConfig.queryConfig
-                                                            "
-                                                            [widgetId]="
-                                                                widgetId
-                                                            "
-                                                        >
-                                                        </sp-aggregate-configuration>
-                                                    }
-                                                    <sp-fill-configuration
-                                                        class="mt-10"
-                                                        [queryConfig]="
-                                                            sourceConfig.queryConfig
-                                                        "
-                                                        [widgetId]="widgetId"
-                                                    >
-                                                    </sp-fill-configuration>
-                                                </div>
-                                            }
-                                        </div>
-                                    }
-                                    @if (
-                                        expandFieldsQuery ||
-                                        sourceConfig.queryType === 'single'
-                                    ) {
-                                        <div
-                                            class="radio-option-box flex-col"
-                                            [ngClass]="{
-                                                'radio-option-box-accent':
-                                                    sourceConfig.queryType ===
-                                                    'single',
-                                            }"
-                                        >
-                                            <mat-radio-button
-                                                class="selection-radio-button"
-                                                [value]="'single'"
-                                            >
-                                                {{ 'Single' | translate }}
-                                            </mat-radio-button>
-                                            <p class="description">
-                                                {{
-                                                    'Show single data entry.'
-                                                        | translate
-                                                }}
-                                            </p>
-                                        </div>
-                                    }
-                                </mat-radio-group>
-                            </div>
-                        </sp-split-section>
-                    }
-                    @if (sourceConfig.queryType && sourceConfig.measure) {
-                        <div class="flex-col">
-                            <sp-field-selection-panel
-                                #fieldSelectionPanel
-                                [sourceConfig]="sourceConfig"
-                                (initialFieldSelectionEvent)="
-                                    onInitialFieldSelection()
-                                "
-                            ></sp-field-selection-panel>
-                            <sp-filter-selection-panel
-                                [sourceConfig]="sourceConfig"
-                            ></sp-filter-selection-panel>
-                            <sp-group-selection-panel
-                                #groupSelectionPanel
-                                [sourceConfig]="sourceConfig"
-                            ></sp-group-selection-panel>
-                            <sp-result-label-configuration
-                                [sourceConfig]="sourceConfig"
-                                [sourceIndex]="0"
-                            >
-                            </sp-result-label-configuration>
-                            <sp-order-selection-panel
-                                [sourceConfig]="sourceConfig"
-                            >
-                            </sp-order-selection-panel>
-                        </div>
-                    }
+                        {{ 'Retry' | translate }}
+                    </button>
                 </div>
-            </mat-expansion-panel>
+            </sp-alert-banner>
+        } @else if (availableDatasets().length === 0) {
+            <sp-alert-banner
+                type="warning"
+                icon="warning"
+                [title]="'No datasets available' | translate"
+                [description]="
+                    'Please connect an adapter or verify your pipeline is running'
+                        | translate
+                "
+            >
+            </sp-alert-banner>
+            <div class="warning-container flex-col">
+                <div class="mt-10 flex-row justify-end items-end gap-sm flex-1">
+                    <button
+                        mat-flat-button
+                        class="mat-basic small-button"
+                        (click)="navigateToConnect()"
+                    >
+                        {{ 'Connect Adapter' | translate }}
+                    </button>
+                    <button
+                        mat-flat-button
+                        class="mat-basic small-button"
+                        (click)="navigateToPipelines()"
+                    >
+                        {{ 'Start Pipeline' | translate }}
+                    </button>
+                </div>
+            </div>
+        } @else {
+            <sp-dataset-picker
+                [availableDatasets]="availableDatasets()"
+                [current]="
+                    selectedDataset?.measureName ?? sourceConfig?.measureName
+                "
+                (selected)="loadMeasurement($event)"
+                (cleared)="clearMeasure(sourceConfig)"
+            />
+            @if (
+                sourceConfig?.measure &&
+                sourceConfig.queryType === 'raw' &&
+                !loadingDataset()
+            ) {
+                @let query = sourceConfig.queryConfig;
+                <div
+                    class="raw-summary flex-row flex-wrap items-center justify-between gap-xs mt-sm"
+                >
+                    <span
+                        class="text-sm"
+                        data-cy="chart-raw-limit"
+                        role="status"
+                        [textContent]="
+                            (query.limit && query.page
+                                ? hasGrouping
+                                    ? 'Up to {{limit}} raw results per group'
+                                    : 'Up to {{limit}} raw results'
+                                : 'No raw result limit set'
+                            ) | translate: { limit: query.limit }
+                        "
+                    ></span>
+                    <button
+                        mat-button
+                        class="small-button"
+                        type="button"
+                        (click)="queryConfiguration?.editLimit()"
+                        data-cy="chart-edit-limit"
+                    >
+                        {{ 'Change limit' | translate }}
+                    </button>
+                </div>
+            }
         }
-    </mat-accordion>
-    <div class="p-10">
-        <div data-cy="data-explorer-ignore-too-much-data-warning-checkbox">
+    </div>
+    @if (sourceConfig) {
+        @let canGroup = hasGroupableFields;
+        @if (loadingDataset()) {
+            <div class="flex-row items-center gap-sm mb-md" role="status">
+                <mat-spinner [diameter]="16" />
+                {{ 'Loading dataset…' | translate }}
+            </div>
+        } @else {
+            @if (failedDataset(); as failure) {
+                <sp-alert-banner
+                    type="error"
+                    role="alert"
+                    [title]="'Could not load dataset' | translate"
+                    [description]="failure.name"
+                >
+                    <div>
+                        <button
+                            mat-button
+                            type="button"
+                            class="small-button"
+                            data-cy="chart-retry-dataset"
+                            (click)="loadMeasurement(failure.dataset)"
+                        >
+                            {{ 'Retry' | translate }}
+                        </button>
+                    </div>
+                </sp-alert-banner>
+            }
+            @if (changes; as change) {
+                <sp-dataset-changes-banner
+                    [change]="change"
+                    [canUndo]="!!undoState"
+                    [canGroup]="canGroup"
+                    [activeSimpleFilters]="activeSimpleFilters"
+                    (review)="openSection($event)"
+                    (undo)="undoDatasetSwitch()"
+                    (dismiss)="dismissChanges()"
+                />
+            }
+        }
+        @if (sourceConfig.queryType && sourceConfig.measure) {
+            <div class="flex-col" [attr.inert]="loadingDataset() ? '' : null">
+                <sp-field-selection-panel
+                    #fieldSelectionPanel
+                    [fields]="sourceConfig.queryConfig.fields"
+                    [queryType]="sourceConfig.queryType"
+                    (fieldsEdited)="onSectionEdited('field')"
+                ></sp-field-selection-panel>
+                <sp-query-configuration
+                    [sourceConfig]="sourceConfig"
+                    (modeChanged)="changeDataAggregation()"
+                    (refresh)="triggerDataRefresh()"
+                />
+                <sp-filter-selection-panel
+                    [measure]="sourceConfig.measure"
+                    (filtersEdited)="onSectionEdited('filter')"
+                    [sourceConfig]="sourceConfig"
+                ></sp-filter-selection-panel>
+                @if (canGroup) {
+                    <sp-group-selection-panel
+                        #groupSelectionPanel
+                        (groupsEdited)="onSectionEdited('group')"
+                        [sourceConfig]="sourceConfig"
+                    ></sp-group-selection-panel>
+                }
+                <sp-result-label-configuration
+                    [fields]="resultFields"
+                    [overrides]="sourceConfig.queryConfig.resultLabelOverrides"
+                    [queryConfig]="sourceConfig.queryConfig"
+                >
+                </sp-result-label-configuration>
+                <sp-order-selection-panel [sourceConfig]="sourceConfig">
+                </sp-order-selection-panel>
+            </div>
+        }
+    }
+    <sp-chart-settings-section
+        [heading]="'Advanced data options' | translate"
+        [description]="
+            (dataConfig.ignoreMissingValues
+                ? dataConfig.ignoreTooMuchDataWarning
+                    ? 'Missing values ignored · Overload warning off'
+                    : 'Missing values ignored'
+                : dataConfig.ignoreTooMuchDataWarning
+                  ? 'Overload warning off'
+                  : 'Default settings'
+            ) | translate
+        "
+        data-cy="chart-section-advanced"
+        ><div data-cy="data-explorer-ignore-too-much-data-warning-checkbox">
             <mat-checkbox [(ngModel)]="dataConfig.ignoreTooMuchDataWarning">
                 {{ 'Deactivate browser overload warning' | translate }}
             </mat-checkbox>
@@ -364,5 +215,5 @@
         >
             {{ 'Ignore Events with missing values' | translate }}
         </mat-checkbox>
-    </div>
+    </sp-chart-settings-section>
 </div>

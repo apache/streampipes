@@ -16,28 +16,16 @@
 ~
 -->
 
-<sp-split-section [level]="3" [title]="title">
-    <div section-actions>
-        <button
-            mat-button
-            mat-flat-button
-            color="accent"
-            class="small-button"
-            style="margin-right: 10px"
-            (click)="selectAllFields()"
-        >
-            {{ 'Select all' | translate }}
-        </button>
-        <button
-            mat-button
-            mat-flat-button
-            class="small-button mat-basic"
-            style="margin-right: 10px"
-            (click)="deselectAllFields()"
-        >
-            {{ 'Deselect all' | translate }}
-        </button>
-    </div>
+<sp-chart-settings-section
+    [heading]="title"
+    [initiallyOpen]="initiallyOpen"
+    [description]="
+        ('Selected fields' | translate) +
+        ' · ' +
+        (selectedProperties?.length || 0)
+    "
+>
+    <sp-field-selection-actions (selectionChange)="selectFields($event)" />
     <div class="field-scroll-panel flex-col">
         @for (field of availableProperties; track field) {
             <mat-checkbox
@@ -45,14 +33,8 @@
                 [checked]="isSelected(field)"
                 (change)="toggleFieldSelection(field)"
             >
-                <b>{{ field.runtimeName }}</b>
-                {{
-                    '(' +
-                        (field.aggregation ? field.aggregation + ', ' : '') +
-                        field.measure +
-                        ')'
-                }}
+                <sp-chart-field-label [field]="field" />
             </mat-checkbox>
         }
     </div>
-</sp-split-section>
+</sp-chart-settings-section>
