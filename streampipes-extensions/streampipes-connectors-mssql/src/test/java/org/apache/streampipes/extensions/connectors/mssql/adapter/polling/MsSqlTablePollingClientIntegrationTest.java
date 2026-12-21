@@ -18,6 +18,7 @@
 
 package org.apache.streampipes.extensions.connectors.mssql.adapter.polling;
 
+import org.apache.streampipes.commons.exceptions.connect.AdapterException;
 import org.apache.streampipes.extensions.api.connect.context.IAdapterRuntimeContext;
 import org.apache.streampipes.extensions.connectors.mssql.MsSqlConnectorsModuleExport;
 import org.apache.streampipes.extensions.management.migration.AdapterMigrationHandler;
@@ -39,6 +40,7 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
 import java.util.List;
@@ -50,6 +52,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
@@ -76,7 +79,7 @@ class MsSqlTablePollingClientIntegrationTest {
           + "primary_sequence BIGINT IDENTITY PRIMARY KEY, "
           + "sequence_id DECIMAL(38, 0) NOT NULL, "
           + "batch_id BIGINT NOT NULL DEFAULT 0, event_day CHAR(8) NOT NULL DEFAULT '20420314', "
-          + "event_time CHAR(6) NOT NULL DEFAULT '000000', "
+          + "event_time CHAR(6) COLLATE Latin1_General_CI_AS NOT NULL DEFAULT '000000', "
           + "recorded_at DATETIME2(3) NULL, "
           + "payload VARBINARY(16) NULL, "
           + "description NVARCHAR(100) NULL, "
@@ -153,7 +156,7 @@ class MsSqlTablePollingClientIntegrationTest {
   @Test
   void resumesWithinAnEqualViewKeyPrefix() throws Exception {
     var view = new MsSqlTableIdentifier(table.schema(), viewName);
-    var client = new MsSqlTablePollingClient(config(view, "event_day", "event_time"));
+    var client = new MsSqlTablePollingClient(config(view, "EVENT_day", "Event_Time"));
     client.validateConfiguration();
     String insert = "INSERT INTO " + table.displayName() + " (sequence_id, batch_id, event_day, event_time) VALUES ";
     try (var connection = client.openConnection(); var statement = connection.createStatement();
@@ -172,6 +175,31 @@ class MsSqlTablePollingClientIntegrationTest {
       poller.poll();
       assertEquals(List.of(BigDecimal.valueOf(2), BigDecimal.valueOf(3), BigDecimal.valueOf(4)), emitted);
     }
+  }
+
+  @Test
+  void validatesCompositeOrderUsingTheColumnCollation() throws Exception {
+    var view = new MsSqlTableIdentifier(table.schema(), viewName);
+    var client = new MsSqlTablePollingClient(config(view, "EVENT_TIME"));
+    client.validateConfiguration();
+    try (var connection = client.openConnection(); var statement = connection.createStatement();
+         var session = client.openSession()) {
+      String insert = "INSERT INTO " + table.displayName() + " (sequence_id, event_time) VALUES ";
+      statement.executeUpdate(insert + "(1, 'Z'), (2, 'a')");
+      var rows = session.readAfter(Optional.empty(), 2);
+      assertEquals(List.of("a", "Z"), rows.stream().map(row -> row.event().get("event_time").toString().trim()).toList());
+      assertEquals(session.currentSchema().size(), rows.getFirst().event().size());
+      statement.executeUpdate(insert + "(3, 'A')");
+      assertThrows(SQLException.class, () -> session.readAfter(Optional.empty(), 3));
+    }
+  }
+
+  @Test
+  void rejectsCaseVariantsOfSelectedColumns() {
+    var view = new MsSqlTableIdentifier(table.schema(), viewName);
+    assertThrows(AdapterException.class, new MsSqlTablePollingClient(config(view, "BATCH_ID"))::validateConfiguration);
+    assertThrows(AdapterException.class,
+        new MsSqlTablePollingClient(config(view, "event_day", "EVENT_DAY"))::validateConfiguration);
   }
 
   @Test

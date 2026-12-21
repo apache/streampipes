@@ -156,17 +156,26 @@ public class MsSqlTablePollingClient implements MsSqlPollingRowSource {
       );
     }
     if (!config.tieBreakers().isEmpty()) {
-      List<MsSqlColumn> schema = describeSchema();
-      var selected = new java.util.HashSet<String>();
-      selected.add(config.sequenceColumn());
-      for (String name : config.tieBreakers()) {
-        MsSqlColumn column = schema.stream().filter(c -> c.name().equals(name)).findFirst()
-            .orElseThrow(() -> new AdapterException("Unknown tie-breaker column: " + name));
-        if (!selected.add(name) || column.nullable() || !supportsTieBreaker(column)) {
-          throw new AdapterException("Choose distinct, non-null integer or character tie-breaker columns: " + name);
-        }
-      }
+      resolveTieBreakers(describeSchema());
     }
+  }
+
+  private List<String> resolveTieBreakers(List<MsSqlColumn> schema) throws AdapterException {
+    var selected = new java.util.TreeSet<String>(String.CASE_INSENSITIVE_ORDER);
+    selected.add(config.sequenceColumn());
+    List<String> resolved = new ArrayList<>();
+    for (String name : config.tieBreakers()) {
+      var matches = schema.stream().filter(column -> column.name().equalsIgnoreCase(name)).toList();
+      if (matches.size() != 1) {
+        throw new AdapterException("Unknown or ambiguous tie-breaker column: " + name);
+      }
+      var column = matches.getFirst();
+      if (!selected.add(column.name()) || column.nullable() || !supportsTieBreaker(column)) {
+        throw new AdapterException("Choose distinct, non-null integer or character tie-breaker columns: " + name);
+      }
+      resolved.add(column.name());
+    }
+    return resolved;
   }
 
   private boolean supportsTieBreaker(MsSqlColumn column) {
@@ -304,11 +313,13 @@ public class MsSqlTablePollingClient implements MsSqlPollingRowSource {
     private final Connection connection;
     private final MsSqlTableIdentifier table;
     private final List<MsSqlColumn> schema;
+    private final List<String> tieBreakers;
 
     private JdbcPollSession(Connection connection, MsSqlTableIdentifier table) throws SQLException, AdapterException {
       this.connection = connection;
       this.table = table;
       this.schema = describeSchema(connection, table);
+      this.tieBreakers = resolveTieBreakers(schema);
     }
 
     @Override
@@ -318,7 +329,7 @@ public class MsSqlTablePollingClient implements MsSqlPollingRowSource {
 
     private MsSqlCursor cursor(ResultSet result) throws SQLException {
       List<Object> values = new ArrayList<>();
-      for (String column : config.tieBreakers()) {
+      for (String column : tieBreakers) {
         Object value = result.getObject(column);
         if (value == null) {
           throw new SQLException("Null tie-breaker column: " + column);
@@ -335,7 +346,7 @@ public class MsSqlTablePollingClient implements MsSqlPollingRowSource {
     private List<String> quotedKey() {
       List<String> columns = new ArrayList<>();
       columns.add(quoteIdentifier(config.sequenceColumn()));
-      config.tieBreakers().forEach(column -> columns.add(quoteIdentifier(column)));
+      tieBreakers.forEach(column -> columns.add(quoteIdentifier(column)));
       return columns;
     }
 
@@ -353,9 +364,12 @@ public class MsSqlTablePollingClient implements MsSqlPollingRowSource {
     @Override
     public List<MsSqlRow> readAfter(Optional<MsSqlCursor> cursor, int limit) throws SQLException {
       List<String> key = quotedKey();
-      String sql = "SELECT TOP (?) * FROM " + table.displayName()
+      String order = String.join(", ", key);
+      // SQL Server ranks text using each column's collation. The rank is local to this batch.
+      String rank = tieBreakers.isEmpty() ? "" : ", DENSE_RANK() OVER (ORDER BY " + order + ")";
+      String sql = "SELECT TOP (?) *" + rank + " FROM " + table.displayName()
           + (cursor.isPresent() ? " WHERE " + afterPredicate(key) : "")
-          + " ORDER BY " + String.join(", ", key);
+          + " ORDER BY " + order;
       try (PreparedStatement statement = prepare(connection, sql)) {
         statement.setInt(1, limit);
         if (cursor.isPresent()) {
@@ -375,10 +389,14 @@ public class MsSqlTablePollingClient implements MsSqlPollingRowSource {
           ResultSetMetaData resultMetadata = resultSet.getMetaData();
           Map<String, MsSqlColumn> columnsByName = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
           schema.forEach(column -> columnsByName.put(column.name(), column));
+          int eventColumns = resultMetadata.getColumnCount() - (tieBreakers.isEmpty() ? 0 : 1);
           while (resultSet.next()) {
+            if (!tieBreakers.isEmpty() && resultSet.getLong(eventColumns + 1) != rows.size() + 1L) {
+              throw new SQLException("SQL Server returned a duplicate or out-of-order composite key.");
+            }
             Map<String, Object> event = new LinkedHashMap<>();
             MsSqlCursor rowCursor = cursor(resultSet);
-            for (int index = 1; index <= resultMetadata.getColumnCount(); index++) {
+            for (int index = 1; index <= eventColumns; index++) {
               String name = resultMetadata.getColumnLabel(index);
               MsSqlColumn column = columnsByName.get(name);
               if (column == null) {

@@ -43,6 +43,19 @@ class MsSqlTablePollerTest {
   );
 
   @Test
+  void rejectsDescendingTieBreakersBeforeCollectingAnyRows() {
+    var event = Map.<String, Object>of("sequence_id", BigDecimal.TEN);
+    var source = new TestRowSource(List.of(
+        new MsSqlRow(new MsSqlCursor(BigDecimal.TEN, List.of(1, 2)), event),
+        new MsSqlRow(new MsSqlCursor(BigDecimal.TEN, List.of(1, 1)), event)
+    ));
+    List<Map<String, Object>> emitted = new ArrayList<>();
+    var poller = poller(Optional.empty(), source, emitted::add);
+    assertThrows(IllegalStateException.class, poller::poll);
+    assertEquals(List.of(), emitted);
+  }
+
+  @Test
   void emitsOnlyRowsAddedAfterStartupWatermark() throws Exception {
     TestRowSource source = new TestRowSource(new ArrayList<>(List.of(row("10", "existing"))));
     List<Map<String, Object>> emitted = new ArrayList<>();

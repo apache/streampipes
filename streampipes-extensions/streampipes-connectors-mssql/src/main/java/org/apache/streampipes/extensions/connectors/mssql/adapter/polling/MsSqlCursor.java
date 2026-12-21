@@ -30,4 +30,22 @@ public record MsSqlCursor(BigDecimal primary, List<Object> tieBreakers) {
   public MsSqlCursor(BigDecimal primary) {
     this(primary, List.of());
   }
+
+  boolean follows(MsSqlCursor previous) {
+    if (tieBreakers.size() != previous.tieBreakers.size()) {
+      return false;
+    }
+    int comparison = primary.compareTo(previous.primary);
+    for (int i = 0; comparison == 0 && i < tieBreakers.size(); i++) {
+      Object current = tieBreakers.get(i);
+      Object prior = previous.tieBreakers.get(i);
+      if (current instanceof Number && prior instanceof Number) {
+        comparison = new BigDecimal(current.toString()).compareTo(new BigDecimal(prior.toString()));
+      } else if (!current.equals(prior)) {
+        // The JDBC query verifies text order with the source collation.
+        return true;
+      }
+    }
+    return comparison > 0;
+  }
 }

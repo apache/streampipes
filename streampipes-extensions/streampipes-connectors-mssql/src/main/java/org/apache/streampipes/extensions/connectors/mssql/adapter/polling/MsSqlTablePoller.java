@@ -92,7 +92,7 @@ public class MsSqlTablePoller {
       if (!row.event().containsKey(sequenceColumn)) {
         throw new IllegalStateException("Polled row does not contain sequence column " + sequenceColumn);
       }
-      if (previous != null && (row.sequence().primary().compareTo(previous.primary()) < 0 || row.sequence().equals(previous))) {
+      if (previous != null && !row.sequence().follows(previous)) {
         throw new IllegalStateException("SQL Server returned a non-increasing sequence batch.");
       }
       previous = row.sequence();
