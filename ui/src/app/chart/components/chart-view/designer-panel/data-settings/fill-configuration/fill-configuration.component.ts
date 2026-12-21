@@ -36,7 +36,7 @@ type FillMode = 'none' | 'previous' | 'linear' | 'null' | 'number';
 
 @Component({
     selector: 'sp-fill-configuration',
-    host: { class: 'flex-row' },
+    host: { class: 'flex-col gap-sm' },
     templateUrl: './fill-configuration.component.html',
     styleUrls: ['./fill-configuration.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
@@ -55,7 +55,6 @@ export class FillConfigurationComponent implements OnInit {
     private translate = inject(TranslateService);
 
     @Input() queryConfig: QueryConfig;
-    @Input() widgetId: string;
 
     fillMode: FillMode = 'none';
     customFillValue = 0;

@@ -71,6 +71,9 @@ export class ChartViewToolbarComponent implements OnInit {
     canEditChart = false;
 
     @Input()
+    canSaveChart = false;
+
+    @Input()
     timeSettings: TimeSettings;
 
     @Input()

@@ -16,7 +16,11 @@
   ~
   -->
 
-<sp-split-section [level]="3" [title]="sectionTitle | translate">
+<sp-chart-settings-section
+    [heading]="sectionTitle || ('Field order' | translate)"
+    [description]="orderSummary || ('No fields selected' | translate)"
+    data-cy="chart-section-field-order"
+>
     <div
         class="selected-field-list flex-col"
         cdkDropList
@@ -35,14 +39,16 @@
                         class="selected-field-drag-handle"
                         cdkDragHandle
                         [attr.aria-label]="
-                            'Reorder ' + field.runtimeName | translate
+                            'Reorder {{field}}'
+                                | translate: { field: fieldLabel(field) }
                         "
                     >
                         <mat-icon>drag_indicator</mat-icon>
                     </button>
-                    <div class="selected-field-label">
-                        {{ selectedFieldLabel(field) }}
-                    </div>
+                    <sp-chart-field-label
+                        class="selected-field-label compact"
+                        [field]="field"
+                    />
                 </div>
                 <div
                     class="selected-field-actions flex-row justify-end items-center"
@@ -52,7 +58,8 @@
                         type="button"
                         [disabled]="!canMoveSelectedFieldUp(i)"
                         [attr.aria-label]="
-                            'Move ' + field.runtimeName + ' up' | translate
+                            'Move {{field}} up'
+                                | translate: { field: fieldLabel(field) }
                         "
                         (click)="moveSelectedField(i, -1)"
                     >
@@ -63,7 +70,8 @@
                         type="button"
                         [disabled]="!canMoveSelectedFieldDown(i)"
                         [attr.aria-label]="
-                            'Move ' + field.runtimeName + ' down' | translate
+                            'Move {{field}} down'
+                                | translate: { field: fieldLabel(field) }
                         "
                         (click)="moveSelectedField(i, 1)"
                     >
@@ -78,4 +86,4 @@
             ></sp-alert-banner>
         }
     </div>
-</sp-split-section>
+</sp-chart-settings-section>

@@ -39,6 +39,7 @@ export * from './lib/dialog/object-manage-dialog/object-manage-dialog.component'
 export * from './lib/dialog/object-manage-dialog/model/object-manage-model.model';
 
 export * from './lib/components/asset-browser/asset-browser-toolbar/asset-browser-toolbar.component';
+export * from './lib/components/asset-browser/asset-browser-toolbar/asset-browser-filter/asset-browser-filter-areas/asset-browser-filter-areas.component';
 export * from './lib/components/basic-header-title/header-title.component';
 export * from './lib/components/basic-inner-panel/basic-inner-panel.component';
 export * from './lib/components/basic-field-description/basic-field-description.component';
@@ -71,6 +72,7 @@ export * from './lib/components/sp-table/sp-actions/sp-table-actions.directive';
 export * from './lib/components/sp-table/sp-actions/sp-table-card.directive';
 export * from './lib/components/sp-table/sp-actions/sp-table-multi-actions.directive';
 export * from './lib/components/sp-table/sp-table.model';
+export * from './lib/components/sp-table/sp-column-filter/sp-table-column-filter.component';
 export * from './lib/components/sp-table/sp-asset-context/sp-table-asset-context.service';
 export * from './lib/components/alert-banner/alert-banner.component';
 export * from './lib/components/time-selector/time-selector.model';
@@ -115,3 +117,5 @@ export * from './lib/pipes/sort-by-runtime-name.pipe';
 export * from './lib/services/ui-update.service';
 
 export * from './lib/range-selection/range-selection.directive';
+
+export * from './lib/components/file-drop/file-drop.component';

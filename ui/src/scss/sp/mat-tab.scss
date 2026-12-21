@@ -76,6 +76,18 @@
     flex: 1 1 100%;
 }
 
+.mat-mdc-tab.chart-designer-tab {
+    flex-basis: 0;
+    min-width: max-content;
+    padding-inline: var(--space-sm);
+    border-radius: 0;
+    height: 2.75rem;
+
+    &[aria-selected='true'] {
+        background: var(--color-surface-selected);
+    }
+}
+
 // Keep Material overrides inside the page header. Nested tab groups
 // (for example in a designer) retain the normal compact Material theme.
 .mat-mdc-tab-group.sp-page-tabs {

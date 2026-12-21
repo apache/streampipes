@@ -30,6 +30,8 @@
         enabled: true,
         searchKey: ['name', 'description'],
     }"
+    [columnFilters]="columnFilters"
+    tableId="pipelines"
     featureCardId="pipeline"
     [rememberViewMode]="true"
     resourceIdKey="elementId"
@@ -185,6 +187,7 @@
     <ng-container matColumnDef="name">
         <th mat-header-cell mat-sort-header *matHeaderCellDef>
             {{ 'Name' | translate }}
+            <sp-table-column-filter columnId="name"></sp-table-column-filter>
         </th>
         <td mat-cell class="sp-table-name-column" *matCellDef="let pipeline">
             <span data-cy="pipeline-name-cell">{{ pipeline.name }}</span>
@@ -197,6 +200,9 @@
     <ng-container matColumnDef="lastModified">
         <th mat-header-cell mat-sort-header *matHeaderCellDef>
             {{ 'Last modified' | translate }}
+            <sp-table-column-filter
+                columnId="lastModified"
+            ></sp-table-column-filter>
         </th>
         <td mat-cell *matCellDef="let pipeline" class="sp-table-nowrap-column">
             <span class="text-sm">{{

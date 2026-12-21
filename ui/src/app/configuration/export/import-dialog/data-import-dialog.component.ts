@@ -19,6 +19,7 @@
 import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import {
     DialogRef,
+    FileDropComponent,
     SpAlertBannerComponent,
     SpAssetBrowserService,
     SplitSectionComponent,
@@ -30,13 +31,7 @@ import {
     AssetExportConfiguration,
     ExportItem,
 } from '@streampipes/platform-services';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import {
-    MatError,
-    MatFormField,
-    MatSuffix,
-} from '@angular/material/form-field';
-import { MatInput } from '@angular/material/input';
+import { TranslatePipe } from '@ngx-translate/core';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
@@ -55,13 +50,10 @@ import { groupExportItems } from '../export-dialog/data-export-dialog.component'
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
         SplitSectionComponent,
-        MatFormField,
-        MatInput,
+        FileDropComponent,
         MatProgressBar,
         MatButton,
-        MatSuffix,
         MatIcon,
-        MatError,
         SpAlertBannerComponent,
         SpDataExportItemComponent,
         GenericStorageItemsComponent,
@@ -79,7 +71,6 @@ export class SpDataImportDialogComponent {
     private dataExportService = inject(DataExportService);
     private assetBrowserService = inject(SpAssetBrowserService);
 
-    private translateService = inject(TranslateService);
     currentImportStep = 0;
     readonly groupExportItems = groupExportItems;
 
@@ -89,22 +80,24 @@ export class SpDataImportDialogComponent {
         );
     }
 
-    inputValue: string;
     fileName: string;
 
     selectedUploadFile: File;
     importConfiguration: AssetExportConfiguration;
 
     hasInput = false;
-    errorMessage = this.translateService.instant('Please enter a value');
 
     uploadStatus = 0;
     uploadError = false;
 
-    handleFileInput(files: any) {
+    handleFileInput(files: FileList): void {
+        const file = files?.[0];
+        if (!file) {
+            return;
+        }
         this.hasInput = true;
         this.uploadError = false;
-        this.selectedUploadFile = files[0];
+        this.selectedUploadFile = file;
         this.fileName = this.selectedUploadFile.name;
         this.uploadStatus = 0;
     }

@@ -16,23 +16,54 @@
   ~
   -->
 
-<sp-split-section [level]="3" [title]="'Chart settings' | translate">
+@let chart = appearanceConfig.chartAppearance;
+@let tooltip =
+    chart.showTooltip
+        ? ('Tooltip on' | translate)
+        : ('Tooltip off' | translate);
+<sp-chart-settings-section
+    [heading]="
+        hideLegend ? ('Tooltip' | translate) : ('Legend & tooltip' | translate)
+    "
+    [description]="
+        hideLegend
+            ? tooltip
+            : (chart.showLegend
+                  ? ('Legend on' | translate)
+                  : ('Legend off' | translate)) +
+              ' · ' +
+              tooltip
+    "
+>
+    @if (!hideLegend) {
+        <mat-checkbox
+            [(ngModel)]="chart.showLegend"
+            (change)="triggerViewUpdate()"
+        >
+            {{ 'Show legend' | translate }}
+        </mat-checkbox>
+    }
     <mat-checkbox
-        [(ngModel)]="appearanceConfig.chartAppearance.showLegend"
+        [(ngModel)]="chart.showTooltip"
         (change)="triggerViewUpdate()"
-        >{{ 'Show legend' | translate }}
+    >
+        {{ 'Show tooltip' | translate }}
     </mat-checkbox>
+</sp-chart-settings-section>
+<sp-chart-settings-section
+    [heading]="'Chart interaction' | translate"
+    [description]="
+        chart.showToolbox
+            ? ('Toolbox on' | translate)
+            : ('Toolbox off' | translate)
+    "
+>
     <mat-checkbox
-        [(ngModel)]="appearanceConfig.chartAppearance.showToolbox"
+        [(ngModel)]="chart.showToolbox"
         (change)="triggerViewUpdate()"
-        >{{ 'Show toolbox' | translate }}
+    >
+        {{ 'Show toolbox' | translate }}
     </mat-checkbox>
-    <mat-checkbox
-        [(ngModel)]="appearanceConfig.chartAppearance.showTooltip"
-        (change)="triggerViewUpdate()"
-        >{{ 'Show tooltip' | translate }}
-    </mat-checkbox>
-
-    <sp-number-format-config [appearanceConfig]="appearanceConfig">
-    </sp-number-format-config>
-</sp-split-section>
+    <ng-content />
+</sp-chart-settings-section>
+<sp-number-format-config [appearanceConfig]="appearanceConfig" />

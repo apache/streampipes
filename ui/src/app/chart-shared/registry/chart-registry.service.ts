@@ -92,6 +92,7 @@ export class ChartRegistry {
                 label: this.translateService.instant('Gauge'),
                 widgetAppearanceConfigurationComponent:
                     SpEchartsWidgetAppearanceConfigComponent,
+                appearanceInputs: { hideLegend: true },
                 widgetConfigurationComponent: GaugeWidgetConfigComponent,
                 widgetComponent: SpEchartsWidgetComponent<GaugeWidgetModel>,
                 chartRenderer: this.gaugeRenderer,

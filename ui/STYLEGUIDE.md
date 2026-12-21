@@ -362,6 +362,25 @@ To render smaller inputs in a dense layout, assign the CSS class `form-field-sma
 
 You can also define an optional tooltip which is shown above the label.
 
+#### File uploads
+
+Use `sp-file-drop` for a file picker with a large drag-and-drop target. Pass
+translated instructions, a short file-type description and a browse-button label.
+The component displays selected filenames below the target and emits
+`filesSelected` for both picker selections and drops. Keep upload progress,
+validation and actions in the feature dialog. Set `multiple` for multi-file uploads.
+
+```html
+<sp-file-drop
+  accept=".csv,text/csv"
+  [label]="'Drag and drop a CSV file here' | translate"
+  [description]="'CSV files only' | translate"
+  [browseLabel]="'Browse files' | translate"
+  [fileNames]="selectedFileNames"
+  (filesSelected)="onFilesSelected($event)"
+></sp-file-drop>
+```
+
 #### Search Select
 
 Use `sp-search-select` when users need to select one or more items from a searchable list, such as datasets, labels, sites, asset types, users, roles or groups.
@@ -498,6 +517,40 @@ identifiers wrap within the column. Headers inherit the shared semibold weight.
 
 In most cases, table actions should be shown in a popup menu to ensure a clean UI.
 Check the examples to see how to add table actions.
+
+To filter a column, pass a `columnFilters` config and put an `sp-table-column-filter` button with the same column id into the header cell.
+The type picks the editor: `text`, `enum` (value list with counts and search), `date` or `number`.
+Values are read with the data source's `sortingDataAccessor` unless the config has a `value` function.
+An `enum` value can be a list.
+A row then matches if one of its values is selected.
+Text columns offer "Is empty" only with `allowEmpty: true`, for values that can be missing.
+Active filters show as chips below the toolbar.
+The chip bar is hidden while no filter is active.
+The card view has no headers, so it always shows the bar with "Add filter".
+Set `tableId` to remember the filters of a table in local storage.
+
+With `columnFilters` and `assetContextConfig`, the asset context column gets a filter by its sites, assets and labels without further config.
+If a page loads column values later without replacing the data, it calls `refreshColumnFilters()` on the table so the filters see them.
+Columns that already have their own filter, such as favourites with the favourites button, get no column filter.
+
+```ts
+readonly columnFilters: SpTableColumnFilterConfig<AdapterSummaryDto>[] = [
+  { columnId: 'name', label: _('Name'), type: 'text' },
+  { columnId: 'lastModified', label: _('Created'), type: 'date' },
+];
+```
+
+```html
+<sp-table [columnFilters]="columnFilters" tableId="adapters" ...>
+  <ng-container matColumnDef="name">
+    <th mat-header-cell mat-sort-header *matHeaderCellDef>
+      {{ 'Name' | translate }}
+      <sp-table-column-filter columnId="name"></sp-table-column-filter>
+    </th>
+    ...
+  </ng-container>
+</sp-table>
+```
 
 ##### Checkbox range selection
 

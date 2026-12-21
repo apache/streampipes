@@ -1,0 +1,155 @@
+<!--
+~ Licensed to the Apache Software Foundation (ASF) under one or more
+~ contributor license agreements.  See the NOTICE file distributed with
+~ this work for additional information regarding copyright ownership.
+~ The ASF licenses this file to You under the Apache License, Version 2.0
+~ (the "License"); you may not use this file except in compliance with
+~ the License.  You may obtain a copy of the License at
+~
+~    http://www.apache.org/licenses/LICENSE-2.0
+~
+~ Unless required by applicable law or agreed to in writing, software
+~ distributed under the License is distributed on an "AS IS" BASIS,
+~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+~ See the License for the specific language governing permissions and
+~ limitations under the License.
+~
+-->
+
+@let query = sourceConfig.queryConfig;
+<sp-chart-settings-section
+    data-cy="chart-section-query"
+    [heading]="'Query' | translate"
+    [description]="
+        sourceConfig.queryType === 'aggregated'
+            ? ('Aggregated' | translate) +
+              (query.autoAggregate
+                  ? ' · ' + ('Auto-Aggregate' | translate)
+                  : query.aggregationValue && query.aggregationTimeUnit
+                    ? ' · ' +
+                      query.aggregationValue +
+                      ' ' +
+                      query.aggregationTimeUnit
+                    : '')
+            : sourceConfig.queryType === 'single'
+              ? ('Single' | translate)
+              : ('Raw' | translate) +
+                (query.page && query.limit
+                    ? ' · ' +
+                      ('Limit' | translate) +
+                      ' ' +
+                      query.limit +
+                      ' · ' +
+                      ('Page' | translate) +
+                      ' ' +
+                      query.page
+                    : '')
+    "
+>
+    <mat-button-toggle-group
+        class="query-modes"
+        [hideSingleSelectionIndicator]="true"
+        [attr.aria-label]="'Query' | translate"
+        [(ngModel)]="sourceConfig.queryType"
+        (change)="changeMode()"
+    >
+        <mat-button-toggle value="raw">{{
+            'Raw' | translate
+        }}</mat-button-toggle>
+        <mat-button-toggle
+            value="aggregated"
+            data-cy="data-explorer-query-type-aggregated"
+            >{{ 'Aggregated' | translate }}</mat-button-toggle
+        >
+        <mat-button-toggle value="single">{{
+            'Single' | translate
+        }}</mat-button-toggle>
+    </mat-button-toggle-group>
+    <small class="query-help">
+        @switch (sourceConfig.queryType) {
+            @case ('raw') {
+                {{
+                    'Increase the limit to see more results or use aggregation to cover the full time range.'
+                        | translate
+                }}
+            }
+            @case ('aggregated') {
+                {{ 'Aggregate raw data by time unit or value.' | translate }}
+            }
+            @case ('single') {
+                {{ 'Show single data entry.' | translate }}
+            }
+        }
+    </small>
+    @switch (sourceConfig.queryType) {
+        @case ('raw') {
+            <div class="query-pagination">
+                <sp-form-field
+                    class="form-field-small"
+                    [level]="3"
+                    [label]="'Limit' | translate"
+                >
+                    <mat-form-field
+                        class="flex-100"
+                        color="accent"
+                        appearance="outline"
+                    >
+                        <input
+                            [attr.aria-label]="'Limit' | translate"
+                            matInput
+                            type="number"
+                            min="1"
+                            step="1"
+                            #limitInput
+                            (keydown.enter)="limitInput.blur()"
+                            [value]="query.limit ?? ''"
+                            (change)="updatePaging('limit', limitInput)"
+                        />
+                    </mat-form-field>
+                </sp-form-field>
+                <sp-form-field
+                    class="form-field-small"
+                    [level]="3"
+                    [label]="'Page' | translate"
+                >
+                    <mat-form-field
+                        class="flex-100"
+                        color="accent"
+                        appearance="outline"
+                    >
+                        <input
+                            [attr.aria-label]="'Page' | translate"
+                            matInput
+                            type="number"
+                            min="1"
+                            step="1"
+                            #pageInput
+                            (keydown.enter)="pageInput.blur()"
+                            [value]="query.page ?? ''"
+                            (change)="updatePaging('page', pageInput)"
+                        />
+                    </mat-form-field>
+                </sp-form-field>
+            </div>
+        }
+        @case ('aggregated') {
+            <div data-cy="data-explorer-auto-aggregate-checkbox">
+                <mat-checkbox
+                    color="accent"
+                    [(ngModel)]="sourceConfig.queryConfig.autoAggregate"
+                    (change)="refresh.emit()"
+                >
+                    {{ 'Auto-Aggregate' | translate }}
+                </mat-checkbox>
+            </div>
+            @if (!sourceConfig.queryConfig.autoAggregate) {
+                <sp-aggregate-configuration
+                    [queryConfig]="sourceConfig.queryConfig"
+                >
+                </sp-aggregate-configuration>
+            }
+            <sp-fill-configuration [queryConfig]="sourceConfig.queryConfig">
+            </sp-fill-configuration>
+        }
+    }
+</sp-chart-settings-section>

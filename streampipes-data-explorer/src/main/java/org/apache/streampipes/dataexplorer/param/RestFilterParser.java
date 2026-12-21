@@ -17,6 +17,7 @@
  */
 package org.apache.streampipes.dataexplorer.param;
 
+import org.apache.streampipes.commons.parser.DecimalStrings;
 import org.apache.streampipes.dataexplorer.api.query.QuerySpec;
 import org.apache.streampipes.model.dataset.FilterExpressionCondition;
 import org.apache.streampipes.model.dataset.FilterExpressionGroup;
@@ -24,7 +25,6 @@ import org.apache.streampipes.model.dataset.FilterExpressionNode;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.apache.commons.lang3.math.NumberUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -97,11 +97,11 @@ final class RestFilterParser {
   private static Object scalar(String text) {
     if (text.length() >= 2 && text.startsWith("\"") && text.endsWith("\"")) {
       String content = text.substring(1, text.length() - 1);
-      if (NumberUtils.isParsable(content)) {
+      if (DecimalStrings.isPlainDecimal(content)) {
         return content;
       }
     }
-    if (NumberUtils.isParsable(text)) {
+    if (DecimalStrings.isPlainDecimal(text)) {
       return Double.parseDouble(text);
     }
     if ("true".equalsIgnoreCase(text) || "false".equalsIgnoreCase(text)) {

@@ -294,13 +294,13 @@ export class EditorAutocompletionService {
                 sortText: '0007_adminApi',
             },
             {
-                label: 'dataLakeMeasureApi',
-                insertText: 'dataLakeMeasureApi()',
-                detail: 'ctx.client().dataLakeMeasureApi()',
-                documentation: 'Returns the API for datalake measures.',
+                label: 'datasetMetadataApi',
+                insertText: 'datasetMetadataApi()',
+                detail: 'ctx.client().datasetMetadataApi()',
+                documentation: 'Returns the API for dataset metadata.',
                 filterText:
-                    'client.dataLakeMeasureApi dataLakeMeasureApi datalake',
-                sortText: '0008_dataLakeMeasureApi',
+                    'client.datasetMetadataApi datasetMetadataApi dataset',
+                sortText: '0008_datasetMetadataApi',
             },
             {
                 label: 'deliverEmail',
@@ -323,13 +323,13 @@ export class EditorAutocompletionService {
                 sortText: '0010_fileApi',
             },
             {
-                label: 'dataLakeResourceApi',
-                insertText: 'dataLakeResourceApi()',
-                detail: 'ctx.client().dataLakeResourceApi()',
-                documentation: 'Returns the API for datalake resources.',
+                label: 'datasetResourceApi',
+                insertText: 'datasetResourceApi()',
+                detail: 'ctx.client().datasetResourceApi()',
+                documentation: 'Returns the API for dataset resources.',
                 filterText:
-                    'client.dataLakeResourceApi dataLakeResourceApi datalake',
-                sortText: '0011_dataLakeResourceApi',
+                    'client.datasetResourceApi datasetResourceApi dataset',
+                sortText: '0011_datasetResourceApi',
             },
             {
                 label: 'onBehalfOf',

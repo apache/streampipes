@@ -16,6 +16,7 @@
  *
  */
 
+import { FilterSuggestions } from '../filter-suggestions';
 import {
     Component,
     inject,
@@ -30,6 +31,8 @@ import {
 } from '@streampipes/shared-ui';
 import {
     FieldConfig,
+    buildFilterExpression,
+    hasFilterValue,
     FilterExpressionCondition,
     FilterExpressionGroup,
     SelectedFilter,
@@ -80,7 +83,7 @@ export class AdvancedFilterDialogComponent implements OnInit {
     possibleFields: FieldConfig[] = [];
 
     @Input()
-    tagValues: Map<string, string[]> = new Map<string, string[]>();
+    suggestions: FilterSuggestions;
 
     private dialogRef = inject(DialogRef<AdvancedFilterDialogComponent>);
     private filterExpressionPreviewService = inject(
@@ -96,7 +99,7 @@ export class AdvancedFilterDialogComponent implements OnInit {
             return;
         }
 
-        const expressionFromSimple = this.buildExpressionFromSimpleFilters(
+        const expressionFromSimple = buildFilterExpression(
             this.selectedFilters,
         );
         this.expression = expressionFromSimple ?? this.createEmptyGroup();
@@ -191,79 +194,6 @@ export class AdvancedFilterDialogComponent implements OnInit {
         };
     }
 
-    private buildExpressionFromSimpleFilters(
-        filters: SelectedFilter[],
-    ): FilterExpressionGroup | undefined {
-        const validFilters = filters.filter(filter =>
-            this.isValidSimpleFilter(filter),
-        );
-        if (validFilters.length === 0) {
-            return undefined;
-        }
-
-        const root: FilterExpressionGroup = {
-            type: 'group',
-            operator: 'AND',
-            children: [],
-        };
-
-        validFilters.forEach((filter, index) => {
-            if (index > 0 && filter.chainingOperator === 'OR') {
-                // Preserve flat OR chains when opening the advanced editor.
-                root.operator = 'OR';
-            }
-
-            root.children.push({
-                type: 'condition',
-                field: filter.field?.runtimeName ?? '',
-                operator: filter.operator,
-                condition: filter.value,
-            });
-        });
-
-        // For mixed AND/OR flat chains, preserve left-associative semantics.
-        if (
-            validFilters.some(
-                (filter, index) =>
-                    index > 0 && filter.chainingOperator === 'OR',
-            ) &&
-            validFilters.some(
-                (filter, index) =>
-                    index > 0 && filter.chainingOperator !== 'OR',
-            )
-        ) {
-            let expression: FilterExpressionCondition | FilterExpressionGroup =
-                root.children[0] as FilterExpressionCondition;
-
-            for (let i = 1; i < validFilters.length; i++) {
-                const current = validFilters[i];
-                expression = {
-                    type: 'group',
-                    operator: current.chainingOperator ?? 'AND',
-                    children: [expression, root.children[i]],
-                };
-            }
-
-            return expression.type === 'group'
-                ? expression
-                : {
-                      type: 'group',
-                      operator: 'AND',
-                      children: [expression],
-                  };
-        }
-
-        return root;
-    }
-
-    private isValidSimpleFilter(filter: SelectedFilter): boolean {
-        const hasValue =
-            filter.value !== undefined &&
-            filter.value !== null &&
-            filter.value !== '';
-        return !!filter.field && !!filter.operator && hasValue;
-    }
-
     private validateGroup(group: FilterExpressionGroup): string | undefined {
         if (!group.children?.length) {
             return 'Every group must contain at least one condition or sub-group.';
@@ -276,11 +206,11 @@ export class AdvancedFilterDialogComponent implements OnInit {
                     return nestedError;
                 }
             } else {
-                const hasConditionValue =
-                    child.condition !== undefined &&
-                    child.condition !== null &&
-                    child.condition !== '';
-                if (!child.field || !child.operator || !hasConditionValue) {
+                if (
+                    !child.field ||
+                    !child.operator ||
+                    !hasFilterValue(child.condition)
+                ) {
                     return 'Please complete all fields, operators and values before applying the advanced filter.';
                 }
             }
