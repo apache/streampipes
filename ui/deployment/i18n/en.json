@@ -970,7 +970,7 @@
   "No results found": null,
   "No running adapters": null,
   "No running pipeline elements": null,
-  "No running service has the service tags: {{tags}}": null,
+  "No running service has the service tags: {{tags}}": "No running service has the service tags: {{tags}}",
   "No service tag selected: any available service is used.": null,
   "No successful writes yet": "No successful writes yet",
   "No table rows match the current filter.": null,
