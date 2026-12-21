@@ -178,6 +178,177 @@
         </div>
     }
 
+    @if (showColumnFilterBar) {
+        <sp-secondary-toolbar
+            [borderTop]="false"
+            role="group"
+            [attr.aria-label]="'Column filters' | translate"
+            data-cy="sp-table-filter-bar"
+        >
+            <div class="flex-row flex-wrap items-center content-center gap-sm">
+                @if (columnFilterService.hasActiveFilters()) {
+                    <span
+                        class="column-filter-bar__label flex-row items-center gap-2xs"
+                    >
+                        <mat-icon aria-hidden="true">filter_list</mat-icon>
+                        {{ 'Filters' | translate }}
+                    </span>
+                }
+                @for (
+                    config of columnFilterService.activeConfigs();
+                    track config.columnId
+                ) {
+                    @let summary = columnFilterService.summary(config.columnId);
+                    <sp-label
+                        class="column-filter-chip"
+                        tone="neutral"
+                        shape="pill"
+                        size="small"
+                    >
+                        <button
+                            type="button"
+                            class="column-filter-chip__main"
+                            aria-haspopup="dialog"
+                            [attr.aria-expanded]="
+                                columnFilterService.isOpen(config.columnId)
+                            "
+                            [attr.data-cy]="
+                                'sp-table-filter-chip-' + config.columnId
+                            "
+                            (click)="
+                                openColumnFilter(
+                                    config.columnId,
+                                    $any($event.currentTarget)
+                                )
+                            "
+                        >
+                            <span class="column-filter-chip__column"
+                                >{{ config.label | translate }}:</span
+                            >
+                            @if (summary?.operator) {
+                                {{ summary.operator | translate }}
+                            }
+                            @for (
+                                value of summary?.values ?? [];
+                                track $index
+                            ) {
+                                {{ value | translate }}{{ $last ? '' : ',' }}
+                            }
+                            @if (summary?.hiddenValueCount) {
+                                +{{ summary.hiddenValueCount }}
+                            }
+                            {{ summary?.text }}
+                        </button>
+                        <button
+                            type="button"
+                            class="column-filter-chip__remove flex-row items-center justify-center"
+                            [attr.aria-label]="
+                                ('Remove filter' | translate) +
+                                ': ' +
+                                (config.label | translate)
+                            "
+                            [attr.data-cy]="
+                                'sp-table-filter-chip-remove-' + config.columnId
+                            "
+                            (click)="clearColumnFilter(config.columnId)"
+                        >
+                            <mat-icon aria-hidden="true">close</mat-icon>
+                        </button>
+                    </sp-label>
+                }
+                @if (showAddColumnFilter) {
+                    <button
+                        type="button"
+                        mat-flat-button
+                        class="btn-tertiary small-button"
+                        aria-haspopup="dialog"
+                        data-cy="sp-table-add-filter"
+                        (click)="
+                            openColumnFilter(
+                                undefined,
+                                $any($event.currentTarget)
+                            )
+                        "
+                    >
+                        <mat-icon aria-hidden="true">add</mat-icon>
+                        <span>{{ 'Add filter' | translate }}</span>
+                    </button>
+                }
+                @if (columnFilterService.hasActiveFilters()) {
+                    <button
+                        type="button"
+                        mat-flat-button
+                        class="btn-tertiary small-button"
+                        data-cy="sp-table-clear-filters"
+                        (click)="clearAllColumnFilters()"
+                    >
+                        <span>{{ 'Clear all' | translate }}</span>
+                    </button>
+                }
+                @if (columnFilterService.hasActiveFilters()) {
+                    <span
+                        class="column-filter-bar__count"
+                        data-cy="sp-table-filter-count"
+                    >
+                        {{ filteredRowCount }} {{ 'of' | translate }}
+                        {{ totalRowCount }}
+                    </span>
+                }
+            </div>
+        </sp-secondary-toolbar>
+    }
+
+    <ng-template
+        cdkConnectedOverlay
+        [cdkConnectedOverlayOrigin]="columnFilterOrigin"
+        [cdkConnectedOverlayOpen]="!!columnFilterService.openFilter()"
+        [cdkConnectedOverlayPositions]="columnFilterPositions()"
+        [cdkConnectedOverlayHasBackdrop]="true"
+        [cdkConnectedOverlayViewportMargin]="8"
+        [cdkConnectedOverlayPush]="true"
+        cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
+        (backdropClick)="closeColumnFilter()"
+        (detach)="closeColumnFilter()"
+    >
+        <sp-table-column-filter-panel
+            (closePanel)="closeColumnFilter()"
+        ></sp-table-column-filter-panel>
+    </ng-template>
+
+    <ng-template #emptyState>
+        <span data-cy="sp-table-empty-message">{{
+            emptyStateMessage | translate
+        }}</span>
+        @if (columnFilterService.hasActiveFilters() || hasActiveNameSearch) {
+            <span
+                class="table-empty-actions flex-row flex-wrap justify-center gap-sm"
+            >
+                @if (columnFilterService.hasActiveFilters()) {
+                    <button
+                        type="button"
+                        mat-flat-button
+                        class="btn-secondary"
+                        data-cy="sp-table-empty-clear-filters"
+                        (click)="clearAllColumnFilters()"
+                    >
+                        <span>{{ 'Clear filters' | translate }}</span>
+                    </button>
+                }
+                @if (hasActiveNameSearch) {
+                    <button
+                        type="button"
+                        mat-flat-button
+                        class="btn-secondary"
+                        data-cy="sp-table-empty-clear-search"
+                        (click)="clearNameSearchNow()"
+                    >
+                        <span>{{ 'Clear search' | translate }}</span>
+                    </button>
+                }
+            </span>
+        }
+    </ng-template>
+
     <ng-template #favoritesFilter>
         <button
             type="button"
@@ -298,9 +469,9 @@
                 }
             </sp-overview-card-grid>
             @if (!visiblePageRows.length) {
-                <p class="sp-table-cards__empty" data-cy="no-table-entries">
-                    {{ 'No entries available.' | translate }}
-                </p>
+                <div class="sp-table-cards__empty" data-cy="no-table-entries">
+                    <ng-container *ngTemplateOutlet="emptyState"></ng-container>
+                </div>
             }
         </div>
     }
@@ -354,6 +525,11 @@
                     <span class="font-bold">{{
                         'Asset Context' | translate
                     }}</span>
+                    @if (hasColumnFilters) {
+                        <sp-table-column-filter
+                            [columnId]="assetContextColumnId"
+                        ></sp-table-column-filter>
+                    }
                 </th>
                 <td mat-cell *matCellDef="let element">
                     <ng-container
@@ -451,7 +627,9 @@
                 class="mat-cell"
                 [colSpan]="renderedColumns.length"
             >
-                {{ 'No entries available.' | translate }}
+                <div class="table-empty-state flex-col items-center gap-sm">
+                    <ng-container *ngTemplateOutlet="emptyState"></ng-container>
+                </div>
             </td>
         </tr>
     </table>

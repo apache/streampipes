@@ -67,3 +67,65 @@ export class SpTableResolvedAssetContext {
         this.sortValue = '';
     }
 }
+
+export type SpTableColumnFilterType = 'text' | 'enum' | 'date' | 'number';
+
+export type SpTableColumnFilterOperator =
+    | 'contains'
+    | 'notContains'
+    | 'startsWith'
+    | 'equals'
+    | 'empty'
+    | 'is'
+    | 'anyTime'
+    | 'last24h'
+    | 'last7d'
+    | 'last30d'
+    | 'olderThan30d'
+    | 'before'
+    | 'onOrAfter'
+    | 'between'
+    | 'atLeast'
+    | 'atMost';
+
+/** Value a column filter compares against, read from one row. */
+export type SpTableColumnFilterValue =
+    string | number | boolean | null | undefined | string[];
+
+export interface SpTableColumnFilterOption {
+    value: string;
+    /** Label or translation key shown in the value list. */
+    label: string;
+}
+
+/**
+ * Describes a column that can be filtered. The column header passes the same
+ * id to an `sp-table-column-filter` button.
+ */
+export interface SpTableColumnFilterConfig<T = unknown> {
+    columnId: string;
+    /** Label or translation key of the column. */
+    label: string;
+    type: SpTableColumnFilterType;
+    /**
+     * Reads the compared value from a row. Defaults to the sorting data
+     * accessor of the data source.
+     */
+    value?: (row: T) => SpTableColumnFilterValue;
+    /** Fixed values of enum columns. Defaults to the values in the data. */
+    options?: SpTableColumnFilterOption[];
+    /** Turns a value from the data into a readable label. */
+    optionLabel?: (value: string) => string;
+    /** Offers "Is empty" for text columns whose value can be missing. */
+    allowEmpty?: boolean;
+}
+
+export interface SpTableColumnFilter {
+    operator: SpTableColumnFilterOperator;
+    /** Text, number or ISO date (yyyy-MM-dd), depending on the type. */
+    value: string;
+    /** Upper bound of the `between` operator. */
+    valueTo: string;
+    /** Selected values of enum filters. */
+    values: string[];
+}

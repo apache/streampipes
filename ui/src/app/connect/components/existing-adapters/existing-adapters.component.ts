@@ -59,6 +59,8 @@ import {
     SpTableActionsDirective,
     SpTableAssetContextConfig,
     SpTableCardDirective,
+    SpTableColumnFilterComponent,
+    SpTableColumnFilterConfig,
     SpTableComponent,
     SpTableMultiActionExecuteEvent,
     SpTableMultiActionOption,
@@ -72,7 +74,7 @@ import { MatSort, MatSortHeader } from '@angular/material/sort';
 import { Router } from '@angular/router';
 import { SpConnectRoutes } from '../../connect.breadcrumb';
 import { interval, of, Subscription, switchMap } from 'rxjs';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { _, TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
@@ -82,6 +84,14 @@ import { AsyncPipe, DatePipe, NgTemplateOutlet } from '@angular/common';
 
 import { FavoriteToggleComponent } from '../../../favorites/favorite-toggle.component';
 import { FavoritesStore } from '../../../favorites/favorites.store';
+
+/** Shortens an adapter app id to its type, e.g. "opcua" or "simulator machine". */
+function getAdapterTypeLabel(appId: string): string {
+    return appId
+        .replace(/^.*\.(adapters?|protocol\.stream|connectors?)\./, '')
+        .split('.')
+        .join(' ');
+}
 
 @Component({
     selector: 'sp-existing-adapters',
@@ -98,6 +108,7 @@ import { FavoritesStore } from '../../../favorites/favorites.store';
         SpLabelComponent,
         SpPageHeaderComponent,
         SpTableComponent,
+        SpTableColumnFilterComponent,
         MatSort,
         MatColumnDef,
         MatHeaderCellDef,
@@ -141,6 +152,18 @@ export class ExistingAdaptersComponent implements OnInit, OnDestroy {
         resourceLinkType: 'adapter',
         resourceIdKey: 'elementId',
     };
+    readonly columnFilters: SpTableColumnFilterConfig<AdapterSummaryDto>[] = [
+        { columnId: 'name', label: _('Name'), type: 'text' },
+        {
+            columnId: 'adapterBase',
+            label: _('Adapter'),
+            type: 'enum',
+            optionLabel: appId => getAdapterTypeLabel(appId),
+        },
+        { columnId: 'lastModified', label: _('Created'), type: 'date' },
+        { columnId: 'messagesSent', label: _('#Messages'), type: 'number' },
+        { columnId: 'lastMessage', label: _('Last message'), type: 'date' },
+    ];
 
     dataSource: MatTableDataSource<AdapterSummaryDto> =
         new MatTableDataSource();

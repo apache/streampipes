@@ -71,6 +71,8 @@
                     placeholder: 'Search datasets',
                     searchKey: ['name', 'description'],
                 }"
+                [columnFilters]="columnFilters"
+                tableId="datasets"
                 [assetContextConfig]="assetContextConfig"
                 [showActionsMenu]="true"
                 [rowsClickable]="true"
@@ -81,6 +83,9 @@
                 <ng-container matColumnDef="name">
                     <th mat-header-cell mat-sort-header *matHeaderCellDef>
                         {{ 'Name' | translate }}
+                        <sp-table-column-filter
+                            columnId="name"
+                        ></sp-table-column-filter>
                     </th>
                     <td
                         mat-cell
@@ -126,6 +131,9 @@
                 <ng-container matColumnDef="pipeline">
                     <th mat-header-cell mat-sort-header *matHeaderCellDef>
                         {{ 'Related Pipeline' | translate }}
+                        <sp-table-column-filter
+                            columnId="pipeline"
+                        ></sp-table-column-filter>
                     </th>
                     <td mat-cell *matCellDef="let configurationEntry">
                         {{ configurationEntry.pipelines }}
@@ -135,6 +143,9 @@
                 <ng-container matColumnDef="lastEvent">
                     <th mat-header-cell mat-sort-header *matHeaderCellDef>
                         {{ 'Last event' | translate }}
+                        <sp-table-column-filter
+                            columnId="lastEvent"
+                        ></sp-table-column-filter>
                     </th>
                     <td
                         mat-cell
@@ -158,7 +169,12 @@
 
                 <ng-container matColumnDef="retention">
                     <th mat-header-cell *matHeaderCellDef>
-                        {{ 'Retention' | translate }}
+                        <span class="flex-row items-center">
+                            {{ 'Retention' | translate }}
+                            <sp-table-column-filter
+                                columnId="retention"
+                            ></sp-table-column-filter>
+                        </span>
                     </th>
                     <td mat-cell *matCellDef="let configurationEntry">
                         <div class="dataset-retention-cell">

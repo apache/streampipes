@@ -2485,7 +2485,6 @@ export class ImpactItem {
 
 export class KeepOutputStrategy extends OutputStrategy {
     '@class': 'org.apache.streampipes.model.output.KeepOutputStrategy';
-    'eventName': string;
     'keepBoth': boolean;
 
     static 'fromData'(
@@ -2497,7 +2496,6 @@ export class KeepOutputStrategy extends OutputStrategy {
         }
         const instance = target || new KeepOutputStrategy();
         super.fromData(data, instance);
-        instance.eventName = data.eventName;
         instance.keepBoth = data.keepBoth;
         return instance;
     }

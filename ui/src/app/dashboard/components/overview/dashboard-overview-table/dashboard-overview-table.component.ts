@@ -49,10 +49,12 @@ import {
     SpTableActionsDirective,
     SpTableAssetContextConfig,
     SpTableCardDirective,
+    SpTableColumnFilterComponent,
+    SpTableColumnFilterConfig,
     SpTableComponent,
 } from '@streampipes/shared-ui';
 import { MatDialog } from '@angular/material/dialog';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { _, TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ChartRoutingService } from '../../../../chart-shared/services/chart-routing.service';
@@ -77,6 +79,7 @@ import { FavoritesStore } from '../../../../favorites/favorites.store';
     imports: [
         FavoriteToggleComponent,
         SpTableComponent,
+        SpTableColumnFilterComponent,
         MatSort,
         MatColumnDef,
         MatHeaderCellDef,
@@ -115,6 +118,11 @@ export class DashboardOverviewTableComponent implements OnInit, OnDestroy {
         resourceLinkType: 'dashboard',
         resourceIdKey: 'elementId',
     };
+    readonly columnFilters: SpTableColumnFilterConfig<DashboardSummaryDto>[] = [
+        { columnId: 'name', label: _('Dashboards'), type: 'text' },
+        { columnId: 'lastModified', label: _('Last modified'), type: 'date' },
+        { columnId: 'createdAt', label: _('Created'), type: 'date' },
+    ];
     dashboards: DashboardSummaryDto[] = [];
     filteredDashboards: DashboardSummaryDto[] = [];
 
