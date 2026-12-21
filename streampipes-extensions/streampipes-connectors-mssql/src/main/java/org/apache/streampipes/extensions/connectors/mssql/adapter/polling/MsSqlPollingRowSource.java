@@ -18,7 +18,6 @@
 
 package org.apache.streampipes.extensions.connectors.mssql.adapter.polling;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -30,9 +29,9 @@ public interface MsSqlPollingRowSource {
 
     List<MsSqlColumn> currentSchema() throws Exception;
 
-    Optional<BigDecimal> maximumSequence() throws Exception;
+    Optional<MsSqlCursor> maximumSequence() throws Exception;
 
-    List<MsSqlRow> readAfter(Optional<BigDecimal> cursor, int limit) throws Exception;
+    List<MsSqlRow> readAfter(Optional<MsSqlCursor> cursor, int limit) throws Exception;
 
     @Override
     void close() throws Exception;

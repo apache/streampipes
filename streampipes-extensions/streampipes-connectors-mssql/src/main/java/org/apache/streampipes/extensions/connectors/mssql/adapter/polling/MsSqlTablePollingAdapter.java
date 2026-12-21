@@ -39,12 +39,12 @@ import org.apache.streampipes.model.extensions.ExtensionAssetType;
 import org.apache.streampipes.model.staticproperty.RuntimeResolvableOneOfStaticProperty;
 import org.apache.streampipes.model.staticproperty.StaticProperty;
 import org.apache.streampipes.model.topology.endpoint.ExternalEndpoint;
+import org.apache.streampipes.sdk.StaticProperties;
 import org.apache.streampipes.sdk.builder.adapter.AdapterConfigurationBuilder;
 import org.apache.streampipes.sdk.builder.adapter.SampleDataBuilder;
 import org.apache.streampipes.sdk.helpers.Labels;
 import org.apache.streampipes.sdk.helpers.Locales;
 
-import java.math.BigDecimal;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
@@ -109,7 +109,7 @@ public class MsSqlTablePollingAdapter implements StreamPipesAdapter, IPullAdapte
     List<String> sequenceDependencies = new java.util.ArrayList<>(connectionDependencies);
     sequenceDependencies.add(TABLE_KEY);
 
-    return AdapterConfigurationBuilder.create(ID, 0, MsSqlTablePollingAdapter::new)
+    return AdapterConfigurationBuilder.create(ID, 1, MsSqlTablePollingAdapter::new)
         .withLocales(Locales.EN)
         .withAssets(ExtensionAssetType.DOCUMENTATION, ExtensionAssetType.ICON)
         .requiredTextParameter(Labels.withId(HOST_KEY))
@@ -122,6 +122,8 @@ public class MsSqlTablePollingAdapter implements StreamPipesAdapter, IPullAdapte
         .requiredTextParameter(Labels.withId(TIMEZONE_KEY), ZoneOffset.UTC.getId())
         .requiredSingleValueSelectionFromContainer(Labels.withId(TABLE_KEY), connectionDependencies)
         .requiredSingleValueSelectionFromContainer(Labels.withId(SEQUENCE_COLUMN_KEY), sequenceDependencies)
+        .requiredParameterAsCollection(Labels.withId(MsSqlTablePollingConfig.TIE_BREAKERS_KEY),
+            StaticProperties.stringFreeTextProperty(Labels.withId("tie-breaker-column")))
         .requiredIntegerParameter(Labels.withId(POLLING_INTERVAL_SECONDS_KEY), 5)
         .requiredIntegerParameter(Labels.withId(BATCH_SIZE_KEY), DEFAULT_BATCH_SIZE)
         .requiredIntegerParameter(Labels.withId(MAX_ROWS_PER_POLL_KEY), DEFAULT_MAX_ROWS_PER_POLL)
@@ -145,7 +147,7 @@ public class MsSqlTablePollingAdapter implements StreamPipesAdapter, IPullAdapte
     MsSqlTablePollingClient client = new MsSqlTablePollingClient(config);
     client.validateConfiguration();
     List<MsSqlColumn> currentSchema;
-    Optional<BigDecimal> startupCursor;
+    Optional<MsSqlCursor> startupCursor;
     try (MsSqlPollingRowSource.PollSession startupSession = client.openSession()) {
       currentSchema = startupSession.currentSchema();
       startupCursor = startupSession.maximumSequence();

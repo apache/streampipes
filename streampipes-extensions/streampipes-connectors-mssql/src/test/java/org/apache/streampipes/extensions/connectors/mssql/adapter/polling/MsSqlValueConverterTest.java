@@ -35,25 +35,25 @@ class MsSqlValueConverterTest {
 
   @Test
   void normalizesDriverSpecificDecimalValuesToJsonNumbers() throws Exception {
-    MsSqlColumn column = new MsSqlColumn("MENGE", Types.DECIMAL, "decimal", 18, 3, false);
+    MsSqlColumn column = new MsSqlColumn("sample_amount", Types.DECIMAL, "decimal", 18, 3, false);
 
     Object converted = MsSqlValueConverter.convert(new NumericValue("108.000"), column);
 
     assertEquals(new BigDecimal("108.000"), converted);
     var jsonValue = JacksonSerializer.getObjectMapper()
-        .readTree(JacksonSerializer.getObjectMapper().writeValueAsString(Map.of("MENGE", converted)))
-        .get("MENGE");
+        .readTree(JacksonSerializer.getObjectMapper().writeValueAsString(Map.of("sample_amount", converted)))
+        .get("sample_amount");
     assertTrue(jsonValue.isNumber());
     assertEquals(0, new BigDecimal("108.000").compareTo(jsonValue.decimalValue()));
   }
 
   @Test
   void rejectsUnsupportedJdbcObjectsWithColumnAndJavaType() {
-    MsSqlColumn column = new MsSqlColumn("MENGE", Types.OTHER, "sql_variant", 0, 0, false);
+    MsSqlColumn column = new MsSqlColumn("sample_amount", Types.OTHER, "sql_variant", 0, 0, false);
 
     var exception = assertThrows(SQLException.class, () -> MsSqlValueConverter.convert(new Object(), column));
 
-    assertTrue(exception.getMessage().contains("MENGE"));
+    assertTrue(exception.getMessage().contains("sample_amount"));
     assertTrue(exception.getMessage().contains(Object.class.getName()));
   }
 
