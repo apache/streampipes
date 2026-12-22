@@ -58,7 +58,7 @@
         <commons-text.version>1.15.0</commons-text.version>
         <disruptor.version>3.4.2</disruptor.version>
         <ditto-client.version>3.9.0</ditto-client.version>
-        <error-prone.version>2.53.0</error-prone.version>
+        <error-prone.version>2.54.0</error-prone.version>
         <google-maps-services.version>2.2.0</google-maps-services.version>
         <graalvm.js.version>25.6.5.1</graalvm.js.version>
         <grpc.version>1.86.0</grpc.version>
