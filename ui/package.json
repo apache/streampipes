@@ -76,7 +76,7 @@
     "ngx-color-picker": "^20.1.1",
     "ngx-echarts": "^22.0.0",
     "ngx-markdown": "^22.1.1",
-    "ngx-monaco-editor-v2": "^22.0.5",
+    "ngx-monaco-editor-v2": "^22.0.6",
     "ngx-quill": "^31.0.1",
     "quill": "^2.0.3",
     "roboto-fontface": "0.10.0",
