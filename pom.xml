@@ -42,7 +42,7 @@
         <spring-boot.version>4.2.0</spring-boot.version>
         <plc4x.version>0.13.1</plc4x.version>
 
-        <apache-poi.version>6.0.0</apache-poi.version>
+        <apache-poi.version>6.0.1</apache-poi.version>
         <apache-sis-referencing.version>1.7</apache-sis-referencing.version>
         <antlr4.version>4.13.2</antlr4.version>
         <bcprov-jdk18on.version>1.87</bcprov-jdk18on.version>
@@ -69,32 +69,32 @@
         <!-- converges kafka-clients (Spring Boot BOM, 1.11.2) with iotdb-session and tsfile (1.10.1); revisit when IoTDB or TsFile is bumped -->
         <lz4-java.version>1.16.0</lz4-java.version>
         <eclipse.milo.version>1.2.0</eclipse.milo.version>
-        <httpclient.version>4.5.13</httpclient.version>
-        <httpcore.version>4.4.9</httpcore.version>
+        <httpclient.version>4.5.14</httpclient.version>
+        <httpcore.version>4.4.16</httpcore.version>
         <influxdb.version>2.25</influxdb.version>
         <inlong.version>2.4.0</inlong.version>
-        <iotdb.version>2.0.11</iotdb.version>
+        <iotdb.version>2.0.12</iotdb.version>
         <jts-core.version>1.20.0</jts-core.version>
         <milvus-sdk-java.version>2.5.10</milvus-sdk-java.version>
         <mqtt-client.version>1.4.2</mqtt-client.version>
         <nats.version>2.27.0</nats.version>
         <okhttp.version>4.12.1</okhttp.version>
-        <opennlp.version>3.0.0</opennlp.version>
+        <opennlp.version>3.0.1</opennlp.version>
         <parquet.version>1.18.2</parquet.version>
         <protobuf.version>4.37.0</protobuf.version>
         <pulsar.version>5.0.1</pulsar.version>
-        <qdrant-java-client.version>1.20.0</qdrant-java-client.version>
+        <qdrant-java-client.version>1.20.1</qdrant-java-client.version>
         <plc4x.version>0.13.1</plc4x.version>
 
-        <rocketmq.version>5.2.0</rocketmq.version>
+        <rocketmq.version>5.2.2</rocketmq.version>
         <jsrosbridge.version>0.2.0</jsrosbridge.version>
         <s3.version>2.61.0</s3.version>
-        <siddhi.version>5.1.27</siddhi.version>
-        <simple-java-mail.version>9.3.2</simple-java-mail.version>
+        <siddhi.version>5.1.35</siddhi.version>
+        <simple-java-mail.version>9.3.11</simple-java-mail.version>
         <slack-api.version>1.4.0</slack-api.version>
         <springdoc.version>3.3.0</springdoc.version>
-        <swagger.version>2.2.55</swagger.version>
-        <tsfile.version>2.4.0</tsfile.version>
+        <swagger.version>2.2.56</swagger.version>
+        <tsfile.version>2.5.0</tsfile.version>
         <xz.version>1.13</xz.version>
 
         <!-- streampipes-maven-plugin -->
@@ -102,26 +102,28 @@
         <maven.version>3.8.7</maven.version>
         <maven-plugin-annotations.version>3.16.0</maven-plugin-annotations.version>
         <plexus-component-annotations.version>2.2.0</plexus-component-annotations.version>
-        <plexus-interactivity-api.version>1.6.0</plexus-interactivity-api.version>
+        <plexus-interactivity-api.version>1.6.1</plexus-interactivity-api.version>
         <plexus-utils.version>4.3.0</plexus-utils.version>
 
 
         <!-- dependency convergence -->
         <commons-net.version>3.13.0</commons-net.version>
         <javassist.version>3.33.0-GA</javassist.version>
+        <!-- converges proton-j below azure-core-amqp (0.35.0) and qpid-proton-j-extensions (0.34.1) -->
+        <proton-j.version>0.35.0</proton-j.version>
         <woodstox.version>7.1.1</woodstox.version>
         <hdrhistogram.version>2.2.2</hdrhistogram.version>
-        <istack-runtime.version>4.2.0</istack-runtime.version>
+        <istack-runtime.version>4.2.1</istack-runtime.version>
         <javax.xml.bind.version>2.3.1</javax.xml.bind.version>
-        <jakarta.xml.bind-api.version>4.0.2</jakarta.xml.bind-api.version>
+        <jakarta.xml.bind-api.version>4.0.6</jakarta.xml.bind-api.version>
         <jaxb-runtime.version>2.3.9</jaxb-runtime.version>
         <jakarta-jaxb-runtime.version>4.0.6</jakarta-jaxb-runtime.version>
-        <jakarta-activation.version>2.1.3</jakarta-activation.version>
+        <jakarta-activation.version>2.1.4</jakarta-activation.version>
         <java-websocket.version>1.6.0</java-websocket.version>
         <javax-websocket-api.version>1.1</javax-websocket-api.version>
         <jetbrains.version>26.1.0</jetbrains.version>
         <snakeyaml.version>3.2</snakeyaml.version>
-        <vertx.version>5.2.3</vertx.version>
+        <vertx.version>5.2.4</vertx.version>
 
         <maven.compiler.source>25</maven.compiler.source>
         <maven.compiler.target>25</maven.compiler.target>
@@ -137,7 +139,7 @@
         <extra-enforcer-rules.version>1.14.0</extra-enforcer-rules.version>
         <formatter-maven-plugin.version>2.29.0</formatter-maven-plugin.version>
         <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
-        <maven-shade-plugin.version>3.6.0</maven-shade-plugin.version>
+        <maven-shade-plugin.version>3.6.2</maven-shade-plugin.version>
 
         <minimalMavenBuildVersion>3.8</minimalMavenBuildVersion>
         <typescript-generator-maven-plugin.version>3.2.1263</typescript-generator-maven-plugin.version>
@@ -177,7 +179,7 @@
             <dependency>
                 <groupId>com.azure</groupId>
                 <artifactId>azure-sdk-bom</artifactId>
-                <version>1.3.4</version>
+                <version>1.3.10</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -906,6 +908,11 @@
 
 
             <!--dependency convergence -->
+            <dependency>
+                <groupId>org.apache.qpid</groupId>
+                <artifactId>proton-j</artifactId>
+                <version>${proton-j.version}</version>
+            </dependency>
             <dependency>
                 <groupId>org.javassist</groupId>
                 <artifactId>javassist</artifactId>

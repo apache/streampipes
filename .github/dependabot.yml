@@ -17,7 +17,8 @@
 # - Dependabot runs once a week, on Monday at 03:00 (Europe/Berlin).
 # - Minor updates of libraries and all major updates arrive as individual PRs
 #   so they can be reviewed on their own. Patch releases of libraries (Maven,
-#   npm, pip) arrive as one grouped PR per ecosystem (Spring Boot apart),
+#   npm, pip) arrive as one grouped PR per ecosystem (Spring Boot and the
+#   IoTDB client apart),
 #   minor and patch updates of GitHub's own actions as one, and minor and patch
 #   updates of the UI development tooling as one grouped PR, to keep the
 #   number of PRs manageable.
@@ -51,16 +52,22 @@ updates:
       # on, otherwise dependency convergence fails; it is raised by hand together
       # with iotdb.version
       - dependency-name: "org.apache.tsfile:*"
+      # siddhi-execution-list 1.0.2 cannot be resolved: its parent POM
+      # (siddhi-execution-list-parent 1.0.2) is not on Maven Central
+      - dependency-name: "io.siddhi.extension.execution.list:siddhi-execution-list"
+        versions: [ "1.0.2" ]
     groups:
       # All patch updates of a week arrive as one pull request, except
-      # Spring Boot
+      # Spring Boot and the IoTDB client
       patches:
         patterns:
           - "*"
         # A Spring Boot patch moves many managed versions at once and gets
-        # its own pull request
+        # its own pull request. The IoTDB client is raised together with
+        # tsfile.version, so it gets its own pull request as well.
         exclude-patterns:
           - "org.springframework.boot:*"
+          - "org.apache.iotdb:*"
         update-types:
           - "patch"
     # The Maven backlog is large (~50 pending updates per run); a low limit lets
