@@ -386,7 +386,8 @@ export class ChartBtns {
     }
 
     public static datasetOption(name: string) {
-        return cy.dataCy('chart-dataset-' + name);
+        // dataset names may contain spaces, which an unquoted attribute selector rejects
+        return cy.dataCy(CSS.escape('chart-dataset-' + name));
     }
 
     public static clearDatasetSearch() {
@@ -406,7 +407,7 @@ export class ChartBtns {
     }
 
     public static linkedDataset(name: string) {
-        return cy.dataCy('chart-asset-dataset-' + name);
+        return cy.dataCy(CSS.escape('chart-asset-dataset-' + name));
     }
 
     public static deselectFields() {
