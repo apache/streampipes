@@ -104,7 +104,7 @@ optional = true
 [tool.poetry.group.stubs.dependencies]
 pandas-stubs = ">=2.3,<3"
 types-Jinja2 = "2.11.9"
-types-requests = "2.33.0.20260402"
+types-requests = "2.33.0.20261030"
 
 [tool.poetry.group.deployment]
 optional = true
