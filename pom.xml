@@ -94,7 +94,7 @@
         <slack-api.version>1.4.0</slack-api.version>
         <springdoc.version>3.3.0</springdoc.version>
         <swagger.version>2.2.56</swagger.version>
-        <tsfile.version>2.4.0</tsfile.version>
+        <tsfile.version>2.5.0</tsfile.version>
         <xz.version>1.13</xz.version>
 
         <!-- streampipes-maven-plugin -->
@@ -109,6 +109,8 @@
         <!-- dependency convergence -->
         <commons-net.version>3.13.0</commons-net.version>
         <javassist.version>3.33.0-GA</javassist.version>
+        <!-- converges proton-j below azure-core-amqp (0.35.0) and qpid-proton-j-extensions (0.34.1) -->
+        <proton-j.version>0.35.0</proton-j.version>
         <woodstox.version>7.1.1</woodstox.version>
         <hdrhistogram.version>2.2.2</hdrhistogram.version>
         <istack-runtime.version>4.2.1</istack-runtime.version>
@@ -906,6 +908,11 @@
 
 
             <!--dependency convergence -->
+            <dependency>
+                <groupId>org.apache.qpid</groupId>
+                <artifactId>proton-j</artifactId>
+                <version>${proton-j.version}</version>
+            </dependency>
             <dependency>
                 <groupId>org.javassist</groupId>
                 <artifactId>javassist</artifactId>
