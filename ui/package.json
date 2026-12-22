@@ -83,7 +83,7 @@
     "rxjs": "^7.8.2",
     "stream-browserify": "3.0.0",
     "supercluster": "^9.1.0",
-    "swagger-ui-dist": "5.33.0",
+    "swagger-ui-dist": "5.36.0",
     "tslib": "^2.6.2",
     "zone.js": "~0.16.3"
   },
