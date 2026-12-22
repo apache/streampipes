@@ -20,14 +20,13 @@ package org.apache.streampipes.rest.impl.connect;
 
 import org.apache.streampipes.commons.exceptions.NoServiceEndpointsAvailableException;
 import org.apache.streampipes.connect.transformer.api.TransformationEngines;
-import org.apache.streampipes.manager.execution.endpoint.ExtensionsServiceEndpointUtils;
+import org.apache.streampipes.loadbalance.placement.ExtensionPlacement;
+import org.apache.streampipes.loadbalance.placement.PlacementRequest;
 import org.apache.streampipes.model.connect.ScriptMetadata;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
 import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceRegistration;
 import org.apache.streampipes.rest.security.AuthConstants;
 import org.apache.streampipes.svcdiscovery.api.ISpServiceDiscovery;
-import org.apache.streampipes.svcdiscovery.api.model.DefaultSpServiceTypes;
-import org.apache.streampipes.svcdiscovery.api.model.SpServiceUrlProvider;
 
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -54,14 +53,9 @@ public class TransformationScriptLanguageResource {
   public List<ScriptMetadata> getAll(@RequestBody AdapterDescription adapterDescription) throws
                                                                                          NoServiceEndpointsAvailableException {
     var languagesSupportedByCore = TransformationEngines.INSTANCE.getAvailableEngineMetadata();
-    var matchingServices = serviceDiscovery.getService(
-        DefaultSpServiceTypes.EXT, true,
-        ExtensionsServiceEndpointUtils.getDesiredServiceTags(
-            adapterDescription.getAppId(),
-            SpServiceUrlProvider.ADAPTER,
-            adapterDescription.getDeploymentConfiguration()
-                              .getDesiredServiceTags()
-        )
+    var matchingServices = ExtensionPlacement.candidates(
+        serviceDiscovery.findAll(),
+        PlacementRequest.forAdapter(adapterDescription)
     );
 
     if (!matchingServices.isEmpty()) {

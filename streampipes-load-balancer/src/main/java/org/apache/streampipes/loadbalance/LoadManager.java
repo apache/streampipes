@@ -105,10 +105,15 @@ public class LoadManager {
    *
    * @param serviceRegistrations Available service registrations
    * @param labels Labels for service selection
-   * @return Selected service registration
+   * @return Selected service registration, {@code null} if there is no service to select from
    */
   public static SpServiceRegistration allocation(List<SpServiceRegistration> serviceRegistrations,
                                                  List<String> labels) {
+    if (serviceRegistrations == null || serviceRegistrations.isEmpty()) {
+      // The selectors reject an empty list. Callers treat null as "no service available", which
+      // is a regular outcome for an element restricted to service tags.
+      return null;
+    }
     if (!environment.getLoadManagerEnable().getValueOrDefault() || loadBalancer == null) {
       return serviceRegistrations.isEmpty() ? null : serviceRegistrations.get(0);
     }

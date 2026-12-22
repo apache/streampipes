@@ -21,13 +21,14 @@
         [(ngModel)]="deploymentMode"
         (change)="handleSelectionChange($event)"
     >
-        <mat-radio-button value="all">{{
+        <mat-radio-button value="all" data-cy="deployment-mode-all">{{
             'Any available service' | translate
         }}</mat-radio-button>
         <mat-radio-button
             value="filter"
+            data-cy="deployment-mode-filter"
             [disabled]="
-                deploymentMode === 'all' && availableServiceTags.length === 0
+                deploymentMode === 'all' && selectableServiceTags.length === 0
             "
         >
             {{ 'Restrict to service tags' | translate }}
@@ -36,16 +37,40 @@
 
     @if (deploymentMode === 'filter') {
         <div class="mt-10 flex-col flex-100">
-            <sp-form-field [level]="3" label="Service Tags">
+            <sp-form-field [level]="3" [label]="'Service Tags' | translate">
                 <sp-search-select
-                    [items]="availableServiceTags"
+                    [items]="selectableServiceTags"
                     [value]="deploymentConfiguration.desiredServiceTags"
                     [multiple]="true"
                     [placeholder]="'Add service tag' | translate"
+                    dataCy="deployment-service-tags"
                     (valueChange)="onServiceTagsChange($event)"
                 >
                 </sp-search-select>
             </sp-form-field>
+            @if (!hasDesiredServiceTags) {
+                <div
+                    class="mt-10 text-sm"
+                    data-cy="deployment-no-tags-hint"
+                    role="status"
+                >
+                    {{
+                        'No service tag selected: any available service is used.'
+                            | translate
+                    }}
+                </div>
+            }
+            @if (unavailableServiceTags.length > 0) {
+                <sp-alert-banner
+                    class="mt-10"
+                    type="warning"
+                    [title]="
+                        'No running service has the service tags: {{tags}}'
+                            | translate: { tags: unavailableServiceTagNames }
+                    "
+                >
+                </sp-alert-banner>
+            }
         </div>
     }
 </div>

@@ -17,22 +17,21 @@
  */
 package org.apache.streampipes.loadbalance.unit;
 
+import org.apache.streampipes.loadbalance.placement.ExtensionPlacement;
+import org.apache.streampipes.loadbalance.placement.PlacementRequest;
 import org.apache.streampipes.model.base.InvocableStreamPipesEntity;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
 import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceRegistration;
-import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceStatus;
 import org.apache.streampipes.model.graph.DataProcessorInvocation;
 import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.model.loadbalancer.LoadBalanceResourceUnit;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.svcdiscovery.api.ISpServiceDiscovery;
-import org.apache.streampipes.svcdiscovery.api.model.SpServiceUrlProvider;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -193,7 +192,7 @@ public class PipelineElementPartitioner {
 
     List<SpServiceRegistration> allServices = serviceDiscovery.findAll();
     List<SpServiceRegistration> compatibleServices = findCompatibleServices(
-        SpServiceUrlProvider.ADAPTER.getServiceTag(adapter.getAppId()).asString(),
+        PlacementRequest.forAdapter(adapter),
         allServices);
 
     return new AdapterResourceUnitWithServices(resourceUnit, compatibleServices);
@@ -218,7 +217,7 @@ public class PipelineElementPartitioner {
         partitioner.makeSet(elementId);
         
         List<SpServiceRegistration> services = findCompatibleServices(
-          SpServiceUrlProvider.DATA_SINK.getServiceTag(sink.getAppId()).asString(),
+          PlacementRequest.forPipelineElement(sink),
           allServices);
         elementCompatibleServices.put(elementId, services);
       }
@@ -232,7 +231,7 @@ public class PipelineElementPartitioner {
         partitioner.makeSet(elementId);
         
         List<SpServiceRegistration> services = findCompatibleServices(
-          SpServiceUrlProvider.DATA_PROCESSOR.getServiceTag(processor.getAppId()).asString(),
+          PlacementRequest.forPipelineElement(processor),
           allServices);
         elementCompatibleServices.put(elementId, services);
       }
@@ -341,27 +340,16 @@ public class PipelineElementPartitioner {
   }
 
   /**
-   * Find services compatible with the given tag
+   * Find the healthy services the request can be placed on, sorted by service id
    */
   public static List<SpServiceRegistration> findCompatibleServices(
-      String serviceTag,
+      PlacementRequest request,
       List<SpServiceRegistration> allServices) {
 
-    return allServices.stream()
-        .filter(service -> service.getStatus() != SpServiceStatus.UNHEALTHY)
-        .filter(s-> filtersSupported(s, serviceTag))
+    return ExtensionPlacement.candidates(allServices, request).stream()
         .sorted(Comparator.comparing(SpServiceRegistration::getSvcId))
         .collect(Collectors.toList());
   }
-
-  private static boolean filtersSupported(SpServiceRegistration service,
-                                          String tag) {
-    return new HashSet<>(service.getTags())
-      .stream()
-      .anyMatch(t -> t.asString().equals(tag));
-  }
-
-
 
   /**
    * Check if two service lists are equal
