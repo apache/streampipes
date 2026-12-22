@@ -41,7 +41,7 @@ describe('Filter audit log', () => {
             UserRole.ROLE_DATA_EXPLORER_ADMIN,
         );
         // A chart can only be saved with a dataset, so the chart owner needs access to it.
-        // Changing permissions does not write an audit event.
+        // Granting the permission is audited as dataset.edit.
         DatasetUtils.authorizeUserOnDataset(adapterName, chartOwner.email);
 
         UserUtils.switchUser(chartOwner);
@@ -59,8 +59,8 @@ describe('Filter audit log', () => {
         ConfigurationBtns.auditApplyFiltersBtn()
             .should('not.be.disabled')
             .click();
-        //adapter.create, adapter.start, auth.login, auth.login, auth.logout, auth.logout, pipeline.create, pipeline.start, dataset.create, chart.create
-        ConfigurationBtns.auditLogRows().should('have.length', 10);
+        //adapter.create, adapter.start, auth.login, auth.login, auth.logout, auth.logout, pipeline.create, pipeline.start, dataset.create, dataset.edit, chart.create
+        ConfigurationBtns.auditLogRows().should('have.length', 11);
     });
 
     it('filters events by type', () => {
@@ -83,8 +83,8 @@ describe('Filter audit log', () => {
         ConfigurationBtns.auditApplyFiltersBtn()
             .should('not.be.disabled')
             .click();
-        //adapter.create, adapter.start, auth.login, auth.logout, pipeline.create, pipeline.start, dataset.create
-        ConfigurationBtns.auditLogRows().should('have.length', 7);
+        //adapter.create, adapter.start, auth.login, auth.logout, pipeline.create, pipeline.start, dataset.create, dataset.edit
+        ConfigurationBtns.auditLogRows().should('have.length', 8);
     });
 
     it('filters events by outcome', () => {
@@ -93,7 +93,7 @@ describe('Filter audit log', () => {
         ConfigurationBtns.auditApplyFiltersBtn()
             .should('not.be.disabled')
             .click();
-        //adapter.create, adapter.start, auth.login, auth.login, auth.logout, auth.logout, pipeline.create, pipeline.start, dataset.create, chart.create
-        ConfigurationBtns.auditLogRows().should('have.length', 10);
+        //adapter.create, adapter.start, auth.login, auth.login, auth.logout, auth.logout, pipeline.create, pipeline.start, dataset.create, dataset.edit, chart.create
+        ConfigurationBtns.auditLogRows().should('have.length', 11);
     });
 });
