@@ -20,6 +20,7 @@ import { ConfigurationBtns } from '../../../support/utils/configuration/Configur
 import { ConfigurationUtils } from '../../../support/utils/configuration/ConfigurationUtils';
 import { ConnectUtils } from '../../../support/utils/connect/ConnectUtils';
 import { ChartUtils } from '../../../support/utils/chart/ChartUtils';
+import { DatasetUtils } from '../../../support/utils/dataset/DatasetUtils';
 import { UserUtils } from '../../../support/utils/UserUtils';
 import { UserRole } from '../../../../src/app/core/auth/user-role.enum';
 import { User } from '../../../support/model/User';
@@ -39,9 +40,12 @@ describe('Filter audit log', () => {
             'auditLogChartOwner',
             UserRole.ROLE_DATA_EXPLORER_ADMIN,
         );
+        // A chart can only be saved with a dataset, so the chart owner needs access to it.
+        // Changing permissions does not write an audit event.
+        DatasetUtils.authorizeUserOnDataset(adapterName, chartOwner.email);
+
         UserUtils.switchUser(chartOwner);
-        ChartUtils.goToDataset();
-        ChartUtils.createAndEditChart();
+        ChartUtils.createTableChart(adapterName, true);
         ChartUtils.saveChartConfiguration(false, false, chartName);
 
         UserUtils.switchUser(UserUtils.adminUser);
