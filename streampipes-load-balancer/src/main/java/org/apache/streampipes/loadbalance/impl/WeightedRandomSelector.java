@@ -22,21 +22,30 @@ import org.apache.streampipes.model.base.InvocableStreamPipesEntity;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
 import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceRegistration;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
+import java.time.Clock;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.OptionalInt;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.stream.Collectors;
+import java.util.function.DoubleSupplier;
+import java.util.function.Function;
 
 /**
- * Weighted random service selector using A-Res algorithm
+ * Prefer lower reported weights. Use registration weights only if no candidate has a usable report.
  */
 public class WeightedRandomSelector implements ExtensionServiceSelector {
 
-  private static final Logger log = LoggerFactory.getLogger(WeightedRandomSelector.class);
+  private final ServiceWeightCache weights;
+  private final DoubleSupplier random;
+
+  public WeightedRandomSelector() {
+    this(Clock.systemUTC(), () -> ThreadLocalRandom.current().nextDouble());
+  }
+
+  WeightedRandomSelector(Clock clock, DoubleSupplier random) {
+    this.weights = new ServiceWeightCache(clock);
+    this.random = random;
+  }
 
   @Override
   public SpServiceRegistration select(List<SpServiceRegistration> availableServices,
@@ -45,77 +54,54 @@ public class WeightedRandomSelector implements ExtensionServiceSelector {
       throw new IllegalArgumentException("Available services list cannot be null or empty");
     }
 
-    SpServiceRegistration selectedService;
     if (labels != null && !labels.isEmpty()) {
-      List<SpServiceRegistration> affinityServices = filterServices(availableServices, labels);
+      var affinityServices = availableServices.stream()
+          .filter(service -> service.getLabels() != null && service.getLabels().stream().anyMatch(labels::contains))
+          .toList();
       if (!affinityServices.isEmpty()) {
-        selectedService = aResAlgorithm(affinityServices);
-      } else {
-        selectedService = aResAlgorithm(availableServices);
-      }
-    } else {
-      selectedService = aResAlgorithm(availableServices);
-    }
-    return selectedService;
-  }
-
-  /**
-   * Filter services that contain any of the specified labels
-   * 
-   * @param availableServices List of available services
-   * @param labels Labels to filter by
-   * @return Filtered list of services
-   */
-  private List<SpServiceRegistration> filterServices(List<SpServiceRegistration> availableServices,
-                                                     List<String> labels) {
-    return availableServices.stream()
-        .filter(service -> containsAnyLabel(service.getLabels(), labels))
-        .collect(Collectors.toList());
-  }
-
-  /**
-   * Check if any label from the list is contained in the service properties
-   * 
-   * @param serviceLabels Service labels
-   * @param labels Labels to check
-   * @return True if any label matches
-   */
-  private static boolean containsAnyLabel(Set<String> serviceLabels, List<String> labels) {
-    return serviceLabels.stream().anyMatch(labels::contains);
-  }
-
-  /**
-   * A-Res (Acceptance-Rejection) algorithm for weighted random selection
-   * 
-   * @param availableServices List of available services
-   * @return Selected service
-   */
-  private SpServiceRegistration aResAlgorithm(List<SpServiceRegistration> availableServices) {
-    SpServiceRegistration result = availableServices.get(0);
-    double minK = Double.MAX_VALUE;
-
-    for (SpServiceRegistration service : availableServices) {
-      double ki =
-          Math.pow(ThreadLocalRandom.current().nextDouble(), (double) 1 / service.getWeight());
-      if (ki < minK) {
-        minK = ki;
-        result = service;
+        return selectWeighted(affinityServices);
       }
     }
+    return selectWeighted(availableServices);
+  }
 
-    return result;
+  private SpServiceRegistration selectWeighted(List<SpServiceRegistration> candidates) {
+    if (candidates.size() == 1) {
+      return candidates.getFirst();
+    }
+    var selected = draw(candidates, weights::get);
+    return selected != null ? selected : draw(candidates, service -> OptionalInt.of(service.getWeight()));
+  }
+
+  private SpServiceRegistration draw(List<SpServiceRegistration> candidates,
+                                     Function<SpServiceRegistration, OptionalInt> weightOf) {
+    SpServiceRegistration selected = null;
+    double minKey = Double.POSITIVE_INFINITY;
+    for (var service : candidates) {
+      var weight = weightOf.apply(service);
+      if (weight.isEmpty()) {
+        continue;
+      }
+      // Smaller weights favor smaller keys. A zero sample must not win every draw.
+      double key = Math.pow(random.getAsDouble(), 1.0 / Math.max(1, weight.getAsInt()));
+      if (key < minKey) {
+        minKey = key;
+        selected = service;
+      }
+    }
+    return selected;
   }
 
   @Override
   public Map<SpServiceRegistration, List<InvocableStreamPipesEntity>> allocateSinksAndProcessors(List<InvocableStreamPipesEntity> sinksAndProcessors,
                                                                                                  List<SpServiceRegistration> availableServices) {
-    return ServiceAllocation.allocate(sinksAndProcessors, availableServices, this::aResAlgorithm);
+    return ServiceAllocation.allocate(sinksAndProcessors, availableServices, this::selectWeighted);
   }
 
   @Override
   public Map<SpServiceRegistration, List<AdapterDescription>> allocateAdapters(List<AdapterDescription> adapters,
                                                                                List<SpServiceRegistration> availableServices) {
-    return ServiceAllocation.allocate(adapters, availableServices, this::aResAlgorithm);
+    return ServiceAllocation.allocate(adapters, availableServices, this::selectWeighted);
   }
 
 }
