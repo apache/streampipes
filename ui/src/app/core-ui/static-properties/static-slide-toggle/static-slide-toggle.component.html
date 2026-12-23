@@ -23,8 +23,7 @@
             formControlName="{{ fieldName }}"
             color="accent"
             [attr.data-cy]="fieldName"
-        >
-            {{ staticProperty.description }}
-        </mat-slide-toggle>
+            [aria-label]="staticProperty.label"
+        />
     </div>
 </div>
