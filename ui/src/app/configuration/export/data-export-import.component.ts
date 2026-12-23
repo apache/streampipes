@@ -18,6 +18,7 @@
 
 import {
     Component,
+    OnDestroy,
     OnInit,
     inject,
     ChangeDetectionStrategy,
@@ -37,14 +38,17 @@ import {
     ExportItem,
     GenericStorageService,
     LabelsService,
+    OverviewExport,
     SpAsset,
     SpAssetModel,
     SpLabel,
 } from '@streampipes/platform-services';
+import { FormsModule } from '@angular/forms';
 import { MatCheckbox, MatCheckboxChange } from '@angular/material/checkbox';
 import { SpDataExportDialogComponent } from './export-dialog/data-export-dialog.component';
 import { ExportProviderConfigurationComponent } from './export-provider-configuration/export-provider-configuration.component';
 import { SpDataImportDialogComponent } from './import-dialog/data-import-dialog.component';
+import { DataExportService } from './data-export.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MatButton } from '@angular/material/button';
 import { forkJoin, Observable } from 'rxjs';
@@ -62,6 +66,7 @@ interface AssetReferenceExportItems {
     styleUrls: ['./data-export-import.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
+        FormsModule,
         SplitSectionComponent,
         MatCheckbox,
         MatButton,
@@ -70,7 +75,9 @@ interface AssetReferenceExportItems {
         ExportProviderConfigurationComponent,
     ],
 })
-export class SpDataExportImportComponent implements OnInit {
+export class SpDataExportImportComponent implements OnInit, OnDestroy {
+    private static readonly REVOKE_URL_DELAY_MS = 1000;
+
     private breadcrumbService = inject(SpBreadcrumbService);
     private assetManagementService = inject(AssetManagementService);
     private genericStorageService = inject(GenericStorageService);
@@ -78,9 +85,12 @@ export class SpDataExportImportComponent implements OnInit {
     private dialogService = inject(DialogService);
     private tabService = inject(SpConfigurationTabsService);
     private translateService = inject(TranslateService);
+    private dataExportService = inject(DataExportService);
 
     assets: SpAssetModel[] = [];
     selectedAssets: string[] = [];
+    includeAdapterConfig = false;
+    private revokeUrlTimers = new Set<ReturnType<typeof setTimeout>>();
 
     ngOnInit(): void {
         this.breadcrumbService.updateBreadcrumb([
@@ -88,6 +98,11 @@ export class SpDataExportImportComponent implements OnInit {
             { label: this.tabService.getTabTitle('export') },
         ]);
         this.loadAssets();
+    }
+
+    ngOnDestroy(): void {
+        this.revokeUrlTimers.forEach(timer => clearTimeout(timer));
+        this.revokeUrlTimers.clear();
     }
 
     loadAssets(): void {
@@ -142,6 +157,36 @@ export class SpDataExportImportComponent implements OnInit {
         });
 
         dialogRef.afterClosed().subscribe(() => {});
+    }
+
+    exportOverview(): void {
+        this.dataExportService
+            .getOverviewExport(this.includeAdapterConfig)
+            .subscribe(overview => {
+                this.downloadOverviewFile(overview);
+            });
+    }
+
+    private downloadOverviewFile(overview: OverviewExport): void {
+        const blob = new Blob([JSON.stringify(overview, null, 2)], {
+            type: 'application/json',
+        });
+        const url = window.URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+
+        anchor.href = url;
+        anchor.download = 'streampipes-overview-export.json';
+        anchor.style.display = 'none';
+        document.body.appendChild(anchor);
+
+        anchor.click();
+
+        anchor.remove();
+        const timer = setTimeout(() => {
+            window.URL.revokeObjectURL(url);
+            this.revokeUrlTimers.delete(timer);
+        }, SpDataExportImportComponent.REVOKE_URL_DELAY_MS);
+        this.revokeUrlTimers.add(timer);
     }
 
     openImportDialog(): void {

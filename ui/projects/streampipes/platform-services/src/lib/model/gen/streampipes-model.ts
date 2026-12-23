@@ -4972,6 +4972,136 @@ export type ValueTransformationRuleDescriptionUnion =
     | CorrectionValueTransformationRuleDescription
     | RegexTransformationRuleDescription;
 
+export class OverviewEntry {
+    createdAt: number;
+    createdAtFormatted: string;
+    id: string;
+    name: string;
+    owner: string;
+
+    static fromData(
+        data: OverviewEntry,
+        target?: OverviewEntry,
+    ): OverviewEntry {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new OverviewEntry();
+        instance.createdAt = data.createdAt;
+        instance.createdAtFormatted = data.createdAtFormatted;
+        instance.id = data.id;
+        instance.name = data.name;
+        instance.owner = data.owner;
+        return instance;
+    }
+}
+
+export class AdapterOverviewEntry extends OverviewEntry {
+    adapterType: string;
+    configuration: { [index: string]: any };
+    running: boolean;
+
+    static fromData(
+        data: AdapterOverviewEntry,
+        target?: AdapterOverviewEntry,
+    ): AdapterOverviewEntry {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new AdapterOverviewEntry();
+        super.fromData(data, instance);
+        instance.adapterType = data.adapterType;
+        instance.configuration = data.configuration;
+        instance.running = data.running;
+        return instance;
+    }
+}
+
+export class ChartOverviewEntry extends OverviewEntry {
+    widgetType: string;
+
+    static fromData(
+        data: ChartOverviewEntry,
+        target?: ChartOverviewEntry,
+    ): ChartOverviewEntry {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new ChartOverviewEntry();
+        super.fromData(data, instance);
+        instance.widgetType = data.widgetType;
+        return instance;
+    }
+}
+
+export class DashboardOverviewEntry extends OverviewEntry {
+    widgetCount: number;
+
+    static fromData(
+        data: DashboardOverviewEntry,
+        target?: DashboardOverviewEntry,
+    ): DashboardOverviewEntry {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new DashboardOverviewEntry();
+        super.fromData(data, instance);
+        instance.widgetCount = data.widgetCount;
+        return instance;
+    }
+}
+
+export class PipelineOverviewEntry extends OverviewEntry {
+    running: boolean;
+
+    static fromData(
+        data: PipelineOverviewEntry,
+        target?: PipelineOverviewEntry,
+    ): PipelineOverviewEntry {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new PipelineOverviewEntry();
+        super.fromData(data, instance);
+        instance.running = data.running;
+        return instance;
+    }
+}
+
+export class OverviewExport {
+    adapters: AdapterOverviewEntry[];
+    charts: ChartOverviewEntry[];
+    dashboards: DashboardOverviewEntry[];
+    generatedAt: number;
+    generatedAtFormatted: string;
+    pipelines: PipelineOverviewEntry[];
+
+    static fromData(
+        data: OverviewExport,
+        target?: OverviewExport,
+    ): OverviewExport {
+        if (!data) {
+            return data;
+        }
+        const instance = target || new OverviewExport();
+        instance.adapters = __getCopyArrayFn(AdapterOverviewEntry.fromData)(
+            data.adapters,
+        );
+        instance.charts = __getCopyArrayFn(ChartOverviewEntry.fromData)(
+            data.charts,
+        );
+        instance.dashboards = __getCopyArrayFn(DashboardOverviewEntry.fromData)(
+            data.dashboards,
+        );
+        instance.generatedAt = data.generatedAt;
+        instance.generatedAtFormatted = data.generatedAtFormatted;
+        instance.pipelines = __getCopyArrayFn(PipelineOverviewEntry.fromData)(
+            data.pipelines,
+        );
+        return instance;
+    }
+}
+
 function __getCopyArrayFn<T>(itemCopyFn: (item: T) => T): (array: T[]) => T[] {
     return (array: T[]) => __copyArray(array, itemCopyFn);
 }
