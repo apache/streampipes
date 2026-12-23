@@ -21,40 +21,75 @@
     [datasetNotFound]="datasetNotFound"
     [tabs]="tabs"
     activeLink="events"
+    [contentFlush]="true"
 >
     @if (dataset) {
-        <div class="events-tab-content flex-col gap-lg flex-100">
-            <div class="flex-row justify-end items-center gap-sm">
-                <mat-form-field
-                    appearance="outline"
-                    subscriptSizing="dynamic"
-                    class="event-limit-select"
+        <div class="events-tab-content flex-col gap-md flex-100">
+            <sp-secondary-toolbar [borderTop]="false">
+                <div
+                    class="data-toolbar flex-row flex-wrap items-center gap-sm"
                 >
-                    <mat-label>{{ 'Events' | translate }}</mat-label>
-                    <input
-                        matInput
-                        type="number"
-                        min="1"
-                        max="1000"
-                        [(ngModel)]="eventLimit"
-                        (change)="onEventLimitChange(eventLimit)"
-                        data-cy="dataset-details-event-limit"
-                    />
-                </mat-form-field>
-                <button
-                    mat-icon-button
-                    color="accent"
-                    [attr.aria-label]="'Refresh' | translate"
-                    [matTooltip]="'Refresh' | translate"
-                    [disabled]="loadingEvents"
-                    data-cy="dataset-details-refresh-events"
-                    (click)="refreshLatestEvents()"
-                >
-                    <mat-icon aria-hidden="true">{{
-                        loadingEvents ? 'hourglass_top' : 'refresh'
-                    }}</mat-icon>
-                </button>
-            </div>
+                    <sp-time-range-selector
+                        appearance="emphasized"
+                        [timeSettings]="timeSettings"
+                        [quickSelections]="quickSelections"
+                        [showIntervalSettings]="false"
+                        data-cy="dataset-data-time-range"
+                        (dateRangeEmitter)="onTimeRangeChange($event)"
+                    ></sp-time-range-selector>
+                    <sp-dataset-data-filter
+                        [columns]="columns"
+                        [applied]="appliedFilter"
+                        [disabled]="loadingEvents"
+                        (filterChange)="onFilterChange($event)"
+                    ></sp-dataset-data-filter>
+                    <span class="flex-1"></span>
+                    @if (canEdit) {
+                        <sp-dataset-data-edit-actions
+                            [saving]="saving"
+                            [pendingChangeCount]="edits.pendingChangeCount"
+                            [selectedRowCount]="edits.selectedRowIds.size"
+                            [replaceAvailable]="replaceableColumns.length > 0"
+                            (discard)="discardChanges()"
+                            (save)="saveChanges()"
+                            (deleteRows)="deleteSelectedRows()"
+                            (replace)="openReplaceDialog()"
+                        ></sp-dataset-data-edit-actions>
+                    }
+                    <mat-form-field class="form-field-small event-limit-select">
+                        <span matTextPrefix class="field-prefix">{{
+                            'Events' | translate
+                        }}</span>
+                        <input
+                            matInput
+                            type="number"
+                            min="1"
+                            max="2500"
+                            [attr.aria-label]="'Events' | translate"
+                            [(ngModel)]="eventLimit"
+                            (change)="onEventLimitChange(eventLimit)"
+                            data-cy="dataset-details-event-limit"
+                        />
+                    </mat-form-field>
+                </div>
+            </sp-secondary-toolbar>
+
+            @if (errorMessage) {
+                <sp-alert-banner
+                    type="error"
+                    [title]="errorMessage"
+                    data-cy="dataset-data-error"
+                ></sp-alert-banner>
+            }
+            @if (loadFailed) {
+                <sp-alert-banner
+                    type="error"
+                    [title]="'The data could not be loaded.' | translate"
+                    [description]="
+                        'Check the filter and try again.' | translate
+                    "
+                ></sp-alert-banner>
+            }
 
             <div class="events-preview-section flex-col">
                 @if (loadingEvents) {
@@ -67,99 +102,38 @@
                         ></sp-spinner>
                     </div>
                 } @else {
-                    <div
-                        class="preview-shell flex-col"
-                        data-cy="dataset-details-events-preview"
-                    >
-                        @if (rows.length > 0 && columns.length > 0) {
-                            <div
-                                class="preview-table-scroll"
-                                data-cy="dataset-details-events-table-scroll"
-                            >
-                                <table
-                                    class="preview-table"
-                                    data-cy="dataset-details-events-table"
-                                >
-                                    <thead>
-                                        <tr>
-                                            <th class="index-col">#</th>
-                                            @for (
-                                                column of columns;
-                                                track trackColumn(
-                                                    $index,
-                                                    column
-                                                )
-                                            ) {
-                                                <th
-                                                    [title]="
-                                                        displayColumnName(
-                                                            column
-                                                        )
-                                                    "
-                                                >
-                                                    {{
-                                                        displayColumnName(
-                                                            column
-                                                        )
-                                                    }}
-                                                </th>
-                                            }
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        @for (
-                                            row of rows;
-                                            track trackRow($index)
-                                        ) {
-                                            <tr>
-                                                <td class="index-col">
-                                                    {{ $index + 1 }}
-                                                </td>
-                                                @for (
-                                                    column of columns;
-                                                    track trackColumn(
-                                                        $index,
-                                                        column
-                                                    )
-                                                ) {
-                                                    <td
-                                                        [title]="
-                                                            stringify(
-                                                                row[column]
-                                                            )
-                                                        "
-                                                        [attr.data-cy]="
-                                                            'dataset-details-event-cell-' +
-                                                            column
-                                                        "
-                                                    >
-                                                        {{
-                                                            formatPreviewValue(
-                                                                column,
-                                                                row[column]
-                                                            )
-                                                        }}
-                                                    </td>
-                                                }
-                                            </tr>
-                                        }
-                                    </tbody>
-                                </table>
-                            </div>
-                        } @else {
-                            <div
-                                class="preview-empty flex-row justify-center items-center flex-1"
-                                data-cy="dataset-details-events-empty"
-                            >
-                                {{ 'No data available.' | translate }}
-                            </div>
-                        }
-                    </div>
+                    <sp-dataset-data-table
+                        [rows]="rows"
+                        [columns]="columns"
+                        [canEdit]="canEdit"
+                        [saving]="saving"
+                    ></sp-dataset-data-table>
+                }
+
+                @if (canEdit && rows.length > 0 && !loadingEvents) {
+                    <p class="edit-hint">
+                        {{
+                            'Double-click a value to change it, or select rows to delete them.'
+                                | translate
+                        }}
+                    </p>
                 }
 
                 <div
-                    class="create-chart-action flex-row justify-center items-center"
+                    class="create-chart-action flex-row justify-center items-center gap-sm"
                 >
+                    @if (hasOlderRows && rows.length > 0 && !loadingEvents) {
+                        <button
+                            mat-flat-button
+                            class="btn-secondary"
+                            [disabled]="loadingOlder"
+                            data-cy="dataset-data-load-older"
+                            (click)="loadOlderEvents()"
+                        >
+                            <mat-icon>expand_more</mat-icon>
+                            <span>{{ 'Load older events' | translate }}</span>
+                        </button>
+                    }
                     <button
                         mat-flat-button
                         color="accent"

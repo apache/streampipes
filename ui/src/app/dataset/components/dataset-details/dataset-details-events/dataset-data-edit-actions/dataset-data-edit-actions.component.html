@@ -1,0 +1,78 @@
+<!--
+~ Licensed to the Apache Software Foundation (ASF) under one or more
+~ contributor license agreements.  See the NOTICE file distributed with
+~ this work for additional information regarding copyright ownership.
+~ The ASF licenses this file to You under the Apache License, Version 2.0
+~ (the "License"); you may not use this file except in compliance with
+~ the License.  You may obtain a copy of the License at
+~
+~    http://www.apache.org/licenses/LICENSE-2.0
+~
+~ Unless required by applicable law or agreed to in writing, software
+~ distributed under the License is distributed on an "AS IS" BASIS,
+~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+~ See the License for the specific language governing permissions and
+~ limitations under the License.
+~
+-->
+
+<div
+    class="flex-row flex-wrap items-center gap-sm"
+    data-cy="dataset-data-edit-bar"
+>
+    @if (saving) {
+        <sp-spinner [diameter]="20" layout="row"></sp-spinner>
+    }
+    @if (pendingChangeCount > 0) {
+        <button
+            mat-flat-button
+            class="btn-tertiary"
+            [disabled]="saving"
+            data-cy="dataset-data-discard"
+            (click)="discard.emit()"
+        >
+            <span>{{ 'Discard' | translate }}</span>
+        </button>
+    }
+    <button
+        mat-flat-button
+        [disabled]="pendingChangeCount === 0 || saving"
+        data-cy="dataset-data-save"
+        (click)="save.emit()"
+    >
+        <mat-icon>save</mat-icon>
+        <span
+            >{{ 'Save changes' | translate }}
+            @if (pendingChangeCount > 0) {
+                ({{ pendingChangeCount }})
+            }
+        </span>
+    </button>
+    <button
+        mat-flat-button
+        class="btn-warn"
+        [disabled]="selectedRowCount === 0 || saving"
+        data-cy="dataset-data-delete-rows"
+        (click)="deleteRows.emit()"
+    >
+        <mat-icon>delete</mat-icon>
+        <span
+            >{{ 'Delete rows' | translate }}
+            @if (selectedRowCount > 0) {
+                ({{ selectedRowCount }})
+            }
+        </span>
+    </button>
+    @if (replaceAvailable) {
+        <button
+            mat-flat-button
+            class="btn-secondary"
+            [disabled]="saving"
+            data-cy="dataset-data-open-replace"
+            (click)="replace.emit()"
+        >
+            <mat-icon>find_replace</mat-icon>
+            <span>{{ 'Search and replace' | translate }}</span>
+        </button>
+    }
+</div>

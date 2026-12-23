@@ -24,6 +24,7 @@ import org.apache.streampipes.dataexplorer.api.IDataExplorerManager;
 import org.apache.streampipes.dataexplorer.api.IDatasetMetadataCounter;
 import org.apache.streampipes.dataexplorer.api.IDatasetMetadataSanitizer;
 import org.apache.streampipes.dataexplorer.api.ITimeSeriesStorage;
+import org.apache.streampipes.dataexplorer.api.edit.DatasetEditBackend;
 import org.apache.streampipes.dataexplorer.api.query.DatasetAdministrationBackend;
 import org.apache.streampipes.dataexplorer.api.query.DatasetQueryBackend;
 import org.apache.streampipes.dataexplorer.influx.client.InfluxClientProvider;
@@ -36,6 +37,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.function.BiConsumer;
 
 public class DataExplorerManagerInflux implements IDataExplorerManager {
@@ -62,6 +64,12 @@ public class DataExplorerManagerInflux implements IDataExplorerManager {
   public DatasetAdministrationBackend getAdministrationBackend() {
     return new InfluxAdministrationBackend(Environments.getEnvironment().getTsStorageBucket().getValueOrDefault(),
         InfluxClientProvider::getInfluxDBClient);
+  }
+
+  @Override
+  public Optional<DatasetEditBackend> getEditBackend() {
+    return Optional.of(new InfluxEditBackend(Environments.getEnvironment().getTsStorageBucket().getValueOrDefault(),
+        InfluxClientProvider::getInfluxDBClient));
   }
 
   @Override

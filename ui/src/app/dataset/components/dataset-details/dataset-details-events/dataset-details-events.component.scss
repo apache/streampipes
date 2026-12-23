@@ -17,7 +17,7 @@
  */
 
 .event-limit-select {
-    width: 8rem;
+    width: 11rem;
 }
 
 .loading-state {
@@ -32,88 +32,22 @@
     align-items: stretch;
 }
 
-.preview-shell {
-    display: flex;
-    box-sizing: border-box;
-    border-radius: 0;
-    background: var(--color-bg-0);
-    overflow: hidden;
-}
-
 .create-chart-action {
     padding-top: var(--space-sm);
     flex: 0 0 auto;
 }
 
-.preview-table-scroll {
-    max-height: calc(100vh - 300px);
-    overflow: auto;
-}
-
-.preview-table {
-    width: max-content;
-    min-width: 100%;
-    border-collapse: separate;
-    border-spacing: 0;
-    font-size: var(--font-size-xs);
-    line-height: var(--line-height-tight);
-    background: var(--color-bg-0);
-}
-
-.preview-table th,
-.preview-table td {
-    padding: var(--padding-table-cell-compact-y)
-        var(--padding-table-cell-compact-x);
-    text-align: left;
-    border-bottom: 1px solid var(--color-border-subtle);
-    border-right: 1px solid var(--color-border-subtle);
-    white-space: nowrap;
-    max-width: 16rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.preview-table th {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    background: var(--color-bg-0);
-    color: var(--color-default-text);
-    font-weight: var(--font-weight-semibold);
-}
-
-.preview-table tbody tr:nth-child(even) td {
-    background: var(--color-surface-subtle);
-}
-
-.preview-table tbody tr:hover td {
-    background: var(--color-surface-selected-subtle);
-}
-
-.preview-table th.index-col,
-.preview-table td.index-col {
-    position: sticky;
-    left: 0;
-    z-index: 2;
-    min-width: var(--size-table-index-column);
-    max-width: var(--size-table-index-column);
-    text-align: right;
+.edit-hint {
+    margin: var(--space-sm) 0 0;
     color: var(--color-secondary-text);
-    background: var(--color-bg-0);
+    font-size: var(--font-size-sm);
 }
 
-.preview-table tbody tr:nth-child(even) td.index-col {
-    background: var(--color-surface-subtle);
+.field-prefix {
+    margin-right: var(--space-xs);
+    color: var(--color-secondary-text);
 }
 
-.preview-table tbody tr:hover td.index-col {
-    background: var(--color-surface-selected-subtle);
-}
-
-.preview-empty {
-    min-height: 12rem;
+.filter-panel {
     padding: var(--space-md);
-    text-align: center;
-    color: var(--color-secondary-text);
-    font-size: var(--font-size-xs);
 }

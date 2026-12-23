@@ -57,6 +57,21 @@ public final class DatasetAuditReporter {
         new DatasetDataDeletedDetails(startDate, endDate));
   }
 
+  public void rowsUpdated(String actor, String datasetId, int rows) {
+    auditService.record(StandardAuditEvents.DATASET_ROWS_UPDATE, AuditOutcome.SUCCEEDED, actor, datasetId,
+        new DatasetRowsUpdatedDetails(rows));
+  }
+
+  public void rowsDeleted(String actor, String datasetId, int rows) {
+    auditService.record(StandardAuditEvents.DATASET_ROWS_DELETE, AuditOutcome.SUCCEEDED, actor, datasetId,
+        new DatasetRowsDeletedDetails(rows));
+  }
+
+  public void valuesReplaced(String actor, String datasetId, String column, long rows) {
+    auditService.record(StandardAuditEvents.DATASET_VALUES_REPLACE, AuditOutcome.SUCCEEDED, actor, datasetId,
+        new DatasetValuesReplacedDetails(column, rows));
+  }
+
   public void dataTruncated(String actor, String datasetId) {
     auditService.record(StandardAuditEvents.DATASET_DATA_TRUNCATE, AuditOutcome.SUCCEEDED, actor, datasetId,
         new DatasetDataTruncatedDetails());
