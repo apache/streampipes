@@ -67,11 +67,13 @@ function setupComponent(overview: OverviewExport) {
 
 describe('SpDataExportImportComponent overview export', () => {
     afterEach(() => {
+        vi.useRealTimers();
         vi.restoreAllMocks();
         TestBed.resetTestingModule();
     });
 
-    it('requests overview without adapter config by default and cleans up the download link', () => {
+    it('requests overview without adapter config by default and revokes the object URL after a delay', () => {
+        vi.useFakeTimers();
         const overview = Object.assign(new OverviewExport(), {
             generatedAt: 1766468467123,
             generatedAtFormatted: '2025-12-23T05:41:07.123Z',
@@ -98,12 +100,46 @@ describe('SpDataExportImportComponent overview export', () => {
         expect(getOverviewExport).toHaveBeenCalledWith(false);
         expect(createObjectURL).toHaveBeenCalledTimes(1);
         expect(clickSpy).toHaveBeenCalledTimes(1);
-        expect(revokeObjectURL).toHaveBeenCalledWith('blob:overview');
         expect(
             document.querySelector(
                 'a[download="streampipes-overview-export.json"]',
             ),
         ).toBeNull();
+        expect(revokeObjectURL).not.toHaveBeenCalled();
+
+        vi.advanceTimersByTime(999);
+        expect(revokeObjectURL).not.toHaveBeenCalled();
+
+        vi.advanceTimersByTime(1);
+        expect(revokeObjectURL).toHaveBeenCalledWith('blob:overview');
+    });
+
+    it('clears pending object URL revocation timers on destroy', () => {
+        vi.useFakeTimers();
+        const overview = Object.assign(new OverviewExport(), {
+            generatedAt: 1766468467123,
+            generatedAtFormatted: '2025-12-23T05:41:07.123Z',
+            adapters: [],
+            pipelines: [],
+            dashboards: [],
+            charts: [],
+        });
+        const { component } = setupComponent(overview);
+        vi.spyOn(window.URL, 'createObjectURL').mockReturnValue(
+            'blob:overview',
+        );
+        const revokeObjectURL = vi
+            .spyOn(window.URL, 'revokeObjectURL')
+            .mockImplementation(() => {});
+        vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(
+            () => {},
+        );
+
+        component.exportOverview();
+        component.ngOnDestroy();
+
+        vi.advanceTimersByTime(1000);
+        expect(revokeObjectURL).not.toHaveBeenCalled();
     });
 
     it('passes includeAdapterConfig=true when enabled', () => {

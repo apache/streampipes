@@ -18,6 +18,7 @@
 
 import {
     Component,
+    OnDestroy,
     OnInit,
     inject,
     ChangeDetectionStrategy,
@@ -74,7 +75,9 @@ interface AssetReferenceExportItems {
         ExportProviderConfigurationComponent,
     ],
 })
-export class SpDataExportImportComponent implements OnInit {
+export class SpDataExportImportComponent implements OnInit, OnDestroy {
+    private static readonly REVOKE_URL_DELAY_MS = 1000;
+
     private breadcrumbService = inject(SpBreadcrumbService);
     private assetManagementService = inject(AssetManagementService);
     private genericStorageService = inject(GenericStorageService);
@@ -87,6 +90,7 @@ export class SpDataExportImportComponent implements OnInit {
     assets: SpAssetModel[] = [];
     selectedAssets: string[] = [];
     includeAdapterConfig = false;
+    private revokeUrlTimers = new Set<ReturnType<typeof setTimeout>>();
 
     ngOnInit(): void {
         this.breadcrumbService.updateBreadcrumb([
@@ -94,6 +98,11 @@ export class SpDataExportImportComponent implements OnInit {
             { label: this.tabService.getTabTitle('export') },
         ]);
         this.loadAssets();
+    }
+
+    ngOnDestroy(): void {
+        this.revokeUrlTimers.forEach(timer => clearTimeout(timer));
+        this.revokeUrlTimers.clear();
     }
 
     loadAssets(): void {
@@ -173,7 +182,11 @@ export class SpDataExportImportComponent implements OnInit {
         anchor.click();
 
         anchor.remove();
-        window.URL.revokeObjectURL(url);
+        const timer = setTimeout(() => {
+            window.URL.revokeObjectURL(url);
+            this.revokeUrlTimers.delete(timer);
+        }, SpDataExportImportComponent.REVOKE_URL_DELAY_MS);
+        this.revokeUrlTimers.add(timer);
     }
 
     openImportDialog(): void {

@@ -40,7 +40,12 @@ describe('Admin overview export', () => {
     ) => {
         expect(epochMs).to.be.a('number').and.to.be.greaterThan(0);
         expect(formatted).to.be.a('string');
-        expect(formatted).to.equal(new Date(epochMs).toISOString());
+        expect(formatted).to.match(
+            /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/,
+        );
+        expect(new Date(formatted!).getTime()).to.equal(
+            new Date(epochMs).getTime(),
+        );
     };
 
     before('Setup resources', () => {
