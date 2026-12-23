@@ -57,7 +57,7 @@ class DefaultAuditServiceTest {
 
   @Test
   void recordsStandardAndDownstreamTypedEvents() {
-    var custom = new AuditEventDefinition<>("bytefabrik.sample.create", CustomDetails.class);
+    var custom = new AuditEventDefinition<>("acme.sample.create", CustomDetails.class);
     AuditEventProvider provider = () -> List.of(custom);
     var events = new ArrayList<AuditEvent<?>>();
     var service = new DefaultAuditService(List.of(new StandardAuditEvents(), provider), events::add, CLOCK);
@@ -77,7 +77,7 @@ class DefaultAuditServiceTest {
 
   @Test
   void resourceTypesBelongToRegisteredDefinitions() {
-    var notebook = new AuditEventDefinition<>("bytefabrik.notebook.create", CustomDetails.class, "ai-notebook");
+    var notebook = new AuditEventDefinition<>("acme.notebook.create", CustomDetails.class, "ai-notebook");
     var login = new AuditEventDefinition<>("sp.user.login", CustomDetails.class);
     AuditEventProvider provider = () -> List.of(notebook, login);
     var events = new ArrayList<AuditEvent<?>>();
@@ -188,7 +188,7 @@ class DefaultAuditServiceTest {
   @Test
   void invalidOrOversizedEventsNeverReachStorage() {
     var events = new ArrayList<AuditEvent<?>>();
-    var custom = new AuditEventDefinition<>("bytefabrik.sample.create", CustomDetails.class);
+    var custom = new AuditEventDefinition<>("acme.sample.create", CustomDetails.class);
     var service = new DefaultAuditService(List.of(new StandardAuditEvents()), events::add, CLOCK);
     service.record(custom, AuditOutcome.SUCCEEDED, "user-1", null, new CustomDetails("safe"));
     service.record(StandardAuditEvents.ADAPTER_CREATE, AuditOutcome.SUCCEEDED, "user-1", null,
@@ -205,7 +205,7 @@ class DefaultAuditServiceTest {
     var entered = new CountDownLatch(1);
     var release = new CountDownLatch(1);
     var events = new ArrayList<AuditEvent<?>>();
-    var custom = new AuditEventDefinition<>("bytefabrik.sample.edit", MutableDetails.class);
+    var custom = new AuditEventDefinition<>("acme.sample.edit", MutableDetails.class);
     var service = new DefaultAuditService(List.of(() -> List.of(custom)), event -> {
       entered.countDown();
       await(release);

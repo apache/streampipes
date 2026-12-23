@@ -45,7 +45,7 @@ describe('TopologyTypes', () => {
                 label: 'AI pipeline',
                 icon: 'psychology',
                 layer: 'PROCESS',
-                contributedBy: 'bytefabrik',
+                contributedBy: 'acme',
                 detailRoute: '/ai-pipelines/details/{elementId}',
             },
         ] as never);
