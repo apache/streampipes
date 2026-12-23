@@ -82,7 +82,7 @@ class KioskDashboardDataLakeResourceTest {
     when(queryService.query(eq(dataset), any(), any())).thenReturn(new SpQueryResult());
 
     resource = new KioskDashboardDataLakeResource(
-        chartStorage, resourceManager, new DatasetServices(queryService, null, null));
+        chartStorage, resourceManager, new DatasetServices(queryService, null, null, null));
   }
 
   @Test

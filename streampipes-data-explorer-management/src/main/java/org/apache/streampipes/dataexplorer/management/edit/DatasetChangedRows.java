@@ -18,5 +18,5 @@
 
 package org.apache.streampipes.dataexplorer.management.edit;
 
-public record DatasetReplaceResult(long changedRows) {
+public record DatasetChangedRows(long changedRows) {
 }

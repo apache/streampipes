@@ -22,6 +22,7 @@ import org.apache.streampipes.model.dataset.DatasetMetadata;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Storage SPI for changing individual stored events. A storage that cannot address single events does not provide
@@ -29,6 +30,12 @@ import java.util.Map;
  * never loses data.
  */
 public interface DatasetEditBackend {
+
+  /**
+   * Returns those of the given keys that identify a stored event. Each key must carry every dimension property of
+   * the dataset, with {@code null} for a dimension the event does not have.
+   */
+  Set<DatasetRowKey> existingRows(DatasetMetadata dataset, List<DatasetRowKey> keys);
 
   /**
    * Writes the given values to the events identified by the keys. Properties of an existing event that are not
@@ -46,5 +53,8 @@ public interface DatasetEditBackend {
    * Removes all events within the inclusive time range whose dimensions equal the given values. Dimensions that
    * are not listed are not restricted.
    */
-  void deleteRange(DatasetMetadata dataset, Map<String, String> dimensions, long startInclusive, long endInclusive);
+  void deleteByDimensions(DatasetMetadata dataset,
+                          Map<String, String> dimensions,
+                          long startInclusive,
+                          long endInclusive);
 }

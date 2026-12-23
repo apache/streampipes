@@ -302,7 +302,7 @@ export class DatasetUtils {
         );
     }
 
-    public static openLatestEventsTab() {
+    public static openDataTab() {
         GeneralUtils.tab('Data');
     }
 
@@ -441,7 +441,7 @@ export class DatasetUtils {
 
     public static openDatasetDataTab(datasetName: string) {
         this.openDatasetDetails(datasetName);
-        this.openLatestEventsTab();
+        this.openDataTab();
         DatasetBtns.datasetDetailsEventsTable().should('be.visible');
     }
 

@@ -19,27 +19,19 @@
 import {
     ChangeDetectionStrategy,
     Component,
-    ElementRef,
     OnInit,
-    ViewChild,
     inject,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
-import { MatCheckbox } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormField, MatPrefix } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
-import { MatOption, MatSelect } from '@angular/material/select';
-import { MatDivider } from '@angular/material/divider';
-import { MatMenu, MatMenuTrigger } from '@angular/material/menu';
-import { MatTooltip } from '@angular/material/tooltip';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
     DatalakeQueryParameters,
-    DatasetRowUpdate,
     FilterExpressionGroup,
     SpQueryResult,
     QuickTimeSelection,
@@ -49,11 +41,8 @@ import {
     ConfirmDialogComponent,
     CurrentUserService,
     DialogService,
-    FormFieldComponent,
     PanelType,
     SpAlertBannerComponent,
-    SpLabelComponent,
-    SpRangeSelectionDirective,
     SpSecondaryToolbarComponent,
     SpSpinnerComponent,
     TimeRangeSelectorComponent,
@@ -65,19 +54,18 @@ import { UserPrivilege } from '../../../../core/auth/user-privilege.enum';
 import { DatasetReplaceDialogComponent } from '../../../dialog/replace-values/dataset-replace-dialog.component';
 import { SpAbstractDatasetDetailsDirective } from '../abstract-dataset-details.directive';
 import { SpDatasetDetailsLayoutComponent } from '../dataset-details-layout/dataset-details-layout.component';
+import { DatasetDataEditActionsComponent } from './dataset-data-edit-actions/dataset-data-edit-actions.component';
+import { DatasetDataEditSession } from './dataset-data-edit-session';
+import { DatasetDataFilterComponent } from './dataset-data-filter/dataset-data-filter.component';
+import { DatasetDataTableComponent } from './dataset-data-table/dataset-data-table.component';
 import {
-    DataCellValue,
     DataColumn,
     DataFilter,
-    DataFilterOperator,
     DataRow,
-    TIME_COLUMN,
     buildDataColumns,
-    filterOperators,
-    formatTimestamp,
+    emptyDataFilter,
     isFilterComplete,
     mergeOlderRows,
-    parseCellInput,
     toDataRows,
     toFilterCondition,
 } from './dataset-data.model';
@@ -89,38 +77,30 @@ import {
 const FAR_FUTURE = 4102444800000;
 const ALL_DATA = 'all-data';
 
-interface EditedCell {
-    rowId: string;
-    column: string;
-    text: string;
-    invalid: boolean;
-}
-
+/**
+ * The data tab of a dataset. It loads the events and applies the changes;
+ * the filter panel, the edit actions and the table are components of their
+ * own, and the unsaved state is kept in the edit session.
+ */
 @Component({
     selector: 'sp-dataset-details-events',
     templateUrl: './dataset-details-events.component.html',
     styleUrls: ['./dataset-details-events.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
+    providers: [DatasetDataEditSession],
     imports: [
         SpDatasetDetailsLayoutComponent,
         SpAlertBannerComponent,
         SpSpinnerComponent,
         SpSecondaryToolbarComponent,
-        SpRangeSelectionDirective,
+        DatasetDataFilterComponent,
+        DatasetDataEditActionsComponent,
+        DatasetDataTableComponent,
         MatButton,
         MatIcon,
         MatFormField,
         MatPrefix,
         MatInput,
-        MatSelect,
-        MatOption,
-        MatCheckbox,
-        MatTooltip,
-        MatMenu,
-        MatMenuTrigger,
-        MatDivider,
-        FormFieldComponent,
-        SpLabelComponent,
         TimeRangeSelectorComponent,
         FormsModule,
         TranslatePipe,
@@ -131,14 +111,18 @@ export class DatasetDetailsEventsComponent
     implements OnInit
 {
     private router = inject(Router);
-    private host = inject<ElementRef<HTMLElement>>(ElementRef);
     private dialog = inject(MatDialog);
     private dialogService = inject(DialogService);
     private translateService = inject(TranslateService);
     private timeSelectionService = inject(TimeSelectionService);
     private currentUserService = inject(CurrentUserService);
+    readonly edits = inject(DatasetDataEditSession);
 
     eventLimit = 100;
+    /** The limit the table was loaded with; the field above follows the input. */
+    private appliedEventLimit = this.eventLimit;
+    /** Counts reloads, so that the answer to an outdated request is ignored. */
+    private loadGeneration = 0;
     columns: DataColumn[] = [];
     rows: DataRow[] = [];
     loadingEvents = false;
@@ -159,25 +143,13 @@ export class DatasetDetailsEventsComponent
         ...this.timeSelectionService.defaultQuickTimeSelections,
     ];
     timeSettings: TimeSettings = this.allData();
-    filter: DataFilter = { column: '', operator: '=', value: '' };
-    /** The filters the table was loaded with; the fields above are the draft in the panel. */
-    private appliedFilters = {
-        filter: { column: '', operator: '=', value: '' } as DataFilter,
-    };
     private appliedTimeSettings: TimeSettings = this.allData();
-    activeFilterLabels: string[] = [];
-
-    @ViewChild('filterMenuTrigger')
-    filterMenuTrigger?: MatMenuTrigger;
+    /** The filter the table was loaded with. */
+    appliedFilter: DataFilter = emptyDataFilter();
 
     /** The user may write this dataset type and the storage can edit rows. */
     canEdit = false;
     private maxRowsPerRequest = 1000;
-
-    selectedRowIds = new Set<string>();
-    /** Changed values by row id and column, not yet saved. */
-    pendingChanges = new Map<string, Record<string, DataCellValue>>();
-    editedCell: EditedCell | null = null;
     saving = false;
     errorMessage = '';
 
@@ -198,12 +170,17 @@ export class DatasetDetailsEventsComponent
         if (!this.dataset) {
             return;
         }
+        const generation = ++this.loadGeneration;
         this.loadingEvents = true;
+        this.loadingOlder = false;
         this.loadFailed = false;
         this.resetEditState();
         this.query(this.upperTimeBound())
-            .pipe(finalize(() => (this.loadingEvents = false)))
+            .pipe(finalize(() => this.finishLoading(generation)))
             .subscribe(result => {
+                if (generation !== this.loadGeneration) {
+                    return;
+                }
                 const rows = toDataRows(result, this.columns);
                 this.hasOlderRows = rows.length >= this.eventLimit;
                 this.rows = rows;
@@ -220,10 +197,14 @@ export class DatasetDetailsEventsComponent
             return;
         }
         const oldest = this.rows[this.rows.length - 1].key.timestamp;
+        const generation = this.loadGeneration;
         this.loadingOlder = true;
         this.query(oldest + 1)
-            .pipe(finalize(() => (this.loadingOlder = false)))
+            .pipe(finalize(() => this.finishLoading(generation, true)))
             .subscribe(result => {
+                if (generation !== this.loadGeneration) {
+                    return;
+                }
                 const older = toDataRows(result, this.columns);
                 const merged = mergeOlderRows(this.rows, older);
                 const added = merged.length - this.rows.length;
@@ -238,17 +219,37 @@ export class DatasetDetailsEventsComponent
     }
 
     private skipTimestamp(timestamp: number): void {
+        const generation = this.loadGeneration;
         this.loadingOlder = true;
         this.query(timestamp)
-            .pipe(finalize(() => (this.loadingOlder = false)))
+            .pipe(finalize(() => this.finishLoading(generation, true)))
             .subscribe(result => {
+                if (generation !== this.loadGeneration) {
+                    return;
+                }
                 const older = toDataRows(result, this.columns);
                 this.hasOlderRows = older.length >= this.eventLimit;
                 this.rows = mergeOlderRows(this.rows, older);
             });
     }
 
-    /** @param endExclusive only events before this timestamp are returned */
+    /** A reload in the meantime owns the loading state. */
+    private finishLoading(generation: number, older = false): void {
+        if (generation !== this.loadGeneration) {
+            return;
+        }
+        if (older) {
+            this.loadingOlder = false;
+        } else {
+            this.loadingEvents = false;
+        }
+    }
+
+    /**
+     * Uses the applied filter, not the draft in the filter panel.
+     *
+     * @param endExclusive only events before this timestamp are returned
+     */
     private query(endExclusive: number) {
         const params: DatalakeQueryParameters = {
             startDate: this.lowerTimeBound(),
@@ -261,12 +262,15 @@ export class DatasetDetailsEventsComponent
                 .map(column => column.name)
                 .toString(),
         };
-        const filterColumn = this.filterColumn;
-        if (isFilterComplete(this.filter, filterColumn)) {
+        const filter = this.appliedFilter;
+        const filterColumn = this.columns.find(
+            column => column.name === filter.column,
+        );
+        if (isFilterComplete(filter, filterColumn)) {
             const expression: FilterExpressionGroup = {
                 type: 'group',
                 operator: 'AND',
-                children: [toFilterCondition(this.filter, filterColumn)],
+                children: [toFilterCondition(filter, filterColumn)],
             };
             params.filterExpression = JSON.stringify(expression);
         }
@@ -315,84 +319,26 @@ export class DatasetDetailsEventsComponent
     }
 
     onEventLimitChange(value: number): void {
-        this.eventLimit = Math.min(Math.max(Number(value) || 1, 1), 1000);
+        if (!this.confirmDiscard()) {
+            // the input already holds the new number; show the applied one again
+            this.eventLimit = this.appliedEventLimit;
+            return;
+        }
+        this.eventLimit = Math.min(Math.max(Number(value) || 1, 1), 2500);
+        this.appliedEventLimit = this.eventLimit;
         this.loadLatestEvents();
     }
 
-    refreshLatestEvents(): void {
-        this.onEventLimitChange(this.eventLimit);
-    }
-
-    applyFilters(): void {
+    /** The filter component asks for a filter; it is applied unless changes are unsaved. */
+    onFilterChange(filter: DataFilter): void {
         if (!this.confirmDiscard()) {
             return;
         }
-        if (!isFilterComplete(this.filter, this.filterColumn)) {
-            this.filter = { column: '', operator: '=', value: '' };
-        }
-        this.commitFilters();
-    }
-
-    resetFilters(): void {
-        if (!this.confirmDiscard()) {
-            return;
-        }
-        this.filter = { column: '', operator: '=', value: '' };
-        this.commitFilters();
-    }
-
-    /** Drops edits in the filter panel that were not applied. */
-    restoreFilterDraft(): void {
-        this.filter = { ...this.appliedFilters.filter };
-    }
-
-    private commitFilters(): void {
-        this.appliedFilters = {
-            filter: { ...this.filter },
-        };
-        this.activeFilterLabels = this.describeFilters();
-        this.filterMenuTrigger?.closeMenu();
+        this.appliedFilter = { ...filter };
         this.loadLatestEvents();
     }
 
-    private describeFilters(): string[] {
-        const labels: string[] = [];
-        if (this.filter.column) {
-            const operator =
-                this.filter.operator === 'contains'
-                    ? this.translateService.instant('contains')
-                    : this.filter.operator;
-            labels.push(
-                `${this.filter.column} ${operator} ${this.filter.value}`,
-            );
-        }
-        return labels;
-    }
-
-    onFilterColumnChange(): void {
-        const column = this.filterColumn;
-        if (column && !filterOperators(column).includes(this.filter.operator)) {
-            this.filter.operator = '=';
-        }
-    }
-
-    get filterColumn(): DataColumn | undefined {
-        return this.columns.find(column => column.name === this.filter.column);
-    }
-
-    get filterableColumns(): DataColumn[] {
-        return this.columns.filter(
-            column =>
-                column.kind === 'dimension' ||
-                (column.kind === 'measurement' && column.editable),
-        );
-    }
-
-    get availableFilterOperators(): DataFilterOperator[] {
-        return this.filterColumn ? filterOperators(this.filterColumn) : ['='];
-    }
-
-    // ---- editing single values ---------------------------------------------
+    // ---- changing data -------------------------------------------------------
 
     private loadEditCapabilities(): void {
         const user = this.currentUserService.getCurrentUser();
@@ -412,195 +358,45 @@ export class DatasetDetailsEventsComponent
             });
     }
 
-    isEditable(column: DataColumn): boolean {
-        return this.canEdit && column.editable && !this.saving;
-    }
-
-    isEditing(row: DataRow, column: DataColumn): boolean {
-        return (
-            this.editedCell?.rowId === row.id &&
-            this.editedCell?.column === column.name
-        );
-    }
-
-    startEditing(row: DataRow, column: DataColumn): void {
-        if (!this.isEditable(column)) {
-            return;
-        }
-        this.commitEditing();
-        if (this.editedCell) {
-            // The previous cell still holds an invalid value.
-            return;
-        }
-        const value = this.cellValue(row, column);
-        this.editedCell = {
-            rowId: row.id,
-            column: column.name,
-            text: value === null ? '' : String(value),
-            invalid: false,
-        };
-        // The input only exists after the next render.
-        setTimeout(() =>
-            this.host.nativeElement
-                .querySelector<HTMLElement>('.cell-input')
-                ?.focus(),
-        );
-    }
-
-    /** Keeps the cell open when its text is not a value of the column type. */
-    commitEditing(): void {
-        const cell = this.editedCell;
-        if (!cell) {
-            return;
-        }
-        const row = this.rows.find(candidate => candidate.id === cell.rowId);
-        const column = this.columns.find(
-            candidate => candidate.name === cell.column,
-        );
-        if (!row || !column) {
-            this.editedCell = null;
-            return;
-        }
-        const stored = row.values[column.name];
-        if (cell.text === (stored === null ? '' : String(stored))) {
-            this.removePendingChange(row.id, column.name);
-            this.editedCell = null;
-            return;
-        }
-        const parsed = parseCellInput(column, cell.text);
-        if (!parsed.valid) {
-            cell.invalid = true;
-            return;
-        }
-        if (parsed.value === stored) {
-            this.removePendingChange(row.id, column.name);
-        } else {
-            const changes = this.pendingChanges.get(row.id) ?? {};
-            changes[column.name] = parsed.value;
-            this.pendingChanges.set(row.id, changes);
-        }
-        this.editedCell = null;
-    }
-
-    cancelEditing(): void {
-        this.editedCell = null;
-    }
-
-    private removePendingChange(rowId: string, column: string): void {
-        const changes = this.pendingChanges.get(rowId);
-        if (!changes) {
-            return;
-        }
-        delete changes[column];
-        if (!Object.keys(changes).length) {
-            this.pendingChanges.delete(rowId);
-        }
-    }
-
-    isChanged(row: DataRow, column: DataColumn): boolean {
-        const changes = this.pendingChanges.get(row.id);
-        return !!changes && column.name in changes;
-    }
-
-    cellValue(row: DataRow, column: DataColumn): DataCellValue {
-        const changes = this.pendingChanges.get(row.id);
-        return changes && column.name in changes
-            ? changes[column.name]
-            : row.values[column.name];
-    }
-
-    get pendingChangeCount(): number {
-        let count = 0;
-        this.pendingChanges.forEach(
-            changes => (count += Object.keys(changes).length),
-        );
-        return count;
-    }
-
     discardChanges(): void {
-        this.pendingChanges.clear();
-        this.editedCell = null;
+        this.edits.discardChanges();
         this.errorMessage = '';
     }
 
     saveChanges(): void {
-        this.commitEditing();
-        if (this.editedCell || !this.pendingChanges.size || this.saving) {
+        this.edits.commitEditing();
+        if (
+            this.edits.editedCell ||
+            !this.edits.changedRowCount ||
+            this.saving
+        ) {
             return;
         }
-        if (this.pendingChanges.size > this.maxRowsPerRequest) {
-            this.errorMessage = this.translateService.instant(
-                'At most {{count}} rows can be changed at once.',
-                { count: this.maxRowsPerRequest },
-            );
+        if (this.edits.changedRowCount > this.maxRowsPerRequest) {
+            this.errorMessage = this.tooManyRows();
             return;
         }
-        const updates: DatasetRowUpdate[] = [];
-        this.pendingChanges.forEach((changes, id) => {
-            const row = this.rows.find(candidate => candidate.id === id);
-            if (row) {
-                updates.push({
-                    key: row.key,
-                    values: changes as DatasetRowUpdate['values'],
-                });
-            }
-        });
         this.saving = true;
         this.errorMessage = '';
         this.datalakeRestService
-            .updateDatasetRows(this.dataset.elementId, updates)
+            .updateDatasetRows(
+                this.dataset.elementId,
+                this.edits.updates(this.rows),
+            )
             .pipe(finalize(() => (this.saving = false)))
             .subscribe({
-                next: () => {
-                    this.pendingChanges.forEach((changes, id) => {
-                        const row = this.rows.find(
-                            candidate => candidate.id === id,
-                        );
-                        if (row) {
-                            Object.assign(row.values, changes);
-                        }
-                    });
-                    this.pendingChanges.clear();
-                },
+                next: () => this.edits.applySavedChanges(this.rows),
                 error: error => (this.errorMessage = this.describe(error)),
             });
     }
 
-    // ---- deleting rows -------------------------------------------------------
-
-    toggleRow(row: DataRow, selected: boolean): void {
-        if (selected) {
-            this.selectedRowIds.add(row.id);
-        } else {
-            this.selectedRowIds.delete(row.id);
-        }
-    }
-
-    toggleAllRows(selected: boolean): void {
-        this.selectedRowIds = new Set(
-            selected ? this.rows.map(row => row.id) : [],
-        );
-    }
-
-    get allRowsSelected(): boolean {
-        return (
-            this.rows.length > 0 &&
-            this.selectedRowIds.size === this.rows.length
-        );
-    }
-
     deleteSelectedRows(): void {
-        const selected = this.rows.filter(row =>
-            this.selectedRowIds.has(row.id),
-        );
+        const selected = this.edits.selectedRows(this.rows);
         if (!selected.length || this.saving) {
             return;
         }
         if (selected.length > this.maxRowsPerRequest) {
-            this.errorMessage = this.translateService.instant(
-                'At most {{count}} rows can be changed at once.',
-                { count: this.maxRowsPerRequest },
-            );
+            this.errorMessage = this.tooManyRows();
             return;
         }
         const dialogRef = this.dialog.open(ConfirmDialogComponent, {
@@ -635,12 +431,19 @@ export class DatasetDetailsEventsComponent
                         this.rows = this.rows.filter(
                             row => !deleted.has(row.id),
                         );
-                        deleted.forEach(id => this.pendingChanges.delete(id));
-                        this.selectedRowIds.clear();
+                        this.edits.forgetRows(selected);
+                        this.edits.selectedRowIds.clear();
                     },
                     error: error => (this.errorMessage = this.describe(error)),
                 });
         });
+    }
+
+    private tooManyRows(): string {
+        return this.translateService.instant(
+            'At most {{count}} rows can be changed at once.',
+            { count: this.maxRowsPerRequest },
+        );
     }
 
     // ---- search and replace -----------------------------------------------
@@ -683,8 +486,7 @@ export class DatasetDetailsEventsComponent
 
     /** Reloading drops unsaved changes; ask before doing so. */
     private confirmDiscard(): boolean {
-        this.commitEditing();
-        if (!this.pendingChanges.size && !this.editedCell) {
+        if (!this.edits.hasUnsavedChanges()) {
             return true;
         }
         this.errorMessage = this.translateService.instant(
@@ -694,9 +496,7 @@ export class DatasetDetailsEventsComponent
     }
 
     private resetEditState(): void {
-        this.pendingChanges.clear();
-        this.selectedRowIds.clear();
-        this.editedCell = null;
+        this.edits.reset();
         this.errorMessage = '';
     }
 
@@ -715,18 +515,5 @@ export class DatasetDetailsEventsComponent
                 datasetId: this.dataset.elementId,
             },
         });
-    }
-
-    formatValue(column: DataColumn, value: DataCellValue): string {
-        if (value === null || value === undefined) {
-            return '-';
-        }
-        return column.name === TIME_COLUMN
-            ? formatTimestamp(value as number)
-            : String(value);
-    }
-
-    cellLabel(row: DataRow, column: DataColumn): string {
-        return `${column.name}, ${formatTimestamp(row.key.timestamp)}`;
     }
 }

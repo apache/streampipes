@@ -23,6 +23,7 @@ import org.apache.streampipes.dataexplorer.api.edit.DatasetRowKey;
 import org.apache.streampipes.dataexplorer.api.edit.DatasetRowUpdate;
 import org.apache.streampipes.dataexplorer.api.query.QueryExecutionException;
 import org.apache.streampipes.dataexplorer.management.DatasetServices;
+import org.apache.streampipes.dataexplorer.management.edit.DatasetChangedRows;
 import org.apache.streampipes.dataexplorer.management.edit.DatasetEditCapabilities;
 import org.apache.streampipes.dataexplorer.management.edit.DatasetEditService;
 import org.apache.streampipes.dataexplorer.management.edit.DatasetReplaceRequest;
@@ -69,9 +70,6 @@ public class DatasetEditResource extends AbstractDatasetResource {
   public record RowDeletionsRequest(List<DatasetRowKey> keys) {
   }
 
-  public record ChangedRows(long changedRows) {
-  }
-
   @GetMapping(path = "/capabilities", produces = MediaType.APPLICATION_JSON_VALUE)
   @PreAuthorize("this.hasReadAuthority() and this.hasDatasetPermission(#measurementId, 'READ')")
   @Operation(summary = "Tells whether the storage supports changing individual stored events", tags = {"Data Lake"})
@@ -89,7 +87,7 @@ public class DatasetEditResource extends AbstractDatasetResource {
     return execute("update rows", () -> {
       int rows = editService.updateRows(dataset, request.updates());
       datasetAudit.rowsUpdated(getAuthenticatedUserSid(), dataset.getElementId(), rows);
-      return new ChangedRows(rows);
+      return new DatasetChangedRows(rows);
     });
   }
 
@@ -103,7 +101,7 @@ public class DatasetEditResource extends AbstractDatasetResource {
     return execute("delete rows", () -> {
       int rows = editService.deleteRows(dataset, request.keys());
       datasetAudit.rowsDeleted(getAuthenticatedUserSid(), dataset.getElementId(), rows);
-      return new ChangedRows(rows);
+      return new DatasetChangedRows(rows);
     });
   }
 

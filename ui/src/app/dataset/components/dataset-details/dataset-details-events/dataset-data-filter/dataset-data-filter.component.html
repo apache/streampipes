@@ -1,0 +1,157 @@
+<!--
+~ Licensed to the Apache Software Foundation (ASF) under one or more
+~ contributor license agreements.  See the NOTICE file distributed with
+~ this work for additional information regarding copyright ownership.
+~ The ASF licenses this file to You under the Apache License, Version 2.0
+~ (the "License"); you may not use this file except in compliance with
+~ the License.  You may obtain a copy of the License at
+~
+~    http://www.apache.org/licenses/LICENSE-2.0
+~
+~ Unless required by applicable law or agreed to in writing, software
+~ distributed under the License is distributed on an "AS IS" BASIS,
+~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+~ See the License for the specific language governing permissions and
+~ limitations under the License.
+~
+-->
+
+<button
+    mat-flat-button
+    class="btn-secondary-outline"
+    [matMenuTriggerFor]="filterMenu"
+    #menuTrigger="matMenuTrigger"
+    [disabled]="disabled"
+    data-cy="dataset-data-open-filters"
+    (menuClosed)="restoreDraft()"
+>
+    <mat-icon aria-hidden="true">filter_alt</mat-icon>
+    <span
+        >{{ 'Filter' | translate }}
+        @if (labels.length > 0) {
+            ({{ labels.length }})
+        }
+    </span>
+</button>
+@for (label of labels; track label) {
+    <sp-label
+        size="small"
+        variant="soft"
+        data-cy="dataset-data-active-filter"
+        >{{ label }}</sp-label
+    >
+}
+@if (labels.length > 0) {
+    <button
+        mat-flat-button
+        class="btn-tertiary"
+        [disabled]="disabled"
+        data-cy="dataset-data-reset-filters"
+        (click)="reset()"
+    >
+        <span>{{ 'Reset filters' | translate }}</span>
+    </button>
+}
+<mat-menu #filterMenu="matMenu" class="large-menu">
+    <form
+        class="filter-panel flex-col gap-md"
+        (click)="$event.stopPropagation()"
+        (keydown.tab)="$event.stopPropagation()"
+        (keydown.shift.tab)="$event.stopPropagation()"
+        (ngSubmit)="apply()"
+    >
+        <sp-form-field [level]="3" [label]="'Condition' | translate" margin="0">
+            <div class="flex-row flex-wrap gap-sm">
+                <mat-form-field
+                    appearance="outline"
+                    subscriptSizing="dynamic"
+                    class="filter-column-field"
+                >
+                    <mat-select
+                        name="filterColumn"
+                        [aria-label]="'Filter column' | translate"
+                        [(ngModel)]="draft.column"
+                        (selectionChange)="onColumnChange()"
+                        data-cy="dataset-data-filter-column"
+                    >
+                        <mat-option value="">{{
+                            'No filter' | translate
+                        }}</mat-option>
+                        @for (column of filterableColumns; track column.name) {
+                            <mat-option
+                                [value]="column.name"
+                                [attr.data-cy]="
+                                    'dataset-data-filter-column-option-' +
+                                    column.name
+                                "
+                                >{{ column.name }}</mat-option
+                            >
+                        }
+                    </mat-select>
+                </mat-form-field>
+                <mat-form-field
+                    appearance="outline"
+                    subscriptSizing="dynamic"
+                    class="filter-operator-field"
+                >
+                    <mat-select
+                        name="filterOperator"
+                        [aria-label]="'Condition' | translate"
+                        [disabled]="!draft.column"
+                        [(ngModel)]="draft.operator"
+                        data-cy="dataset-data-filter-operator"
+                    >
+                        @for (operator of availableOperators; track operator) {
+                            <mat-option
+                                [value]="operator"
+                                [attr.data-cy]="
+                                    'dataset-data-filter-operator-option-' +
+                                    operator
+                                "
+                                >{{
+                                    operator === 'contains'
+                                        ? ('contains' | translate)
+                                        : operator
+                                }}</mat-option
+                            >
+                        }
+                    </mat-select>
+                </mat-form-field>
+                <mat-form-field
+                    appearance="outline"
+                    subscriptSizing="dynamic"
+                    class="filter-value-field"
+                >
+                    <input
+                        matInput
+                        name="filterValue"
+                        [attr.aria-label]="'Value' | translate"
+                        [placeholder]="'Value' | translate"
+                        [disabled]="!draft.column"
+                        [(ngModel)]="draft.value"
+                        data-cy="dataset-data-filter-value"
+                    />
+                </mat-form-field>
+            </div>
+        </sp-form-field>
+        <mat-divider></mat-divider>
+        <div class="flex-row justify-end gap-sm">
+            <button
+                type="button"
+                mat-flat-button
+                class="btn-secondary"
+                data-cy="dataset-data-reset-filters-panel"
+                (click)="reset()"
+            >
+                <span>{{ 'Reset filters' | translate }}</span>
+            </button>
+            <button
+                type="submit"
+                mat-flat-button
+                data-cy="dataset-data-apply-filters"
+            >
+                <span>{{ 'Apply' | translate }}</span>
+            </button>
+        </div>
+    </form>
+</mat-menu>

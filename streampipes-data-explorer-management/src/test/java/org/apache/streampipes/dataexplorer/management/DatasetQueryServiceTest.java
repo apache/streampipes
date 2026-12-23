@@ -77,7 +77,7 @@ class DatasetQueryServiceTest {
 
   @Test
   void closingApplicationServicesReleasesTheBackend() {
-    var services = new DatasetServices(service(), null, null);
+    var services = new DatasetServices(service(), null, null, null);
     services.close();
     verify(backend).close();
   }

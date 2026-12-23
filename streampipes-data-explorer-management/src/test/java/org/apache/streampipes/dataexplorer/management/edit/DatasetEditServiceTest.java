@@ -42,6 +42,7 @@ import org.mockito.ArgumentCaptor;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -79,6 +80,8 @@ class DatasetEditServiceTest {
     when(queryBackend.capabilities()).thenReturn(new InfluxQueryCompiler("db").capabilities());
     var queryService = new DatasetQueryService(mock(IDatasetMetadataManagement.class), queryBackend);
     service = new DatasetEditService(queryService, administration, Optional.of(editBackend));
+    when(editBackend.existingRows(eq(dataset), anyList()))
+        .thenAnswer(invocation -> new HashSet<DatasetRowKey>(invocation.getArgument(1)));
   }
 
   @Test
@@ -96,6 +99,29 @@ class DatasetEditServiceTest {
     assertEquals("idle", update.values().get("state"));
     assertTrue(update.key().dimensions().containsKey("machine"));
     assertNull(update.key().dimensions().get("machine"));
+  }
+
+  @Test
+  void updateOfAnEventThatDoesNotExistAnyMoreWritesNothing() {
+    var stored = new DatasetRowKey(1000L, Map.of("machine", "m1"));
+    var gone = new DatasetRowKey(2000L, Map.of("machine", "m1"));
+    when(editBackend.existingRows(eq(dataset), anyList())).thenReturn(java.util.Set.of(stored));
+
+    var error = assertThrows(IllegalArgumentException.class, () -> service.updateRows(dataset, List.of(
+        new DatasetRowUpdate(stored, Map.of("temp", 1.0)), new DatasetRowUpdate(gone, Map.of("temp", 2.0)))));
+
+    assertTrue(error.getMessage().startsWith("1 of the changed events"));
+    verify(editBackend, never()).upsertRows(any(), anyList());
+  }
+
+  @Test
+  void propertyWhoseNameOnlyEndsLikeTheTimestampIsAnOrdinaryColumn() {
+    dataset.getEventSchema().getEventProperties().add(property("stamp", XSD.STRING.toString(), false));
+
+    update("stamp", "approved");
+
+    assertEquals(Map.of("stamp", "approved"), capturedUpserts().getFirst().values());
+    assertThrows(IllegalArgumentException.class, () -> update("timestamp", 5));
   }
 
   @Test
@@ -166,7 +192,7 @@ class DatasetEditServiceTest {
     assertEquals(new DatasetRowKey(1000L, Map.of("machine", "m1")), updates.get(0).key());
     assertEquals(Map.of("state", "error_E43 again"), updates.get(1).values());
     assertNull(updates.get(1).key().dimensions().get("machine"));
-    verify(editBackend, never()).deleteRange(any(), any(), anyLong(), anyLong());
+    verify(editBackend, never()).deleteByDimensions(any(), any(), anyLong(), anyLong());
     verify(editBackend, never()).deleteRows(any(), anyList());
 
     var predicates = queries.getFirst().predicates();
@@ -233,9 +259,9 @@ class DatasetEditServiceTest {
     @SuppressWarnings("unchecked")
     ArgumentCaptor<List<DatasetRowUpdate>> rows = ArgumentCaptor.forClass(List.class);
     order.verify(editBackend).upsertRows(eq(dataset), rows.capture());
-    order.verify(editBackend).deleteRange(dataset, Map.of("machine", "m10"), 200L, 200L);
+    order.verify(editBackend).deleteByDimensions(dataset, Map.of("machine", "m10"), 200L, 200L);
     order.verify(editBackend).upsertRows(eq(dataset), rows.capture());
-    order.verify(editBackend).deleteRange(dataset, Map.of("machine", "m1"), 100L, 300L);
+    order.verify(editBackend).deleteByDimensions(dataset, Map.of("machine", "m1"), 100L, 300L);
 
     var first = rows.getAllValues().get(0).getFirst();
     assertEquals("m100", first.key().dimensions().get("machine"));
@@ -245,6 +271,44 @@ class DatasetEditServiceTest {
     // Absent values are not written; all stored values of the event are carried over.
     assertEquals(Map.of("state", "run", "temp", 1.5), moved.get(0).values());
     assertEquals(Map.of("state", "stop", "temp", 2.5, "count", 4.0), moved.get(1).values());
+  }
+
+  @Test
+  void dimensionReplacementCarriesOverStoredPropertiesThatTheSchemaDoesNotList() {
+    when(administration.dimensionValues(dataset, List.of("machine"))).thenReturn(Map.of("machine", List.of("m1")));
+    answerQueries(spec -> isAggregation(spec)
+        ? List.of(new QueryBatch(List.of("time", "max", "min"), Map.of(), List.of(Arrays.asList(0L, 4.0, 1.0))))
+        : List.of(new QueryBatch(List.of("time", "legacy", "machine", "state"), Map.of(), List.of(
+            Arrays.asList(100L, "kept", "m1", "run"), Arrays.asList(200L, "only legacy", "m1", null)))));
+
+    var result = service.replace(dataset, new DatasetReplaceRequest("machine", "m1", "m2", true, true, null, null));
+
+    assertEquals(2, result.changedRows());
+    assertEquals(List.of("*"), queries.getLast().projections().stream().map(QuerySpec.Projection::field).toList());
+    var moved = capturedUpserts();
+    assertEquals(Map.of("legacy", "kept", "state", "run"), moved.get(0).values());
+    assertEquals(Map.of("legacy", "only legacy"), moved.get(1).values());
+    verify(editBackend).deleteByDimensions(dataset, Map.of("machine", "m1"), 100L, 200L);
+  }
+
+  @Test
+  void dimensionReplacementIsRefusedBeforeWritingWhenAnIntegerWouldBeRounded() {
+    when(administration.dimensionValues(dataset, List.of("machine")))
+        .thenReturn(Map.of("machine", List.of("m1", "m2")));
+    answerQueries(spec -> {
+      boolean second = spec.predicates().contains(new QuerySpec.Comparison("machine", QuerySpec.Operator.EQ,
+          new QuerySpec.Literal("m2")));
+      return List.of(new QueryBatch(List.of("time", "max", "min"), Map.of(),
+          List.of(Arrays.asList(0L, second ? 9007199254740993d : 5.0, 1.0))));
+    });
+
+    var error = assertThrows(IllegalArgumentException.class, () -> service.replace(dataset,
+        new DatasetReplaceRequest("machine", "m", "press-", false, true, null, null)));
+
+    assertTrue(error.getMessage().contains("'m2'"));
+    assertTrue(queries.stream().allMatch(DatasetEditServiceTest::isAggregation));
+    verify(editBackend, never()).upsertRows(any(), anyList());
+    verify(editBackend, never()).deleteByDimensions(any(), any(), anyLong(), anyLong());
   }
 
   @Test
@@ -307,6 +371,25 @@ class DatasetEditServiceTest {
     assertFalse(renaming.mergesIntoExistingValues());
     assertEquals(2, renaming.samples().size());
     verifyNoInteractions(editBackend);
+  }
+
+  @Test
+  void previewOfDimensionColumnCountsEventsByTheirBestFilledColumn() {
+    when(administration.dimensionValues(dataset, List.of("machine"))).thenReturn(Map.of("machine", List.of("m1")));
+    // No event of m1 has a state, the first measurement column of the schema.
+    answerQueries(spec -> List.of(new QueryBatch(List.of("time", "count", "count_1", "count_2"),
+        Map.of("machine", "m1"), List.of(Arrays.asList(0L, 0.0, 5.0, 3.0)))));
+
+    var preview = service.previewReplace(dataset,
+        new DatasetReplaceRequest("machine", "m1", "m2", true, true, null, null));
+
+    assertEquals(5, preview.matches());
+    assertEquals(List.of("state", "temp", "count"),
+        queries.getFirst().projections().stream().map(QuerySpec.Projection::field).toList());
+  }
+
+  private static boolean isAggregation(QuerySpec spec) {
+    return spec.projections().getFirst().aggregation().isPresent();
   }
 
   private void update(String column, Object value) {

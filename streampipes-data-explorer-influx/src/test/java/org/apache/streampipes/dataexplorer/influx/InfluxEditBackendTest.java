@@ -92,6 +92,54 @@ class InfluxEditBackendTest {
   }
 
   @Test
+  void integerThatWasAlreadyRoundedByReadingItIsNotWrittenBack() {
+    storedFieldTypes(Map.of("count", "integer"));
+    assertThrows(IllegalArgumentException.class, () -> backend.upsertRows(dataset(),
+        List.of(new DatasetRowUpdate(key(1L), Map.of("count", 9007199254740992d)))));
+    verify(client, never()).write(any(BatchPoints.class));
+
+    backend.upsertRows(dataset(), List.of(new DatasetRowUpdate(key(1L), Map.of("count", 9007199254740993L))));
+    var batch = ArgumentCaptor.forClass(BatchPoints.class);
+    verify(client).write(batch.capture());
+    assertEquals("machine count=9007199254740993i 1000000\n", batch.getValue().lineProtocol());
+  }
+
+  @Test
+  void existenceIsCheckedPerPointWithItsFullIdentity() {
+    var result = new QueryResult();
+    var found = new QueryResult.Result();
+    found.setSeries(List.of(new QueryResult.Series()));
+    result.setResults(List.of(found, new QueryResult.Result()));
+    when(client.query(any(Query.class))).thenReturn(result);
+    var stored = key(1000L, "machine", "m1", "site", null);
+    var gone = key(2000L, "machine", "m1", "site", "x");
+
+    assertEquals(java.util.Set.of(stored), backend.existingRows(dataset(), List.of(stored, gone)));
+
+    var query = ArgumentCaptor.forClass(Query.class);
+    verify(client).query(query.capture());
+    assertEquals(
+        "SELECT * FROM \"machine\" WHERE time = 1000ms AND \"machine\" = 'm1' AND \"site\" = '' LIMIT 1; "
+            + "SELECT * FROM \"machine\" WHERE time = 2000ms AND \"machine\" = 'm1' AND \"site\" = 'x' LIMIT 1",
+        query.getValue().getCommand());
+    verify(client).close();
+  }
+
+  @Test
+  void incompleteAnswerToTheExistenceCheckIsAnError() {
+    when(client.query(any(Query.class))).thenReturn(new QueryResult());
+    assertThrows(QueryExecutionException.class, () -> backend.existingRows(dataset(), List.of(key(1L))));
+  }
+
+  @Test
+  void failedQueryIsReportedAsExecutionFailure() {
+    when(client.query(any(Query.class))).thenThrow(new InfluxDBException("connection refused"));
+    assertThrows(QueryExecutionException.class, () -> backend.deleteRows(dataset(), List.of(key(1L))));
+    assertThrows(QueryExecutionException.class, () -> backend.upsertRows(dataset(),
+        List.of(new DatasetRowUpdate(key(1L), Map.of("temp", 1.0)))));
+  }
+
+  @Test
   void rejectedWriteIsReportedAsExecutionFailure() {
     storedFieldTypes(Map.of());
     doThrow(new InfluxDBException("field type conflict")).when(client).write(any(BatchPoints.class));
@@ -144,7 +192,7 @@ class InfluxEditBackendTest {
   @Test
   void rangeDeletionUsesInclusiveBoundsAndOnlyTheGivenDimensions() {
     when(client.query(any(Query.class))).thenReturn(new QueryResult());
-    backend.deleteRange(dataset(), Map.of("machine", "m1"), 100L, 200L);
+    backend.deleteByDimensions(dataset(), Map.of("machine", "m1"), 100L, 200L);
 
     var query = ArgumentCaptor.forClass(Query.class);
     verify(client).query(query.capture());

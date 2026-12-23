@@ -121,18 +121,23 @@ public final class InfluxQueryCompiler implements DatasetQueryCompiler<Query> {
 
   /**
    * InfluxQL only accepts a regular expression literal for the match operators. The value is the expression
-   * itself; a delimiter inside it is escaped so that it cannot end the literal.
+   * itself. Nothing in it may end the literal early: a delimiter is escaped, and a backslash that escapes nothing
+   * is rejected, because at the end of the expression it would escape the closing delimiter.
    */
   private String regexLiteral(String expression) {
+    if (expression.indexOf('\n') >= 0 || expression.indexOf('\r') >= 0) {
+      throw new IllegalArgumentException("Regular expressions must not contain line breaks");
+    }
     var literal = new StringBuilder("/");
     for (int i = 0; i < expression.length(); i++) {
       char current = expression.charAt(i);
-      if (current == '\\' && i + 1 < expression.length()) {
+      if (current == '\\') {
+        if (i + 1 == expression.length()) {
+          throw new IllegalArgumentException("Regular expressions must not end with a single backslash");
+        }
         literal.append(current).append(expression.charAt(++i));
       } else if (current == '/') {
         literal.append("\\/");
-      } else if (current == '\n' || current == '\r') {
-        throw new IllegalArgumentException("Regular expressions must not contain line breaks");
       } else {
         literal.append(current);
       }

@@ -82,6 +82,23 @@ class InfluxQueryCompilerTest {
   }
 
   @Test
+  void regularExpressionCannotEscapeItsClosingDelimiter() {
+    var compiler = new InfluxQueryCompiler("database");
+    for (var expression : List.of("abc\\", "a\\\\\\", "a\nb", "a\\\nb")) {
+      var spec = QuerySpec.builder().select("state")
+          .where(new QuerySpec.Comparison("state", QuerySpec.Operator.MATCH, new QuerySpec.Literal(expression)))
+          .where(new QuerySpec.Comparison("state", QuerySpec.Operator.MATCH, new QuerySpec.Literal("x")))
+          .build();
+      assertThrows(IllegalArgumentException.class, () -> compiler.compile(spec, "physical"), expression);
+    }
+    var escapedBackslash = QuerySpec.builder().select("state")
+        .where(new QuerySpec.Comparison("state", QuerySpec.Operator.MATCH, new QuerySpec.Literal("a\\\\")))
+        .build();
+    assertEquals("SELECT state FROM \"physical\" WHERE state =~ /a\\\\/;",
+        compiler.compile(escapedBackslash, "physical").getCommand());
+  }
+
+  @Test
   void typedRawProjectionAliasIsNotSilentlyIgnored() {
     var spec = new QuerySpec(
         List.of(new QuerySpec.Projection("value", Optional.empty(), Optional.of("renamed"))),

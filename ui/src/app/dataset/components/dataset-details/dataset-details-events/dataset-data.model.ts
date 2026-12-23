@@ -17,6 +17,7 @@
  */
 
 import {
+    DataType,
     DatasetMetadata,
     DatasetRowKey,
     FilterExpressionCondition,
@@ -55,6 +56,10 @@ export interface DataFilter {
     value: string;
 }
 
+export function emptyDataFilter(): DataFilter {
+    return { column: '', operator: '=', value: '' };
+}
+
 export type CellInputResult =
     { valid: true; value: string | number | boolean } | { valid: false };
 
@@ -66,9 +71,11 @@ export type CellInputResult =
 export function buildDataColumns(dataset: DatasetMetadata): DataColumn[] {
     const dimensions: DataColumn[] = [];
     const measurements: DataColumn[] = [];
+    // The timestamp field is a runtime name or a selector such as s0::timestamp.
+    const timestampName = dataset.timestampField?.split('::').pop();
     for (const property of dataset.eventSchema?.eventProperties ?? []) {
         const name = property.runtimeName;
-        if (!name || (dataset.timestampField ?? '').endsWith(name)) {
+        if (!name || name === timestampName) {
             continue;
         }
         const primitive = (property['@class'] ?? '').endsWith(
@@ -107,16 +114,11 @@ export function buildDataColumns(dataset: DatasetMetadata): DataColumn[] {
 }
 
 function toColumnType(runtimeType: string | undefined): DataColumnType {
-    const type = (runtimeType ?? '').toLowerCase();
-    if (type.endsWith('#integer') || type.endsWith('#long')) {
+    if (DataType.isIntegerType(runtimeType)) {
         return 'integer';
-    } else if (
-        type.endsWith('#float') ||
-        type.endsWith('#double') ||
-        type.endsWith('/number')
-    ) {
+    } else if (DataType.isNumberType(runtimeType)) {
         return 'float';
-    } else if (type.endsWith('#boolean')) {
+    } else if (DataType.isBooleanType(runtimeType)) {
         return 'boolean';
     }
     return 'string';
@@ -242,8 +244,8 @@ export function filterOperators(column: DataColumn): DataFilterOperator[] {
 
 /**
  * Builds the query condition of a column filter. Text is always compared as
- * text, also when it looks like a number, and "contains" matches the text
- * literally.
+ * text, also when it looks like a number or a boolean, and "contains" matches
+ * the text literally.
  */
 export function toFilterCondition(
     filter: DataFilter,
@@ -253,14 +255,24 @@ export function toFilterCondition(
     // The server reads a bare number as a number; quotes keep it text.
     const asText = (value: string) =>
         /^-?\d+(\.\d+)?$/.test(value.trim()) ? `"${value}"` : value;
+    // The server reads true and false as a boolean, and quotes do not prevent
+    // that. An expression is always text.
+    const booleanWord = /^(true|false)$/i.test(filter.value);
+    const literal = filter.value.replace(/[\\.+*?()|[\]{}^$]/g, '\\$&');
     if (filter.operator === 'contains') {
         return {
             type: 'condition',
             field: column.name,
             operator: '=~',
-            condition: asText(
-                filter.value.replace(/[\\.+*?()|[\]{}^$]/g, '\\$&'),
-            ),
+            condition: booleanWord ? `(${literal})` : asText(literal),
+        };
+    }
+    if (text && booleanWord) {
+        return {
+            type: 'condition',
+            field: column.name,
+            operator: filter.operator === '!=' ? '!~' : '=~',
+            condition: `^${literal}$`,
         };
     }
     let condition: string | number | boolean = filter.value;

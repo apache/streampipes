@@ -196,6 +196,49 @@ describe('dataset data model', () => {
         ).toBe(42);
     });
 
+    it('compares text that reads like a boolean as text', () => {
+        const equal = toFilterCondition(
+            { column: 'state', operator: '=', value: 'True' },
+            column(columns, 'state'),
+        );
+        expect(equal.operator).toBe('=~');
+        expect(equal.condition).toBe('^True$');
+        const unequal = toFilterCondition(
+            { column: 'machine', operator: '!=', value: 'false' },
+            column(columns, 'machine'),
+        );
+        expect(unequal.operator).toBe('!~');
+        expect(unequal.condition).toBe('^false$');
+        expect(
+            toFilterCondition(
+                { column: 'state', operator: 'contains', value: 'TRUE' },
+                column(columns, 'state'),
+            ).condition,
+        ).toBe('(TRUE)');
+        // Only the whole value is read as a boolean by the server.
+        expect(
+            toFilterCondition(
+                { column: 'state', operator: '=', value: 'true story' },
+                column(columns, 'state'),
+            ).condition,
+        ).toBe('true story');
+    });
+
+    it('only hides the property that is the timestamp', () => {
+        const withStamp = dataset();
+        withStamp.eventSchema.eventProperties.push(
+            property('stamp', 'string', 'MEASUREMENT_PROPERTY') as any,
+        );
+        const names = buildDataColumns(withStamp).map(c => c.name);
+        expect(names).toContain('stamp');
+        expect(names).not.toContain('timestamp');
+        const plainName = dataset();
+        plainName.timestampField = 'timestamp';
+        expect(buildDataColumns(plainName).map(c => c.name)).not.toContain(
+            'timestamp',
+        );
+    });
+
     it('matches "contains" literally', () => {
         const condition = toFilterCondition(
             { column: 'state', operator: 'contains', value: 'a.b(c)' },

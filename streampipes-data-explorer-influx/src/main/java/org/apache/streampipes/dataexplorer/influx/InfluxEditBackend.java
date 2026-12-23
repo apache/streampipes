@@ -21,6 +21,7 @@ package org.apache.streampipes.dataexplorer.influx;
 import org.apache.streampipes.dataexplorer.api.edit.DatasetEditBackend;
 import org.apache.streampipes.dataexplorer.api.edit.DatasetRowKey;
 import org.apache.streampipes.dataexplorer.api.edit.DatasetRowUpdate;
+import org.apache.streampipes.dataexplorer.api.edit.ExactIntegers;
 import org.apache.streampipes.dataexplorer.api.query.QueryExecutionException;
 import org.apache.streampipes.model.dataset.DatasetMetadata;
 
@@ -33,8 +34,10 @@ import org.influxdb.dto.QueryResult;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
@@ -60,6 +63,34 @@ public final class InfluxEditBackend implements DatasetEditBackend {
   }
 
   @Override
+  public Set<DatasetRowKey> existingRows(DatasetMetadata dataset, List<DatasetRowKey> keys) {
+    var existing = new LinkedHashSet<DatasetRowKey>();
+    if (keys.isEmpty()) {
+      return existing;
+    }
+    try (var client = clients.get()) {
+      for (int start = 0; start < keys.size(); start += MAX_STATEMENTS_PER_REQUEST) {
+        var chunk = keys.subList(start, Math.min(keys.size(), start + MAX_STATEMENTS_PER_REQUEST));
+        var statements = chunk.stream()
+            .map(key -> "SELECT * FROM " + InfluxQueryIdentifiers.quoted(dataset.getStorageName())
+                + identity(key.dimensions(), key.timestamp(), key.timestamp(), true) + " LIMIT 1")
+            .toList();
+        var results = execute(client, String.join("; ", statements)).getResults();
+        if (results == null || results.size() != chunk.size()) {
+          throw new QueryExecutionException("InfluxDB did not answer every existence check");
+        }
+        for (int i = 0; i < chunk.size(); i++) {
+          var series = results.get(i).getSeries();
+          if (series != null && !series.isEmpty()) {
+            existing.add(chunk.get(i));
+          }
+        }
+      }
+    }
+    return existing;
+  }
+
+  @Override
   public void upsertRows(DatasetMetadata dataset, List<DatasetRowUpdate> rows) {
     if (rows.isEmpty()) {
       return;
@@ -72,7 +103,8 @@ public final class InfluxEditBackend implements DatasetEditBackend {
         var point = Point.measurement(dataset.getStorageName()).time(row.key().timestamp(), TimeUnit.MILLISECONDS);
         row.key().dimensions().forEach((name, value) -> {
           if (value != null && !value.isEmpty()) {
-            point.tag(name, escapeTagValue(value));
+            // Same escaping as the regular write path, so that a rewritten point keeps its identity.
+            point.tag(name, PropertyHandler.escapeSpecialCharacters(value));
           }
         });
         row.values().forEach((name, value) -> addField(point, name, value, fieldTypes.get(name)));
@@ -98,7 +130,7 @@ public final class InfluxEditBackend implements DatasetEditBackend {
       return;
     }
     var statements = keys.stream()
-        .map(key -> deleteStatement(dataset, key.dimensions(), key.timestamp(), key.timestamp(), true))
+        .map(key -> deleteStatement(dataset, identity(key.dimensions(), key.timestamp(), key.timestamp(), true)))
         .toList();
     try (var client = clients.get()) {
       for (int start = 0; start < statements.size(); start += MAX_STATEMENTS_PER_REQUEST) {
@@ -109,37 +141,36 @@ public final class InfluxEditBackend implements DatasetEditBackend {
   }
 
   @Override
-  public void deleteRange(DatasetMetadata dataset,
-                          Map<String, String> dimensions,
-                          long startInclusive,
-                          long endInclusive) {
+  public void deleteByDimensions(DatasetMetadata dataset,
+                                 Map<String, String> dimensions,
+                                 long startInclusive,
+                                 long endInclusive) {
     try (var client = clients.get()) {
-      execute(client, deleteStatement(dataset, dimensions, startInclusive, endInclusive, false));
+      execute(client, deleteStatement(dataset, identity(dimensions, startInclusive, endInclusive, false)));
     }
   }
 
+  private String deleteStatement(DatasetMetadata dataset, String condition) {
+    return "DELETE FROM " + InfluxQueryIdentifiers.quoted(dataset.getStorageName()) + condition;
+  }
+
   /**
-   * Conditions are joined with AND only. An absent tag is matched by the empty string.
+   * The condition that selects points by time and tags. Conditions are joined with AND only. An absent tag is
+   * matched by the empty string.
    */
-  private String deleteStatement(DatasetMetadata dataset,
-                                 Map<String, String> dimensions,
-                                 long startInclusive,
-                                 long endInclusive,
-                                 boolean singlePoint) {
-    var statement = new StringBuilder("DELETE FROM ")
-        .append(InfluxQueryIdentifiers.quoted(dataset.getStorageName()))
-        .append(" WHERE ");
+  private String identity(Map<String, String> dimensions, long startInclusive, long endInclusive, boolean singlePoint) {
+    var condition = new StringBuilder(" WHERE ");
     if (singlePoint) {
-      statement.append("time = ").append(startInclusive).append("ms");
+      condition.append("time = ").append(startInclusive).append("ms");
     } else {
-      statement.append("time >= ").append(startInclusive).append("ms AND time <= ").append(endInclusive).append("ms");
+      condition.append("time >= ").append(startInclusive).append("ms AND time <= ").append(endInclusive).append("ms");
     }
-    dimensions.forEach((name, value) -> statement
+    dimensions.forEach((name, value) -> condition
         .append(" AND ")
         .append(InfluxQueryIdentifiers.quoted(name))
         .append(" = ")
         .append(stringLiteral(value == null ? "" : value)));
-    return statement.toString();
+    return condition.toString();
   }
 
   private void addField(Point.Builder point, String name, Object value, String storedType) {
@@ -148,7 +179,7 @@ public final class InfluxEditBackend implements DatasetEditBackend {
     }
     try {
       switch (storedType == null ? javaType(value) : storedType) {
-        case "integer" -> point.addField(name, toLong(value));
+        case "integer" -> point.addField(name, ExactIntegers.toLong(value));
         case "float" -> point.addField(name, toDouble(value));
         case "boolean" -> point.addField(name, toBoolean(value));
         default -> point.addField(name, String.valueOf(value));
@@ -168,17 +199,6 @@ public final class InfluxEditBackend implements DatasetEditBackend {
       return "boolean";
     }
     return "string";
-  }
-
-  private long toLong(Object value) {
-    if (value instanceof Number number) {
-      double asDouble = number.doubleValue();
-      if (asDouble != Math.rint(asDouble) || Double.isInfinite(asDouble)) {
-        throw new IllegalArgumentException("Not an integer");
-      }
-      return number.longValue();
-    }
-    return Long.parseLong(String.valueOf(value).trim());
   }
 
   private double toDouble(Object value) {
@@ -203,9 +223,8 @@ public final class InfluxEditBackend implements DatasetEditBackend {
    * and InfluxDB rejects a write with a different type. The stored type is therefore authoritative.
    */
   private Map<String, String> fieldTypes(InfluxDB client, DatasetMetadata dataset) {
-    var result = client.query(
+    var result = query(client,
         new Query("SHOW FIELD KEYS FROM " + InfluxQueryIdentifiers.quoted(dataset.getStorageName()), database));
-    requireNoError(result);
     Map<String, String> types = new HashMap<>();
     if (result.getResults() != null) {
       for (var statement : result.getResults()) {
@@ -234,8 +253,19 @@ public final class InfluxEditBackend implements DatasetEditBackend {
     }
   }
 
-  private void execute(InfluxDB client, String statements) {
-    requireNoError(client.query(new Query(statements, database, true)));
+  private QueryResult execute(InfluxDB client, String statements) {
+    return query(client, new Query(statements, database, true));
+  }
+
+  private QueryResult query(InfluxDB client, Query query) {
+    QueryResult result;
+    try {
+      result = client.query(query);
+    } catch (InfluxDBException e) {
+      throw new QueryExecutionException("InfluxDB could not apply the change: " + e.getMessage(), e);
+    }
+    requireNoError(result);
+    return result;
   }
 
   private void requireNoError(QueryResult result) {
@@ -249,11 +279,6 @@ public final class InfluxEditBackend implements DatasetEditBackend {
     if (!errors.isEmpty()) {
       throw new QueryExecutionException("InfluxDB could not apply the change: " + String.join("; ", errors));
     }
-  }
-
-  /** Same escaping as the regular write path, so that a rewritten point keeps its identity. */
-  private String escapeTagValue(String value) {
-    return value.replace("\r", "\\r").replace("\n", "\\n");
   }
 
   private String stringLiteral(String value) {

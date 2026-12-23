@@ -24,11 +24,6 @@ import org.apache.streampipes.dataexplorer.management.edit.DatasetEditService;
 public record DatasetServices(DatasetQueryService queries, DatasetAdministrationService administration,
                               DatasetExportService exports, DatasetEditService edits) implements AutoCloseable {
 
-  public DatasetServices(DatasetQueryService queries, DatasetAdministrationService administration,
-                         DatasetExportService exports) {
-    this(queries, administration, exports, null);
-  }
-
   @Override
   public void close() {
     queries.close();

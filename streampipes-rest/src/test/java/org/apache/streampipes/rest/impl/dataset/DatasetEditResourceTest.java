@@ -29,10 +29,10 @@ import org.apache.streampipes.dataexplorer.api.IDatasetMetadataManagement;
 import org.apache.streampipes.dataexplorer.api.edit.DatasetRowKey;
 import org.apache.streampipes.dataexplorer.api.edit.DatasetRowUpdate;
 import org.apache.streampipes.dataexplorer.api.query.QueryExecutionException;
+import org.apache.streampipes.dataexplorer.management.edit.DatasetChangedRows;
 import org.apache.streampipes.dataexplorer.management.edit.DatasetEditService;
 import org.apache.streampipes.dataexplorer.management.edit.DatasetReplacePreview;
 import org.apache.streampipes.dataexplorer.management.edit.DatasetReplaceRequest;
-import org.apache.streampipes.dataexplorer.management.edit.DatasetReplaceResult;
 import org.apache.streampipes.model.client.user.UserAccount;
 import org.apache.streampipes.model.dataset.DatasetMetadata;
 import org.apache.streampipes.rest.shared.exception.SpMessageException;
@@ -119,7 +119,7 @@ class DatasetEditResourceTest {
     var response = resource.updateRows(ID, new DatasetEditResource.RowUpdatesRequest(updates));
 
     assertEquals(HttpStatus.OK, response.getStatusCode());
-    assertEquals(new DatasetEditResource.ChangedRows(1), response.getBody());
+    assertEquals(new DatasetChangedRows(1), response.getBody());
     verify(auditService).record(StandardAuditEvents.DATASET_ROWS_UPDATE, AuditOutcome.SUCCEEDED, SID, ID,
         new DatasetRowsUpdatedDetails(1));
   }
@@ -141,13 +141,13 @@ class DatasetEditResourceTest {
     var request = new DatasetReplaceRequest("state", "a", "b", false, true, null, null);
     when(editService.previewReplace(dataset, request))
         .thenReturn(new DatasetReplacePreview(3, false, false, List.of()));
-    when(editService.replace(dataset, request)).thenReturn(new DatasetReplaceResult(3));
+    when(editService.replace(dataset, request)).thenReturn(new DatasetChangedRows(3));
 
     assertEquals(HttpStatus.OK, resource.previewReplace(ID, request).getStatusCode());
     verifyNoInteractions(auditService);
 
     var response = resource.replace(ID, request);
-    assertEquals(new DatasetReplaceResult(3), response.getBody());
+    assertEquals(new DatasetChangedRows(3), response.getBody());
     verify(auditService).record(StandardAuditEvents.DATASET_VALUES_REPLACE, AuditOutcome.SUCCEEDED, SID, ID,
         new DatasetValuesReplacedDetails("state", 3));
   }
