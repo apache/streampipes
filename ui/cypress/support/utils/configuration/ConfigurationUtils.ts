@@ -82,4 +82,13 @@ export class ConfigurationUtils {
         ConfigurationBtns.systemNotificationEnabledCheckbox().uncheck();
         ConfigurationBtns.generalConfigSaveBtn().click();
     }
+
+    public static triggerOverviewExport(includeAdapterConfig = false) {
+        if (includeAdapterConfig) {
+            ConfigurationBtns.includeAdapterConfigCheckbox().check();
+        } else {
+            ConfigurationBtns.includeAdapterConfigCheckbox().uncheck();
+        }
+        ConfigurationBtns.exportOverviewBtn().should('be.enabled').click();
+    }
 }

@@ -111,4 +111,14 @@ export class ConfigurationBtns {
             .dataCy(`audit-download-delimiter-${delimiter}`)
             .find('.mdc-radio');
     }
+
+    public static exportOverviewBtn() {
+        return cy.dataCy('export-overview-button');
+    }
+
+    public static includeAdapterConfigCheckbox() {
+        return cy
+            .dataCy('include-adapter-config-checkbox')
+            .find('input[type="checkbox"]');
+    }
 }

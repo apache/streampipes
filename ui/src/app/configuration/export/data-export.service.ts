@@ -20,6 +20,7 @@ import { Injectable, inject } from '@angular/core';
 import {
     AssetExportConfiguration,
     ExportConfiguration,
+    OverviewExport,
     PlatformServicesCommons,
 } from '@streampipes/platform-services';
 import {
@@ -46,6 +47,18 @@ export class DataExportService {
         return this.http.post(this.exportBasePath + '/download', exportConfig, {
             responseType: 'blob',
         });
+    }
+
+    getOverviewExport(
+        includeAdapterConfig = false,
+    ): Observable<OverviewExport> {
+        const params = new HttpParams().set(
+            'includeAdapterConfig',
+            String(includeAdapterConfig),
+        );
+        return this.http
+            .get<OverviewExport>(this.exportBasePath + '/overview', { params })
+            .pipe(map(res => res));
     }
 
     triggerImport(file: File, config: AssetExportConfiguration) {

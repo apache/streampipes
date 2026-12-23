@@ -21,19 +21,25 @@ package org.apache.streampipes.rest.impl.admin;
 import org.apache.streampipes.audit.api.AuditOutcome;
 import org.apache.streampipes.audit.events.settings.SettingsAuditRecorder;
 import org.apache.streampipes.export.ExportManager;
+import org.apache.streampipes.export.OverviewExportManager;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestManager;
 import org.apache.streampipes.manager.pipeline.PipelineManager;
 import org.apache.streampipes.model.export.ExportConfiguration;
+import org.apache.streampipes.model.export.OverviewExport;
 import org.apache.streampipes.resource.management.SpResourceManager;
 import org.apache.streampipes.rest.core.base.impl.AbstractAuthGuardedRestResource;
 import org.apache.streampipes.rest.security.AuthConstants;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
@@ -56,6 +62,19 @@ public class DataExportResource extends AbstractAuthGuardedRestResource {
     this.resourceManager = resourceManager;
     this.audit = new SettingsAuditRecorder(resourceManager.getAuditService());
 
+  }
+
+  @Operation(
+      summary = "Export a read-only overview of adapters, pipelines, charts, and dashboards (admin only)",
+      description = "Returns resource metadata and ownership details. "
+          + "When includeAdapterConfig is true, generic adapter configuration values are included "
+          + "with secret properties redacted.",
+      tags = {"Export"})
+  @GetMapping(path = "/overview", produces = MediaType.APPLICATION_JSON_VALUE)
+  public ResponseEntity<OverviewExport> getOverview(
+      @Parameter(description = "Include generic adapter configuration values (secrets are redacted)")
+      @RequestParam(name = "includeAdapterConfig", defaultValue = "false") boolean includeAdapterConfig) {
+    return ok(OverviewExportManager.getOverviewExport(resourceManager, includeAdapterConfig));
   }
 
   @PostMapping(

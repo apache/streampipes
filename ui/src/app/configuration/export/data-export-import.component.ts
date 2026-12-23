@@ -37,14 +37,17 @@ import {
     ExportItem,
     GenericStorageService,
     LabelsService,
+    OverviewExport,
     SpAsset,
     SpAssetModel,
     SpLabel,
 } from '@streampipes/platform-services';
+import { FormsModule } from '@angular/forms';
 import { MatCheckbox, MatCheckboxChange } from '@angular/material/checkbox';
 import { SpDataExportDialogComponent } from './export-dialog/data-export-dialog.component';
 import { ExportProviderConfigurationComponent } from './export-provider-configuration/export-provider-configuration.component';
 import { SpDataImportDialogComponent } from './import-dialog/data-import-dialog.component';
+import { DataExportService } from './data-export.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MatButton } from '@angular/material/button';
 import { forkJoin, Observable } from 'rxjs';
@@ -62,6 +65,7 @@ interface AssetReferenceExportItems {
     styleUrls: ['./data-export-import.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
+        FormsModule,
         SplitSectionComponent,
         MatCheckbox,
         MatButton,
@@ -78,9 +82,11 @@ export class SpDataExportImportComponent implements OnInit {
     private dialogService = inject(DialogService);
     private tabService = inject(SpConfigurationTabsService);
     private translateService = inject(TranslateService);
+    private dataExportService = inject(DataExportService);
 
     assets: SpAssetModel[] = [];
     selectedAssets: string[] = [];
+    includeAdapterConfig = false;
 
     ngOnInit(): void {
         this.breadcrumbService.updateBreadcrumb([
@@ -142,6 +148,32 @@ export class SpDataExportImportComponent implements OnInit {
         });
 
         dialogRef.afterClosed().subscribe(() => {});
+    }
+
+    exportOverview(): void {
+        this.dataExportService
+            .getOverviewExport(this.includeAdapterConfig)
+            .subscribe(overview => {
+                this.downloadOverviewFile(overview);
+            });
+    }
+
+    private downloadOverviewFile(overview: OverviewExport): void {
+        const blob = new Blob([JSON.stringify(overview, null, 2)], {
+            type: 'application/json',
+        });
+        const url = window.URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+
+        anchor.href = url;
+        anchor.download = 'streampipes-overview-export.json';
+        anchor.style.display = 'none';
+        document.body.appendChild(anchor);
+
+        anchor.click();
+
+        anchor.remove();
+        window.URL.revokeObjectURL(url);
     }
 
     openImportDialog(): void {
