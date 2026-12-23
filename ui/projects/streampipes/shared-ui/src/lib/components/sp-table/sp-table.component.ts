@@ -258,6 +258,8 @@ export class SpTableComponent<T>
 
     @Input() columns: string[];
     @Input() noBorder = false;
+    /** Override the default placement for standalone or embedded tables. */
+    @Input() toolbarPlacement?: 'integrated' | 'page';
     /**
      * Lays out header and data rows as flex rows, so cells can be sized with flex classes
      * (`flex-1`, `basis-*`). This is how tables with former `fxFlex` cells rendered.
@@ -561,12 +563,27 @@ export class SpTableComponent<T>
         return this.columnFilterService.configs().length > 0;
     }
 
-    /** Shows the chip bar only while filters are active, or in views without headers. */
+    get usePageToolbar(): boolean {
+        return this.toolbarPlacement
+            ? this.toolbarPlacement === 'page'
+            : !this.noBorder && !this.externalControls;
+    }
+
+    get showInlineAddFilter(): boolean {
+        return (
+            this.usePageToolbar &&
+            !this.externalControls &&
+            this.hasColumnFilters &&
+            this.showAddColumnFilter
+        );
+    }
+
+    /** Keep a separate row for active chips or a filter picker without a toolbar. */
     get showColumnFilterBar(): boolean {
         return (
             this.hasColumnFilters &&
             (this.columnFilterService.hasActiveFilters() ||
-                this.showAddColumnFilter)
+                (this.showAddColumnFilter && !this.showInlineAddFilter))
         );
     }
 

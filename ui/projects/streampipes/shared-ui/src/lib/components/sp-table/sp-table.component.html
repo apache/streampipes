@@ -20,6 +20,7 @@
     spRangeSelection
     class="table-outer flex-col"
     [class.table-outer--cards]="showCardView"
+    [class.table-outer--page]="usePageToolbar"
     [class.no-border]="noBorder"
 >
     <div class="table-controls">
@@ -28,7 +29,10 @@
         </div>
         @let showTableControls =
             !externalControls &&
-            (shouldShowGroupingControls || shouldShowNameSearch || favoriteIds);
+            (shouldShowGroupingControls ||
+                shouldShowNameSearch ||
+                favoriteIds ||
+                showInlineAddFilter);
         @if (showTableControls && !showSelectionToolbar) {
             <div
                 class="grouping-toolbar flex-row flex-wrap justify-between items-center content-center gap-sm"
@@ -61,13 +65,17 @@
                             #pageSelectionControl="matButton"
                             mat-flat-button
                             type="button"
-                            class="mat-basic"
+                            class="mat-basic table-select-visible"
+                            [attr.aria-label]="'Select visible' | translate"
+                            [matTooltip]="'Select visible' | translate"
                             data-cy="sp-table-select-visible"
                             (click)="selectVisiblePageRows()"
                             [disabled]="!visiblePageRows.length"
                         >
                             <mat-icon aria-hidden="true">select_all</mat-icon>
-                            {{ 'Select visible' | translate }}
+                            <span class="table-select-visible__label">{{
+                                'Select visible' | translate
+                            }}</span>
                         </button>
                     }
                     @if (selectedRows.length) {
@@ -268,23 +276,8 @@
                             </button>
                         </sp-label>
                     }
-                    @if (showAddColumnFilter) {
-                        <button
-                            type="button"
-                            mat-flat-button
-                            class="btn-tertiary small-button"
-                            aria-haspopup="dialog"
-                            data-cy="sp-table-add-filter"
-                            (click)="
-                                openColumnFilter(
-                                    undefined,
-                                    $any($event.currentTarget)
-                                )
-                            "
-                        >
-                            <mat-icon aria-hidden="true">add</mat-icon>
-                            <span>{{ 'Add filter' | translate }}</span>
-                        </button>
+                    @if (showAddColumnFilter && !showInlineAddFilter) {
+                        <ng-container *ngTemplateOutlet="addFilter" />
                     }
                     @if (columnFilterService.hasActiveFilters()) {
                         <button
@@ -362,7 +355,24 @@
         }
     </ng-template>
 
+    <ng-template #addFilter>
+        <button
+            type="button"
+            mat-flat-button
+            class="btn-tertiary small-button"
+            aria-haspopup="dialog"
+            data-cy="sp-table-add-filter"
+            (click)="openColumnFilter(undefined, $any($event.currentTarget))"
+        >
+            <mat-icon aria-hidden="true">add</mat-icon>
+            <span>{{ 'Add filter' | translate }}</span>
+        </button>
+    </ng-template>
+
     <ng-template #tableControls>
+        @if (showInlineAddFilter) {
+            <ng-container *ngTemplateOutlet="addFilter" />
+        }
         @if (favoriteIds) {
             <ng-container *ngTemplateOutlet="favoritesFilter"></ng-container>
         }
@@ -561,9 +571,7 @@
             @if (assetContextConfig) {
                 <ng-container [matColumnDef]="assetContextColumnId">
                     <th mat-header-cell *matHeaderCellDef>
-                        <span class="font-bold">{{
-                            'Asset Context' | translate
-                        }}</span>
+                        {{ 'Asset Context' | translate }}
                         @if (hasColumnFilters) {
                             <sp-table-column-filter
                                 [columnId]="assetContextColumnId"

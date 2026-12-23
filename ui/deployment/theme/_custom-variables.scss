@@ -24,8 +24,7 @@
     --color-secondary: rgb(57, 181, 74);
     --color-secondary-dark: #7ac98a;
 
-    --color-page-canvas: var(--color-canvas, #f4f6fa);
-    --color-page-tab-accent: var(--color-tab-indicator, #00855e);
+    --color-page-canvas: var(--color-canvas, #f7f8fb);
 
     --color-loading-bar: var(--color-primary);
     --color-primary-alt: rgb(59, 92, 149);
@@ -67,7 +66,6 @@
     --color-primary: var(--color-primary-dark);
     --color-secondary: var(--color-secondary-dark);
     --color-page-canvas: var(--color-canvas, var(--mat-sys-background));
-    --color-page-tab-accent: var(--color-tab-indicator, var(--color-secondary));
     --color-chart-1: #6ea0e0;
     --color-chart-7: #8da4bf;
     --color-chart-10: #d67ab1;

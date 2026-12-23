@@ -74,6 +74,7 @@ interface TestRow {
             [dataSource]="dataSource"
             [columns]="columns"
             [assetContextConfig]="assetContextConfig"
+            [noBorder]="noBorder"
             [externalControls]="externalControls"
             [favoriteIds]="favoriteIds"
             [nameSearchConfig]="nameSearchConfig"
@@ -105,6 +106,7 @@ class SpTableHostComponent {
     readonly table = viewChild.required(SpTableComponent<TestRow>);
     readonly sort = viewChild.required(MatSort);
     favoriteIds?: ReadonlySet<string>;
+    noBorder = false;
     externalControls = false;
     nameSearchConfig?: SpTableNameSearchConfig<TestRow>;
     showSelectionCheckboxes = false;
@@ -190,14 +192,25 @@ describe('SpTableComponent grouped view', () => {
         TestBed.resetTestingModule();
     });
 
-    it('projects custom controls inside the card and outside the scrolling rows', () => {
-        const card = fixture.nativeElement.querySelector('.table-outer');
+    it('places custom controls on the page above the scrolling rows by default', () => {
+        const card = fixture.nativeElement.querySelector('.table-outer--page');
         expect(
             card.querySelector(
                 ':scope > .table-controls .table-toolbar #filter',
             ),
         ).toBeTruthy();
         expect(card.querySelector('.table-scroll #filter')).toBeNull();
+    });
+
+    it('integrates the controls when the enclosing panel supplies the border', () => {
+        host.noBorder = true;
+        fixture.detectChanges();
+        expect(
+            fixture.nativeElement.querySelector('.table-outer--page'),
+        ).toBeNull();
+        expect(
+            fixture.nativeElement.querySelector('.table-controls #filter'),
+        ).toBeTruthy();
     });
 
     it('keeps the toolbar and paginator outside the scrollable columns', () => {
@@ -348,6 +361,7 @@ describe('SpTableComponent grouped view', () => {
         host.externalControls = true;
         fixture.detectChanges();
         const root = fixture.nativeElement as HTMLElement;
+        expect(root.querySelector('.table-outer--page')).toBeNull();
         expect(root.querySelector('.grouping-toolbar')).toBeNull();
         expect(root.querySelector('header input')).not.toBeNull();
         const button = root.querySelector<HTMLButtonElement>(

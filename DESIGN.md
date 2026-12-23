@@ -194,7 +194,7 @@ role values, not tenant-locked brand colors.
 
 ### Neutral
 
-- **Page canvas** (`#f4f6fa`): Tinted background behind page content. The header
+- **Page canvas** (`#f7f8fb`): Tinted background behind page content. The header
   and tab strip form one continuous surface above it.
 - **Canvas** (`#fafafa`): Default page background and low surface layer.
 - **Surface** (`#ffffff`): Primary content, input, table, and dialog surface.
@@ -458,8 +458,8 @@ operator-configured navigation colors retain readable foregrounds.
 
 Within a page, use `sp-page-nav-tabs` directly below `sp-page-header`. Tabs may
 include established Material icons and counts. Use the primary theme role for
-active labels and focus, with the page tab accent for the active icon and
-three-pixel underline. Keep tabs on one line when space is constrained.
+active labels, icons, focus and the three-pixel underline.
+Keep tabs on one line when space is constrained.
 When the same position switches local content instead of navigating between
 routes, use `mat-tab-group` with the shared `sp-page-tabs` class and disable
 stretched tabs. This preserves the same height, spacing, typography, divider,
@@ -472,9 +472,12 @@ shell.
 ### Tables
 
 Use `sp-table` for paging, sorting, grouping, selection, and action menus. Keep
-the toolbar, rows and paginator on one flat, rounded surface with a subtle
-border. Headers are semibold on a tinted band. Rows use subtle hover and
-selected-state fills.
+the column headings, rows and paginator on one flat, rounded surface with a subtle
+border. Place overview controls directly on the tinted workspace, aligned with
+the list or card grid below. Keep the toolbar integrated in panels and dialogs.
+Use the same surface for headings and rows. Separate semibold headings from
+the first row with a fine divider. Use the primary color for the sorted heading
+and its arrow. Rows use subtle hover and selected-state fills.
 Dense tabular information is appropriate when hierarchy and keyboard focus remain clear.
 
 ### Alerts

@@ -138,8 +138,9 @@ Material tabs with the shared page-navigation treatment:
 
 Icons and counts are optional. Route tabs use `itemIcon` and `count` on
 `SpNavigationItem`. Local tabs use `MatTabLabel` as shown above.
-Themes can set `--color-page-canvas` and `--color-page-tab-accent` independently
-of compact tabs and other surfaces.
+Active page tab icons and underlines follow `--color-primary` in light and dark
+mode by default. Themes can override `--color-page-canvas` and
+`--color-page-tab-accent` independently of compact tabs and other surfaces.
 
 Reserve `sp-page-tabs` for the primary tab row directly below
 `sp-page-header`. Tabs embedded in dialogs, editors, or panels keep the default
@@ -232,9 +233,17 @@ panel title always stays above the field labels inside it. Project header action
 </sp-basic-inner-panel>
 ```
 
-`padding` is `default` for form content, `compact` for lists that bring their own
-row spacing, and `none` for tables and previews that run to the panel edge;
-`compact` and `none` add a divider under the header. Set `[collapsible]="true"` and
+Use the default padding for forms, charts and KPI summaries. Chart headers stay
+undivided even when they contain filters or actions. The header and body already
+provide roughly 12–16 px between controls and content, so avoid extra top margins.
+
+Use `padding="compact"` for lists that bring their own row spacing and
+`padding="none"` for tables and previews that run to the panel edge. Both add a
+divider under the header. In a panel that switches between a chart and a table,
+bind `[padding]="showTable ? 'none' : 'default'"`. Keep column separators and
+dividers between distinct sections inside the panel.
+
+Set `[collapsible]="true"` and
 bind `[(collapsed)]` for an optional block. Space stacked panels from the parent
 (`flex-col gap-lg`); `innerPadding`, `outerMargin`, `headerHeight` and
 `headerBackground` are deprecated.
@@ -508,10 +517,16 @@ For compact inline loading states, use a smaller diameter and row layout:
 
 #### Tables
 
-In list and grouped modes, the toolbar, scrollable columns and paginator share
-a single bordered surface. Avoid a second card around `sp-table`. Use `[noBorder]="true"` when
-embedding the table in a panel with its own border, and
-`[noToolbarBorderTop]="true"` if the panel already supplies that divider.
+Standalone overview tables place controls on the page background by default.
+Keep them aligned with the edges of the list or card grid. Column headings,
+rows and pagination share one bordered surface in list and grouped views.
+The card filter picker sits beside the other controls. Active filters get a chip row.
+
+Use `toolbarPlacement="integrated"` for a table inside a dialog. Tables with
+`[noBorder]="true"` or `[externalControls]="true"` already default to integrated
+placement. Use `[noBorder]="true"` when the parent panel supplies the border and
+`[noToolbarBorderTop]="true"` when it supplies the divider. An explicit
+`toolbarPlacement="page"` overrides the embedded default.
 
 For an embedded table with space in the section header, set `[externalControls]="true"`
 and render the table's `controlsTemplate` with `ngTemplateOutlet` in the header.
@@ -526,15 +541,20 @@ selection. The selection count, tertiary **Clear selection** button with the
 only while a selection exists.
 
 Project custom filters and result counts into a single element with the
-`tableToolbar` attribute inside `sp-table`. The table supplies its padding
-and divider. In a height-constrained flex column, add `class="sp-table-bounded"`
+`tableToolbar` attribute inside `sp-table`. The table supplies spacing
+and adds a divider in integrated mode. In a height-constrained flex column, add `class="sp-table-bounded"`
 to `sp-table` to keep the toolbar and column headings visible while rows scroll.
 
 For rendering tables, always use the `sp-table` component which comes with pre-defined features for paging, sorting and layout. For server-paged results, set `[showPaginator]="false"` and provide feature-specific pagination controls; this disables client-side pagination. Set `[rowsClickable]="true"` and handle `(rowClicked)` for row activation by click, Enter or Space; nested controls retain their own keyboard behavior.
 For a native table with a flexible name column, put `sp-table-name-column` on
 one data cell per row. Place the name in a span followed by an optional
 `<small class="truncate">` with a tooltip for the full description. Long
-identifiers wrap within the column. Headers inherit the shared semibold weight.
+identifiers wrap within the column.
+
+Keep column headings on the same surface as the data rows. `sp-table` supplies
+the semibold label, fine bottom divider and primary color for the sorted column
+and arrow. Put `sp-table-column-filter` after the label for a separate funnel
+button. The active filter retains its dot when the column is also sorted.
 
 In most cases, table actions should be shown in a popup menu to ensure a clean UI.
 Check the examples to see how to add table actions.
