@@ -51,3 +51,31 @@ func TestJoin(t *testing.T) {
 		})
 	}
 }
+
+func TestEscapePathSegment(t *testing.T) {
+
+	testCases := []struct {
+		name     string
+		input    string
+		expected string
+	}{
+		{
+			name:     "URL delimiter",
+			input:    "Line#2",
+			expected: "Line%232",
+		},
+		{
+			name:     "Space",
+			input:    "Line 2",
+			expected: "Line%202",
+		},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			result := EscapePathSegment(tc.input)
+			if result != tc.expected {
+				t.Errorf("Expected '%s', got '%s'", tc.expected, result)
+			}
+		})
+	}
+}

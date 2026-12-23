@@ -129,3 +129,12 @@ func TestDatasetApiReturnsErrorOnFailure(t *testing.T) {
 		t.Error("expected an error for an unauthorized response")
 	}
 }
+
+func TestClearDatasetDataWithSpecialCharactersInName(t *testing.T) {
+	server := newDatasetTestServer(t, "DELETE", "/streampipes-backend/api/v4/datalake/measurements/Line#2", "")
+	defer server.Close()
+
+	if err := newDatasetApi(server.URL).ClearDatasetData("Line#2"); err != nil {
+		t.Fatal(err)
+	}
+}
