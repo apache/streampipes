@@ -503,6 +503,22 @@ export class ChartBtns {
         return cy.get('mat-option').contains(text);
     }
 
+    public static matOptions() {
+        return cy.get('mat-option');
+    }
+
+    public static timeSeriesItemConfigToggle() {
+        return cy.dataCy('time-series-item-config-toggle');
+    }
+
+    public static timeSeriesItemConfigType() {
+        return cy.dataCy('time-series-item-config-type');
+    }
+
+    public static timeSeriesChart() {
+        return cy.dataCy('time-series-chart');
+    }
+
     public static columnFilterTrigger(column: string) {
         return cy.get(`[data-cy="column-filter-trigger-${column}"]`);
     }
