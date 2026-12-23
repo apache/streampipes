@@ -174,7 +174,7 @@ export class ChartViewComponent
 
     ngOnInit() {
         this.shortcutReg = this.shortcutService.register('chart-view', [
-            { key: 'e', action: () => this.onShortcutEdit() },
+            { key: 'e', action: () => this.editDataView() },
             {
                 key: 's',
                 ctrl: true,
@@ -349,8 +349,26 @@ export class ChartViewComponent
         });
     }
 
+    get canEditChart(): boolean {
+        return (
+            !this.editMode &&
+            !this.createMode &&
+            this.dataViewLoaded &&
+            !this.chartNotFound &&
+            !this.legacyMultiSourceChart &&
+            this.hasDataExplorerWritePrivileges &&
+            !!this.dataView?.elementId
+        );
+    }
+
     editDataView(): void {
-        this.routingService.navigateToChart(true, this.dataView.elementId);
+        if (this.canEditChart) {
+            this.router.navigate([], {
+                relativeTo: this.route,
+                queryParams: { editMode: true },
+                queryParamsHandling: 'merge',
+            });
+        }
     }
 
     get hasDataset(): boolean {
@@ -744,7 +762,7 @@ export class ChartViewComponent
         );
     }
 
-    private scheduleChartPanelResize(delayMs = 0): void {
+    protected scheduleChartPanelResize(delayMs = 0): void {
         setTimeout(
             () => requestAnimationFrame(() => this.notifyChartPanelResize()),
             delayMs,
@@ -868,20 +886,6 @@ export class ChartViewComponent
                 result.deselectedAssets.length > 0 ||
                 result.originalAssets.length > 0)
         );
-    }
-
-    private onShortcutEdit(): void {
-        if (
-            !this.editMode &&
-            !this.createMode &&
-            this.dataViewLoaded &&
-            !this.chartNotFound &&
-            !this.legacyMultiSourceChart &&
-            this.hasDataExplorerWritePrivileges &&
-            this.dataView?.elementId
-        ) {
-            this.editDataView();
-        }
     }
 
     private onShortcutSave(): void {

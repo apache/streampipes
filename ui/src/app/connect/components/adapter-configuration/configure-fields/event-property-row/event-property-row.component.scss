@@ -16,6 +16,26 @@
  *
  */
 
+.property-label {
+    overflow-wrap: anywhere;
+}
+
+@container (max-width: 48rem) {
+    .property-row {
+        flex-direction: column;
+        padding-block: var(--space-sm);
+    }
+
+    .property-actions {
+        gap: var(--space-sm);
+        justify-content: flex-start;
+    }
+
+    .property-actions .runtime-type-info-outer {
+        width: auto;
+    }
+}
+
 .timestamp-property {
     border-radius: 10px;
     background: var(--color-processor);

@@ -54,15 +54,38 @@ describe('Pipeline Overview Multi Select', () => {
         );
     });
 
+    it('keeps the selection toolbar on one line at laptop width', () => {
+        cy.viewport(1366, 800);
+        PipelineBtns.tableView('grouped').click();
+        PipelineBtns.selectionToolbar()
+            .should('be.visible')
+            .then(toolbar => {
+                const singleRowHeight =
+                    toolbar[0].getBoundingClientRect().height;
+                PipelineBtns.selectAllCheckboxInput().check({ force: true });
+                for (const mode of ['grouped', 'cards', 'list'] as const) {
+                    PipelineBtns.tableView(mode).click();
+                    PipelineBtns.selectionCount().should('contain.text', '2');
+                    PipelineBtns.selectionToolbar().should(selected => {
+                        expect(
+                            selected[0].getBoundingClientRect().height,
+                            mode,
+                        ).to.be.closeTo(singleRowHeight, 4);
+                    });
+                }
+            });
+        PipelineBtns.selectNone().click();
+    });
+
     it('supports selecting rows and bulk action state changes', () => {
         PipelineBtns.selectionToolbar().should('be.visible');
         PipelineBtns.rowCheckbox().should('have.length', 2);
 
-        PipelineBtns.selectNone().should('be.disabled');
+        PipelineBtns.selectNone().should('not.exist');
         PipelineBtns.multiActionExecute().should('not.exist');
 
         PipelineBtns.rowCheckboxInput(0).check({ force: true });
-        PipelineBtns.selectNone().should('not.be.disabled');
+        PipelineBtns.selectNone().should('be.visible');
         PipelineBtns.multiActionExecute().should('be.disabled');
 
         PipelineBtns.multiActionSelect().click();
@@ -72,12 +95,22 @@ describe('Pipeline Overview Multi Select', () => {
         PipelineBtns.rowCheckboxInput(0).should('be.checked');
         PipelineBtns.rowCheckboxInput(1).should('not.be.checked');
 
-        PipelineBtns.selectVisible().click();
+        PipelineBtns.selectionCount().should('contain.text', '1');
+        PipelineBtns.selectAllCheckboxInput().should(
+            'have.prop',
+            'indeterminate',
+            true,
+        );
+        PipelineBtns.selectAllCheckboxInput().check({ force: true });
+        PipelineBtns.selectionCount().should('contain.text', '2');
         PipelineBtns.rowCheckboxInput(0).should('be.checked');
         PipelineBtns.rowCheckboxInput(1).should('be.checked');
         PipelineBtns.multiActionExecute().should('not.be.disabled');
 
         PipelineBtns.selectNone().click();
+        PipelineBtns.selectionCount().should('not.exist');
+        PipelineBtns.selectAllCheckboxInput().should('have.focus');
+        PipelineBtns.selectNone().should('not.exist');
         PipelineBtns.rowCheckboxInput(0).should('not.be.checked');
         PipelineBtns.rowCheckboxInput(1).should('not.be.checked');
         PipelineBtns.multiActionExecute().should('not.exist');
@@ -88,6 +121,7 @@ describe('Pipeline Overview Multi Select', () => {
         PipelineBtns.multiActionExecute().should('not.be.disabled');
 
         PipelineBtns.selectAllCheckboxInput().uncheck({ force: true });
+        PipelineBtns.selectNone().should('not.exist');
         PipelineBtns.rowCheckboxInput(0).should('not.be.checked');
         PipelineBtns.rowCheckboxInput(1).should('not.be.checked');
         PipelineBtns.multiActionExecute().should('not.exist');

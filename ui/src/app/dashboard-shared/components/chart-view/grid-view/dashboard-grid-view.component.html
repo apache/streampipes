@@ -26,6 +26,7 @@
     [options]="gridOptions"
     (changeCB)="onGridChange($event)"
     class="dashboard-outer"
+    [class.page-grid]="pageGrid"
     #grid
 >
     @for (item of dashboard.widgets; let i = $index; track item.id) {
@@ -35,6 +36,7 @@
                 configuredWidgets.has(item.dataViewElementId)
             ) {
                 <sp-chart-container
+                    [class.dashboard-widget]="pageGrid"
                     [timeSettings]="timeSettings"
                     [globalTimeEnabled]="
                         dashboard.dashboardGeneralSettings.globalTimeEnabled

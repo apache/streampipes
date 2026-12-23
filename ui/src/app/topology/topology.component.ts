@@ -79,16 +79,19 @@ export class TopologyComponent {
     protected readonly tabs: SpNavigationItem[] = [
         {
             itemId: 'graph',
+            itemIcon: 'account_tree',
             itemTitle: this.translate.instant('Graph'),
             itemLink: ['topology', 'graph'],
         },
         {
             itemId: 'findings',
+            itemIcon: 'fact_check',
             itemTitle: this.translate.instant('Findings'),
             itemLink: ['topology', 'findings'],
         },
         {
             itemId: 'endpoints',
+            itemIcon: 'dns',
             itemTitle: this.translate.instant('Endpoints'),
             itemLink: ['topology', 'endpoints'],
         },

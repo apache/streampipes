@@ -98,7 +98,7 @@ rounded: "{rounded.sm}"
 padding: "0 1.3rem"
 height: "2.5rem"
 button-secondary:
-backgroundColor: "{colors.surface}"
+backgroundColor: "color-mix(in srgb, {colors.deep-signal-indigo} 14%, {colors.surface})"
 textColor: "{colors.deep-signal-indigo}"
 typography: "{typography.label}"
 rounded: "{rounded.sm}"
@@ -194,6 +194,8 @@ role values, not tenant-locked brand colors.
 
 ### Neutral
 
+- **Page canvas** (`#f7f8fb`): Tinted background behind page content. The header
+  and tab strip form one continuous surface above it.
 - **Canvas** (`#fafafa`): Default page background and low surface layer.
 - **Surface** (`#ffffff`): Primary content, input, table, and dialog surface.
 - **Surface High** (`#eeeeee`) and **Surface Highest** (`#e0e0e0`): Dividers,
@@ -274,6 +276,11 @@ sibling-view navigation directly beneath it, and the active content follows
 after one `--space-lg` interval. The composition lives inside
 `sp-basic-view` with `hideNavbar` and token-driven padding; do not add an outer
 page margin or a second padded navigation shell.
+
+A single interactive canvas can fill the space below the header or tabs.
+Keep the header inset, remove the outer workspace frame and retain dividers
+between the toolbar, canvas and side panels. Apply this layout per active
+view so sibling table views keep their normal spacing.
 
 Pages that share identity across routes—details, settings, and monitoring
 views—should provide a small feature layout component that owns the header,
@@ -404,10 +411,17 @@ Shared components are compact, dependable, and familiar. Prefer the existing
   `-0.01em` tracking, and `1.3rem` horizontal padding.
 - **Hover / Focus:** Hover and active states mix the current theme color rather
   than introduce a new hue. Keyboard focus uses the shared three-pixel focus ring.
-- **Secondary / Warning:** Secondary actions use a subtle primary-tinted surface;
-  destructive actions use the dedicated error role. Both stay flat at rest.
-- **Tertiary:** Actions that repeat many times on a page, such as card footers, stay
-  transparent at rest and show the primary tint only on hover.
+- **Secondary** buttons support navigation and toolbar actions such as Back,
+  Save as template and Favorites. Use primary text and icons on the base surface
+  tinted with 14% theme primary at rest, 19% on hover and 23% on press. Keep
+  the border transparent.
+- **Tertiary** buttons are the default for actions repeated in rows and cards,
+  including Edit on each adapter field. Also use them for low-priority actions
+  such as Cancel, Close and Documentation. Keep the icon and label visible on
+  a transparent background. Tint the surface with 8% on hover and 12% on press.
+- **Warning** actions use the dedicated error role. For repeated destructive
+  actions such as Delete or Revoke, combine the warning color with the
+  tertiary button's transparent background and interaction states.
 
 ### Chips
 
@@ -443,8 +457,9 @@ short (`120–220ms`) and state-driven. Preserve collapse behavior and ensure th
 operator-configured navigation colors retain readable foregrounds.
 
 Within a page, use `sp-page-nav-tabs` directly below `sp-page-header`. Tabs may
-include established Material icons, use the primary theme role for active and
-focus states, and scroll horizontally when space is constrained.
+include established Material icons and counts. Use the primary theme role for
+active labels, icons, focus and the three-pixel underline.
+Keep tabs on one line when space is constrained.
 When the same position switches local content instead of navigating between
 routes, use `mat-tab-group` with the shared `sp-page-tabs` class and disable
 stretched tabs. This preserves the same height, spacing, typography, divider,
@@ -456,8 +471,13 @@ shell.
 
 ### Tables
 
-Use `sp-table` for paging, sorting, grouping, selection, and action menus. Headers
-are semibold on the base surface; rows use subtle hover and selected-state fills.
+Use `sp-table` for paging, sorting, grouping, selection, and action menus. Keep
+the column headings, rows and paginator on one flat, rounded surface with a subtle
+border. Place overview controls directly on the tinted workspace, aligned with
+the list or card grid below. Keep the toolbar integrated in panels and dialogs.
+Use the same surface for headings and rows. Separate semibold headings from
+the first row with a fine divider. Use the primary color for the sorted heading
+and its arrow. Rows use subtle hover and selected-state fills.
 Dense tabular information is appropriate when hierarchy and keyboard focus remain clear.
 
 ### Alerts

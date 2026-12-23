@@ -29,7 +29,7 @@
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
-    gap: var(--space-md);
+    background: var(--page-surface);
     min-height: 0;
 }
 
@@ -40,14 +40,17 @@
     // One row as tall as the workspace, so the details panel scrolls instead
     // of growing with its content.
     grid-template-rows: minmax(0, 1fr);
-    min-height: 24rem;
-    border: 1px solid var(--color-bg-3);
-    border-radius: var(--radius-sm);
+    min-height: 0;
     overflow: hidden;
 }
 
 .topology-page__graph {
     height: 100%;
+}
+
+.topology-page > sp-alert-banner,
+.topology-page__empty {
+    margin: var(--space-md);
 }
 
 .topology-page__empty {
@@ -67,6 +70,6 @@
         grid-template-columns: minmax(0, 1fr);
         // Graph above, details below; both share the height and the details
         // scroll, as in the wide layout.
-        grid-template-rows: minmax(16rem, 3fr) minmax(0, 2fr);
+        grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
     }
 }

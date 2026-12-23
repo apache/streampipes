@@ -29,6 +29,7 @@
 }
 
 .preview-toolbar {
+    box-sizing: border-box;
     min-height: 3.5rem;
     padding: var(--space-xs) var(--space-md);
     gap: var(--space-sm);

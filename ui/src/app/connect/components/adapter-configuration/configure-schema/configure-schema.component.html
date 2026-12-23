@@ -15,7 +15,7 @@
 ~ limitations under the License.
 ~
 -->
-<div class="flex-col flex-100">
+<div class="flex-col flex-100 gap-lg">
     @if (invalidFieldNames().length > 0) {
         <sp-alert-banner
             type="error"
@@ -66,19 +66,26 @@
         </sp-alert-banner>
     }
 
-    <sp-secondary-toolbar>
+    <sp-basic-inner-panel padding="none" [showTitle]="false">
         <div
-            class="flex-row flex-wrap justify-between items-center content-center gap-sm"
+            header
+            class="w-100 flex-row flex-wrap justify-between items-center content-center gap-sm"
         >
             <mat-slide-toggle
                 data-cy="toggle-script-active"
                 [ngModel]="scriptActive()"
                 (ngModelChange)="toggleScriptActive()"
             >
-                {{ 'Transformation enabled' | translate }}
+                {{
+                    (scriptActive()
+                        ? 'Transformation enabled'
+                        : 'Transformation disabled'
+                    ) | translate
+                }}
             </mat-slide-toggle>
             <button
-                mat-button
+                mat-flat-button
+                class="btn-tertiary"
                 data-cy="open-documentation"
                 (click)="openDocumentation()"
             >
@@ -86,66 +93,67 @@
                 {{ 'Documentation' | translate }}
             </button>
         </div>
-    </sp-secondary-toolbar>
 
-    <div class="schema-workspace flex-row">
-        <sp-adapter-script-editor
-            class="schema-script-editor basis-50"
-            [selectedScriptMetadata]="selectedScriptMetadata()"
-            [availableScripts]="availableScripts()"
-            [loadingAvailableScriptsError]="loadingAvailableScriptsError()"
-            [script]="script()"
-            [eventPropertyNames]="eventPropertyNames()"
-            [editorOptions]="editorOptions"
-            [scriptActive]="scriptActive()"
-            [isRunningScript]="isRunningScript()"
-            [runDisabled]="
-                isSampleLoading() ||
-                !!sampleErrorMessage() ||
-                !hasInputEvents() ||
-                !selectedScriptMetadata()
-            "
-            [previewOutdated]="previewOutdated()"
-            [scriptError]="!!scriptError()"
-            (codeChange)="onCodeChange($event)"
-            (languageChange)="onLanguageChange($event)"
-            (selectTemplate)="openSelectScriptTemplateDialog()"
-            (resetScript)="resetScript()"
-            (runScript)="runScript()"
-            (createTemplate)="openCreateScriptTemplateDialog()"
-        ></sp-adapter-script-editor>
-        <div class="schema-previews flex-col flex-1">
-            <sp-adapter-sample-preview
-                [isSampleLoading]="isSampleLoading()"
-                [sampleErrorMessage]="sampleErrorMessage()"
-                [fieldStatusInfos]="fieldStatusInfos()"
-                [input]="input()"
-                [sourceViewMode]="sourceViewMode()"
-                (sourceViewModeChange)="sourceViewMode.set($event)"
-                (getSample)="getSampleEvent()"
-                (uploadSample)="openUploadSampleDialog()"
-            ></sp-adapter-sample-preview>
-            @if (scriptActive()) {
-                <sp-adapter-result-preview
-                    [isRunningScript]="isRunningScript()"
-                    [scriptError]="scriptError()"
-                    [output]="output()"
-                    [original]="input()"
-                    [previewOutdated]="previewOutdated()"
-                    [hasPreview]="hasPreview()"
-                    [resultViewMode]="resultViewMode()"
-                    (resultViewModeChange)="resultViewMode.set($event)"
-                ></sp-adapter-result-preview>
-            }
+        <div
+            class="schema-workspace"
+            [class.schema-workspace--editing]="scriptActive()"
+        >
+            <sp-adapter-script-editor
+                [selectedScriptMetadata]="selectedScriptMetadata()"
+                [availableScripts]="availableScripts()"
+                [loadingAvailableScriptsError]="loadingAvailableScriptsError()"
+                [script]="script()"
+                [eventPropertyNames]="eventPropertyNames()"
+                [editorOptions]="editorOptions"
+                [scriptActive]="scriptActive()"
+                [isRunningScript]="isRunningScript()"
+                [runDisabled]="
+                    isSampleLoading() ||
+                    !!sampleErrorMessage() ||
+                    !hasInputEvents() ||
+                    !selectedScriptMetadata()
+                "
+                [previewOutdated]="previewOutdated()"
+                [scriptError]="!!scriptError()"
+                (codeChange)="onCodeChange($event)"
+                (languageChange)="onLanguageChange($event)"
+                (selectTemplate)="openSelectScriptTemplateDialog()"
+                (resetScript)="resetScript()"
+                (runScript)="runScript()"
+                (createTemplate)="openCreateScriptTemplateDialog()"
+            ></sp-adapter-script-editor>
+            <div class="schema-previews flex-col">
+                <sp-adapter-sample-preview
+                    [isSampleLoading]="isSampleLoading()"
+                    [sampleErrorMessage]="sampleErrorMessage()"
+                    [fieldStatusInfos]="fieldStatusInfos()"
+                    [input]="input()"
+                    [sourceViewMode]="sourceViewMode()"
+                    (sourceViewModeChange)="sourceViewMode.set($event)"
+                    (getSample)="getSampleEvent()"
+                    (uploadSample)="openUploadSampleDialog()"
+                ></sp-adapter-sample-preview>
+                @if (scriptActive()) {
+                    <sp-adapter-result-preview
+                        [isRunningScript]="isRunningScript()"
+                        [scriptError]="scriptError()"
+                        [output]="output()"
+                        [original]="input()"
+                        [previewOutdated]="previewOutdated()"
+                        [hasPreview]="hasPreview()"
+                        [resultViewMode]="resultViewMode()"
+                        (resultViewModeChange)="resultViewMode.set($event)"
+                    ></sp-adapter-result-preview>
+                }
+            </div>
         </div>
-    </div>
-
-    <div class="schema-navigation flex-row justify-end">
-        <button class="mat-basic" mat-flat-button (click)="cancel()">
+    </sp-basic-inner-panel>
+    <div class="flex-row flex-wrap items-center justify-end gap-sm">
+        <button class="btn-tertiary" mat-flat-button (click)="cancel()">
             {{ 'Cancel' | translate }}
         </button>
         <button
-            class="mat-basic stepper-button"
+            class="mat-basic"
             data-cy="configure-schema-back-button"
             mat-flat-button
             (click)="goBack()"
@@ -153,7 +161,6 @@
             {{ 'Back' | translate }}
         </button>
         <button
-            class="stepper-button"
             data-cy="configure-schema-next-button"
             color="accent"
             mat-flat-button

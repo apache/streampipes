@@ -16,23 +16,19 @@
   ~
   -->
 
-<div class="simple-metrics flex-col">
-    <div class="simple-metrics__grid flex-row gap-md flex-100">
-        <sp-status-widget
-            class="basis-50"
-            [label]="lastPublishedLabel"
-            widgetHeight="7.5rem"
-            [statusValue]="
-                lastTimestamp === 0 ? 'n/a' : (lastTimestamp | date: 'medium')
-            "
-        >
-        </sp-status-widget>
-        <sp-status-widget
-            class="basis-50"
-            [label]="statusValueLabel"
-            widgetHeight="7.5rem"
-            [statusValue]="statusValue"
-        >
-        </sp-status-widget>
-    </div>
-</div>
+<sp-status-widget
+    [label]="lastPublishedLabel"
+    widgetHeight="7.5rem"
+    [statusValue]="
+        lastTimestamp === 0
+            ? 'n/a'
+            : (lastTimestamp | date: 'dd.MM.yyyy HH:mm:ss')
+    "
+>
+</sp-status-widget>
+<sp-status-widget
+    [label]="statusValueLabel"
+    widgetHeight="7.5rem"
+    [statusValue]="statusValue"
+>
+</sp-status-widget>

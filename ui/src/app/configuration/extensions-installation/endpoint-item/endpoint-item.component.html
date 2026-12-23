@@ -16,26 +16,33 @@
 ~
 -->
 
-<div
-    class="pipeline-element-box flex-col items-start flex-100"
-    [style.--endpoint-type-color]="itemTypeColor"
-    [class.is-selected]="itemSelected"
-    [class.is-disabled]="!item.editable"
+<sp-overview-card
+    class="sp-catalog-card"
+    [class.selectable]="item.editable"
+    [title]="item.name"
+    [headingLevel]="3"
+    [description]="item.description"
+    [accentColor]="itemTypeColor"
+    [logoUrl]="image"
 >
-    <div class="w-100 endpoint-header flex-row">
-        <i
-            class="material-icons endpoint-status-icon"
-            [ngClass]="
-                item.available
-                    ? 'endpoint-icon-available'
-                    : 'endpoint-icon-critical'
-            "
-            >lens</i
-        >
-        <span class="flex-1"></span>
-        <span
-            class="{{ itemTypeStyle }} endpoint-type-badge"
-            [matTooltip]="
+    <mat-checkbox
+        cardSelect
+        [checked]="itemSelected"
+        [disabled]="!item.editable"
+        [aria-label]="'Select {{name}}' | translate: { name: item.name }"
+        (click)="$event.stopPropagation()"
+        (change)="selectionChange.emit()"
+    />
+    <mat-icon cardIcon aria-hidden="true">extension</mat-icon>
+    <div class="flex-row flex-wrap items-center gap-sm">
+        <sp-label
+            [labelText]="itemTypeTitle"
+            [color]="itemTypeColor"
+            size="small"
+        />
+        <sp-status-label
+            [tone]="item.available ? 'success' : 'error'"
+            [label]="
                 'Endpoint {{status}}'
                     | translate
                         : {
@@ -44,119 +51,61 @@
                                   : ('not available' | translate),
                           }
             "
-            >{{ itemTypeTitle }}</span
-        >
+        />
     </div>
-    <div class="endpoint-main flex-row flex-1">
-        <div class="endpoint-icon-wrapper">
-            @if (!item.includesIcon || iconError) {
-                <div
-                    class="draggable-icon {{
-                        cssMapper[item.serviceTagPrefix]
-                    }}"
+    @if (!item.editable) {
+        <small>{{
+            'Internally managed by {{appName}}'
+                | translate: { appName: appConstants.APP_NAME }
+        }}</small>
+    }
+    <button
+        cardFooter
+        type="button"
+        mat-flat-button
+        class="btn-tertiary"
+        [disabled]="!item.editable"
+        (click)="toggleInstallation($event)"
+    >
+        <mat-icon aria-hidden="true">{{
+            item.installed ? 'delete_outline' : 'cloud_download'
+        }}</mat-icon>
+        <span>{{
+            item.installed ? ('Uninstall' | translate) : ('Install' | translate)
+        }}</span>
+    </button>
+    @if (item.installed) {
+        <ng-container cardFooterActions>
+            <button
+                type="button"
+                mat-icon-button
+                [disabled]="!item.editable"
+                [matMenuTriggerFor]="menu"
+                [attr.aria-label]="
+                    ('More options' | translate) + ': ' + item.name
+                "
+                (click)="$event.stopPropagation()"
+            >
+                <mat-icon aria-hidden="true">more_vert</mat-icon>
+            </button>
+            <mat-menu #menu="matMenu">
+                <button
+                    mat-menu-item
+                    (click)="refresh(item)"
+                    [disabled]="!item.available"
                 >
-                    {{ iconText(item.name) }}
-                </div>
-            }
-            @if (item.includesIcon && iconReady) {
-                <div
-                    class="draggable-icon {{
-                        cssMapper[item.serviceTagPrefix]
-                    }}"
+                    <mat-icon>refresh</mat-icon>
+                    <span>{{ 'Update' | translate }}</span>
+                </button>
+                <button
+                    mat-menu-item
+                    (click)="showPermissionsDialog(item.elementId, item.name)"
+                    [disabled]="!item.available"
                 >
-                    <img class="icon" [src]="image" />
-                </div>
-            }
-        </div>
-        <div class="endpoint-content flex-col flex-1">
-            <div class="ml-5">
-                @if (!item.editable) {
-                    <small
-                        >{{
-                            'Internally managed by {{appName}}'
-                                | translate
-                                    : {
-                                          appName: appConstants.APP_NAME,
-                                      }
-                        }}
-                    </small>
-                }
-            </div>
-            <div class="ml-5 flex-row items-end flex-1">
-                @if (!item.installed) {
-                    <button
-                        class="small-button-add"
-                        mat-button
-                        mat-flat-button
-                        color="accent"
-                        [disabled]="!item.editable"
-                        (click)="installSingleElement($event, item)"
-                    >
-                        <span>&nbsp;{{ 'Install' | translate }}</span>
-                    </button>
-                }
-                @if (item.installed) {
-                    <button
-                        class="small-button-add-inverted"
-                        mat-button
-                        mat-flat-button
-                        [disabled]="!item.editable"
-                        (click)="uninstallSingleElement($event, item)"
-                    >
-                        <span>&nbsp;{{ 'Uninstall' | translate }}</span>
-                    </button>
-                }
-                @if (item.installed) {
-                    <div class="endpoint-menu-wrapper">
-                        <button
-                            class="small-button-add mat-basic no-min-width"
-                            [disabled]="!item.editable"
-                            mat-flat-button
-                            mat-button
-                            [matMenuTriggerFor]="menu"
-                        >
-                            <span class="endpoint-menu-dots">...</span>
-                        </button>
-                        <mat-menu #menu="matMenu">
-                            <button
-                                mat-menu-item
-                                (click)="refresh(item)"
-                                [disabled]="!item.available"
-                            >
-                                <mat-icon>refresh</mat-icon>
-                                <span>&nbsp;{{ 'Update' | translate }}</span>
-                            </button>
-                            <button
-                                mat-menu-item
-                                (click)="
-                                    showPermissionsDialog(
-                                        item.elementId,
-                                        item.name
-                                    )
-                                "
-                                [disabled]="!item.available"
-                            >
-                                <mat-icon>share</mat-icon>
-                                <span
-                                    >&nbsp;{{
-                                        'Manage permissions' | translate
-                                    }}</span
-                                >
-                            </button>
-                        </mat-menu>
-                    </div>
-                }
-            </div>
-        </div>
-    </div>
-    <div class="endpoint-description flex-col flex-100">
-        <div class="flex-col">
-            <div class="flex-col flex-1">
-                <h3>
-                    {{ item.name }}
-                </h3>
-                <span class="text-md">{{ item.description }}</span>
-            </div>
-        </div>
-    </div>
-</div>
+                    <mat-icon>share</mat-icon>
+                    <span>{{ 'Manage permissions' | translate }}</span>
+                </button>
+            </mat-menu>
+        </ng-container>
+    }
+</sp-overview-card>

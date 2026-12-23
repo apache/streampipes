@@ -16,25 +16,17 @@
   ~
   -->
 
-<div class="options-panel flex-col flex-100">
-    <div class="flex-row items-center flex-100">
-        <div class="flex-col justify-center items-start flex-1">
-            <div class="w-100 flex-row items-start gap-md flex-100">
-                <div class="mr-15 flex-row items-center">
-                    <mat-icon class="icon mr-15">{{ optionIcon }}</mat-icon>
-                    <mat-checkbox
-                        (change)="optionSelectedEmitter.emit($event.checked)"
-                        [checked]="isChecked"
-                        [attr.data-cy]="dataCy"
-                    >
-                    </mat-checkbox>
-                </div>
-                <div class="w-100 flex-col flex-1">
-                    <div class="text-md font-emphasized">{{ optionTitle }}</div>
-                    <span class="text-sm">{{ optionDescription }} </span>
-                    <ng-content class="w-100 mt-md"></ng-content>
-                </div>
-            </div>
-        </div>
+<div class="flex-row items-start gap-md">
+    <mat-icon class="icon" aria-hidden="true">{{ optionIcon }}</mat-icon>
+    <mat-checkbox
+        (change)="optionSelectedEmitter.emit($event.checked)"
+        [checked]="isChecked"
+        [attr.data-cy]="dataCy"
+        [aria-label]="optionTitle"
+    ></mat-checkbox>
+    <div class="option-content flex-col flex-1">
+        <div class="text-md font-emphasized">{{ optionTitle }}</div>
+        <span class="text-sm">{{ optionDescription }}</span>
+        <ng-content></ng-content>
     </div>
 </div>

@@ -20,6 +20,7 @@
     <div class="flex-col flex-100">
         @if (dataSource) {
             <sp-table
+                [noBorder]="true"
                 data-cy="security-user-config"
                 [dataSource]="dataSource"
                 [columns]="displayedColumns"
@@ -100,7 +101,7 @@
                                 <div class="mr-15">
                                     <button
                                         mat-flat-button
-                                        class="mat-basic"
+                                        class="btn-tertiary"
                                         [matTooltip]="'Edit user' | translate"
                                         matTooltipPosition="above"
                                         [attr.data-cy]="
@@ -113,7 +114,7 @@
                                     </button>
                                 </div>
                                 <button
-                                    class="btn-warn"
+                                    class="btn-tertiary btn-warn"
                                     mat-flat-button
                                     [matTooltip]="'Delete user' | translate"
                                     matTooltipPosition="above"

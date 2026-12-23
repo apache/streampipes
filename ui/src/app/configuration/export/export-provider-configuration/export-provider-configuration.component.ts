@@ -31,11 +31,6 @@ import {
     MatColumnDef,
     MatHeaderCell,
     MatHeaderCellDef,
-    MatHeaderRow,
-    MatHeaderRowDef,
-    MatRow,
-    MatRowDef,
-    MatTable,
     MatTableDataSource,
 } from '@angular/material/table';
 import { MatTooltip } from '@angular/material/tooltip';
@@ -45,6 +40,7 @@ import {
     ExportProviderSettings,
 } from '@streampipes/platform-services';
 import {
+    SpTableComponent,
     CurrentUserService,
     DialogRef,
     DialogService,
@@ -62,21 +58,17 @@ import { ExportProviderComponent } from '../../../dataset/dialog/export-provider
     styleUrls: ['./export-provider-configuration.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
+        SpTableComponent,
         MatButton,
         MatCell,
         MatCellDef,
         MatColumnDef,
         MatHeaderCell,
         MatHeaderCellDef,
-        MatHeaderRow,
-        MatHeaderRowDef,
         MatIcon,
         MatIconButton,
-        MatRow,
-        MatRowDef,
         MatSort,
         MatSortHeader,
-        MatTable,
         MatTooltip,
         SplitSectionComponent,
         TranslatePipe,

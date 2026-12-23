@@ -24,15 +24,15 @@
     (titleClick)="openChart.emit()"
     data-cy="chart-overview-card"
 >
-    <mat-icon cardIcon aria-hidden="true">{{ chart().chartTypeIcon }}</mat-icon>
+    <sp-chart-type-preview cardIcon [chart]="chart().chartType" />
 
     <sp-overview-card-facts>
         <div spOverviewCardFact [label]="'Type' | translate">
             <span
                 class="fact-text"
-                [matTooltip]="chart().chartTypeName"
+                [matTooltip]="chart().chartType.label"
                 data-cy="chart-card-type"
-                >{{ chart().chartTypeName }}</span
+                >{{ chart().chartType.label }}</span
             >
         </div>
         <div spOverviewCardFact [label]="'Dataset' | translate">

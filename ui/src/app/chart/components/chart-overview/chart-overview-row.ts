@@ -17,11 +17,11 @@
  */
 
 import { ChartSummaryDto } from '@streampipes/platform-services';
+import type { ChartTypeSummary } from '../../../chart-shared/registry/chart-registry.service';
 
 /** Chart summary with the display values of the chart overview. */
 export type ChartOverviewRow = ChartSummaryDto & {
-    chartTypeIcon: string;
-    chartTypeName: string;
+    chartType: ChartTypeSummary;
     createdAtLabel: string;
     lastModifiedLabel: string;
     showLegacyWarning: boolean;

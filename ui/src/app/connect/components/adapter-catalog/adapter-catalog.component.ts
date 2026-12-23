@@ -29,6 +29,7 @@ import {
 import {
     SpBasicViewComponent,
     SpBreadcrumbService,
+    SpOverviewCardGridComponent,
     SpPageHeaderComponent,
     SpSpinnerComponent,
 } from '@streampipes/shared-ui';
@@ -47,6 +48,7 @@ import { AdapterFilterPipe } from '../../filter/adapter-filter.pipe';
     imports: [
         SpBasicViewComponent,
         SpConnectFilterToolbarComponent,
+        SpOverviewCardGridComponent,
         SpPageHeaderComponent,
         SpSpinnerComponent,
         AdapterCatalogItemComponent,

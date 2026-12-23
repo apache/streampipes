@@ -18,7 +18,7 @@
 
 <sp-basic-view [hideNavbar]="true" [padding]="true">
     @if (currentUser) {
-        <sp-welcome [user]="currentUser"></sp-welcome>
+        <sp-welcome class="sp-page-identity" [user]="currentUser"></sp-welcome>
     }
 
     <div class="home-content">
@@ -47,8 +47,16 @@
                     [title]="'Assets' | translate"
                     class="asset-section"
                 >
-                    <div section-actions>
+                    <div
+                        section-actions
+                        class="flex-row items-center justify-end flex-wrap gap-sm"
+                    >
                         @if (assets.length > 0) {
+                            <ng-container
+                                [ngTemplateOutlet]="
+                                    assetTable()?.table.controlsTemplate
+                                "
+                            />
                             <mat-button-toggle-group
                                 name="Asset view"
                                 aria-label="Asset view mode"

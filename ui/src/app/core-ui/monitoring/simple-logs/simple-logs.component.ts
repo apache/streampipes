@@ -17,8 +17,12 @@
  // */
 
 import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+import { MatIcon } from '@angular/material/icon';
 import { SpLogEntry } from '@streampipes/platform-services';
-import { SpExceptionMessageComponent } from '@streampipes/shared-ui';
+import {
+    SpBasicInnerPanelComponent,
+    SpExceptionMessageComponent,
+} from '@streampipes/shared-ui';
 import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
@@ -27,7 +31,12 @@ import { TranslatePipe } from '@ngx-translate/core';
     templateUrl: './simple-logs.component.html',
     styleUrls: [],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [SpExceptionMessageComponent, TranslatePipe],
+    imports: [
+        MatIcon,
+        SpBasicInnerPanelComponent,
+        SpExceptionMessageComponent,
+        TranslatePipe,
+    ],
 })
 export class SpSimpleLogsComponent {
     @Input()

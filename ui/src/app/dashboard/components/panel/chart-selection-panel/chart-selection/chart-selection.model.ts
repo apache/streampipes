@@ -17,11 +17,11 @@
  */
 
 import { ChartSummaryDto } from '@streampipes/platform-services';
+import type { ChartTypeSummary } from '../../../../../chart-shared/registry/chart-registry.service';
 
 export interface ChartSelectionItem {
     chart: ChartSummaryDto;
-    widgetTypeLabel: string;
-    widgetTypeIcon: string;
+    chartType: ChartTypeSummary;
     dataCyId: string;
     searchText: string;
 }

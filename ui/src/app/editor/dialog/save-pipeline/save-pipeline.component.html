@@ -62,7 +62,7 @@
         @if (operationCompleted) {
             <button
                 mat-flat-button
-                class="mat-basic"
+                class="btn-tertiary"
                 data-cy="sp-save-pipeline-status-close"
                 (click)="close()"
             >
@@ -72,7 +72,7 @@
         @if (pipelineUpdatePreflight && !operationProgress) {
             <button
                 mat-flat-button
-                class="mat-basic"
+                class="btn-tertiary"
                 data-cy="sp-editor-cancel"
                 (click)="close()"
             >

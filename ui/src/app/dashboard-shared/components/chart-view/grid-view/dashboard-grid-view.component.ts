@@ -57,6 +57,10 @@ export class DashboardGridViewComponent
     @Input()
     kioskMode = false;
 
+    // Only the dashboard page opts in. Kiosks and embedded previews stay compact.
+    @Input()
+    pageGrid = false;
+
     loaded = false;
 
     @ViewChild('grid', { static: true })
@@ -75,7 +79,7 @@ export class DashboardGridViewComponent
         this.gridOptions = {
             minRow: 5,
             column: this.dashboard.gridColumns,
-            margin: 2,
+            margin: this.pageGrid ? 4 : 2,
             cellHeight: this.getGridCellHeight(),
             disableResize: !this.editMode,
             disableDrag: !this.editMode,

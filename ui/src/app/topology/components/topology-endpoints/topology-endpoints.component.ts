@@ -54,7 +54,6 @@ import {
 } from '@streampipes/platform-services';
 import {
     SpAlertBannerComponent,
-    SpSecondaryToolbarComponent,
     SpStatusLabelComponent,
     SpTableComponent,
 } from '@streampipes/shared-ui';
@@ -105,7 +104,6 @@ interface AttributeColumn {
         MatCell,
         TranslatePipe,
         SpAlertBannerComponent,
-        SpSecondaryToolbarComponent,
         SpStatusLabelComponent,
         SpTableComponent,
     ],

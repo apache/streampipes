@@ -188,6 +188,11 @@
         background-color: var(--mat-button-filled-container-color);
     }
 
+    // Keep toggles the same width when switching between secondary and primary.
+    .mat-mdc-unelevated-button:where([aria-pressed]) {
+        border: 1px solid transparent;
+    }
+
     .btn-secondary,
     .mat-basic {
         border: 1px solid transparent;
@@ -196,7 +201,7 @@
             (
                 filled-container-color: color-mix(
                         in srgb,
-                        var(--color-primary) 6%,
+                        var(--color-primary) 14%,
                         var(--color-bg-0)
                     ),
                 filled-label-text-color: var(--color-primary),
@@ -209,20 +214,18 @@
 
     .btn-secondary:hover:not(:disabled),
     .mat-basic:hover:not(:disabled) {
-        border-color: transparent;
         background: color-mix(
             in srgb,
-            var(--color-primary) 10%,
+            var(--color-primary) 19%,
             var(--color-bg-0)
         );
     }
 
     .btn-secondary:active:not(:disabled),
     .mat-basic:active:not(:disabled) {
-        border-color: transparent;
         background: color-mix(
             in srgb,
-            var(--color-primary) 12%,
+            var(--color-primary) 23%,
             var(--color-bg-0)
         );
     }
@@ -241,6 +244,7 @@
     }
 
     .btn-tertiary {
+        --btn-tertiary-color: var(--color-primary);
         --btn-tertiary-padding: 0.75rem;
 
         border: 1px solid transparent;
@@ -248,8 +252,8 @@
         @include mat.button-overrides(
             (
                 filled-container-color: transparent,
-                filled-label-text-color: var(--color-primary),
-                filled-state-layer-color: var(--color-primary),
+                filled-label-text-color: var(--btn-tertiary-color),
+                filled-state-layer-color: var(--btn-tertiary-color),
                 filled-hover-state-layer-opacity: 0,
                 filled-pressed-state-layer-opacity: 0,
                 filled-disabled-container-color: transparent,
@@ -263,7 +267,7 @@
         border-color: transparent;
         background: color-mix(
             in srgb,
-            var(--color-primary) 8%,
+            var(--btn-tertiary-color) 8%,
             var(--color-bg-0)
         );
     }
@@ -272,12 +276,16 @@
         border-color: transparent;
         background: color-mix(
             in srgb,
-            var(--color-primary) 12%,
+            var(--btn-tertiary-color) 12%,
             var(--color-bg-0)
         );
     }
 
-    .btn-warn {
+    .btn-tertiary.btn-warn {
+        --btn-tertiary-color: var(--mat-sys-error);
+    }
+
+    .btn-warn:not(.btn-tertiary) {
         border: 1px solid transparent;
 
         @include mat.button-overrides(
@@ -295,7 +303,7 @@
         );
     }
 
-    .btn-warn:hover:not(:disabled) {
+    .btn-warn:not(.btn-tertiary):hover:not(:disabled) {
         border-color: transparent;
         background: color-mix(
             in srgb,
@@ -304,7 +312,7 @@
         );
     }
 
-    .btn-warn:active:not(:disabled) {
+    .btn-warn:not(.btn-tertiary):active:not(:disabled) {
         border-color: transparent;
         background: color-mix(
             in srgb,

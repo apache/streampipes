@@ -227,6 +227,7 @@
                 }
                 <div class="audit-table" [attr.aria-busy]="loading">
                     <sp-table
+                        [noBorder]="true"
                         data-cy="audit-log-table"
                         [rowsClickable]="true"
                         (rowClicked)="showDetails($event)"
@@ -319,6 +320,7 @@
                     [attr.aria-label]="'Audit pages' | translate"
                 >
                     <button
+                        mat-flat-button
                         class="mat-basic"
                         (click)="previous()"
                         [disabled]="loading || page === 0"
@@ -329,6 +331,7 @@
                         >{{ 'Page' | translate }} {{ page + 1 }}</span
                     >
                     <button
+                        mat-flat-button
                         class="mat-basic"
                         (click)="next()"
                         [disabled]="loading || !nextCursor"

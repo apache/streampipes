@@ -55,7 +55,7 @@
 }
 
 .designer-panel {
-    width: 21.875rem;
+    width: var(--designer-width);
     border-inline-start: 1px solid var(--color-border-subtle);
     overflow: hidden;
 }
@@ -83,17 +83,48 @@
     overflow: hidden;
 }
 
-.panel-toggle-button {
-    position: absolute;
-    top: 1rem;
-    right: 0.5rem;
-    z-index: 2;
-    background: var(--mat-sys-surface, #fff);
-    box-shadow: 0 0.125rem 0.5rem rgb(0 0 0 / 15%);
+.grid-workspace .dashboard-content {
+    background: var(--page-canvas);
 }
 
-.panel-toggle-button-collapsed {
-    right: 1rem;
+sp-workspace-container {
+    position: relative;
+    --designer-width: 21.875rem;
+    --designer-toggle-width: 2.5rem;
+
+    // Keep the toggle in the tab strip, clear of the widget menus and drag handles.
+    .designer-panel ::ng-deep .mat-mdc-tab-header {
+        margin-inline-start: var(--designer-toggle-width);
+    }
+
+    .panel-toggle-button {
+        position: absolute;
+        z-index: 2;
+        inset-block-start: 0;
+        inset-inline-end: calc(
+            var(--designer-width) - var(--designer-toggle-width)
+        );
+        width: calc(var(--designer-toggle-width) - 1px);
+        height: var(--designer-tab-height);
+        border-radius: 0;
+        background: var(--page-surface);
+        box-shadow: none;
+
+        &:focus-visible {
+            outline: 2px solid var(--color-focus-ring);
+            outline-offset: -2px;
+        }
+    }
+
+    .panel-toggle-button-collapsed {
+        inset-inline-end: 0;
+    }
+
+    .panel-toggle-button-collapsed + .designer-panel-container {
+        width: calc(100% - var(--designer-toggle-width));
+        border-inline-end: 1px solid var(--color-border-subtle);
+        box-sizing: border-box;
+    }
 }
 
 .edit-menu-btn {

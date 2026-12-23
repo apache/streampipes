@@ -16,7 +16,7 @@
  *
  */
 
-import { Component, viewChild } from '@angular/core';
+import { Component, signal, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import {
@@ -25,6 +25,7 @@ import {
     MatHeaderCellDef,
     MatTableDataSource,
 } from '@angular/material/table';
+import { MatSort, MatSortHeader } from '@angular/material/sort';
 import { provideTranslateService } from '@ngx-translate/core';
 import { BehaviorSubject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -59,6 +60,8 @@ const HOUR = 60 * 60 * 1000;
         MatColumnDef,
         MatHeaderCellDef,
         MatCellDef,
+        MatSort,
+        MatSortHeader,
     ],
     template: `
         <sp-table
@@ -68,6 +71,8 @@ const HOUR = 60 * 60 * 1000;
             [columnFilters]="columnFilters"
             [favoriteIds]="favoriteIds"
             [assetContextConfig]="assetContextConfig"
+            [toolbarPlacement]="toolbarPlacement()"
+            matSort
             tableId="test"
             resourceIdKey="_id"
         >
@@ -83,7 +88,7 @@ const HOUR = 60 * 60 * 1000;
                 </td>
             </ng-container>
             <ng-container matColumnDef="name">
-                <th mat-header-cell *matHeaderCellDef>
+                <th mat-header-cell mat-sort-header *matHeaderCellDef>
                     Name
                     <sp-table-column-filter
                         columnId="name"
@@ -116,6 +121,9 @@ const HOUR = 60 * 60 * 1000;
     `,
 })
 class SpTableFilterHostComponent {
+    readonly toolbarPlacement = signal<'integrated' | 'page' | undefined>(
+        undefined,
+    );
     readonly table = viewChild.required(SpTableComponent<FilterRow>);
 
     dataSource = new MatTableDataSource<FilterRow>([
@@ -334,9 +342,14 @@ describe('SpTableComponent column filters', () => {
     it('does not sort or select the column when the filter button is clicked', async () => {
         await setup();
         const table = fixture.componentInstance.table();
+        const header = byCy('sp-table-column-filter-name').closest('th');
+        header.click();
+        await render();
+        expect(header.getAttribute('aria-sort')).toBe('ascending');
 
         await openFilter('name');
 
+        expect(header.getAttribute('aria-sort')).toBe('ascending');
         expect(table.columnFilterService.openFilter()?.columnId).toBe('name');
         expect(table.selectedRows).toEqual([]);
     });
@@ -539,11 +552,39 @@ describe('SpTableComponent column filters', () => {
         expect(byCy('sp-table-filter-bar')).toBeNull();
     });
 
-    it('offers the column list in the card view', async () => {
+    it('keeps the page filter picker inline and preserves active chips across views', async () => {
         await setup();
+        const host = fixture.componentInstance;
+        host.table().setViewMode('cards');
+        await render();
+        expect(byCy('sp-table-filter-bar')).toBeNull();
+        expect(
+            byCy('sp-table-add-filter').closest('.grouping-toolbar'),
+        ).not.toBeNull();
+
+        byCy('sp-table-add-filter').click();
+        await render();
+        byCy('sp-table-column-filter-pick-status').click();
+        await render();
+        await tickOption('Running');
+        await closePanel();
+        expect(byCy('sp-table-filter-chip-status')).not.toBeNull();
+
+        host.table().setViewMode('list');
+        await render();
+        expect(byCy('sp-table-add-filter')).toBeNull();
+        expect(byCy('sp-table-filter-chip-status')).not.toBeNull();
+    });
+
+    it('keeps the column picker in the filter bar for an integrated toolbar', async () => {
+        await setup();
+        fixture.componentInstance.toolbarPlacement.set('integrated');
         fixture.componentInstance.table().setViewMode('cards');
         await render();
         expect(byCy('sp-table-filter-count')).toBeNull();
+        expect(
+            byCy('sp-table-filter-bar').contains(byCy('sp-table-add-filter')),
+        ).toBe(true);
 
         byCy('sp-table-add-filter').click();
         await render();

@@ -33,7 +33,13 @@
     height: 100%;
     box-sizing: border-box;
     overflow: auto;
-    border-left: 1px solid var(--color-bg-3);
+    border-inline-start: 1px solid var(--color-bg-3);
+
+    @media (max-width: 960px) {
+        border-inline-start: none;
+        border-top: 1px solid var(--color-bg-3);
+    }
+
     background: var(--color-bg-0);
 
     h3,

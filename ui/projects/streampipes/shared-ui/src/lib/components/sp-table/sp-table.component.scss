@@ -17,36 +17,115 @@
  */
 
 :host {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
     --table-divider-color: color-mix(
         in srgb,
         var(--mat-sys-on-surface) 10%,
         transparent
     );
-    --table-divider-strong-color: color-mix(
-        in srgb,
-        var(--mat-sys-on-surface) 16%,
-        transparent
-    );
 }
 
 .table-outer {
-    background: var(--color-bg-0);
-    border-radius: var(--radius-sm);
-    padding-bottom: var(--space-xs);
-    padding-top: var(--space-xs);
+    min-width: 0;
+    overflow: clip;
 }
 
-.no-border {
+.table-outer:not(.table-outer--cards, .table-outer--page) > .table-controls {
+    display: contents;
+}
+
+// List and grouped rows share one surface. Cards sit directly on the page.
+.table-outer:not(.table-outer--cards, .table-outer--page),
+.table-outer--cards:not(.table-outer--page) > .table-controls,
+.table-outer--page:not(.table-outer--cards) > .table-scroll,
+.table-outer--cards > .paginator-container {
+    border: var(--page-border);
+    border-radius: var(--radius-md);
+    background: var(--page-surface);
+}
+
+.table-outer--cards {
+    gap: var(--page-gap, var(--space-lg));
+
+    > .table-controls {
+        overflow: clip;
+    }
+
+    > .table-scroll {
+        display: none;
+    }
+
+    > .table-controls > :last-child {
+        border-bottom: none;
+    }
+}
+
+.table-outer.no-border,
+.table-outer--cards.no-border > :is(.table-controls, .paginator-container) {
     border: none;
+    border-radius: 0;
 }
 
-.no-padding-top {
-    padding-top: 0;
+// Keep the column headings, rows and paginator together below page controls.
+.table-outer--page:not(.table-outer--cards) {
+    > .table-scroll:not(:last-child) {
+        border-bottom: none;
+        border-end-start-radius: 0;
+        border-end-end-radius: 0;
+    }
+
+    > .paginator-container {
+        border: var(--page-border);
+        border-top: 1px solid var(--table-divider-color);
+        border-radius: 0 0 var(--radius-md) var(--radius-md);
+    }
+
+    &.no-border > :is(.table-scroll, .paginator-container) {
+        border: none;
+        border-radius: 0;
+    }
+}
+
+.table-toolbar:empty {
+    display: none;
+}
+
+// In height-constrained views only the rows should scroll.
+:host(.sp-table-bounded) {
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+
+    .table-outer {
+        min-height: 0;
+    }
+
+    .table-toolbar {
+        flex: none;
+    }
+
+    .table-scroll {
+        overflow: auto;
+    }
+
+    .mat-mdc-header-row {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+    }
+}
+
+.table-scroll {
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
 }
 
 .paginator-container {
     border-top: 1px solid var(--table-divider-color);
-    background: var(--mat-sys-surface);
+    background: var(--page-surface);
+    overflow-x: auto;
 }
 
 .paginator-container .mat-mdc-paginator-page-size-select {
@@ -102,19 +181,58 @@
     transform: none;
 }
 
+.table-toolbar,
 .selection-toolbar,
 .grouping-toolbar {
+    border-bottom: 1px solid var(--table-divider-color);
+    padding: var(--space-md) var(--space-lg);
+}
+
+.no-border
+    > .table-controls
+    > :is(.selection-toolbar, .grouping-toolbar):not(.no-toolbar-border-top) {
     border-top: 1px solid var(--color-border-subtle);
-    border-bottom: 1px solid var(--color-border-subtle);
-    padding: var(--space-sm);
 }
 
-.no-toolbar-border-top {
-    border-top: none;
+.table-outer--page {
+    gap: 0;
+
+    > .table-controls {
+        flex: none;
+        overflow: visible;
+
+        > :is(
+            .table-toolbar,
+            .selection-toolbar,
+            .grouping-toolbar,
+            sp-secondary-toolbar
+        ) {
+            background: transparent;
+            border: none;
+            padding: var(--space-2xs) 0;
+        }
+
+        // A search-only row should match the card view's selection button.
+        > :is(.selection-toolbar, .grouping-toolbar) {
+            box-sizing: border-box;
+            min-height: calc(
+                var(--mat-button-filled-container-height, 2.25rem) + 2 *
+                    var(--space-2xs)
+            );
+        }
+
+        > :last-child {
+            margin-bottom: var(--space-md);
+        }
+    }
+
+    &.table-outer--cards > .paginator-container {
+        margin-top: var(--page-gap, var(--space-lg));
+    }
 }
 
-.selection-toolbar__left {
-    flex: 1 1 auto;
+.selection-toolbar {
+    container: selection-toolbar / inline-size;
 }
 
 .grouping-toolbar__select {
@@ -129,14 +247,8 @@
     flex: 1 1 auto;
 }
 
-.selection-toolbar__actions-inline {
-    margin-left: var(--space-xs);
-    align-items: center;
-}
-
 .selection-toolbar__right {
-    margin-left: auto;
-    align-self: center;
+    flex: 1 1 auto;
 }
 
 .view-mode-toggle {
@@ -157,14 +269,12 @@
     padding: 0 var(--space-sm);
 }
 
-.selection-toolbar__actions-inline .mat-mdc-form-field,
 .grouping-toolbar__controls .mat-mdc-form-field,
 .selection-toolbar__left .mat-mdc-form-field,
 .grouping-toolbar__left .mat-mdc-form-field {
     margin-bottom: 0;
 }
 
-.selection-toolbar__actions-inline button[mat-flat-button],
 .grouping-toolbar__controls .view-mode-toggle {
     align-self: center;
 }
@@ -174,7 +284,43 @@
 }
 
 .table-search-field {
-    min-width: 220px;
+    width: min(17rem, 100%);
+    min-width: 0;
+}
+
+// Flex lines are chosen before shrinking. Start search at its compact width
+// so the two groups stay together, then grow it into the available space.
+.selection-toolbar__right .table-search-field {
+    width: 8rem;
+    flex: 1 1 auto;
+    max-width: 17rem;
+}
+
+@container selection-toolbar (max-width: 82rem) {
+    .selection-toolbar__action-select {
+        width: 12rem;
+    }
+
+    .selection-toolbar--active .grouping-toolbar__select {
+        width: 8rem;
+    }
+}
+
+@container selection-toolbar (max-width: 74rem) {
+    .selection-toolbar--active .table-favorites,
+    .table-outer--page .selection-toolbar--active .table-select-visible {
+        min-width: 2.25rem;
+        padding-inline: 0;
+
+        mat-icon {
+            margin: 0;
+        }
+
+        .table-favorites__label,
+        .table-select-visible__label {
+            display: none;
+        }
+    }
 }
 
 .table-search-field input {
@@ -187,6 +333,16 @@
 
 .sp-table {
     --mat-table-header-container-height: 2.75rem;
+    --mat-table-row-item-container-height: var(--sp-table-row-height, 3.4rem);
+    --mat-table-header-headline-color: color-mix(
+        in srgb,
+        var(--mat-sys-on-surface) 86%,
+        var(--page-surface)
+    );
+    --mat-table-header-headline-font: var(--font-emphasized);
+    --mat-table-header-headline-size: 0.96rem;
+    --mat-table-header-headline-weight: var(--font-weight-semibold);
+    width: 100%;
     border-collapse: collapse;
     font-variant-numeric: tabular-nums;
 }
@@ -201,20 +357,38 @@
 }
 
 .mat-mdc-header-row {
-    background: var(--mat-sys-surface);
-    border-bottom: none;
-    box-shadow: inset 0 -1px var(--table-divider-strong-color);
-}
-
-.mat-mdc-header-cell {
-    color: var(--mat-sys-on-surface);
-    font-weight: var(--font-weight-semibold);
+    background: var(--mat-table-background-color, var(--mat-sys-surface));
+    --table-header-divider: color-mix(
+        in srgb,
+        var(--color-primary) 20%,
+        var(--page-surface)
+    );
 }
 
 // Columns declared by the consuming view sit outside this component's style
 // scope, hence ::ng-deep for the header and the column kinds below.
 :host ::ng-deep .mat-mdc-header-cell {
     white-space: nowrap;
+    // Keep the divider attached to sticky headings while the rows scroll.
+    border-bottom: none;
+    box-shadow: inset 0 -1px var(--table-header-divider);
+
+    &:is([aria-sort='ascending'], [aria-sort='descending']) {
+        color: var(--color-primary);
+        --mat-sort-arrow-color: var(--color-primary);
+    }
+}
+
+// Place Material's active arrow beside the label, before the filter button.
+:host
+    ::ng-deep
+    .mat-sort-header-sorted:not(.mat-sort-header-position-before)
+    > .mat-sort-header-content:has(> sp-table-column-filter) {
+    display: contents;
+
+    > sp-table-column-filter {
+        order: 1;
+    }
 }
 
 // Give the name the remaining width. Long identifiers can break, while a
@@ -289,7 +463,7 @@
     width: 1.25rem;
     height: 1.25rem;
     font-size: 1.125rem;
-    color: var(--mat-sys-on-surface-variant);
+    color: inherit;
 }
 
 // Fixed-size content such as a count badge sits centred under its header.
@@ -305,7 +479,10 @@
     display: inline-flex;
 }
 
-:host ::ng-deep th.sp-table-center-column .mat-sort-header-arrow {
+:host
+    ::ng-deep
+    th.sp-table-center-column:not(:has(sp-table-column-filter))
+    .mat-sort-header-arrow {
     position: absolute;
     left: 100%;
 }
@@ -446,16 +623,6 @@
 
 .sp-table--hidden {
     display: none;
-}
-
-.sp-table-cards {
-    padding: var(--space-md) 0;
-}
-
-.sp-table-cards__empty {
-    margin: 0;
-    color: var(--mat-sys-on-surface-variant);
-    font-size: var(--font-size-sm);
 }
 
 .card-asset-context {

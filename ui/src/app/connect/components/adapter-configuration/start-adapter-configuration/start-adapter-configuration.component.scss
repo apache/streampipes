@@ -15,3 +15,10 @@
  * limitations under the License.
  *
  */
+
+.adapter-identity {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+    column-gap: var(--space-lg);
+    padding: var(--space-md) var(--space-lg);
+}

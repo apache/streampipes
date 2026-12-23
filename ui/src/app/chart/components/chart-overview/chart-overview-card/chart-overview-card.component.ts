@@ -26,6 +26,7 @@ import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ChartTypePreviewComponent } from '../../../../chart-shared/components/chart-type-preview/chart-type-preview.component';
 import {
     SpOverviewCardComponent,
     SpOverviewCardFactComponent,
@@ -40,6 +41,7 @@ import { ChartOverviewRow } from '../chart-overview-row';
     styleUrls: ['./chart-overview-card.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
+        ChartTypePreviewComponent,
         MatButton,
         MatIcon,
         MatTooltip,

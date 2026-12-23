@@ -16,6 +16,69 @@
  *
  */
 
+.sp-page-stepper.mat-stepper-horizontal {
+    background: transparent;
+    --mat-stepper-header-height: 3.25rem;
+    --mat-stepper-line-color: var(--color-border-subtle);
+    --mat-stepper-header-focus-state-layer-color: transparent;
+    --mat-stepper-header-selected-state-label-text-weight: var(
+        --font-weight-semibold
+    );
+    --mat-stepper-header-selected-state-label-text-color: var(--color-primary);
+
+    .mat-horizontal-stepper-header-container {
+        border-bottom: var(--page-border);
+        overflow-x: auto;
+    }
+
+    .mat-horizontal-stepper-header {
+        padding-inline: var(--space-sm);
+
+        &:focus-visible {
+            outline: 2px solid var(--color-focus-ring);
+            outline-offset: -2px;
+        }
+    }
+
+    .mat-step-header[aria-selected='false'] .mat-step-label {
+        color: var(--mat-sys-on-surface-variant);
+    }
+
+    .mat-stepper-horizontal-line {
+        margin: 0;
+    }
+
+    .mat-step-icon:not(.mat-step-icon-selected) {
+        background: var(--color-bg-2);
+        color: var(--mat-sys-on-surface-variant);
+    }
+
+    .mat-step-icon:has(.step-complete) {
+        background: var(--color-surface-selected-subtle);
+        color: var(--page-tab-accent);
+    }
+
+    .mat-horizontal-content-container {
+        padding: 0;
+    }
+
+    @container (max-width: 42rem) {
+        // Keep every step named for assistive technology.
+        .mat-step-header[aria-selected='false'] {
+            .mat-step-label {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                clip-path: inset(50%);
+            }
+
+            .mat-step-icon {
+                margin: 0;
+            }
+        }
+    }
+}
+
 .mat-horizontal-stepper-header-container {
     pointer-events: none !important;
 }

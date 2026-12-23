@@ -154,10 +154,6 @@ ul {
     margin-bottom: 2%;
 }
 
-.stepper-button {
-    margin-left: 10px;
-}
-
 .disable-editing {
     pointer-events: none !important;
     opacity: 0.5;
@@ -165,10 +161,6 @@ ul {
 
 .add-schema button:disabled {
     color: rgba(0, 0, 0, 0.26);
-}
-
-.mt-20 {
-    margin-top: 20px;
 }
 
 .row-outer {

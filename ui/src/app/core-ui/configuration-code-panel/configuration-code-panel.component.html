@@ -16,47 +16,30 @@
   ~
   -->
 
-<mat-tab-group
-    color="accent"
-    [mat-stretch-tabs]="false"
-    (selectedTabChange)="onTabChanged($event)"
->
-    <mat-tab label="YAML">
-        <div class="container-copy-button-container">
-            <div class="copy-button-container">
-                <button
-                    mat-icon-button
-                    [cdkCopyToClipboard]="currentConfiguration"
-                    [matTooltip]="'Copy' | translate"
-                >
-                    <mat-icon>content_copy</mat-icon>
-                </button>
-            </div>
-        </div>
-        <pre
-            [innerHTML]="configuration | yamlpretty"
-            class="preview-text"
-            [ngStyle]="{ maxHeight: maxHeight }"
-            data-cy="yaml-configuration"
-        ></pre>
-    </mat-tab>
-    <mat-tab label="JSON">
-        <div class="container-copy-button-container">
-            <div class="copy-button-container">
-                <button
-                    mat-icon-button
-                    [cdkCopyToClipboard]="currentConfiguration"
-                    [matTooltip]="'Copy' | translate"
-                >
-                    <mat-icon>content_copy</mat-icon>
-                </button>
-            </div>
-        </div>
-        <pre
-            [innerHTML]="configuration | jsonpretty"
-            class="preview-text"
-            [ngStyle]="{ maxHeight: maxHeight }"
-            data-cy="json-configuration"
-        ></pre>
-    </mat-tab>
-</mat-tab-group>
+<sp-basic-inner-panel padding="none" [showTitle]="false">
+    <div header class="w-100 flex-row items-center justify-between gap-sm">
+        <mat-button-toggle-group
+            [value]="format"
+            (change)="format = $event.value"
+            [hideSingleSelectionIndicator]="true"
+            [attr.aria-label]="'Code' | translate"
+        >
+            <mat-button-toggle value="yaml">YAML</mat-button-toggle>
+            <mat-button-toggle value="json">JSON</mat-button-toggle>
+        </mat-button-toggle-group>
+        <button
+            type="button"
+            mat-icon-button
+            [cdkCopyToClipboard]="currentConfiguration"
+            [attr.aria-label]="'Copy' | translate"
+            [matTooltip]="'Copy' | translate"
+        >
+            <mat-icon>content_copy</mat-icon>
+        </button>
+    </div>
+    <pre
+        class="preview-text"
+        [style.max-height]="maxHeight"
+        [attr.data-cy]="format + '-configuration'"
+        >{{ currentConfiguration }}</pre>
+</sp-basic-inner-panel>

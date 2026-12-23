@@ -16,10 +16,11 @@
  *
  */
 
+import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
-import { TranslateService } from '@ngx-translate/core';
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import {
     AdapterDescription,
     ConnectScriptLanguagesService,
@@ -27,15 +28,21 @@ import {
     PipelineElementAssetService,
     PipelineElementTemplateService,
 } from '@streampipes/platform-services';
-import { DialogService } from '@streampipes/shared-ui';
+import {
+    SpBasicViewComponent,
+    SpPageHeaderComponent,
+    DialogService,
+} from '@streampipes/shared-ui';
 import { NEVER, of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ShepherdService } from '../../../services/tour/shepherd.service';
 import { AdapterTemplateService } from '../../services/adapter-template.service';
 import { EventSchemaDiffService } from '../../services/event-schema-diff.service';
 import { RestService } from '../../services/rest.service';
 import { AdapterConfigurationComponent } from './adapter-configuration.component';
 import { AdapterConfigurationStateService } from './adapter-configuration-state-service/adapter-configuration-state.service';
+import { ConfigureSchemaComponent } from './configure-schema/configure-schema.component';
+import { ConfigureFieldsComponent } from './configure-fields/configure-fields.component';
+import { StartAdapterConfigurationComponent } from './start-adapter-configuration/start-adapter-configuration.component';
 import { AdapterSettingsComponent } from './adapter-settings/adapter-settings.component';
 
 describe('Adapter template configuration', () => {
@@ -61,7 +68,6 @@ describe('Adapter template configuration', () => {
         TestBed.configureTestingModule({
             providers: [
                 { provide: Router, useValue: {} },
-                { provide: ShepherdService, useValue: { trigger: vi.fn() } },
                 { provide: TranslateService, useValue: {} },
                 { provide: DialogService, useValue: {} },
                 { provide: MatDialog, useValue: {} },
@@ -117,5 +123,65 @@ describe('Adapter template configuration', () => {
 
         expect(getSampleEvents.mock.calls[0][0].config[0].value).toBe('2000');
         expect(settings.selectedTemplate).toBe(false);
+    });
+});
+
+describe('Adapter creation progress', () => {
+    it('only marks steps before the current one as complete after going back', () => {
+        const adapter = {
+            appId: 'test',
+            dataStream: { eventSchema: { eventProperties: [] } },
+        } as AdapterDescription;
+        TestBed.configureTestingModule({
+            providers: [
+                provideTranslateService(),
+                { provide: DialogService, useValue: {} },
+                {
+                    provide: PipelineElementAssetService,
+                    useValue: { getAssetUrl: () => '' },
+                },
+                {
+                    provide: AdapterConfigurationStateService,
+                    useValue: {
+                        state: () => ({ adapterDescription: adapter }),
+                        initializeCreateMode: vi.fn(),
+                        reset: vi.fn(),
+                    },
+                },
+            ],
+        }).overrideComponent(AdapterConfigurationComponent, {
+            remove: {
+                imports: [
+                    SpBasicViewComponent,
+                    SpPageHeaderComponent,
+                    AdapterSettingsComponent,
+                    ConfigureSchemaComponent,
+                    ConfigureFieldsComponent,
+                    StartAdapterConfigurationComponent,
+                ],
+            },
+            add: { schemas: [NO_ERRORS_SCHEMA] },
+        });
+        const fixture = TestBed.createComponent(AdapterConfigurationComponent);
+        fixture.componentRef.setInput('adapterDescription', adapter);
+        fixture.detectChanges();
+        const wizard = fixture.componentInstance;
+        const steps = fixture.nativeElement.querySelectorAll('[role="tab"]');
+        const page = fixture.nativeElement.querySelector('sp-basic-view');
+        expect(
+            page.querySelector('sp-page-header + .sp-page-stepper'),
+        ).not.toBeNull();
+        wizard.goForward();
+        fixture.detectChanges();
+        wizard.goForward();
+        fixture.detectChanges();
+        expect(steps[1].querySelector('.step-complete')).not.toBeNull();
+
+        wizard.goBack();
+        fixture.detectChanges();
+        expect(steps[0].querySelector('.step-complete')).not.toBeNull();
+        expect(steps[1].getAttribute('aria-selected')).toBe('true');
+        expect(steps[2].querySelector('.step-complete')).toBeNull();
+        expect(steps[2].textContent).toContain('3');
     });
 });

@@ -76,8 +76,12 @@
         var(--motion-easing-standard);
 }
 
+.split-button--basic .split-button__main {
+    border-inline-end-width: 0;
+}
+
 .split-button--basic .split-button__toggle {
-    border-color: var(--mat-sys-surface-container-high);
+    border-inline-start-width: 0;
 }
 
 .split-button__toggle:disabled::before {

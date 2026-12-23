@@ -76,8 +76,10 @@ navigation, and content in this order:
     iconColor="var(--color-primary)"
     [backLinkTarget]="['overview']"
   >
+    <span pageMeta><!-- Short status next to the title --></span>
+    <div pageDetails><!-- Wrapping identifiers below the title --></div>
     <div pageActions>
-      <!-- Page-wide status, identifiers, and actions belong here. -->
+      <!-- Page-wide actions -->
     </div>
   </sp-page-header>
 
@@ -93,11 +95,20 @@ navigation, and content in this order:
 </sp-basic-view>
 ```
 
-The page header leads, optional sibling-view navigation follows immediately,
-and the active content starts after one deliberate spacing interval. Use
-`--space-lg` above the content and reduce it to `--space-md` in narrow
-containers. Do not add an outer page margin or another padded navigation
-wrapper inside `sp-basic-view`; its `padding` input owns the page inset.
+Place the header and optional tabs directly inside the basic view. The shell
+extends the header surface to both edges and adds one gap before the content
+(`--space-lg`, or `--space-md` in narrow containers). Its `padding` input
+controls the shared horizontal inset. Leave top spacing off the content.
+If a wrapper component owns only the header, give its host the
+`sp-page-identity` class. Headerless and embedded views keep their own layout.
+
+For a canvas or split editor, place `sp-workspace-container` directly after
+the header or route tabs. The workspace fills the remaining area without
+an outer frame. Keep `[padding]="true"` for consistent header alignment.
+Nested workspaces retain their frame. If tabs switch between a canvas and
+a table, bind `[class.sp-page-workspace]` on their shared content wrapper
+only while the canvas is active, as in Topology. The header's `workspace`
+variant controls icon sizing independently of page spacing.
 
 When multiple routes share the same identity and tabs, create a small feature
 layout component around this composition and project route-specific content and
@@ -114,14 +125,33 @@ Material tabs with the shared page-navigation treatment:
 
 ```html
 <mat-tab-group class="sp-page-tabs" [mat-stretch-tabs]="false">
-  <mat-tab [label]="'Overview' | translate"></mat-tab>
+  <mat-tab>
+    <ng-template mat-tab-label>
+      <mat-icon aria-hidden="true">list</mat-icon>
+      {{ 'Overview' | translate }}
+      <span class="sp-page-tab-count">{{ items.length }}</span>
+    </ng-template>
+  </mat-tab>
   <mat-tab [label]="'Details' | translate"></mat-tab>
 </mat-tab-group>
 ```
 
+Icons and counts are optional. Route tabs use `itemIcon` and `count` on
+`SpNavigationItem`. Local tabs use `MatTabLabel` as shown above.
+Active page tab icons and underlines follow `--color-primary` in light and dark
+mode by default. Themes can override `--color-page-canvas` and
+`--color-page-tab-accent` independently of compact tabs and other surfaces.
+
 Reserve `sp-page-tabs` for the primary tab row directly below
 `sp-page-header`. Tabs embedded in dialogs, editors, or panels keep the default
 compact Material styling.
+
+#### Page stepper
+
+For a multi-step page such as adapter creation, place a horizontal Material
+stepper with the class `sp-page-stepper` directly after `sp-page-header` in the
+basic view. The progress row shares the header background. Keep step content
+inside the page gutters and place navigation actions below the panels.
 
 #### Secondary Toolbar
 
@@ -144,9 +174,7 @@ consuming component. It works without a workspace and projects arbitrary content
 The toolbar supplies the shared surface, bottom divider, and compact spacing.
 The consumer owns control layout, accessible labels, and behavior. Set
 `[padding]="false"` when projecting a component that already supplies spacing.
-Directly below page tabs, set `[borderTop]="false"` and add no spacing above
-the toolbar: the tab divider is its top edge, as with the table toolbar on the
-Pipelines page (`sp-table [noToolbarBorderTop]="true"`).
+The page shell supplies the gap between the tabs and the toolbar.
 An empty toolbar is hidden. `sp-workspace-container` uses this component internally;
 existing content marked with `workspaceToolbar` needs no changes.
 
@@ -205,9 +233,17 @@ panel title always stays above the field labels inside it. Project header action
 </sp-basic-inner-panel>
 ```
 
-`padding` is `default` for form content, `compact` for lists that bring their own
-row spacing, and `none` for tables and previews that run to the panel edge;
-`compact` and `none` add a divider under the header. Set `[collapsible]="true"` and
+Use the default padding for forms, charts and KPI summaries. Chart headers stay
+undivided even when they contain filters or actions. The header and body already
+provide roughly 12–16 px between controls and content, so avoid extra top margins.
+
+Use `padding="compact"` for lists that bring their own row spacing and
+`padding="none"` for tables and previews that run to the panel edge. Both add a
+divider under the header. In a panel that switches between a chart and a table,
+bind `[padding]="showTable ? 'none' : 'default'"`. Keep column separators and
+dividers between distinct sections inside the panel.
+
+Set `[collapsible]="true"` and
 bind `[(collapsed)]` for an optional block. Space stacked panels from the parent
 (`flex-col gap-lg`); `innerPadding`, `outerMargin`, `headerHeight` and
 `headerBackground` are deprecated.
@@ -260,14 +296,23 @@ card shows a primary border and tint like a selected table row.
 </sp-overview-card>
 ```
 
+For catalogs, use `sp-overview-card-grid` with class `sp-catalog-grid` and
+`sp-overview-card` with class `sp-catalog-card`. This keeps names readable in
+narrower columns and aligns the footers within each row. Supply `[logoUrl]` and
+project a fallback icon with `cardIcon`. Set `[headingLevel]="3"` when the
+catalog sits below a section heading. Keep the grid outside the filter panel.
+
 To add a card view to an `sp-table`, declare a `spTableCard` template. It adds the
 cards toggle and renders the current page in an `sp-overview-card-grid`. Its
 `actions`, `assetContext` and `selection` context values are the table's cell
 templates, so the feature card link, the action menu and multi-select stay the
 same in every view. The selection checkbox only renders with
 `showSelectionCheckboxes`; the selection and its toolbar are shared by all view
-modes. On cards, the
-asset context stays on one line and summarizes further entries as `+N`. Set
+modes. In card mode, the toolbar and filters share a single surface above the
+grid. Cards sit directly on the page background, aligned with the toolbar and
+paginator. Let `sp-table` handle this spacing and avoid wrapping the grid in
+another panel. On cards, the asset context stays on one line and summarizes
+further entries as `+N`. Set
 `rememberViewMode` on overview pages to keep the chosen view mode and grouping in
 local storage. The setting is shared, so cards chosen on one overview page also
 open the others in cards; a table that lacks the mode shows its list.
@@ -313,9 +358,9 @@ Always use `mat-flat-button` style.
 There are different forms of buttons that we can use:
 
 - Primary buttons are rendered when no other CSS classes are applied. Primary buttons serve to identify an action.
-- Secondary buttons are applied with the `btn-secondary` css class (for legacy reasons, also `mat-basic` is possible)
-- Tertiary buttons are applied with the `btn-tertiary` css class. They are transparent until hovered. Use them for actions that repeat many times on a page, such as card footers, where tinted buttons would compete with the content.
-- Warning/Error buttons are applied with the `btn-warn` css class.
+- Use `btn-secondary` for supporting navigation and toolbar actions such as Back, Save as template and Favorites. The legacy `mat-basic` class uses the same theme-tinted fill and transparent border.
+- Use `btn-tertiary` for actions that repeat in rows or cards, including Edit on adapter fields and Start on pipeline cards. Use it for Cancel, Close and Documentation as well. These buttons stay transparent at rest.
+- Use `btn-warn` for destructive actions. Use `class="btn-tertiary btn-warn"` for repeated actions such as Delete in a table row to preserve the error color.
 
 Smaller buttons can be applied with the `small-button` css class. Use small buttons only in dense layouts.
 
@@ -472,11 +517,44 @@ For compact inline loading states, use a smaller diameter and row layout:
 
 #### Tables
 
+Standalone overview tables place controls on the page background by default.
+Keep them aligned with the edges of the list or card grid. Column headings,
+rows and pagination share one bordered surface in list and grouped views.
+The card filter picker sits beside the other controls. Active filters get a chip row.
+
+Use `toolbarPlacement="integrated"` for a table inside a dialog. Tables with
+`[noBorder]="true"` or `[externalControls]="true"` already default to integrated
+placement. Use `[noBorder]="true"` when the parent panel supplies the border and
+`[noToolbarBorderTop]="true"` when it supplies the divider. An explicit
+`toolbarPlacement="page"` overrides the embedded default.
+
+For an embedded table with space in the section header, set `[externalControls]="true"`
+and render the table's `controlsTemplate` with `ngTemplateOutlet` in the header.
+This moves Favorites, search and view controls together. The table still owns
+their state and keeps selection actions and active filter chips above the rows.
+
+With `[showSelectionCheckboxes]="true"`, use the header checkbox in list and
+grouped views to toggle the current page. Card view uses a secondary **Select
+visible** button with the `select_all` icon to add the current page to the
+selection. The selection count, tertiary **Clear selection** button with the
+`deselect` icon and bulk actions apply across pages and filters. They appear
+only while a selection exists.
+
+Project custom filters and result counts into a single element with the
+`tableToolbar` attribute inside `sp-table`. The table supplies spacing
+and adds a divider in integrated mode. In a height-constrained flex column, add `class="sp-table-bounded"`
+to `sp-table` to keep the toolbar and column headings visible while rows scroll.
+
 For rendering tables, always use the `sp-table` component which comes with pre-defined features for paging, sorting and layout. For server-paged results, set `[showPaginator]="false"` and provide feature-specific pagination controls; this disables client-side pagination. Set `[rowsClickable]="true"` and handle `(rowClicked)` for row activation by click, Enter or Space; nested controls retain their own keyboard behavior.
 For a native table with a flexible name column, put `sp-table-name-column` on
 one data cell per row. Place the name in a span followed by an optional
 `<small class="truncate">` with a tooltip for the full description. Long
-identifiers wrap within the column. Headers inherit the shared semibold weight.
+identifiers wrap within the column.
+
+Keep column headings on the same surface as the data rows. `sp-table` supplies
+the semibold label, fine bottom divider and primary color for the sorted column
+and arrow. Put `sp-table-column-filter` after the label for a separate funnel
+button. The active filter retains its dot when the column is also sorted.
 
 In most cases, table actions should be shown in a popup menu to ensure a clean UI.
 Check the examples to see how to add table actions.

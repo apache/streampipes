@@ -51,6 +51,9 @@
             @if (description) {
                 <p class="page-header__description">{{ description }}</p>
             }
+            <div class="page-header__details">
+                <ng-content select="[pageDetails]"></ng-content>
+            </div>
         </div>
     </div>
 

@@ -17,13 +17,8 @@
  */
 
 :host {
-    display: block;
-}
-
-.simple-metrics {
-    gap: var(--space-md);
-}
-
-.simple-metrics__grid {
-    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: var(--space-lg);
+    min-width: 0;
 }
