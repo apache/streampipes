@@ -27,6 +27,7 @@ import org.apache.streampipes.model.DataProcessorType;
 import org.apache.streampipes.model.extensions.ExtensionAssetType;
 import org.apache.streampipes.model.runtime.Event;
 import org.apache.streampipes.model.schema.PropertyScope;
+import org.apache.streampipes.processors.transformation.jvm.processor.booloperator.BooleanSignalEdge;
 import org.apache.streampipes.sdk.builder.ProcessingElementBuilder;
 import org.apache.streampipes.sdk.builder.StreamRequirementsBuilder;
 import org.apache.streampipes.sdk.builder.processor.DataProcessorConfiguration;
@@ -46,9 +47,9 @@ public class SignalEdgeFilterProcessor implements IStreamPipesDataProcessor {
   public static final String DELAY_ID = "delay";
   private static final String EVENT_SELECTION_ID = "event-selection-id";
 
-  public static final String FLANK_UP = "FALSE -> TRUE";
-  public static final String FLANK_DOWN = "TRUE -> FALSE";
-  public static final String BOTH = "BOTH";
+  public static final String FLANK_UP = BooleanSignalEdge.RISING_OPTION;
+  public static final String FLANK_DOWN = BooleanSignalEdge.FALLING_OPTION;
+  public static final String BOTH = BooleanSignalEdge.BOTH_OPTION;
   public static final String OPTION_FIRST = "First";
   public static final String OPTION_LAST = "Last";
   public static final String OPTION_ALL = "All";
@@ -76,7 +77,7 @@ public class SignalEdgeFilterProcessor implements IStreamPipesDataProcessor {
                 .requiredPropertyWithUnaryMapping(EpRequirements.booleanReq(), Labels.withId(BOOLEAN_SIGNAL_FIELD),
                     PropertyScope.NONE)
                 .build())
-            .requiredSingleValueSelection(Labels.withId(FLANK_ID), Options.from(BOTH, FLANK_UP, FLANK_DOWN))
+            .requiredSingleValueSelection(Labels.withId(FLANK_ID), BooleanSignalEdge.options())
             .requiredIntegerParameter(Labels.withId(DELAY_ID), 0)
             .requiredSingleValueSelection(Labels.withId(EVENT_SELECTION_ID),
                 Options.from(OPTION_FIRST, OPTION_LAST, OPTION_ALL))
@@ -104,7 +105,7 @@ public class SignalEdgeFilterProcessor implements IStreamPipesDataProcessor {
                       SpOutputCollector collector) {
     boolean value = inputEvent.getFieldBySelector(this.booleanSignalField).getAsPrimitive().getAsBoolean();
     // Detect edges in signal
-    if (detectEdge(value, lastValue)) {
+    if (BooleanSignalEdge.fromOption(flank, BooleanSignalEdge.NONE).matches(lastValue, value)) {
       this.edgeDetected = true;
       this.resultEvents = new ArrayList<>();
       this.delayCount = 0;
@@ -127,18 +128,6 @@ public class SignalEdgeFilterProcessor implements IStreamPipesDataProcessor {
 
   @Override
   public void onPipelineStopped() {
-  }
-
-  private boolean detectEdge(boolean value, boolean lastValue) {
-    if (this.flank.equals(SignalEdgeFilterProcessor.FLANK_UP)) {
-      return !lastValue && value;
-    } else if (this.flank.equals(SignalEdgeFilterProcessor.FLANK_DOWN)) {
-      return lastValue && !value;
-    } else if (this.flank.equals(SignalEdgeFilterProcessor.BOTH)) {
-      return value != lastValue;
-    }
-
-    return false;
   }
 
   private void addResultEvent(Event event) {
