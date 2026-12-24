@@ -21,9 +21,11 @@ package org.apache.streampipes.rest.impl.connect;
 import org.apache.streampipes.connect.management.management.AdapterUpdateManagement;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
 import org.apache.streampipes.resource.management.SpResourceManager;
+import org.apache.streampipes.rest.shared.exception.SpMessageException;
 import org.apache.streampipes.user.management.model.PrincipalUserDetails;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -32,6 +34,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
@@ -80,6 +83,36 @@ class AdapterResourceUpdateTest {
     });
   }
 
+  @Test
+  void testAddAdapter_blankName_returnsBadRequest() throws Exception {
+    AdapterDescription submitted = adapter("owned", "owned-stream");
+    submitted.setName(" ");
+    AdapterResource resource = resource(submitted, mock(AdapterUpdateManagement.class));
+
+    SpMessageException exception = assertThrows(
+        SpMessageException.class,
+        () -> resource.addAdapter(submitted)
+    );
+    assertEquals(HttpStatus.BAD_REQUEST, exception.getStatus());
+  }
+
+  @Test
+  void testUpdateAdapter_blankName_returnsBadRequest() throws Exception {
+    withUser(() -> {
+      AdapterDescription submitted = adapter("owned", "owned-stream");
+      submitted.setName(" ");
+      AdapterUpdateManagement updates = mock(AdapterUpdateManagement.class);
+      AdapterResource resource = resource(adapter("owned", "owned-stream"), updates);
+
+      SpMessageException exception = assertThrows(
+          SpMessageException.class,
+          () -> resource.updateAdapter(submitted)
+      );
+      assertEquals(HttpStatus.BAD_REQUEST, exception.getStatus());
+      verifyNoInteractions(updates);
+    });
+  }
+
   private void checkDenied(AdapterDescription stored, AdapterDescription submitted) throws Exception {
     withUser(() -> {
       var updates = mock(AdapterUpdateManagement.class);
@@ -110,6 +143,7 @@ class AdapterResourceUpdateTest {
   private static AdapterDescription adapter(String id, String stream) {
     var adapter = new AdapterDescription();
     adapter.setElementId(id);
+    adapter.setName("adapter");
     adapter.setCorrespondingDataStreamElementId(stream);
     return adapter;
   }

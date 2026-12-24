@@ -18,8 +18,13 @@
 package org.apache.streampipes.rest.impl.connect;
 
 import org.apache.streampipes.model.client.user.DefaultPrivilege;
+import org.apache.streampipes.model.message.Notifications;
 import org.apache.streampipes.rest.core.base.impl.AbstractAuthGuardedRestResource;
+import org.apache.streampipes.rest.shared.exception.SpMessageException;
 
+import org.springframework.http.HttpStatus;
+
+import java.util.Optional;
 import java.util.function.Supplier;
 
 public class AbstractAdapterResource<T> extends AbstractAuthGuardedRestResource {
@@ -46,5 +51,19 @@ public class AbstractAdapterResource<T> extends AbstractAuthGuardedRestResource 
    */
   public boolean hasWriteAuthority() {
     return isAdminOrHasAnyAuthority(DefaultPrivilege.Constants.PRIVILEGE_WRITE_ADAPTER_VALUE);
+  }
+
+  /**
+   * Rejects requests without an adapter name, so that no adapter without a name is stored.
+   *
+   * @param adapterName the name of the adapter to be checked.
+   * @throws SpMessageException if the name is missing or blank.
+   */
+  protected void rejectMissingName(String adapterName) {
+    if (Optional.ofNullable(adapterName).orElse("").isBlank()) {
+      throw new SpMessageException(
+          HttpStatus.BAD_REQUEST,
+          Notifications.error("The adapter name must not be empty."));
+    }
   }
 }
