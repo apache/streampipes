@@ -30,7 +30,6 @@ import {
 import { DialogService } from '@streampipes/shared-ui';
 import { NEVER, of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ShepherdService } from '../../../services/tour/shepherd.service';
 import { AdapterTemplateService } from '../../services/adapter-template.service';
 import { EventSchemaDiffService } from '../../services/event-schema-diff.service';
 import { RestService } from '../../services/rest.service';
@@ -61,7 +60,6 @@ describe('Adapter template configuration', () => {
         TestBed.configureTestingModule({
             providers: [
                 { provide: Router, useValue: {} },
-                { provide: ShepherdService, useValue: { trigger: vi.fn() } },
                 { provide: TranslateService, useValue: {} },
                 { provide: DialogService, useValue: {} },
                 { provide: MatDialog, useValue: {} },
@@ -117,5 +115,17 @@ describe('Adapter template configuration', () => {
 
         expect(getSampleEvents.mock.calls[0][0].config[0].value).toBe('2000');
         expect(settings.selectedTemplate).toBe(false);
+    });
+
+    it('keeps the entered name and description when clearing a template', () => {
+        original.name = 'My adapter';
+        original.description = 'My description';
+
+        settings.loadTemplate({ value: false });
+        component.nextAdapterSettings();
+
+        const adapter = state.state().adapterDescription;
+        expect(adapter.name).toBe('My adapter');
+        expect(adapter.description).toBe('My description');
     });
 });
