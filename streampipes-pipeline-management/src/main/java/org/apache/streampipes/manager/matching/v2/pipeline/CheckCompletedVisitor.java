@@ -47,9 +47,11 @@ import java.util.stream.Collectors;
 public class CheckCompletedVisitor extends DefaultStaticPropertyVisitor {
 
   private final List<PipelineElementValidationInfo> validationInfos;
+  private final NumericParameterValidator numericValidator;
 
   public CheckCompletedVisitor() {
     this.validationInfos = new ArrayList<>();
+    this.numericValidator = new NumericParameterValidator(validationInfos);
   }
 
   public CheckCompletedVisitor(boolean ignoreValidation) {
@@ -85,6 +87,9 @@ public class CheckCompletedVisitor extends DefaultStaticPropertyVisitor {
   @Override
   public void visit(FreeTextStaticProperty freeTextStaticProperty) {
     validateNull(freeTextStaticProperty, freeTextStaticProperty.getValue());
+    if (!ignoreValidation && freeTextStaticProperty.getValue() != null) {
+      numericValidator.validate(freeTextStaticProperty);
+    }
   }
 
   @Override
@@ -172,6 +177,9 @@ public class CheckCompletedVisitor extends DefaultStaticPropertyVisitor {
 
   @Override
   public void visit(RuntimeResolvableGroupStaticProperty groupStaticProperty) {
+    if (!ignoreValidation) {
+      numericValidator.validate(groupStaticProperty);
+    }
   }
 
   @Override
@@ -184,6 +192,10 @@ public class CheckCompletedVisitor extends DefaultStaticPropertyVisitor {
               staticPropertyAlternatives.getInternalName()
           )
       ));
+    }
+    // Only the selected branch contributes numeric errors. Mapping updates still visit every branch.
+    if (!ignoreValidation) {
+      numericValidator.validate(staticPropertyAlternatives);
     }
     var visitor = new CheckCompletedVisitor(true);
     staticPropertyAlternatives.getAlternatives().forEach(alternative -> alternative.accept(visitor));

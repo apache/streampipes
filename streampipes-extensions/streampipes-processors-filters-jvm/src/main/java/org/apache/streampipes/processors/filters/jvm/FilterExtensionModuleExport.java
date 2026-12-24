@@ -26,6 +26,7 @@ import org.apache.streampipes.processors.filters.jvm.processor.booleanfilter.Boo
 import org.apache.streampipes.processors.filters.jvm.processor.compose.ComposeProcessor;
 import org.apache.streampipes.processors.filters.jvm.processor.enrich.MergeByEnrichProcessor;
 import org.apache.streampipes.processors.filters.jvm.processor.limit.RateLimitProcessor;
+import org.apache.streampipes.processors.filters.jvm.processor.limit.RateLimitProcessorMigrationV1;
 import org.apache.streampipes.processors.filters.jvm.processor.merge.MergeByTimeProcessor;
 import org.apache.streampipes.processors.filters.jvm.processor.movingaverage.MovingAverageProcessor;
 import org.apache.streampipes.processors.filters.jvm.processor.numericalfilter.NumericalFilterProcessor;
@@ -68,6 +69,6 @@ public class FilterExtensionModuleExport implements IExtensionModuleExport {
 
   @Override
   public List<IModelMigrator<?, ?>> migrators() {
-    return Collections.emptyList();
+    return List.of(new RateLimitProcessorMigrationV1());
   }
 }

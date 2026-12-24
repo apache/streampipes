@@ -29,13 +29,13 @@ length-window.title=Length Window
 length-window.description=Length window configuration.
 
 length-window-size.title=Length Window Size
-length-window-size.description=Length window size in event count.
+length-window-size.description=Number of events per window (at least 1).
 
 time-window.title=Time Window
 time-window.description=Time window configuration.
 
 time-window-size.title=Time Window Size
-time-window-size.description=Time window size in milliseconds.
+time-window-size.description=Window duration in milliseconds (at least 1).
 
 cron-window.title=Cron Window
 cron-window.description=Cron window configuration.

@@ -43,6 +43,10 @@ public class FreeTextStaticProperty extends StaticProperty {
 
   private PropertyValueSpecification valueSpecification;
 
+  private Double minValue;
+
+  private Double maxValue;
+
   public FreeTextStaticProperty() {
     super(StaticPropertyType.FreeTextStaticProperty);
   }
@@ -51,6 +55,8 @@ public class FreeTextStaticProperty extends StaticProperty {
     super(other);
     this.requiredDomainProperty = other.getRequiredDomainProperty();
     this.requiredDatatype = other.getRequiredDatatype();
+    this.minValue = other.getMinValue();
+    this.maxValue = other.getMaxValue();
     if (other.getValueSpecification() != null) {
       this.valueSpecification = new PropertyValueSpecification(other.getValueSpecification());
     }
@@ -110,6 +116,22 @@ public class FreeTextStaticProperty extends StaticProperty {
 
   public void setValueSpecification(PropertyValueSpecification valueSpecification) {
     this.valueSpecification = valueSpecification;
+  }
+
+  public Double getMinValue() {
+    return minValue;
+  }
+
+  public void setMinValue(Double minValue) {
+    this.minValue = minValue;
+  }
+
+  public Double getMaxValue() {
+    return maxValue;
+  }
+
+  public void setMaxValue(Double maxValue) {
+    this.maxValue = maxValue;
   }
 
   public URI getRequiredDatatype() {
@@ -201,7 +223,9 @@ public class FreeTextStaticProperty extends StaticProperty {
     if (!Objects.equals(mapsTo, that.mapsTo)) {
       return false;
     }
-    return Objects.equals(valueSpecification, that.valueSpecification);
+    return Objects.equals(valueSpecification, that.valueSpecification)
+        && Objects.equals(minValue, that.minValue)
+        && Objects.equals(maxValue, that.maxValue);
   }
 
   @Override
@@ -216,6 +240,8 @@ public class FreeTextStaticProperty extends StaticProperty {
     result = 31 * result + (htmlFontFormat ? 1 : 0);
     result = 31 * result + (placeholdersSupported ? 1 : 0);
     result = 31 * result + (valueSpecification != null ? valueSpecification.hashCode() : 0);
+    result = 31 * result + Objects.hashCode(minValue);
+    result = 31 * result + Objects.hashCode(maxValue);
     return result;
   }
 }

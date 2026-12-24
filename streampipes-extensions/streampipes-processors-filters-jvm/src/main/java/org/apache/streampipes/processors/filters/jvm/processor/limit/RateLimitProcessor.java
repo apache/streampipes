@@ -48,12 +48,13 @@ import java.util.concurrent.ConcurrentMap;
 
 public class RateLimitProcessor implements IStreamPipesDataProcessor {
 
+  static final String ID = "org.apache.streampipes.processors.filters.jvm.limit";
   private static final String EVENT_SELECTION = "event-selection";
-  private static final String WINDOW_TYPE = "window-type";
+  static final String WINDOW_TYPE = "window-type";
   private static final String LENGTH_WINDOW = "length-window";
-  private static final String LENGTH_WINDOW_SIZE = "length-window-size";
+  static final String LENGTH_WINDOW_SIZE = "length-window-size";
   private static final String TIME_WINDOW = "time-window";
-  private static final String TIME_WINDOW_SIZE = "time-window-size";
+  static final String TIME_WINDOW_SIZE = "time-window-size";
   private static final String CRON_WINDOW = "cron-window";
   private static final String CRON_WINDOW_EXPR = "cron-window-expr";
   private static final String GROUPING_FIELD = "grouping-field";
@@ -74,7 +75,7 @@ public class RateLimitProcessor implements IStreamPipesDataProcessor {
   public IDataProcessorConfiguration declareConfig() {
     return DataProcessorConfiguration.create(
         RateLimitProcessor::new,
-        ProcessingElementBuilder.create("org.apache.streampipes.processors.filters.jvm.limit", 0)
+        ProcessingElementBuilder.create(ID, 1)
             .category(DataProcessorType.FILTER, DataProcessorType.STRUCTURE_ANALYTICS)
             .withAssets(ExtensionAssetType.DOCUMENTATION, ExtensionAssetType.ICON)
             .withLocales(Locales.EN)
@@ -86,11 +87,11 @@ public class RateLimitProcessor implements IStreamPipesDataProcessor {
                 .build())
             .requiredAlternatives(Labels.withId(WINDOW_TYPE),
                 Alternatives.from(Labels.withId(TIME_WINDOW),
-                    StaticProperties.integerFreeTextProperty(Labels.withId(TIME_WINDOW_SIZE))),
+                    StaticProperties.integerFreeTextProperty(Labels.withId(TIME_WINDOW_SIZE), 1, null)),
                 Alternatives.from(Labels.withId(CRON_WINDOW),
                     StaticProperties.stringFreeTextProperty(Labels.withId(CRON_WINDOW_EXPR))),
                 Alternatives.from(Labels.withId(LENGTH_WINDOW),
-                    StaticProperties.integerFreeTextProperty(Labels.withId(LENGTH_WINDOW_SIZE))))
+                    StaticProperties.integerFreeTextProperty(Labels.withId(LENGTH_WINDOW_SIZE), 1, null)))
             .requiredSingleValueSelection(Labels.withId(EVENT_SELECTION),
                 Options.from(OPTION_FIRST, OPTION_LAST, OPTION_ALL))
             .outputStrategy(OutputStrategies.keep())
