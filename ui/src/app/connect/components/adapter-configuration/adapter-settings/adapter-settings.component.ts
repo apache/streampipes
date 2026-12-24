@@ -150,7 +150,10 @@ export class AdapterSettingsComponent implements OnInit {
 
     loadTemplate(event: any) {
         if (!event.value) {
-            this.afterTemplateReceived({ ...this.cachedAdapterDescription });
+            this.afterTemplateReceived({
+                ...this.adapterDescription,
+                config: this.cachedAdapterDescription.config,
+            });
             this.selectedTemplate = false;
         } else {
             this.selectedTemplate = event.value;
