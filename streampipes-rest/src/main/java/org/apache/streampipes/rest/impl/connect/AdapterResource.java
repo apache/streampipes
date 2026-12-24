@@ -124,6 +124,7 @@ public class AdapterResource extends AbstractAdapterResource<AdapterMasterManage
   @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
   @PreAuthorize("this.hasWriteAuthority()")
   public ResponseEntity<? extends Message> addAdapter(@RequestBody AdapterDescription adapterDescription) {
+    rejectMissingName(adapterDescription.getName());
     var principalSid = getAuthenticatedUserSid();
     var username = getAuthenticatedUsername();
     String adapterId;
@@ -167,6 +168,7 @@ public class AdapterResource extends AbstractAdapterResource<AdapterMasterManage
     if (!canUpdateStoredAdapter(adapterDescription)) {
       return ResponseEntity.status(HttpStatus.SC_FORBIDDEN).build();
     }
+    rejectMissingName(adapterDescription.getName());
     try {
       adapterUpdateManagement.updateAdapter(adapterDescription, getAuthenticatedUserSid());
     } catch (AdapterException e) {
