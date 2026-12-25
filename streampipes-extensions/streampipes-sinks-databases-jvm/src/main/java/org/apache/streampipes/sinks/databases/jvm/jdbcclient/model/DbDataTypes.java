@@ -20,6 +20,8 @@ package org.apache.streampipes.sinks.databases.jvm.jdbcclient.model;
 
 import org.apache.streampipes.commons.exceptions.SpRuntimeException;
 
+import java.util.Locale;
+
 public enum DbDataTypes {
 
   BOOLEAN("BOOLEAN"),
@@ -53,7 +55,7 @@ public enum DbDataTypes {
     if (sqlType == null) {
       throw new SpRuntimeException("SQL type is null");
     }
-    switch (sqlType.toLowerCase().trim()) {
+    switch (sqlType.toLowerCase(Locale.ROOT).trim()) {
       case "double precision": return DOUBLE_PRECISION;
       case "character varying": return VAR_CHAR;
       case "timestamp without time zone":
@@ -61,7 +63,7 @@ public enum DbDataTypes {
       case "time without time zone": return TIME;
       default:
         try {
-          return DbDataTypes.valueOf(sqlType.toUpperCase().trim());
+          return DbDataTypes.valueOf(sqlType.toUpperCase(Locale.ROOT).trim());
         } catch (IllegalArgumentException e) {
           throw new SpRuntimeException("Unsupported SQL type: " + sqlType);
         }
