@@ -55,12 +55,12 @@ Der Prozessor arbeitet mit jedem Eingabeereignisstrom.
 Wählen Sie einen der folgenden Fenstertypen:
 
 1. **Zeitfenster**
-   * Fenstergröße in Millisekunden
+   * Fensterdauer von mindestens 1 Millisekunde
    * Ereignisse werden nach Zeitintervallen gruppiert
    * Beispiel: 1000ms-Fenster gibt Ereignisse jede Sekunde aus
 
 2. **Längenfenster**
-   * Fenstergröße in Ereignisanzahl
+   * Fenstergröße von mindestens 1 Ereignis
    * Ereignisse werden nach Anzahl gruppiert
    * Beispiel: Fenstergröße von 10 gibt alle 10 Ereignisse aus
 

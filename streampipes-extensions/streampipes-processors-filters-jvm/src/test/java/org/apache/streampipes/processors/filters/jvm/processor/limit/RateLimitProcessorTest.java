@@ -19,6 +19,8 @@ package org.apache.streampipes.processors.filters.jvm.processor.limit;
 
 import org.apache.streampipes.extensions.api.pe.routing.SpOutputCollector;
 import org.apache.streampipes.model.runtime.Event;
+import org.apache.streampipes.model.staticproperty.FreeTextStaticProperty;
+import org.apache.streampipes.model.staticproperty.StaticPropertyAlternatives;
 import org.apache.streampipes.test.executors.ProcessingElementTestExecutor;
 import org.apache.streampipes.test.executors.TestConfiguration;
 
@@ -30,7 +32,25 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
 class RateLimitProcessorTest {
+
+  @ParameterizedTest
+  @ValueSource(strings = {"time-window", "length-window"})
+  void requiresPositiveWindowSizes(String windowType) {
+    var windows = new RateLimitProcessor().declareConfig().getDescription().getStaticProperties().stream()
+        .filter(property -> property.getInternalName().equals("window-type"))
+        .findFirst().orElseThrow().as(StaticPropertyAlternatives.class);
+    var size = windows.getAlternatives().stream()
+        .filter(option -> option.getInternalName().equals(windowType))
+        .findFirst().orElseThrow().getStaticProperty().as(FreeTextStaticProperty.class);
+
+    assertEquals(1.0, size.getMinValue());
+    assertNull(size.getMaxValue());
+    assertNull(size.getValueSpecification());
+  }
 
   @Test
   void forwardsLastEventOfEachLengthWindow() {
