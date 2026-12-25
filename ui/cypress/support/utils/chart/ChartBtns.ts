@@ -386,7 +386,8 @@ export class ChartBtns {
     }
 
     public static datasetOption(name: string) {
-        return cy.dataCy('chart-dataset-' + name);
+        // dataset names may contain spaces, which an unquoted attribute selector rejects
+        return cy.dataCy(CSS.escape('chart-dataset-' + name));
     }
 
     public static clearDatasetSearch() {
@@ -406,7 +407,7 @@ export class ChartBtns {
     }
 
     public static linkedDataset(name: string) {
-        return cy.dataCy('chart-asset-dataset-' + name);
+        return cy.dataCy(CSS.escape('chart-asset-dataset-' + name));
     }
 
     public static deselectFields() {
@@ -500,6 +501,22 @@ export class ChartBtns {
 
     public static matOptionByText(text: string | RegExp) {
         return cy.get('mat-option').contains(text);
+    }
+
+    public static matOptions() {
+        return cy.get('mat-option');
+    }
+
+    public static timeSeriesItemConfigToggle() {
+        return cy.dataCy('time-series-item-config-toggle');
+    }
+
+    public static timeSeriesItemConfigType() {
+        return cy.dataCy('time-series-item-config-type');
+    }
+
+    public static timeSeriesChart() {
+        return cy.dataCy('time-series-chart');
     }
 
     public static columnFilterTrigger(column: string) {
