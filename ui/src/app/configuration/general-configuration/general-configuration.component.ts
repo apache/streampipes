@@ -199,7 +199,9 @@ export class GeneralConfigurationComponent implements OnInit {
             this.parentForm.addControl(
                 'defaultUserRoles',
                 new UntypedFormControl(
-                    [UserRole.ROLE_PIPELINE_USER],
+                    this.generalConfig.defaultUserRoles?.length
+                        ? this.generalConfig.defaultUserRoles
+                        : [UserRole.ROLE_PIPELINE_USER],
                     Validators.required,
                 ),
             );
