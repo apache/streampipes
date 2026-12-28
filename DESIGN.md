@@ -194,7 +194,7 @@ role values, not tenant-locked brand colors.
 
 ### Neutral
 
-- **Page canvas** (`#f7f8fb`): Tinted background behind page content. The header
+- **Page canvas** (`#fafbfd`): Tinted background behind page content. The header
   and tab strip form one continuous surface above it.
 - **Canvas** (`#fafafa`): Default page background and low surface layer.
 - **Surface** (`#ffffff`): Primary content, input, table, and dialog surface.
@@ -438,7 +438,9 @@ Shared components are compact, dependable, and familiar. Prefer the existing
 - **Background:** Use Material surface and surface-container roles.
 - **Shadow Strategy:** Flat for ordinary content; follow the elevation vocabulary
   for true overlays.
-- **Border:** One-pixel subtle borders are acceptable for structural separation.
+- **Border:** Use `--page-border` for cards, panels and tables. Separate overview
+  card actions from the content with spacing. Keep dividers for compact or
+  edge-to-edge panel content.
 - **Internal Padding:** Prefer the shared `--space-md` through `--space-xl` scale.
 
 ### Inputs / Fields

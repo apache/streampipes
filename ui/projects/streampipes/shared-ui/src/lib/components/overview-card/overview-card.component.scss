@@ -30,7 +30,7 @@
     min-width: 0;
     overflow: hidden;
     background: var(--color-bg-0);
-    border: 1px solid var(--color-border-subtle);
+    border: var(--page-border);
     border-radius: var(--radius-md);
     color: var(--mat-sys-on-surface);
     transition: border-color var(--motion-duration-fast)
@@ -194,7 +194,6 @@
     gap: var(--space-2xs);
     padding: var(--space-xs) calc(var(--space-lg) - 0.25rem) var(--space-xs)
         calc(var(--space-lg) - 0.75rem - 1px);
-    border-top: 1px solid var(--color-border-subtle);
 }
 
 .card-footer-start,
