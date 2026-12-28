@@ -725,6 +725,14 @@ export class ChartUtils {
             .click();
     }
 
+    public static selectTimeSeriesDisplayType(displayType: string) {
+        ChartBtns.timeSeriesItemConfigType().click();
+        ChartBtns.matOptionByText(displayType).click();
+        // The panel ignores clicks while it closes, so wait until it is gone
+        // before the next select is opened.
+        ChartBtns.matOptions().should('not.exist');
+    }
+
     public static dataConfigRemoveFilter() {
         this.openSettingsSection('filters');
         cy.dataCy('design-panel-data-settings-remove-filter')

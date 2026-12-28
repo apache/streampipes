@@ -131,6 +131,9 @@ public class BooleanTimekeepingProcessor implements IStreamPipesDataProcessor {
     if (!leftFieldLast && leftField) {
       this.allPending.push(System.currentTimeMillis());
     }
+
+    leftFieldLast = leftField;
+    rightFieldLast = rightField;
   }
 
   @Override

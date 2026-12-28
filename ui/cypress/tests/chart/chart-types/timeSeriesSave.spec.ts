@@ -16,6 +16,7 @@
  *
  */
 
+import { ChartBtns } from '../../../support/utils/chart/ChartBtns';
 import { ChartUtils } from '../../../support/utils/chart/ChartUtils';
 import { PrepareTestDataUtils } from '../../../support/utils/PrepareTestDataUtils';
 
@@ -50,23 +51,15 @@ const runTestCase = () => {
     ChartUtils.openVisualizationConfig();
 
     // select type scatter
-    cy.dataCy('time-series-item-config-toggle').first().click();
-    cy.dataCy('time-series-item-config-type')
-        .click()
-        .get('mat-option')
-        .contains('Scatter')
-        .click();
+    ChartBtns.timeSeriesItemConfigToggle().first().click();
+    ChartUtils.selectTimeSeriesDisplayType('Scatter');
 
     // Check if scatter plot is displayed
-    cy.dataCy('time-series-chart').should('be.visible');
+    ChartBtns.timeSeriesChart().should('be.visible');
 
-    // Change second field from line plot to bar plot
-    cy.dataCy('time-series-item-config-type')
-        .click()
-        .get('mat-option')
-        .contains('Line')
-        .click();
+    // Change the field back to a line plot
+    ChartUtils.selectTimeSeriesDisplayType('Line');
 
-    // Check if bar plot is displayed
-    cy.dataCy('time-series-chart').should('be.visible');
+    // Check if line plot is displayed
+    ChartBtns.timeSeriesChart().should('be.visible');
 };

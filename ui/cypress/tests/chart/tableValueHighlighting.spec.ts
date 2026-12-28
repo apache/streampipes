@@ -62,6 +62,7 @@ describe('Table value highlighting', () => {
             ChartWidget.TABLE,
         );
         ChartWidgetTableUtils.checkAmountOfRows(10);
+        ChartUtils.openSettingsSection('highlighting');
         highlightRow('randomnumber').find('mat-checkbox').click();
         highlightRow('count').find('mat-checkbox').click();
 
