@@ -27,17 +27,14 @@ import { RuntimeInfo } from '../pipeline-element-runtime-info.model';
 import {
     MatCell,
     MatCellDef,
+    MatTableDataSource,
     MatColumnDef,
     MatHeaderCell,
     MatHeaderCellDef,
-    MatHeaderRow,
-    MatHeaderRowDef,
-    MatRow,
-    MatRowDef,
-    MatTable,
 } from '@angular/material/table';
 import { DatePipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
+import { SpTableComponent } from '../../sp-table/sp-table.component';
 import { PropertyScopeBadgeComponent } from '../../property-scope-badge/property-scope-badge.component';
 
 @Component({
@@ -46,16 +43,12 @@ import { PropertyScopeBadgeComponent } from '../../property-scope-badge/property
     styleUrls: ['./live-preview-table.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
-        MatTable,
+        SpTableComponent,
         MatColumnDef,
         MatHeaderCellDef,
         MatHeaderCell,
         MatCellDef,
         MatCell,
-        MatHeaderRowDef,
-        MatHeaderRow,
-        MatRowDef,
-        MatRow,
         DatePipe,
         TranslatePipe,
         PropertyScopeBadgeComponent,
@@ -65,8 +58,12 @@ export class LivePreviewTableComponent implements OnInit {
     @Input()
     eventSchema: EventSchema;
 
+    readonly dataSource = new MatTableDataSource<RuntimeInfo>();
+
     @Input()
-    runtimeInfo: RuntimeInfo[];
+    set runtimeInfo(rows: RuntimeInfo[]) {
+        this.dataSource.data = rows;
+    }
 
     @Input()
     showTitle = true;

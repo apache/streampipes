@@ -21,6 +21,12 @@
     [columns]="displayedColumns"
     [dataSource]="dataSource"
     [favoriteIds]="favorites.favoriteIds().ASSET"
+    [externalControls]="true"
+    [nameSearchConfig]="{
+        enabled: true,
+        placeholder: 'Search assets' | translate,
+        searchKey: ['assetName', 'assetDescription'],
+    }"
     [showActionsMenu]="true"
     [rowsClickable]="true"
     (rowClicked)="navigateToAsset($event)"

@@ -21,6 +21,7 @@ export interface SpNavigationItem {
     itemTitle: string;
     itemLink: string[];
     itemIcon?: string;
+    count?: number;
     roles?: string[];
 }
 

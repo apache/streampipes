@@ -65,6 +65,7 @@ import { MatMenuItem } from '@angular/material/menu';
 import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
 import { ChartRegistry } from '../../../../chart-shared/registry/chart-registry.service';
+import { ChartTypePreviewComponent } from '../../../../chart-shared/components/chart-type-preview/chart-type-preview.component';
 import { ChartOverviewRow } from '../chart-overview-row';
 import { ChartOverviewCardComponent } from '../chart-overview-card/chart-overview-card.component';
 import { FavoriteToggleComponent } from '../../../../favorites/favorite-toggle.component';
@@ -81,6 +82,7 @@ type ManageableChart = DataExplorerWidgetModel & {
     templateUrl: './chart-overview-table.component.html',
     styleUrls: ['../chart-overview.component.scss'],
     imports: [
+        ChartTypePreviewComponent,
         FavoriteToggleComponent,
         SpTableComponent,
         SpTableColumnFilterComponent,
@@ -135,7 +137,7 @@ export class ChartOverviewTableComponent implements OnInit, OnDestroy {
             columnId: 'chartType',
             label: _('Type'),
             type: 'enum',
-            value: chart => chart.chartTypeName,
+            value: chart => chart.chartType.label,
         },
         { columnId: 'lastModified', label: _('Last modified'), type: 'date' },
         { columnId: 'createdAt', label: _('Created'), type: 'date' },
@@ -164,11 +166,6 @@ export class ChartOverviewTableComponent implements OnInit, OnDestroy {
 
     assetFilter$: Subscription;
     currentFilterIds?: Set<string>;
-    private chartTypeMetadata = new Map<
-        string,
-        { icon: string; label: string }
-    >();
-
     readonly favorites = inject(FavoritesStore);
 
     ngOnInit(): void {
@@ -348,33 +345,14 @@ export class ChartOverviewTableComponent implements OnInit, OnDestroy {
             });
     }
 
-    private getChartTypeMetadata(widgetType: string): {
-        icon: string;
-        label: string;
-    } {
-        const cached = this.chartTypeMetadata.get(widgetType);
-        if (cached) {
-            return cached;
-        }
-
-        const template =
-            this.chartRegistryService.getRegisteredChartSummary(widgetType);
-        const metadata = {
-            icon: template?.icon ?? 'insert_chart',
-            label: template?.label ?? widgetType,
-        };
-        this.chartTypeMetadata.set(widgetType, metadata);
-        return metadata;
-    }
-
     private toChartOverviewRow(chart: ChartSummaryDto): ChartOverviewRow {
-        const typeMetadata = this.getChartTypeMetadata(chart.widgetType);
         const sanitizedName = chart.name.replaceAll(' ', '');
 
         return {
             ...chart,
-            chartTypeIcon: typeMetadata.icon,
-            chartTypeName: typeMetadata.label,
+            chartType: this.chartRegistryService.getRegisteredChartSummary(
+                chart.widgetType,
+            ),
             createdAtLabel:
                 chart.createdAtEpochMs !== null
                     ? this.dateFormatService.formatDate(chart.createdAtEpochMs)

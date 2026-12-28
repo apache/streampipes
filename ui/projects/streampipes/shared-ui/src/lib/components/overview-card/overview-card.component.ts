@@ -20,6 +20,7 @@ import {
     ChangeDetectionStrategy,
     Component,
     input,
+    linkedSignal,
     output,
 } from '@angular/core';
 import { MatTooltip } from '@angular/material/tooltip';
@@ -38,6 +39,10 @@ import { MatTooltip } from '@angular/material/tooltip';
 export class SpOverviewCardComponent {
     readonly title = input.required<string>();
     readonly description = input<string>();
+    readonly headingLevel = input<2 | 3>(2);
+    /** A missing or unreadable logo falls back to the projected cardIcon. */
+    readonly logoUrl = input<string>();
+    protected readonly visibleLogo = linkedSignal(this.logoUrl);
     /** Renders the title as a button that opens the resource. */
     readonly titleClickable = input(false);
     /**

@@ -16,7 +16,7 @@
 ~
 -->
 
-<div class="chart-selection-shell flex-col gap-md flex-100">
+<div class="chart-selection-shell flex-col flex-100">
     <div class="chart-selection-toolbar flex-col gap-sm">
         <div class="flex-row justify-between items-center gap-md">
             <div class="chart-selection-heading flex-col">
@@ -97,24 +97,20 @@
         </div>
     } @else if (charts.length > 0 && filteredChartItems.length > 0) {
         <cdk-virtual-scroll-viewport
-            class="chart-selection-results chart-selection-viewport flex-fill"
+            class="chart-selection-viewport flex-1"
             [itemSize]="chartItemSize"
             [minBufferPx]="chartItemSize * 4"
             [maxBufferPx]="chartItemSize * 8"
         >
-            <div
+            <sp-chart-preview
                 *cdkVirtualFor="
                     let chartItem of filteredChartItems;
                     trackBy: trackByChartId
                 "
-                class="chart-selection-item"
-            >
-                <sp-chart-preview
-                    [chartItem]="chartItem"
-                    (addChartEmitter)="addChartEmitter.emit($event)"
-                >
-                </sp-chart-preview>
-            </div>
+                [style.height.px]="chartItemSize"
+                [chartItem]="chartItem"
+                (addChartEmitter)="addChartEmitter.emit($event)"
+            ></sp-chart-preview>
         </cdk-virtual-scroll-viewport>
     } @else if (charts.length === 0) {
         <div class="flex-col justify-center items-center flex-100">

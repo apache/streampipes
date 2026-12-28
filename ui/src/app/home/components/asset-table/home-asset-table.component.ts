@@ -129,6 +129,9 @@ export class HomeAssetTableComponent implements OnInit, OnChanges {
         },
     ];
 
+    @ViewChild(SpTableComponent, { static: true })
+    table: SpTableComponent<SpAssetModel>;
+
     @ViewChild(MatSort)
     sort: MatSort;
 

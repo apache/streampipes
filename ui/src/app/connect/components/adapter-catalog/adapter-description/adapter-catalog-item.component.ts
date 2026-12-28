@@ -28,8 +28,11 @@ import {
     AdapterSummaryDto,
     PipelineElementAssetService,
 } from '@streampipes/platform-services';
-import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
-import { DialogService, PanelType } from '@streampipes/shared-ui';
+import {
+    DialogService,
+    PanelType,
+    SpOverviewCardComponent,
+} from '@streampipes/shared-ui';
 import { SpAdapterDocumentationDialogComponent } from '../../../dialog/adapter-documentation/adapter-documentation-dialog.component';
 import { Router } from '@angular/router';
 import { MatButton } from '@angular/material/button';
@@ -42,34 +45,32 @@ import { TranslatePipe } from '@ngx-translate/core';
     templateUrl: './adapter-catalog-item.component.html',
     styleUrls: ['./adapter-catalog-item.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [MatButton, MatTooltip, MatIcon, TranslatePipe],
+    imports: [
+        SpOverviewCardComponent,
+        MatButton,
+        MatTooltip,
+        MatIcon,
+        TranslatePipe,
+    ],
 })
 export class AdapterCatalogItemComponent implements OnInit {
     private pipelineElementAssetService = inject(PipelineElementAssetService);
-    private sanitizer = inject(DomSanitizer);
     private dialogService = inject(DialogService);
     private router = inject(Router);
 
     @Input()
     adapter: AdapterDescription | AdapterSummaryDto;
 
-    iconUrl: SafeUrl;
+    iconUrl: string;
 
     ngOnInit() {
         if (this.adapter.name == null) {
             this.adapter.name = '';
         }
 
-        this.iconUrl = this.sanitizer.bypassSecurityTrustUrl(
-            this.makeAssetIconUrl(),
-        );
-    }
-
-    makeAssetIconUrl() {
-        return (
+        this.iconUrl =
             this.pipelineElementAssetService.getAssetUrl(this.adapter.appId) +
-            '/icon'
-        );
+            '/icon';
     }
 
     selectAdapter(appId: string) {

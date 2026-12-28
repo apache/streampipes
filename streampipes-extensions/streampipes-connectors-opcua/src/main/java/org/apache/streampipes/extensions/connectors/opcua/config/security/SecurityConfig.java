@@ -117,9 +117,7 @@ public class SecurityConfig {
         );
 
         var loader = new KeyStoreLoader().load(env, securityDir);
-        builder.setKeyPair(loader.getClientKeyPair());
-        builder.setCertificate(loader.getClientCertificate());
-        builder.setCertificateChain(loader.getClientCertificateChain());
+        builder.setCertificateIdentity(loader.getClientKeyPair(), loader.getClientCertificateChain());
         builder.setCertificateValidator(compositeValidator);
       } catch (Exception e) {
         throw new SpConfigurationException(

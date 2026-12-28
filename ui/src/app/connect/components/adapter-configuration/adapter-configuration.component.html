@@ -43,6 +43,98 @@
             </button>
         }
     </sp-page-header>
+    @let adapterConfigurationState = state();
+    @if (adapterConfigurationState) {
+        @if (adapterConfigurationState.adapterDescription) {
+            <mat-horizontal-stepper
+                [linear]="true"
+                #stepper
+                color="accent"
+                class="sp-page-stepper"
+            >
+                <ng-template matStepperIcon="edit" let-index="index">
+                    @if (index < stepper.selectedIndex) {
+                        <mat-icon class="step-complete">check</mat-icon>
+                    } @else {
+                        <span aria-hidden="true">{{ index + 1 }}</span>
+                    }
+                </ng-template>
+                <mat-step>
+                    <ng-template matStepLabel
+                        >{{ 'Settings' | translate }}
+                    </ng-template>
+                    <sp-adapter-settings
+                        [adapterDescription]="
+                            adapterConfigurationState.adapterDescription
+                        "
+                        (updateAdapterDescriptionEmitter)="
+                            updateAdapterDescription($event)
+                        "
+                        (nextEmitter)="nextAdapterSettings()"
+                        (cancelEmitter)="navigateToAdapterCatalog()"
+                    >
+                    </sp-adapter-settings>
+                </mat-step>
+
+                <mat-step>
+                    <ng-template matStepLabel
+                        >{{ 'Configure schema' | translate }}
+                    </ng-template>
+                    <sp-configure-schema
+                        [adapterDescription]="
+                            adapterConfigurationState.adapterDescription
+                        "
+                        (nextEmitter)="nextConfigureSchema()"
+                        (goBackEmitter)="goBack()"
+                        (cancelEmitter)="navigateToAdapterCatalog()"
+                    >
+                    </sp-configure-schema>
+                </mat-step>
+
+                <mat-step>
+                    <ng-template matStepLabel
+                        >{{ 'Configure fields' | translate }}
+                    </ng-template>
+
+                    <sp-configure-fields
+                        class="flex-col flex-100"
+                        [adapterDescription]="
+                            adapterConfigurationState.adapterDescription
+                        "
+                        [isEditMode]="isEditMode"
+                        (nextEmitter)="nextConfigureFields()"
+                        (goBackEmitter)="goBack()"
+                        (cancelEmitter)="navigateToAdapterCatalog()"
+                    >
+                    </sp-configure-fields>
+                </mat-step>
+                <mat-step>
+                    <ng-template matStepLabel
+                        >{{ 'Start adapter' | translate }}
+                    </ng-template>
+                    <sp-start-adapter-configuration
+                        [adapterDescription]="
+                            adapterConfigurationState.adapterDescription
+                        "
+                        [eventSchema]="
+                            adapterConfigurationState.adapterDescription
+                                .dataStream.eventSchema
+                        "
+                        [isEditMode]="isEditMode"
+                        [permission]="pendingPermission"
+                        [selectedAssets]="pendingSelectedAssets"
+                        [deselectedAssets]="pendingDeselectedAssets"
+                        [originalAssets]="pendingOriginalAssets"
+                        [addToAssets]="shouldAddToAssets"
+                        (cancelEmitter)="navigateToAdapterCatalog()"
+                        (goBackEmitter)="goBack()"
+                        (adapterStartedEmitter)="adapterWasStarted()"
+                    >
+                    </sp-start-adapter-configuration>
+                </mat-step>
+            </mat-horizontal-stepper>
+        }
+    }
     <mat-menu #optMenu="matMenu">
         <button
             mat-menu-item
@@ -61,91 +153,4 @@
             <span>{{ 'Delete' | translate }}</span>
         </button>
     </mat-menu>
-    @let adapterConfigurationState = state();
-    @if (adapterConfigurationState) {
-        @if (adapterConfigurationState.adapterDescription) {
-            <div class="flex-col justify-center">
-                <mat-horizontal-stepper
-                    [linear]="true"
-                    #stepper
-                    color="accent"
-                    class="stepper"
-                >
-                    <mat-step>
-                        <ng-template matStepLabel
-                            >{{ 'Settings' | translate }}
-                        </ng-template>
-                        <sp-adapter-settings
-                            [adapterDescription]="
-                                adapterConfigurationState.adapterDescription
-                            "
-                            (updateAdapterDescriptionEmitter)="
-                                updateAdapterDescription($event)
-                            "
-                            (nextEmitter)="nextAdapterSettings()"
-                            (cancelEmitter)="navigateToAdapterCatalog()"
-                        >
-                        </sp-adapter-settings>
-                    </mat-step>
-
-                    <mat-step>
-                        <ng-template matStepLabel
-                            >{{ 'Configure schema' | translate }}
-                        </ng-template>
-                        <sp-configure-schema
-                            [adapterDescription]="
-                                adapterConfigurationState.adapterDescription
-                            "
-                            (nextEmitter)="nextConfigureSchema()"
-                            (goBackEmitter)="goBack()"
-                            (cancelEmitter)="navigateToAdapterCatalog()"
-                        >
-                        </sp-configure-schema>
-                    </mat-step>
-
-                    <mat-step>
-                        <ng-template matStepLabel
-                            >{{ 'Configure fields' | translate }}
-                        </ng-template>
-
-                        <sp-configure-fields
-                            class="flex-col flex-100"
-                            [adapterDescription]="
-                                adapterConfigurationState.adapterDescription
-                            "
-                            [isEditMode]="isEditMode"
-                            (nextEmitter)="nextConfigureFields()"
-                            (goBackEmitter)="goBack()"
-                            (cancelEmitter)="navigateToAdapterCatalog()"
-                        >
-                        </sp-configure-fields>
-                    </mat-step>
-                    <mat-step>
-                        <ng-template matStepLabel
-                            >{{ 'Start adapter' | translate }}
-                        </ng-template>
-                        <sp-start-adapter-configuration
-                            [adapterDescription]="
-                                adapterConfigurationState.adapterDescription
-                            "
-                            [eventSchema]="
-                                adapterConfigurationState.adapterDescription
-                                    .dataStream.eventSchema
-                            "
-                            [isEditMode]="isEditMode"
-                            [permission]="pendingPermission"
-                            [selectedAssets]="pendingSelectedAssets"
-                            [deselectedAssets]="pendingDeselectedAssets"
-                            [originalAssets]="pendingOriginalAssets"
-                            [addToAssets]="shouldAddToAssets"
-                            (cancelEmitter)="navigateToAdapterCatalog()"
-                            (goBackEmitter)="goBack()"
-                            (adapterStartedEmitter)="adapterWasStarted()"
-                        >
-                        </sp-start-adapter-configuration>
-                    </mat-step>
-                </mat-horizontal-stepper>
-            </div>
-        }
-    }
 </sp-basic-view>

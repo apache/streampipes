@@ -220,6 +220,10 @@ export class PipelineBtns {
         return cy.dataCy('sp-table-selection-toolbar');
     }
 
+    public static tableView(mode: 'grouped' | 'list' | 'cards') {
+        return cy.dataCy(`sp-table-view-${mode}`);
+    }
+
     public static rowCheckbox() {
         return cy.dataCy('sp-table-row-checkbox');
     }
@@ -246,8 +250,8 @@ export class PipelineBtns {
         return cy.dataCy('sp-table-multi-action-option-stop');
     }
 
-    public static selectVisible() {
-        return cy.dataCy('sp-table-select-visible');
+    public static selectionCount() {
+        return cy.dataCy('sp-table-selection-count');
     }
 
     public static selectAllCheckboxInput() {

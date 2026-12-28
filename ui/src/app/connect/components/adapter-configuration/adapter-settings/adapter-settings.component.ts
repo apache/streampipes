@@ -36,6 +36,7 @@ import { MatStepper } from '@angular/material/stepper';
 import {
     DialogService,
     PanelType,
+    SpBasicHeaderTitleComponent,
     SpBasicInnerPanelComponent,
     SpDeploymentSettingsComponent,
 } from '@streampipes/shared-ui';
@@ -55,6 +56,7 @@ import { TranslatePipe } from '@ngx-translate/core';
     styleUrls: ['./adapter-settings.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
+        SpBasicHeaderTitleComponent,
         SpBasicInnerPanelComponent,
         SpDeploymentSettingsComponent,
         MatFormField,

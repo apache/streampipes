@@ -52,7 +52,7 @@ import { MatTooltip } from '@angular/material/tooltip';
 import { PipelineOverviewComponent } from './components/pipeline-overview/pipeline-overview.component';
 import { FunctionsOverviewComponent } from './components/functions-overview/functions-overview.component';
 import { TranslatePipe } from '@ngx-translate/core';
-import { MatTab, MatTabGroup } from '@angular/material/tabs';
+import { MatTab, MatTabGroup, MatTabLabel } from '@angular/material/tabs';
 import { AsyncPipe } from '@angular/common';
 import { MatIcon } from '@angular/material/icon';
 
@@ -72,6 +72,7 @@ import { MatIcon } from '@angular/material/icon';
         TranslatePipe,
         MatTab,
         MatTabGroup,
+        MatTabLabel,
         AsyncPipe,
         MatIcon,
     ],

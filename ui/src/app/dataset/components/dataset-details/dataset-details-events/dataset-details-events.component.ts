@@ -24,7 +24,10 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { SpQueryResult } from '@streampipes/platform-services';
-import { SpSpinnerComponent } from '@streampipes/shared-ui';
+import {
+    SpBasicInnerPanelComponent,
+    SpSpinnerComponent,
+} from '@streampipes/shared-ui';
 import { SpAbstractDatasetDetailsDirective } from '../abstract-dataset-details.directive';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
@@ -45,6 +48,7 @@ type PreviewRow = Record<string, unknown>;
     styleUrls: ['./dataset-details-events.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
+        SpBasicInnerPanelComponent,
         SpDatasetDetailsLayoutComponent,
         MatButton,
         MatIcon,

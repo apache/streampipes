@@ -137,6 +137,7 @@
             </section>
             <div class="sbom-table" [attr.aria-busy]="loading">
                 <sp-table
+                    [noBorder]="true"
                     data-cy="sbom-table"
                     [columns]="columns"
                     [dataSource]="dataSource"

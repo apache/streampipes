@@ -22,7 +22,8 @@ import {
     EventEmitter,
     Output,
 } from '@angular/core';
-import { MatTab, MatTabGroup } from '@angular/material/tabs';
+import { MatIcon } from '@angular/material/icon';
+import { MatTab, MatTabGroup, MatTabLabel } from '@angular/material/tabs';
 import { ChartSelectionComponent } from './chart-selection/chart-selection.component';
 import { TranslatePipe } from '@ngx-translate/core';
 
@@ -34,7 +35,14 @@ import { TranslatePipe } from '@ngx-translate/core';
         './chart-selection-panel.component.scss',
         '../../../../chart/components/chart-view/designer-panel/chart-designer-panel.component.scss',
     ],
-    imports: [MatTabGroup, MatTab, ChartSelectionComponent, TranslatePipe],
+    imports: [
+        MatTabGroup,
+        MatTab,
+        MatTabLabel,
+        MatIcon,
+        ChartSelectionComponent,
+        TranslatePipe,
+    ],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChartSelectionPanelComponent {

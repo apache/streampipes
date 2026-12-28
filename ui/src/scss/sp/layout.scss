@@ -16,6 +16,86 @@
  *
  */
 
+// The header and the tab strip reach the edges of the page. Tab bodies
+// stay inside the same gutter as ordinary content. Only direct page children
+// participate, so nested editors and unheaded basic views keep their layout.
+.basic-view__content:has(> :is(sp-page-header, .sp-page-identity)) {
+    --page-inset: 0px;
+    --page-gap: var(--space-lg);
+    --page-content-inset: var(--page-inset);
+    --page-content-gap: var(--page-gap);
+    background: var(--page-canvas);
+
+    &.basic-view__content--padded {
+        --page-inset: var(--space-md);
+        padding: 0 var(--page-content-inset) var(--page-content-gap);
+    }
+
+    // Only the active workspace fills the page. Keep header and tab text
+    // aligned with ordinary pages, even when switching between tab types.
+    &:has(> :is(sp-workspace-container, .sp-page-workspace)) {
+        --page-content-inset: 0px;
+        --page-content-gap: 0px;
+    }
+
+    > sp-workspace-container {
+        --workspace-frame-width: 0px;
+    }
+
+    > :is(sp-page-header, .sp-page-identity),
+    > sp-page-nav-tabs,
+    > .sp-page-tabs > .mat-mdc-tab-header,
+    > .sp-page-stepper
+        > .mat-horizontal-stepper-wrapper
+        > .mat-horizontal-stepper-header-container {
+        margin-inline: calc(-1 * var(--page-content-inset));
+        padding-inline: var(--page-inset);
+        background: var(--page-surface);
+    }
+
+    > :is(sp-page-header, .sp-page-identity) {
+        width: auto;
+        padding-block: var(--page-gap);
+
+        &:has(+ :is(sp-page-nav-tabs, .sp-page-tabs, .sp-page-stepper)) {
+            padding-block-end: var(--space-md);
+        }
+
+        &:not(:has(+ :is(sp-page-nav-tabs, .sp-page-tabs, .sp-page-stepper))) {
+            border-bottom: var(--page-border);
+            margin-bottom: var(--page-content-gap);
+        }
+    }
+
+    > sp-page-nav-tabs,
+    > .sp-page-tabs > .mat-mdc-tab-header,
+    > .sp-page-stepper
+        > .mat-horizontal-stepper-wrapper
+        > .mat-horizontal-stepper-header-container {
+        margin-bottom: var(--page-content-gap);
+    }
+
+    @container (max-width: 42rem) {
+        --page-gap: var(--space-md);
+
+        &.basic-view__content--padded {
+            --page-inset: var(--space-sm);
+        }
+    }
+}
+
+.sp-panel-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: var(--space-sm);
+    min-height: 9rem;
+    color: var(--fg-muted);
+    font-size: var(--font-size-sm);
+    text-align: center;
+}
+
 .p-0 {
     padding: 0;
 }

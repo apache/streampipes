@@ -95,7 +95,7 @@ export class ChartSelectionComponent implements OnInit {
     searchControl = new FormControl('', { nonNullable: true });
     isRefreshing = false;
     hasActiveSearch = false;
-    readonly chartItemSize = 132;
+    readonly chartItemSize = 64;
 
     hasChartWritePrivileges: boolean = false;
 
@@ -168,21 +168,19 @@ export class ChartSelectionComponent implements OnInit {
     }
 
     private toChartSelectionItem(chart: ChartSummaryDto): ChartSelectionItem {
-        const template = this.chartRegistryService.getRegisteredChartSummary(
+        const chartType = this.chartRegistryService.getRegisteredChartSummary(
             chart.widgetType,
         );
-        const widgetTypeLabel = template?.label ?? chart.widgetType;
 
         return {
             chart,
-            widgetTypeLabel,
-            widgetTypeIcon: template?.icon ?? 'insert_chart',
+            chartType,
             dataCyId: `add-chart-btn-${chart.name.replaceAll(' ', '')}`,
             searchText: [
                 chart.name,
                 chart.datasetName,
                 chart.widgetType,
-                widgetTypeLabel,
+                chartType.label,
             ]
                 .filter((value): value is string => !!value)
                 .join(' ')

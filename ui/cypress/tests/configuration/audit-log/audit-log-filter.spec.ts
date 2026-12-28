@@ -20,6 +20,7 @@ import { ConfigurationBtns } from '../../../support/utils/configuration/Configur
 import { ConfigurationUtils } from '../../../support/utils/configuration/ConfigurationUtils';
 import { ConnectUtils } from '../../../support/utils/connect/ConnectUtils';
 import { ChartUtils } from '../../../support/utils/chart/ChartUtils';
+import { DatasetUtils } from '../../../support/utils/dataset/DatasetUtils';
 import { UserUtils } from '../../../support/utils/UserUtils';
 import { UserRole } from '../../../../src/app/core/auth/user-role.enum';
 import { User } from '../../../support/model/User';
@@ -39,9 +40,12 @@ describe('Filter audit log', () => {
             'auditLogChartOwner',
             UserRole.ROLE_DATA_EXPLORER_ADMIN,
         );
+        // A chart can only be saved with a dataset, so the chart owner needs access to it.
+        // Granting the permission is audited as dataset.edit.
+        DatasetUtils.authorizeUserOnDataset(adapterName, chartOwner.email);
+
         UserUtils.switchUser(chartOwner);
-        ChartUtils.goToDataset();
-        ChartUtils.createAndEditChart();
+        ChartUtils.createTableChart(adapterName, true);
         ChartUtils.saveChartConfiguration(false, false, chartName);
 
         UserUtils.switchUser(UserUtils.adminUser);
@@ -55,8 +59,8 @@ describe('Filter audit log', () => {
         ConfigurationBtns.auditApplyFiltersBtn()
             .should('not.be.disabled')
             .click();
-        //adapter.create, adapter.start, auth.login, auth.login, auth.logout, auth.logout, pipeline.create, pipeline.start, dataset.create, chart.create
-        ConfigurationBtns.auditLogRows().should('have.length', 10);
+        //adapter.create, adapter.start, auth.login, auth.login, auth.logout, auth.logout, pipeline.create, pipeline.start, dataset.create, dataset.edit, chart.create
+        ConfigurationBtns.auditLogRows().should('have.length', 11);
     });
 
     it('filters events by type', () => {
@@ -79,8 +83,8 @@ describe('Filter audit log', () => {
         ConfigurationBtns.auditApplyFiltersBtn()
             .should('not.be.disabled')
             .click();
-        //adapter.create, adapter.start, auth.login, auth.logout, pipeline.create, pipeline.start, dataset.create
-        ConfigurationBtns.auditLogRows().should('have.length', 7);
+        //adapter.create, adapter.start, auth.login, auth.logout, pipeline.create, pipeline.start, dataset.create, dataset.edit
+        ConfigurationBtns.auditLogRows().should('have.length', 8);
     });
 
     it('filters events by outcome', () => {
@@ -89,7 +93,7 @@ describe('Filter audit log', () => {
         ConfigurationBtns.auditApplyFiltersBtn()
             .should('not.be.disabled')
             .click();
-        //adapter.create, adapter.start, auth.login, auth.login, auth.logout, auth.logout, pipeline.create, pipeline.start, dataset.create, chart.create
-        ConfigurationBtns.auditLogRows().should('have.length', 10);
+        //adapter.create, adapter.start, auth.login, auth.login, auth.logout, auth.logout, pipeline.create, pipeline.start, dataset.create, dataset.edit, chart.create
+        ConfigurationBtns.auditLogRows().should('have.length', 11);
     });
 });

@@ -16,18 +16,27 @@
 *
 */
 
+:host {
+    min-width: 0;
+    max-width: 100%;
+}
+
 .element-id {
-    border-radius: 5px;
-    margin-right: var(--space-md);
-    font-size: small;
+    font-size: var(--font-size-sm);
+    color: var(--fg-muted);
 }
 
 .element-id-text {
-    min-height: 24px;
-    line-height: 24px;
+    min-width: 0;
+    line-height: var(--line-height-normal);
+    b {
+        font-weight: var(--font-weight-medium);
+        overflow-wrap: anywhere;
+    }
 }
 
 .element-id-copy-button {
+    flex: none;
     width: 24px;
     height: 24px;
     vertical-align: middle;
