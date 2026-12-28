@@ -62,8 +62,8 @@ public final class NumericParameterValidator {
     if (element.getStaticProperties() == null || element.getStaticProperties().isEmpty()) {
       return;
     }
-    var description = element.getBelongsTo() == null ? null : lookup.apply(element.getBelongsTo());
-    validateProperties(element.getStaticProperties(), description == null ? null : description.getStaticProperties());
+    var description = element.getBelongsTo() != null ? lookup.apply(element.getBelongsTo()) : null;
+    validateProperties(element.getStaticProperties(), description != null ? description.getStaticProperties() : null);
   }
 
   private void validateProperties(List<? extends StaticProperty> properties,

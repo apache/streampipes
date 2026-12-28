@@ -223,9 +223,13 @@ public class FreeTextStaticProperty extends StaticProperty {
     if (!Objects.equals(mapsTo, that.mapsTo)) {
       return false;
     }
-    return Objects.equals(valueSpecification, that.valueSpecification)
-        && Objects.equals(minValue, that.minValue)
-        && Objects.equals(maxValue, that.maxValue);
+    if (!Objects.equals(minValue, that.minValue)) {
+      return false;
+    }
+    if (!Objects.equals(maxValue, that.maxValue)) {
+      return false;
+    }
+    return Objects.equals(valueSpecification, that.valueSpecification);
   }
 
   @Override
@@ -240,8 +244,8 @@ public class FreeTextStaticProperty extends StaticProperty {
     result = 31 * result + (htmlFontFormat ? 1 : 0);
     result = 31 * result + (placeholdersSupported ? 1 : 0);
     result = 31 * result + (valueSpecification != null ? valueSpecification.hashCode() : 0);
-    result = 31 * result + Objects.hashCode(minValue);
-    result = 31 * result + Objects.hashCode(maxValue);
+    result = 31 * result + (minValue != null ? minValue.hashCode() : 0);
+    result = 31 * result + (maxValue != null ? maxValue.hashCode() : 0);
     return result;
   }
 }

@@ -132,9 +132,6 @@ public class StaticProperties {
     return property;
   }
 
-  /**
-   * Creates an integer input with inclusive bounds. Pass {@code null} for either open end.
-   */
   public static FreeTextStaticProperty integerFreeTextProperty(Label label, Integer minValue, Integer maxValue) {
     return boundedFreeTextProperty(integerFreeTextProperty(label), minValue, maxValue);
   }
@@ -143,9 +140,6 @@ public class StaticProperties {
     return freeTextProperty(label, Datatypes.Double);
   }
 
-  /**
-   * Creates a double input with inclusive bounds. Pass {@code null} for either open end.
-   */
   public static FreeTextStaticProperty doubleFreeTextProperty(Label label, Double minValue, Double maxValue) {
     return boundedFreeTextProperty(doubleFreeTextProperty(label), minValue, maxValue);
   }
