@@ -20,7 +20,6 @@ import {
     Component,
     inject,
     Input,
-    OnDestroy,
     OnInit,
     ViewChild,
     ChangeDetectionStrategy,
@@ -56,7 +55,7 @@ import {
 import { MatDialog } from '@angular/material/dialog';
 import { _, TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Router } from '@angular/router';
-import { Subscription } from 'rxjs';
+
 import { ChartRoutingService } from '../../../../chart-shared/services/chart-routing.service';
 import { MatSort, MatSortHeader } from '@angular/material/sort';
 import { MatMenuItem } from '@angular/material/menu';
@@ -97,7 +96,7 @@ import { FavoritesStore } from '../../../../favorites/favorites.store';
         TranslatePipe,
     ],
 })
-export class DashboardOverviewTableComponent implements OnInit, OnDestroy {
+export class DashboardOverviewTableComponent implements OnInit {
     @Input()
     hasDashboardWritePrivileges: boolean;
 
@@ -124,7 +123,6 @@ export class DashboardOverviewTableComponent implements OnInit, OnDestroy {
         { columnId: 'createdAt', label: _('Created'), type: 'date' },
     ];
     dashboards: DashboardSummaryDto[] = [];
-    filteredDashboards: DashboardSummaryDto[] = [];
 
     private dashboardService = inject(DashboardService);
     private dialog = inject(MatDialog);
@@ -138,19 +136,9 @@ export class DashboardOverviewTableComponent implements OnInit, OnDestroy {
     readonly dashboardLinkType$ =
         this.assetFilterService.getAssetLinkType$('dashboard');
 
-    assetFilter$: Subscription;
-    currentFilterIds = new Set<string>();
-
     readonly favorites = inject(FavoritesStore);
 
     ngOnInit(): void {
-        this.assetFilterService.applyAssetLinkType('dashboard');
-        this.assetFilter$ =
-            this.assetFilterService.currentAssetFilter$.subscribe(filter => {
-                this.currentFilterIds = filter?.activeElementIds;
-                this.applyDashboardFilters(this.currentFilterIds);
-            });
-
         this.dataSource.sortingDataAccessor = (dashboard, column) => {
             if (column === 'name') {
                 return dashboard.name;
@@ -249,22 +237,9 @@ export class DashboardOverviewTableComponent implements OnInit, OnDestroy {
             this.dashboards = data.resources.sort((a, b) =>
                 a.name.localeCompare(b.name),
             );
-            this.applyDashboardFilters(this.currentFilterIds);
+            this.dataSource.sort = this.sort;
+            this.dataSource.data = this.dashboards;
         });
-    }
-
-    applyDashboardFilters(elementIds: Set<string>): void {
-        if (elementIds === undefined) {
-            this.filteredDashboards = [];
-        } else if (elementIds.size === 0) {
-            this.filteredDashboards = this.dashboards;
-        } else {
-            this.filteredDashboards = this.dashboards.filter(a =>
-                elementIds.has(a.elementId),
-            );
-        }
-        this.dataSource.sort = this.sort;
-        this.dataSource.data = this.filteredDashboards;
     }
 
     formatDate(timestamp?: number): string {
@@ -287,10 +262,6 @@ export class DashboardOverviewTableComponent implements OnInit, OnDestroy {
 
     onRowClicked(dashboard: DashboardSummaryDto): void {
         this.showDashboard(dashboard);
-    }
-
-    ngOnDestroy(): void {
-        this.assetFilter$?.unsubscribe();
     }
 
     private withDashboard(

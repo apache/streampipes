@@ -1,0 +1,94 @@
+/*!
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License.  You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ */
+
+.column-filter-chip {
+    display: inline-flex;
+    align-items: center;
+    max-width: min(100%, 16rem);
+    min-width: 0;
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-selected);
+    color: var(--mat-sys-primary);
+    font-size: max(var(--font-size-xs), 0.833rem);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.25;
+
+    button {
+        border: 0;
+        border-radius: inherit;
+        background: none;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+        min-height: 24px;
+
+        &:hover {
+            background: var(--color-surface-selected-hover);
+        }
+
+        &:focus-visible {
+            outline: none;
+            box-shadow: var(--focus-ring);
+        }
+    }
+}
+
+.column-filter-chip__main {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    padding: 0 0 0 var(--space-sm);
+    text-align: left;
+    white-space: nowrap;
+}
+
+.column-filter-chip__text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.column-filter-chip__column {
+    font-weight: var(--font-weight-regular);
+}
+
+.column-filter-chip__extra {
+    margin-inline-start: var(--space-2xs);
+    flex: none;
+}
+
+.column-filter-chip__remove {
+    flex: none;
+    width: 24px;
+    padding: 0;
+
+    mat-icon {
+        font-size: 14px;
+        width: 14px;
+        height: 14px;
+    }
+}
+
+@media (pointer: coarse) {
+    .column-filter-chip button {
+        min-height: 36px;
+    }
+
+    .column-filter-chip__remove {
+        width: 36px;
+    }
+}

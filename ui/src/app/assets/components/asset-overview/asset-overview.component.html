@@ -43,7 +43,7 @@
             [matTooltip]="'Refresh assets' | translate"
             matTooltipPosition="below"
             color="accent"
-            (click)="loadAssets()"
+            (click)="assetBrowserService.loadAssetData(); loadAssets()"
         >
             <mat-icon aria-hidden="true">refresh</mat-icon>
         </button>

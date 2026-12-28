@@ -130,7 +130,6 @@ function getAdapterTypeLabel(appId: string): string {
 })
 export class ExistingAdaptersComponent implements OnInit, OnDestroy {
     existingAdapters: AdapterSummaryDto[] = [];
-    filteredAdapters: AdapterSummaryDto[] = [];
     operationInProgressAdapterId: string | undefined;
 
     @ViewChild(MatSort)
@@ -176,10 +175,8 @@ export class ExistingAdaptersComponent implements OnInit, OnDestroy {
 
     readonly currentTime = signal(Date.now());
 
-    assetFilter$: Subscription;
     currentTime$: Subscription;
     user$: Subscription;
-    currentFilterIds: Set<string> = new Set<string>();
 
     startAdapterErrorText = 'Could not start adapter';
     stopAdapterErrorText = 'Could not stop adapter';
@@ -192,7 +189,7 @@ export class ExistingAdaptersComponent implements OnInit, OnDestroy {
     private breadcrumbService = inject(SpBreadcrumbService);
     private translate = inject(TranslateService);
     private adapterMonitoringService = inject(AdapterMonitoringService);
-    private assetFilterService = inject(SpAssetBrowserService);
+    readonly assetFilterService = inject(SpAssetBrowserService);
 
     readonly pageHeaderAssetLinkType$ =
         this.assetFilterService.getAssetLinkType$('adapter');
@@ -225,12 +222,6 @@ export class ExistingAdaptersComponent implements OnInit, OnDestroy {
         this.currentTime$ = interval(30000).subscribe(() =>
             this.currentTime.set(Date.now()),
         );
-        this.assetFilterService.applyAssetLinkType('adapter');
-        this.assetFilter$ =
-            this.assetFilterService.currentAssetFilter$.subscribe(filter => {
-                this.currentFilterIds = filter?.activeElementIds;
-                this.applyAdapterFilters(this.currentFilterIds);
-            });
         this.breadcrumbService.updateBreadcrumb(
             this.breadcrumbService.getRootLink(SpConnectRoutes.BASE),
         );
@@ -358,7 +349,7 @@ export class ExistingAdaptersComponent implements OnInit, OnDestroy {
             .subscribe(metrics => {
                 this.adapterMetrics = metrics;
                 this.currentTime.set(Date.now());
-                this.dataSource.data = [...this.filteredAdapters];
+                this.dataSource.data = [...this.existingAdapters];
             });
     }
 
@@ -497,27 +488,13 @@ export class ExistingAdaptersComponent implements OnInit, OnDestroy {
         this.adapterService.getAdapterSummary().subscribe(adapterSummary => {
             this.existingAdapters = adapterSummary.resources;
             this.existingAdapters.sort((a, b) => a.name.localeCompare(b.name));
-            this.applyAdapterFilters(this.currentFilterIds);
+            this.dataSource.data = this.existingAdapters;
             this.operationInProgressAdapterId = undefined;
             this.getMonitoringInfos(this.existingAdapters, refreshMetrics);
             setTimeout(() => {
                 this.dataSource.sort = this.sort;
             });
         });
-    }
-
-    applyAdapterFilters(elementIds: Set<string>): void {
-        this.currentFilterIds = elementIds;
-        this.filteredAdapters = this.existingAdapters.filter(a => {
-            if (elementIds === undefined) {
-                return false;
-            } else if (elementIds.size === 0) {
-                return true;
-            } else {
-                return elementIds.has(a.elementId);
-            }
-        });
-        this.dataSource.data = this.filteredAdapters;
     }
 
     createNewAdapter(): void {
@@ -530,7 +507,6 @@ export class ExistingAdaptersComponent implements OnInit, OnDestroy {
 
     ngOnDestroy(): void {
         this.user$?.unsubscribe();
-        this.assetFilter$?.unsubscribe();
         this.currentTime$?.unsubscribe();
     }
 }

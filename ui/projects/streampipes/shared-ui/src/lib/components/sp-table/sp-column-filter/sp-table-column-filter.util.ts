@@ -16,6 +16,10 @@
  *
  */
 
+import {
+    activeSelection,
+    readAssetSelection,
+} from '../../asset-browser/asset-context-index';
 import { _ } from '@ngx-translate/core';
 import {
     SpTableColumnFilter,
@@ -69,6 +73,7 @@ export const COLUMN_FILTER_OPERATORS: Record<
         { operator: 'empty', label: _('Is empty') },
     ],
     // Enum columns only offer the value list, so the operator is never shown.
+    assetContext: [{ operator: 'is', label: '' }],
     enum: [{ operator: 'is', label: '' }],
     date: [
         { operator: 'anyTime', label: _('Any time') },
@@ -152,6 +157,8 @@ export function isColumnFilterActive(
     switch (type) {
         case 'text':
             return filter.operator === 'empty' || filter.value.trim() !== '';
+        case 'assetContext':
+            return activeSelection(filter.context) || filter.values.length > 0;
         case 'enum':
             return filter.values.length > 0;
         case 'date':
@@ -234,6 +241,11 @@ export function sanitizeColumnFilter(
             ? stored.values.filter(v => typeof v === 'string')
             : [],
     };
+    if (config.type === 'assetContext' && stored.version === 1) {
+        filter.version = 1;
+        filter.context = readAssetSelection(stored.context);
+        filter.values = [];
+    }
     return isColumnFilterActive(config.type, filter) ? filter : undefined;
 }
 

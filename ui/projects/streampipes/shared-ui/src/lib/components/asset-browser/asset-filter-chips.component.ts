@@ -16,40 +16,19 @@
  *
  */
 
-import {
-    Component,
-    EventEmitter,
-    Input,
-    Output,
-    ChangeDetectionStrategy,
-} from '@angular/core';
-import { MatButton } from '@angular/material/button';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { MatIcon } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
+import { MatTooltip } from '@angular/material/tooltip';
+import { SpTableColumnFilterService } from '../sp-table/sp-column-filter/sp-table-column-filter.service';
 
 @Component({
-    selector: 'sp-asset-browser-filter-outer',
-    host: { class: 'flex-row' },
-    templateUrl: 'asset-browser-filter-outer.component.html',
-    styleUrls: ['../asset-browser-filter.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [MatButton, TranslatePipe],
+    selector: 'sp-asset-filter-chips',
+    imports: [TranslatePipe, MatIcon, MatTooltip],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    templateUrl: './asset-filter-chips.component.html',
+    styleUrls: ['./asset-filter-chips.component.scss'],
 })
-export class AssetBrowserFilterOuterComponent {
-    @Input()
-    selectedItems: any[];
-
-    @Input()
-    allItems: any[];
-
-    @Input()
-    title: string = '';
-
-    @Input()
-    disabled = false;
-
-    @Output()
-    selectAllEmitter = new EventEmitter();
-
-    @Output()
-    deselectAllEmitter = new EventEmitter();
+export class AssetFilterChipsComponent {
+    readonly service = inject(SpTableColumnFilterService);
 }

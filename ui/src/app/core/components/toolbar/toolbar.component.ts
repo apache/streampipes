@@ -27,10 +27,6 @@ import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { UntypedFormControl } from '@angular/forms';
 import { OverlayContainer } from '@angular/cdk/overlay';
 import { ProfileService } from '../../../profile/profile.service';
-import {
-    AssetBrowserToolbarComponent,
-    SpAssetBrowserService,
-} from '@streampipes/shared-ui';
 import { MatToolbar } from '@angular/material/toolbar';
 import { SpBreadcrumbComponent } from '../breadcrumb/breadcrumb.component';
 import { MatIconButton } from '@angular/material/button';
@@ -48,7 +44,6 @@ import { SpSystemNotificationComponent } from '../system-notification/system-not
     imports: [
         MatToolbar,
         SpBreadcrumbComponent,
-        AssetBrowserToolbarComponent,
         MatIconButton,
         MatTooltip,
         MatIcon,
@@ -71,10 +66,8 @@ export class ToolbarComponent
 
     private profileService = inject(ProfileService);
     private overlay = inject(OverlayContainer);
-    private assetFilterService = inject(SpAssetBrowserService);
 
     ngOnInit(): void {
-        this.assetFilterService.applyAssetLinkType('');
         this.currentUserService.user$.subscribe(user => {
             this.userEmail = user?.displayName || user?.username || '';
             if (!user) {

@@ -16,15 +16,7 @@
  *
  */
 
-.active-filters {
-    border-radius: 50%;
-    background: var(--color-secondary);
-    color: var(--color-bg-0);
-    padding: 2px;
-    line-height: 20px;
-    font-weight: bold;
-}
-
-.btn-filter {
-    font-weight: 700;
+@use '../sp-table/sp-column-filter/filter-chips';
+:host {
+    display: contents;
 }
