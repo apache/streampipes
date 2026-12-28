@@ -47,7 +47,7 @@
     "@auth0/angular-jwt": "^5.2.0",
     "@bluehalo/ngx-leaflet": "^22.0.0",
     "@fortawesome/fontawesome-free": "^7.2.0",
-    "@gradle-tech/develocity-agent": "^4.1.1",
+    "@gradle-tech/develocity-agent": "^5.0.0",
     "@jsplumb/browser-ui": "^6.2.10",
     "@maplibre/maplibre-gl-leaflet": "^0.1.4",
     "@ngx-loading-bar/core": "^7.0.1",
