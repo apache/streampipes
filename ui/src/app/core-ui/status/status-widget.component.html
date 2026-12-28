@@ -16,20 +16,7 @@
   ~
   -->
 
-<div class="flex-col justify-center items-center flex-100">
-    <div
-        class="status-container p-10 flex-row"
-        [ngStyle]="{ height: widgetHeight }"
-    >
-        <div class="flex-col flex-1">
-            <div class="status-container-label flex-row items-start">
-                <span>{{ label }}</span>
-            </div>
-            <div
-                class="status-container-value flex-row justify-center items-center flex-1"
-            >
-                <span>{{ statusValue }}</span>
-            </div>
-        </div>
-    </div>
+<div class="status-container" [style.min-height]="widgetHeight">
+    <div class="status-container-label">{{ label }}</div>
+    <div class="status-container-value">{{ statusValue }}</div>
 </div>

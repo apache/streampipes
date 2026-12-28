@@ -46,12 +46,14 @@
             </button>
         </div>
 
-        <table
-            mat-table
-            data-cy="exportproviders-settings"
+        <sp-table
+            [columns]="displayedColumns"
             [dataSource]="dataSource"
+            [showPaginator]="false"
+            [noBorder]="true"
             class="export-provider-table flex-100"
             matSort
+            data-cy="exportproviders-settings"
         >
             <ng-container matColumnDef="providertype">
                 <th mat-header-cell mat-sort-header *matHeaderCellDef>
@@ -148,10 +150,7 @@
                     </button>
                 </td>
             </ng-container>
-
-            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-            <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
-        </table>
+        </sp-table>
 
         @if (availableExportProviders.length === 0) {
             <div>

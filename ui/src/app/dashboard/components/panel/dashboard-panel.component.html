@@ -50,7 +50,10 @@
                 </sp-dashboard-toolbar>
             }
         </sp-page-header>
-        <sp-workspace-container [topBorder]="true">
+        <sp-workspace-container
+            [topBorder]="true"
+            [class.grid-workspace]="viewMode === 'grid'"
+        >
             @if (dashboardNotFound) {
                 @if (dashboardNotFound) {
                     <div
@@ -66,6 +69,39 @@
                     </div>
                 }
             } @else {
+                @if (editMode) {
+                    <button
+                        mat-icon-button
+                        type="button"
+                        class="panel-toggle-button"
+                        [attr.aria-expanded]="chartSelectionPanelExpanded"
+                        aria-controls="dashboard-designer"
+                        [class.panel-toggle-button-collapsed]="
+                            !chartSelectionPanelExpanded
+                        "
+                        (click)="toggleChartSelectionPanel()"
+                        [attr.aria-label]="
+                            (chartSelectionPanelExpanded
+                                ? 'Collapse chart selection panel'
+                                : 'Expand chart selection panel'
+                            ) | translate
+                        "
+                        [matTooltip]="
+                            (chartSelectionPanelExpanded
+                                ? 'Collapse chart selection panel'
+                                : 'Expand chart selection panel'
+                            ) | translate
+                        "
+                    >
+                        <mat-icon>
+                            {{
+                                chartSelectionPanelExpanded
+                                    ? 'chevron_right'
+                                    : 'chevron_left'
+                            }}
+                        </mat-icon>
+                    </button>
+                }
                 <mat-drawer-container
                     class="designer-panel-container h-100 dashboard-grid"
                 >
@@ -74,6 +110,7 @@
                         mode="side"
                         position="end"
                         class="designer-panel"
+                        id="dashboard-designer"
                     >
                         <div
                             class="flex-col flex-100"
@@ -90,15 +127,22 @@
                                     >
                                         <mat-tab-group
                                             color="accent"
-                                            class="small-tab-headers mat-tab-fill-height flex-fill"
+                                            [mat-stretch-tabs]="true"
+                                            class="sp-designer-tabs mat-tab-fill-height flex-fill"
                                             [(selectedIndex)]="
                                                 selectedDesignerTabIndex
                                             "
                                         >
                                             <mat-tab
                                                 data-cy="designer-panel-data-config"
-                                                [label]="'Charts' | translate"
                                             >
+                                                <ng-template mat-tab-label>
+                                                    <mat-icon
+                                                        fontIcon="bar_chart"
+                                                        aria-hidden="true"
+                                                    />
+                                                    {{ 'Charts' | translate }}
+                                                </ng-template>
                                                 <div
                                                     class="scroll-tab-content chart-selection-tab-content flex-row"
                                                 >
@@ -115,8 +159,14 @@
                                             </mat-tab>
                                             <mat-tab
                                                 data-cy="designer-panel-dashboard-config"
-                                                [label]="'General' | translate"
                                             >
+                                                <ng-template mat-tab-label>
+                                                    <mat-icon
+                                                        fontIcon="settings"
+                                                        aria-hidden="true"
+                                                    />
+                                                    {{ 'General' | translate }}
+                                                </ng-template>
                                                 <div
                                                     class="scroll-tab-content p-15 flex-col gap-sm"
                                                 >
@@ -290,37 +340,6 @@
                     <mat-drawer-content
                         class="h-100 dashboard-grid dashboard-content"
                     >
-                        @if (editMode) {
-                            <button
-                                mat-icon-button
-                                type="button"
-                                class="panel-toggle-button"
-                                [class.panel-toggle-button-collapsed]="
-                                    !chartSelectionPanelExpanded
-                                "
-                                (click)="toggleChartSelectionPanel()"
-                                [attr.aria-label]="
-                                    (chartSelectionPanelExpanded
-                                        ? 'Collapse chart selection panel'
-                                        : 'Expand chart selection panel'
-                                    ) | translate
-                                "
-                                [matTooltip]="
-                                    (chartSelectionPanelExpanded
-                                        ? 'Collapse chart selection panel'
-                                        : 'Expand chart selection panel'
-                                    ) | translate
-                                "
-                            >
-                                <mat-icon>
-                                    {{
-                                        chartSelectionPanelExpanded
-                                            ? 'chevron_right'
-                                            : 'chevron_left'
-                                    }}
-                                </mat-icon>
-                            </button>
-                        }
                         @if (dashboard.widgets.length === 0) {
                             <div
                                 class="empty-dashboard-state flex-col justify-center items-center flex-100"
@@ -339,6 +358,7 @@
                         ) {
                             <sp-dashboard-grid-view
                                 #dashboardGrid
+                                [pageGrid]="true"
                                 [editMode]="editMode"
                                 [dashboard]="dashboard"
                                 [widgets]="widgets"

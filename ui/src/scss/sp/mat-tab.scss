@@ -76,79 +76,135 @@
     flex: 1 1 100%;
 }
 
-/*
- * Page-level content tabs share the same visual rhythm as sp-page-nav-tabs.
- * Keep this opt-in so tabs inside dialogs, editors, and compact panels retain
- * their denser Material treatment.
- */
+.sp-designer-tabs > .mat-mdc-tab-header {
+    .mat-mdc-tab {
+        flex-basis: 0;
+        min-width: max-content;
+        padding-inline: var(--space-sm);
+        border-radius: 0;
+        height: var(--designer-tab-height);
+
+        &[aria-selected='true'] {
+            background: var(--color-surface-selected);
+        }
+    }
+
+    .mdc-tab__text-label {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-sm);
+        font-size: var(--font-size-md);
+        font-weight: var(--font-weight-semibold);
+
+        .mat-icon {
+            font-size: 1.25rem;
+            width: 1.25rem;
+            height: 1.25rem;
+        }
+    }
+}
+
+// Keep Material overrides inside the page header. Nested tab groups
+// (for example in a designer) retain the normal compact Material theme.
 .mat-mdc-tab-group.sp-page-tabs {
     min-width: 0;
-    --mat-tab-active-indicator-color: var(
-        --color-tab-indicator,
-        var(--color-primary)
-    );
-    --mat-tab-active-label-text-color: var(--color-primary);
-    --mat-tab-active-focus-label-text-color: var(--color-primary);
-    --mat-tab-active-hover-label-text-color: var(--color-primary);
-    --mat-tab-inactive-label-text-color: var(--color-text-2);
-    --mat-tab-inactive-focus-label-text-color: var(--color-primary);
-    --mat-tab-inactive-hover-label-text-color: var(--color-primary);
-    --mat-tab-container-height: 2.75rem;
-    --mat-tab-divider-color: var(--color-border-subtle);
-    --mat-tab-divider-height: 1px;
+
+    > .mat-mdc-tab-header {
+        --mat-tab-active-indicator-color: var(--page-tab-accent);
+        --mat-tab-active-hover-indicator-color: var(--page-tab-accent);
+        --mat-tab-active-focus-indicator-color: var(--page-tab-accent);
+        --mat-tab-active-label-text-color: var(--color-primary);
+        --mat-tab-active-focus-label-text-color: var(--color-primary);
+        --mat-tab-active-hover-label-text-color: var(--color-primary);
+        --mat-tab-inactive-label-text-color: var(--mat-sys-on-surface-variant);
+        --mat-tab-inactive-focus-label-text-color: var(--color-primary);
+        --mat-tab-inactive-hover-label-text-color: var(--color-primary);
+        --mat-tab-container-height: var(--page-tab-height);
+        --mat-tab-divider-height: 0;
+        border-bottom: var(--page-border);
+
+        .mat-mdc-tab-labels {
+            gap: var(--page-tab-gap, var(--space-xl));
+        }
+
+        .mat-mdc-tab {
+            min-width: 0;
+            height: var(--page-tab-height);
+            padding-inline: var(--space-xs);
+        }
+
+        .mdc-tab-indicator__content--underline {
+            border-top-width: var(--page-tab-indicator-height);
+            border-radius: var(--radius-xs) var(--radius-xs) 0 0;
+        }
+
+        .mat-mdc-tab:focus-visible {
+            box-shadow: inset 0 0 0 3px var(--color-primary);
+        }
+    }
 }
 
-.mat-mdc-tab-group.sp-page-tabs .mat-mdc-tab-labels {
-    gap: var(--space-lg);
-}
-
-.mat-mdc-tab-group.sp-page-tabs .mat-mdc-tab {
-    min-width: 0;
-    height: 2.75rem;
-    padding-inline: var(--space-sm);
-    border-radius: 0;
-}
-
-.mat-mdc-tab-group.sp-page-tabs .mdc-tab__text-label {
+.sp-page-tabs > .mat-mdc-tab-header .mdc-tab__text-label,
+.sp-page-tab-label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    font-family: var(--font-emphasized);
     font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-semibold, 600);
+    font-weight: var(--font-weight-medium);
     line-height: 1.15;
-}
+    letter-spacing: normal;
+    white-space: nowrap;
 
-.mat-mdc-tab-group.sp-page-tabs .mat-mdc-tab:hover {
-    background: color-mix(in srgb, var(--color-primary) 7%, transparent);
-}
-
-.mat-mdc-tab-group.sp-page-tabs .mat-mdc-tab:focus-visible {
-    box-shadow: inset 0 0 0 3px
-        color-mix(in srgb, var(--color-primary) 38%, transparent);
-}
-
-.mat-mdc-tab.chart-designer-tab {
-    flex-basis: 0;
-    min-width: max-content;
-    padding-inline: var(--space-sm);
-    border-radius: 0;
-    height: 2.75rem;
-
-    &[aria-selected='true'] {
-        background: var(--color-surface-selected);
+    .mat-icon {
+        width: 1em;
+        height: 1em;
+        font-size: 1.25em;
     }
 }
 
-@media (max-width: 40rem) {
-    .mat-mdc-tab-group.sp-page-tabs .mat-mdc-tab-labels {
-        gap: 0;
+.sp-page-tab-count {
+    min-width: 1.5rem;
+    padding: var(--space-2xs) var(--space-xs);
+    border-radius: var(--radius-xs);
+    background: var(--color-surface-subtle);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.sp-page-tabs > .mat-mdc-tab-header .mdc-tab--active .mdc-tab__text-label,
+.sp-page-tab-label[aria-current='page'] {
+    font-weight: var(--font-weight-bold);
+
+    .mat-icon {
+        color: var(--page-tab-accent);
     }
 
-    .mat-mdc-tab-group.sp-page-tabs .mat-mdc-tab {
-        min-width: 6rem;
-        flex: 1 0 auto;
+    .sp-page-tab-count {
+        color: var(--color-primary);
+        background: color-mix(
+            in srgb,
+            var(--page-tab-accent) 12%,
+            var(--page-surface)
+        );
+    }
+}
+
+@container (max-width: 88rem) {
+    sp-page-nav-tabs,
+    .sp-page-tabs > .mat-mdc-tab-header {
+        --page-tab-gap: var(--space-sm);
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .mat-mdc-tab-group.sp-page-tabs .mat-mdc-tab {
-        transition: none;
+    .sp-page-tabs > .mat-mdc-tab-header {
+        .mat-mdc-tab,
+        .mdc-tab-indicator__content {
+            transition: none;
+        }
     }
 }

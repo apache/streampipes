@@ -17,6 +17,7 @@
  */
 
 :host {
+    --workspace-frame-width: 1px;
     display: flex;
     flex-direction: column;
     flex: 1 1 0;
@@ -26,8 +27,8 @@
     background: var(--color-bg-0);
 }
 
-.top-border {
-    border-top: 1px solid var(--color-border-subtle);
+sp-secondary-toolbar {
+    border-top-width: var(--workspace-frame-width);
 }
 
 .workspace-container__content {
@@ -37,7 +38,9 @@
     min-width: 0;
     min-height: 0;
     overflow: auto;
-    border-left: 1px solid var(--color-border-subtle);
-    border-right: 1px solid var(--color-border-subtle);
-    border-bottom: 1px solid var(--color-border-subtle);
+    border: var(--workspace-frame-width) solid var(--color-border-subtle);
+
+    &:not(.top-border) {
+        border-top: none;
+    }
 }

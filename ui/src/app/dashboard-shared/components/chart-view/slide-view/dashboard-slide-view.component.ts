@@ -29,7 +29,6 @@ import {
     DataExplorerWidgetModel,
     DatasetMetadata,
 } from '@streampipes/platform-services';
-import { NgClass } from '@angular/common';
 import { ChartContainerComponent } from '../../../../chart-shared/components/chart-container/chart-container.component';
 
 @Component({
@@ -38,7 +37,7 @@ import { ChartContainerComponent } from '../../../../chart-shared/components/cha
     templateUrl: './dashboard-slide-view.component.html',
     styleUrls: ['./dashboard-slide-view.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [NgClass, ChartContainerComponent],
+    imports: [ChartContainerComponent],
 })
 export class DashboardSlideViewComponent
     extends AbstractChartViewDirective

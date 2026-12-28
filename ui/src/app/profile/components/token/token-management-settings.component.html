@@ -102,28 +102,31 @@
                         <div>({{ 'no keys available' | translate }})</div>
                     }
                     @if (userData.userApiTokens.length > 0) {
-                        <table
-                            mat-table
+                        <sp-table
+                            [columns]="displayedColumns"
                             [dataSource]="apiKeyDataSource"
-                            class="mat-elevation-z0"
+                            [showPaginator]="false"
+                            [noBorder]="true"
                         >
                             <ng-container matColumnDef="name">
-                                <th mat-header-cell *matHeaderCellDef>Name</th>
+                                <th mat-header-cell *matHeaderCellDef>
+                                    {{ 'Name' | translate }}
+                                </th>
                                 <td mat-cell *matCellDef="let element">
                                     {{ element.tokenName }}
                                 </td>
                             </ng-container>
-                            <!-- Name Column -->
+
                             <ng-container matColumnDef="action">
                                 <th mat-header-cell *matHeaderCellDef>
-                                    Action
+                                    {{ 'Actions' | translate }}
                                 </th>
                                 <td mat-cell *matCellDef="let element">
                                     <div class="flex-row">
                                         <button
                                             mat-button
                                             mat-flat-button
-                                            class="btn-warn"
+                                            class="btn-tertiary btn-warn"
                                             (click)="revokeApiKey(element)"
                                         >
                                             Revoke
@@ -131,15 +134,7 @@
                                     </div>
                                 </td>
                             </ng-container>
-                            <tr
-                                mat-header-row
-                                *matHeaderRowDef="displayedColumns"
-                            ></tr>
-                            <tr
-                                mat-row
-                                *matRowDef="let row; columns: displayedColumns"
-                            ></tr>
-                        </table>
+                        </sp-table>
                     }
                 </sp-form-field>
             </sp-split-section>

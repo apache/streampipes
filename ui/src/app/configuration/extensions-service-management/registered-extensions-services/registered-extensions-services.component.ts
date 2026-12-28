@@ -16,29 +16,22 @@
  *
  */
 
-import {
-    Component,
-    ViewChild,
-    inject,
-    ChangeDetectionStrategy,
-} from '@angular/core';
-import { MatPaginator } from '@angular/material/paginator';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import {
     MatCell,
     MatCellDef,
     MatColumnDef,
     MatHeaderCell,
     MatHeaderCellDef,
-    MatHeaderRow,
-    MatHeaderRowDef,
-    MatRow,
-    MatRowDef,
-    MatTable,
     MatTableDataSource,
 } from '@angular/material/table';
 import { SpServiceRegistration } from '@streampipes/platform-services';
 import { ConfigurationService } from '../../shared/configuration.service';
-import { DialogService, PanelType } from '@streampipes/shared-ui';
+import {
+    SpTableComponent,
+    DialogService,
+    PanelType,
+} from '@streampipes/shared-ui';
 import { SpExtensionsServiceDetailsDialogComponent } from '../../dialog/extensions-service-details/extensions-service-details-dialog.component';
 import { SpExtensionsServiceRunningInstancesDialogComponent } from '../../dialog/extensions-service-running-instances/extensions-service-running-instances-dialog.component';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -53,7 +46,7 @@ import { MatTooltip } from '@angular/material/tooltip';
     styleUrls: ['./registered-extensions-services.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
-        MatTable,
+        SpTableComponent,
         MatColumnDef,
         MatHeaderCellDef,
         MatHeaderCell,
@@ -62,10 +55,6 @@ import { MatTooltip } from '@angular/material/tooltip';
         MatIcon,
         MatIconButton,
         MatTooltip,
-        MatHeaderRowDef,
-        MatHeaderRow,
-        MatRowDef,
-        MatRow,
         TranslatePipe,
     ],
 })
@@ -75,7 +64,6 @@ export class SpRegisteredExtensionsServiceComponent {
     private translateService = inject(TranslateService);
 
     displayedColumns: string[] = ['status', 'name', 'group', 'action'];
-    @ViewChild(MatPaginator, { static: false }) paginator: MatPaginator;
     dataSource = new MatTableDataSource<SpServiceRegistration>();
 
     constructor() {

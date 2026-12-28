@@ -51,7 +51,7 @@ class InfluxAuditEventReaderTest {
   void pagesAcrossTypesWithExactTimestampAndNoDetailProjection() throws Exception {
     try (var fixture = new Fixture()) {
       fixture.response.set(fixture.rows(false, row(TIME, "sp.adapter.create"),
-          row(TIME + 2, "bytefabrik.ai-notebook.create"), row(TIME + 1, "sp.adapter.create")));
+          row(TIME + 2, "acme.ai-notebook.create"), row(TIME + 1, "sp.adapter.create")));
       var query = query(null, "user'\\name");
       var page = fixture.reader.query(query);
       assertEquals(2, page.items().size());

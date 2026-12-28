@@ -32,7 +32,7 @@
             <div
                 class="card-title"
                 role="heading"
-                aria-level="2"
+                [attr.aria-level]="headingLevel()"
                 [matTooltip]="title()"
             >
                 @if (titleClickable()) {
@@ -54,7 +54,16 @@
             }
         </div>
         <div class="card-icon">
-            <ng-content select="[cardIcon]" />
+            @if (visibleLogo(); as logo) {
+                <img
+                    class="card-logo"
+                    [src]="logo"
+                    alt=""
+                    (error)="visibleLogo.set(undefined)"
+                />
+            } @else {
+                <ng-content select="[cardIcon]" />
+            }
         </div>
     </header>
     <div class="card-body">

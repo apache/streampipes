@@ -20,10 +20,16 @@
     @if (showTitle) {
         <p>{{ 'Here is a preview of your data:' | translate }}</p>
     }
-    <table mat-table [dataSource]="runtimeInfo" [class.compact]="compact">
+    <sp-table
+        [columns]="displayedColumns"
+        [dataSource]="dataSource"
+        [showPaginator]="false"
+        [noBorder]="compact"
+        [class.compact]="compact"
+    >
         <ng-container matColumnDef="runtimeName">
             <th mat-header-cell *matHeaderCellDef>
-                <strong>{{ 'Runtime Name' | translate }}</strong>
+                {{ 'Runtime Name' | translate }}
             </th>
             <td mat-cell *matCellDef="let element">
                 <div class="runtime-name-row">
@@ -38,7 +44,7 @@
         @if (!compact) {
             <ng-container matColumnDef="label">
                 <th mat-header-cell *matHeaderCellDef>
-                    <strong>{{ 'Field Name' | translate }}</strong>
+                    {{ 'Field Name' | translate }}
                 </th>
                 <td mat-cell *matCellDef="let element">
                     {{ element.label }}
@@ -47,7 +53,7 @@
 
             <ng-container matColumnDef="dataType">
                 <th mat-header-cell *matHeaderCellDef>
-                    <strong>{{ 'Data Type' | translate }}</strong>
+                    {{ 'Data Type' | translate }}
                 </th>
                 <td mat-cell *matCellDef="let element">
                     {{ element.dataType }}
@@ -56,7 +62,7 @@
 
             <ng-container matColumnDef="description">
                 <th mat-header-cell *matHeaderCellDef>
-                    <strong>{{ 'Description' | translate }}</strong>
+                    {{ 'Description' | translate }}
                 </th>
                 <td mat-cell *matCellDef="let element">
                     {{ element.description }}
@@ -66,9 +72,9 @@
 
         <ng-container matColumnDef="value">
             <th mat-header-cell *matHeaderCellDef>
-                <strong>{{ 'Value' | translate }}</strong>
+                {{ 'Value' | translate }}
             </th>
-            <td mat-cell *matCellDef="let element" style="width: 200px">
+            <td mat-cell *matCellDef="let element" class="preview-value">
                 @if (element.value === undefined) {
                     <div
                         data-cy="live-preview-table-no-data"
@@ -80,7 +86,8 @@
                     @if (element.isImage) {
                         <img
                             src="data:image/png;base64,{{ element.value }}"
-                            style="max-width: 150px"
+                            class="preview-image"
+                            alt=""
                         />
                     }
                     @if (element.isTimestamp) {
@@ -105,8 +112,5 @@
                 }
             </td>
         </ng-container>
-
-        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-        <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
-    </table>
+    </sp-table>
 </div>

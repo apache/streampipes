@@ -20,12 +20,14 @@
     <div class="no-overflow flex-col flex-100">
         <mat-tab-group
             color="accent"
-            class="small-tab-headers mat-tab-fill-height flex-fill"
+            [mat-stretch-tabs]="true"
+            class="sp-designer-tabs mat-tab-fill-height flex-fill"
         >
-            <mat-tab
-                data-cy="designer-panel-data-config"
-                [label]="'Charts' | translate"
-            >
+            <mat-tab data-cy="designer-panel-data-config">
+                <ng-template mat-tab-label>
+                    <mat-icon fontIcon="bar_chart" aria-hidden="true" />
+                    {{ 'Charts' | translate }}
+                </ng-template>
                 <div
                     class="scroll-tab-content chart-selection-tab-content flex-row"
                 >

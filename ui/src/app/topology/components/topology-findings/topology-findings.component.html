@@ -16,20 +16,46 @@
 ~
 -->
 
-<div
-    class="topology-findings"
-    data-cy="topology-findings"
-    [class.topology-findings--no-toolbar]="!hasFindings()"
->
+<div class="topology-findings" data-cy="topology-findings">
+    @if (loading()) {
+        <mat-progress-bar
+            mode="indeterminate"
+            [attr.aria-label]="'Loading findings' | translate"
+        />
+    }
+    @if (failed()) {
+        <sp-alert-banner
+            type="error"
+            [title]="'The findings could not be loaded.' | translate"
+        ></sp-alert-banner>
+    }
+    @if (failedRules().length > 0) {
+        <sp-alert-banner
+            type="warning"
+            data-cy="topology-findings-failed-rules"
+            [title]="'Some rules could not be checked.' | translate"
+            [description]="failedRules().join(', ')"
+        ></sp-alert-banner>
+    }
+
     @if (hasFindings()) {
-        <sp-secondary-toolbar [borderTop]="false">
-            <div class="flex-row flex-wrap items-center justify-between gap-md">
+        <sp-table
+            class="sp-table-bounded"
+            [columns]="displayedColumns"
+            [dataSource]="dataSource"
+            [showPaginator]="false"
+        >
+            <div
+                tableToolbar
+                class="flex-row flex-wrap items-center justify-between gap-md"
+            >
                 <div
-                    class="flex-row flex-wrap items-center gap-sm form-field-small"
+                    class="flex-row flex-auto flex-wrap items-center gap-sm form-field-small"
                 >
                     <mat-form-field
                         class="topology-findings__filter"
                         color="accent"
+                        subscriptSizing="dynamic"
                         appearance="outline"
                     >
                         <mat-select
@@ -53,6 +79,7 @@
                     <mat-form-field
                         class="topology-findings__filter"
                         color="accent"
+                        subscriptSizing="dynamic"
                         appearance="outline"
                     >
                         <mat-select
@@ -85,163 +112,121 @@
                     {{ 'Hints' | translate }}
                 </span>
             </div>
-        </sp-secondary-toolbar>
-    }
-    @if (loading()) {
-        <mat-progress-bar
-            mode="indeterminate"
-            [attr.aria-label]="'Loading findings' | translate"
-        />
-    }
-    @if (failed()) {
-        <sp-alert-banner
-            type="error"
-            [title]="'The findings could not be loaded.' | translate"
-        ></sp-alert-banner>
-    }
-    @if (failedRules().length > 0) {
-        <sp-alert-banner
-            type="warning"
-            data-cy="topology-findings-failed-rules"
-            [title]="'Some rules could not be checked.' | translate"
-            [description]="failedRules().join(', ')"
-        ></sp-alert-banner>
-    }
-
-    @if (hasFindings()) {
-        <div class="topology-findings__table">
-            <sp-table
-                [columns]="displayedColumns"
-                [dataSource]="dataSource"
-                [showPaginator]="false"
-            >
-                <ng-container matColumnDef="finding">
-                    <th mat-header-cell *matHeaderCellDef>
-                        {{ 'Finding' | translate }}
-                    </th>
-                    <td
-                        mat-cell
-                        *matCellDef="let row"
-                        class="topology-findings__cell"
-                        data-cy="topology-finding"
-                        [attr.data-rule]="row.finding.rule"
-                    >
-                        <div class="topology-findings__finding">
-                            <sp-status-label
-                                [tone]="
-                                    labels.severityTone(row.finding.severity)
-                                "
-                                [label]="
-                                    labels.severityLabel(row.finding.severity)
-                                "
-                                [showLabel]="false"
-                            ></sp-status-label>
-                            <span class="topology-findings__text">
-                                <span
-                                    class="topology-findings__rule"
-                                    tabindex="0"
-                                    [matTooltip]="
-                                        labels.ruleDescription(
-                                            row.finding.rule,
-                                            row.rule
-                                        )
-                                    "
-                                    [attr.aria-description]="
-                                        row.rule?.description
-                                    "
-                                    matTooltipPosition="above"
-                                    >{{
-                                        labels.ruleLabel(
-                                            row.finding.rule,
-                                            row.rule
-                                        )
-                                    }}</span
-                                >
-                                <span class="topology-findings__muted">{{
-                                    labels.findingText(row.finding)
-                                }}</span>
-                            </span>
-                        </div>
-                    </td>
-                </ng-container>
-
-                <ng-container matColumnDef="resource">
-                    <th mat-header-cell *matHeaderCellDef>
-                        {{ 'Resource' | translate }}
-                    </th>
-                    <td
-                        mat-cell
-                        *matCellDef="let row"
-                        class="topology-findings__cell topology-findings__resource"
-                    >
+            <ng-container matColumnDef="finding">
+                <th mat-header-cell *matHeaderCellDef>
+                    {{ 'Finding' | translate }}
+                </th>
+                <td
+                    mat-cell
+                    *matCellDef="let row"
+                    class="topology-findings__cell"
+                    data-cy="topology-finding"
+                    [attr.data-rule]="row.finding.rule"
+                >
+                    <div class="topology-findings__finding">
+                        <sp-status-label
+                            [tone]="labels.severityTone(row.finding.severity)"
+                            [label]="labels.severityLabel(row.finding.severity)"
+                            [showLabel]="false"
+                        ></sp-status-label>
                         <span class="topology-findings__text">
-                            @if (row.node; as node) {
-                                <ng-container
-                                    *ngTemplateOutlet="
-                                        nodeLink;
-                                        context: {
-                                            $implicit: node,
-                                            cy: 'topology-finding-resource',
-                                        }
-                                    "
-                                ></ng-container>
-                            } @else {
-                                <span class="topology-findings__muted">{{
-                                    row.finding.nodeId
-                                }}</span>
-                            }
-                            @if (row.related.length > 0) {
-                                <span class="topology-findings__related">
-                                    <span class="topology-findings__muted"
-                                        >{{
-                                            labels.relatedLabel(row.finding)
-                                        }}:</span
-                                    >
-                                    @for (
-                                        related of row.related;
-                                        track related.id
-                                    ) {
-                                        <ng-container
-                                            *ngTemplateOutlet="
-                                                nodeLink;
-                                                context: {
-                                                    $implicit: related,
-                                                    small: true,
-                                                }
-                                            "
-                                        ></ng-container>
-                                    }
-                                </span>
-                            }
-                        </span>
-                    </td>
-                </ng-container>
-
-                <ng-container matColumnDef="actions">
-                    <th mat-header-cell *matHeaderCellDef></th>
-                    <td
-                        mat-cell
-                        *matCellDef="let row"
-                        class="topology-findings__cell topology-findings__actions"
-                    >
-                        @if (row.node && types().route(row.node)) {
-                            <button
-                                mat-icon-button
-                                type="button"
-                                [attr.aria-label]="'Open' | translate"
-                                [matTooltip]="'Open' | translate"
+                            <span
+                                class="topology-findings__rule"
+                                tabindex="0"
+                                [matTooltip]="
+                                    labels.ruleDescription(
+                                        row.finding.rule,
+                                        row.rule
+                                    )
+                                "
+                                [attr.aria-description]="row.rule?.description"
                                 matTooltipPosition="above"
-                                (click)="open(row.node)"
+                                >{{
+                                    labels.ruleLabel(row.finding.rule, row.rule)
+                                }}</span
                             >
-                                <mat-icon aria-hidden="true"
-                                    >open_in_new</mat-icon
-                                >
-                            </button>
+                            <span class="topology-findings__muted">{{
+                                labels.findingText(row.finding)
+                            }}</span>
+                        </span>
+                    </div>
+                </td>
+            </ng-container>
+
+            <ng-container matColumnDef="resource">
+                <th mat-header-cell *matHeaderCellDef>
+                    {{ 'Resource' | translate }}
+                </th>
+                <td
+                    mat-cell
+                    *matCellDef="let row"
+                    class="topology-findings__cell topology-findings__resource"
+                >
+                    <span class="topology-findings__text">
+                        @if (row.node; as node) {
+                            <ng-container
+                                *ngTemplateOutlet="
+                                    nodeLink;
+                                    context: {
+                                        $implicit: node,
+                                        cy: 'topology-finding-resource',
+                                    }
+                                "
+                            ></ng-container>
+                        } @else {
+                            <span class="topology-findings__muted">{{
+                                row.finding.nodeId
+                            }}</span>
                         }
-                    </td>
-                </ng-container>
-            </sp-table>
-        </div>
+                        @if (row.related.length > 0) {
+                            <span class="topology-findings__related">
+                                <span class="topology-findings__muted"
+                                    >{{
+                                        labels.relatedLabel(row.finding)
+                                    }}:</span
+                                >
+                                @for (
+                                    related of row.related;
+                                    track related.id
+                                ) {
+                                    <ng-container
+                                        *ngTemplateOutlet="
+                                            nodeLink;
+                                            context: {
+                                                $implicit: related,
+                                                small: true,
+                                            }
+                                        "
+                                    ></ng-container>
+                                }
+                            </span>
+                        }
+                    </span>
+                </td>
+            </ng-container>
+
+            <ng-container matColumnDef="actions">
+                <th mat-header-cell *matHeaderCellDef></th>
+                <td
+                    mat-cell
+                    *matCellDef="let row"
+                    class="topology-findings__cell topology-findings__actions"
+                >
+                    @if (row.node && types().route(row.node)) {
+                        <button
+                            mat-icon-button
+                            type="button"
+                            [attr.aria-label]="'Open' | translate"
+                            [matTooltip]="'Open' | translate"
+                            matTooltipPosition="above"
+                            (click)="open(row.node)"
+                        >
+                            <mat-icon aria-hidden="true">open_in_new</mat-icon>
+                        </button>
+                    }
+                </td>
+            </ng-container>
+        </sp-table>
     } @else if (!loading() && !failed()) {
         <p class="topology-findings__muted" data-cy="topology-findings-empty">
             {{

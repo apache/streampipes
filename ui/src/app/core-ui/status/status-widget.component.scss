@@ -16,46 +16,35 @@
  *
  */
 
-// The root element fills the host as a flex item (formerly fxFlex).
 :host {
     display: flex;
-    width: 100%;
-    --status-widget-color: var(--color-primary);
-    --status-widget-bg: color-mix(
-        in srgb,
-        var(--status-widget-color) 10%,
-        var(--color-bg-0)
-    );
+    min-width: 0;
 }
 
 .status-container {
     width: 100%;
-    min-height: 7rem;
     box-sizing: border-box;
-    color: var(--status-widget-color);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-sm);
+    padding: var(--space-lg);
+    background: var(--page-surface);
+    border: var(--page-border);
     border-radius: var(--radius-md);
-    background: var(--status-widget-bg);
-    overflow: hidden;
-}
-
-.status-container-value {
-    min-width: 0;
-    color: var(--status-widget-color);
-    font-size: var(--font-size-2xl);
-    font-weight: var(--font-weight-bold);
-    line-height: var(--line-height-tight);
-    letter-spacing: -0.02em;
-    text-align: center;
-    overflow-wrap: anywhere;
 }
 
 .status-container-label {
-    color: color-mix(in srgb, var(--status-widget-color) 82%, transparent);
-    font-size: var(--font-size-md);
-    font-weight: var(--font-weight-semibold);
-    line-height: var(--line-height-normal);
+    color: var(--fg-muted);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
 }
 
-.status-container.p-10 {
-    padding: var(--space-md);
+.status-container-value {
+    color: var(--color-default-text);
+    font-size: var(--font-size-2xl);
+    font-weight: var(--font-weight-bold);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--line-height-tight);
+    overflow-wrap: anywhere;
 }

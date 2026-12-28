@@ -16,13 +16,7 @@
  *
  */
 
-.chart-title {
-    margin: 0;
-    font-weight: 600;
-    text-align: center;
-}
-
 .daily-counts-chart {
-    height: 320px;
+    height: clamp(16rem, 38vh, 26rem);
     width: 100%;
 }

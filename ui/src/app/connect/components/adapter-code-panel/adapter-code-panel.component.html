@@ -17,13 +17,8 @@
 -->
 
 @if (compactAdapter) {
-    <div class="mt-10 flex-100">
-        @if (compactAdapter) {
-            <sp-configuration-code-panel
-                [configuration]="compactAdapter"
-                [maxHeight]="maxHeight"
-            >
-            </sp-configuration-code-panel>
-        }
-    </div>
+    <sp-configuration-code-panel
+        [configuration]="compactAdapter"
+        [maxHeight]="maxHeight"
+    ></sp-configuration-code-panel>
 }

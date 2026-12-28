@@ -35,22 +35,25 @@
             icon="power"
             iconColor="var(--color-adapter)"
         >
-            <div pageActions class="adapter-details-layout__actions">
-                <div class="adapter-details-layout__meta" role="status">
-                    <sp-label
-                        [labelText]="
-                            (adapter.running
-                                ? 'Adapter running'
-                                : 'Adapter stopped'
-                            ) | translate
-                        "
-                        [tone]="adapter.running ? 'success' : 'neutral'"
-                        size="small"
-                    ></sp-label>
-                    <sp-element-id [value]="adapter.elementId"></sp-element-id>
-                </div>
-                <ng-content select="[pageActions]"></ng-content>
+            <div pageMeta role="status">
+                <sp-label
+                    [labelText]="
+                        (adapter.running
+                            ? 'Adapter running'
+                            : 'Adapter stopped'
+                        ) | translate
+                    "
+                    [tone]="adapter.running ? 'success' : 'neutral'"
+                    size="small"
+                ></sp-label>
             </div>
+            <sp-element-id
+                pageDetails
+                [value]="adapter.elementId"
+            ></sp-element-id>
+            <ng-container pageActions
+                ><ng-content select="[pageActions]"></ng-content
+            ></ng-container>
         </sp-page-header>
 
         <sp-page-nav-tabs

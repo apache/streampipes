@@ -23,7 +23,7 @@ import {
     ChangeDetectionStrategy,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { SpBasicHeaderTitleComponent } from '@streampipes/shared-ui';
+import { SpBasicInnerPanelComponent } from '@streampipes/shared-ui';
 import { TranslateService } from '@ngx-translate/core';
 import { NavMenuService } from '../../../core/navigation/nav-menu.service';
 
@@ -38,7 +38,7 @@ interface ShortcutDefinition {
     templateUrl: './shortcuts.component.html',
     styleUrl: './shortcuts.component.scss',
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [SpBasicHeaderTitleComponent],
+    imports: [SpBasicInnerPanelComponent],
 })
 export class ShortcutsTabComponent {
     private translateService = inject(TranslateService);

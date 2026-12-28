@@ -16,31 +16,25 @@
 ~
 -->
 
-<div class="fixed-height flex-col flex-100">
-    <div class="shortcuts-content flex-col">
-        @if (showTitle) {
-            <sp-basic-header-title-component
-                [title]="title"
-            ></sp-basic-header-title-component>
-        }
+<sp-basic-inner-panel
+    [panelTitle]="title"
+    [hideToolbar]="!showTitle"
+    padding="none"
+>
+    @for (shortcut of shortcuts; track shortcut.combo) {
+        <div class="shortcut-entry">
+            <div class="shortcut-entry__combo">
+                <kbd>{{ shortcut.combo }}</kbd>
+            </div>
 
-        <div class="shortcuts-list flex-100">
-            @for (shortcut of shortcuts; track shortcut.combo) {
-                <div class="shortcut-entry">
-                    <div class="shortcut-entry__combo">
-                        <kbd>{{ shortcut.combo }}</kbd>
-                    </div>
-
-                    <div class="shortcut-entry__details">
-                        <div class="shortcut-entry__context">
-                            {{ shortcut.context }}
-                        </div>
-                        <div class="shortcut-entry__description">
-                            {{ shortcut.description }}
-                        </div>
-                    </div>
+            <div class="shortcut-entry__details">
+                <div class="shortcut-entry__context">
+                    {{ shortcut.context }}
                 </div>
-            }
+                <div class="shortcut-entry__description">
+                    {{ shortcut.description }}
+                </div>
+            </div>
         </div>
-    </div>
-</div>
+    }
+</sp-basic-inner-panel>

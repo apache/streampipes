@@ -24,29 +24,8 @@
     min-height: 12rem;
 }
 
-.events-tab-content {
-    min-height: 0;
-}
-
-.events-preview-section {
-    align-items: stretch;
-}
-
-.preview-shell {
-    display: flex;
-    box-sizing: border-box;
-    border-radius: 0;
-    background: var(--color-bg-0);
-    overflow: hidden;
-}
-
-.create-chart-action {
-    padding-top: var(--space-sm);
-    flex: 0 0 auto;
-}
-
 .preview-table-scroll {
-    max-height: calc(100vh - 300px);
+    max-height: max(14rem, calc(100dvh - 22rem));
     overflow: auto;
 }
 
@@ -55,18 +34,17 @@
     min-width: 100%;
     border-collapse: separate;
     border-spacing: 0;
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
     line-height: var(--line-height-tight);
     background: var(--color-bg-0);
 }
 
 .preview-table th,
 .preview-table td {
-    padding: var(--padding-table-cell-compact-y)
-        var(--padding-table-cell-compact-x);
+    padding: var(--space-sm) var(--space-md);
     text-align: left;
     border-bottom: 1px solid var(--color-border-subtle);
-    border-right: 1px solid var(--color-border-subtle);
     white-space: nowrap;
     max-width: 16rem;
     overflow: hidden;
@@ -77,13 +55,13 @@
     position: sticky;
     top: 0;
     z-index: 1;
-    background: var(--color-bg-0);
-    color: var(--color-default-text);
+    background: var(--page-table-heading);
+    color: var(--mat-sys-on-surface-variant);
     font-weight: var(--font-weight-semibold);
 }
 
-.preview-table tbody tr:nth-child(even) td {
-    background: var(--color-surface-subtle);
+.preview-table tbody tr:last-child td {
+    border-bottom: none;
 }
 
 .preview-table tbody tr:hover td {
@@ -94,7 +72,8 @@
 .preview-table td.index-col {
     position: sticky;
     left: 0;
-    z-index: 2;
+    z-index: 1;
+    border-inline-end: var(--page-border);
     min-width: var(--size-table-index-column);
     max-width: var(--size-table-index-column);
     text-align: right;
@@ -102,12 +81,9 @@
     background: var(--color-bg-0);
 }
 
-.preview-table tbody tr:nth-child(even) td.index-col {
-    background: var(--color-surface-subtle);
-}
-
-.preview-table tbody tr:hover td.index-col {
-    background: var(--color-surface-selected-subtle);
+.preview-table th.index-col {
+    z-index: 2;
+    background: var(--page-table-heading);
 }
 
 .preview-empty {
@@ -115,5 +91,5 @@
     padding: var(--space-md);
     text-align: center;
     color: var(--color-secondary-text);
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-sm);
 }

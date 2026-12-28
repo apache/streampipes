@@ -30,6 +30,7 @@
 }
 
 .sp-toolbar {
+    gap: var(--space-sm);
     width: 100%;
     min-width: 0;
     height: 100%;
@@ -44,7 +45,12 @@
 .toolbar-actions {
     flex: 0 0 auto;
     height: 100%;
-    gap: var(--space-sm);
+    gap: inherit;
+
+    sp-system-notification:empty,
+    sp-asset-browser-toolbar:empty {
+        display: none;
+    }
 }
 
 .account-trigger {

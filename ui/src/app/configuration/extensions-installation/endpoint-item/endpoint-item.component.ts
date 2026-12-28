@@ -18,6 +18,7 @@
 
 import {
     Component,
+    DestroyRef,
     EventEmitter,
     Input,
     OnInit,
@@ -26,7 +27,7 @@ import {
     ChangeDetectionStrategy,
 } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
     ExtensionInstallationService,
     ExtensionItemDescription,
@@ -38,12 +39,14 @@ import {
     ObjectManageDialogComponent,
     ObjectManageDialogResourceConfig,
     PanelType,
+    SpLabelComponent,
+    SpOverviewCardComponent,
+    SpStatusLabelComponent,
 } from '@streampipes/shared-ui';
 import { ExtensionsInstallationService } from '../extensions-installation.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { NgClass } from '@angular/common';
-import { MatTooltip } from '@angular/material/tooltip';
-import { MatButton } from '@angular/material/button';
+import { MatCheckbox } from '@angular/material/checkbox';
+import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { MatIcon } from '@angular/material/icon';
 
@@ -53,8 +56,11 @@ import { MatIcon } from '@angular/material/icon';
     styleUrls: ['./endpoint-item.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
-        NgClass,
-        MatTooltip,
+        SpOverviewCardComponent,
+        SpLabelComponent,
+        SpStatusLabelComponent,
+        MatCheckbox,
+        MatIconButton,
         MatButton,
         MatMenuTrigger,
         MatMenu,
@@ -67,7 +73,7 @@ export class EndpointItemComponent implements OnInit {
     private snackBar = inject(MatSnackBar);
     private extensionInstallationService = inject(ExtensionInstallationService);
     private addService = inject(ExtensionsInstallationService);
-    private sanitizer = inject(DomSanitizer);
+    private destroyRef = inject(DestroyRef);
     appConstants = inject(AppConstants);
     private dialogService = inject(DialogService);
     private translateService = inject(TranslateService);
@@ -76,56 +82,40 @@ export class EndpointItemComponent implements OnInit {
     item: ExtensionItemDescription;
 
     itemTypeTitle: string;
-    itemTypeStyle: string;
     itemTypeColor: string;
 
     @Input()
     itemSelected: boolean;
 
-    image: SafeUrl;
-    iconReady = false;
-    iconError = false;
-
-    cssMapper: Record<string, string> = {
-        ADAPTER: 'adapter',
-        DATA_STREAM: 'stream',
-        DATA_PROCESSOR: 'sepa',
-        DATA_SINK: 'action',
-    };
+    image?: string;
 
     @Output()
-    triggerInstallation: EventEmitter<any> = new EventEmitter<any>();
+    selectionChange = new EventEmitter<void>();
+
+    @Output()
+    triggerInstallation = new EventEmitter<{
+        endpointItems: ExtensionItemDescription[];
+        install: boolean;
+    }>();
 
     ngOnInit(): void {
         this.findItemTypeTitle();
-        this.findItemStyle();
         this.findItemColor();
         if (this.item.includesIcon) {
-            this.addService.getExtensionItemIcon(this.item).subscribe(
-                blob => {
-                    const objectURL = URL.createObjectURL(blob);
-                    this.image =
-                        this.sanitizer.bypassSecurityTrustUrl(objectURL);
-                    this.iconReady = true;
-                },
-                () => (this.iconError = true),
-            );
+            this.addService
+                .getExtensionItemIcon(this.item)
+                .pipe(takeUntilDestroyed(this.destroyRef))
+                .subscribe({
+                    next: blob => {
+                        const url = URL.createObjectURL(blob);
+                        this.image = url;
+                        this.destroyRef.onDestroy(() =>
+                            URL.revokeObjectURL(url),
+                        );
+                    },
+                    error: () => (this.image = undefined),
+                });
         }
-    }
-
-    iconText(s) {
-        let result = '';
-        if (s.length <= 4) {
-            result = s;
-        } else {
-            const words = s.split(' ');
-            words.forEach((word, i) => {
-                if (i < 4) {
-                    result += word.charAt(0);
-                }
-            });
-        }
-        return result.toUpperCase();
     }
 
     findItemTypeTitle() {
@@ -141,19 +131,6 @@ export class EndpointItemComponent implements OnInit {
         }
     }
 
-    findItemStyle() {
-        const baseType = 'pe-label ';
-        if (this.item.serviceTagPrefix === 'DATA_STREAM') {
-            this.itemTypeStyle = baseType + 'stream-label';
-        } else if (this.item.serviceTagPrefix === 'ADAPTER') {
-            this.itemTypeStyle = baseType + 'adapter-label';
-        } else if (this.item.serviceTagPrefix === 'DATA_PROCESSOR') {
-            this.itemTypeStyle = baseType + 'processor-label';
-        } else {
-            this.itemTypeStyle = baseType + 'sink-label';
-        }
-    }
-
     findItemColor() {
         if (this.item.serviceTagPrefix === 'ADAPTER') {
             this.itemTypeColor = 'var(--color-adapter)';
@@ -161,28 +138,17 @@ export class EndpointItemComponent implements OnInit {
             this.itemTypeColor = 'var(--color-data-source)';
         } else if (this.item.serviceTagPrefix === 'DATA_PROCESSOR') {
             this.itemTypeColor = 'var(--color-processor)';
-        } else if (this.item.serviceTagPrefix === 'DATA_SINK') {
-            this.itemTypeColor = 'var(--color-sink)';
         } else {
             this.itemTypeColor = 'var(--color-sink)';
         }
     }
 
-    installSingleElement(event: Event, endpointItem: ExtensionItemDescription) {
-        const endpointItems = [];
-        endpointItems.push(endpointItem);
-        this.triggerInstallation.emit({ endpointItems, install: true });
+    toggleInstallation(event: Event) {
         event.stopPropagation();
-    }
-
-    uninstallSingleElement(
-        event: Event,
-        endpointItem: ExtensionItemDescription,
-    ) {
-        const endpointItems = [];
-        endpointItems.push(endpointItem);
-        this.triggerInstallation.emit({ endpointItems, install: false });
-        event.stopPropagation();
+        this.triggerInstallation.emit({
+            endpointItems: [this.item],
+            install: !this.item.installed,
+        });
     }
 
     refresh(extensionItem: ExtensionItemDescription) {

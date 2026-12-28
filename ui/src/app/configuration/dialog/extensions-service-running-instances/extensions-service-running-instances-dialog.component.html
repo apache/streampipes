@@ -62,6 +62,7 @@
                     </div>
                     @if (adapterDataSource.data.length > 0) {
                         <sp-table
+                            toolbarPlacement="integrated"
                             [flexRows]="true"
                             class="flex-100"
                             [dataSource]="adapterDataSource"
@@ -198,6 +199,7 @@
                     </div>
                     @if (pipelineElementDataSource.data.length > 0) {
                         <sp-table
+                            toolbarPlacement="integrated"
                             [flexRows]="true"
                             class="flex-100"
                             [dataSource]="pipelineElementDataSource"
@@ -370,7 +372,7 @@
                         <button
                             mat-button
                             mat-flat-button
-                            class="mat-basic"
+                            class="btn-tertiary"
                             [disabled]="removing"
                             (click)="cancelRemoval()"
                         >
@@ -407,7 +409,7 @@
             <button
                 mat-button
                 mat-flat-button
-                class="mat-basic"
+                class="btn-tertiary"
                 (click)="close()"
             >
                 {{ 'Close' | translate }}

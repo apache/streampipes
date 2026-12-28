@@ -29,6 +29,7 @@ import {
     PanelType,
     SpBreadcrumbService,
     SplitSectionComponent,
+    SpOverviewCardGridComponent,
     SpSpinnerComponent,
 } from '@streampipes/shared-ui';
 import { ExtensionItemDescription } from '@streampipes/platform-services';
@@ -61,6 +62,7 @@ import { PipelineElementTypeFilter } from './filter/pipeline-element-type.pipe';
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
         SplitSectionComponent,
+        SpOverviewCardGridComponent,
         MatButton,
         MatIconButton,
         MatTooltip,

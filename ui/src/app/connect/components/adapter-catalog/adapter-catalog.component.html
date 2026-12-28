@@ -18,63 +18,47 @@
 
 <sp-basic-view [hideNavbar]="true" [padding]="true">
     <sp-page-header
-        variant="workspace"
         [title]="'Select Adapter' | translate"
         icon="power"
         iconColor="var(--color-adapter)"
-    ></sp-page-header>
-    <sp-connect-filter-toolbar
-        class="adapter-catalog__filter"
-        (filterChangedEmitter)="applyFilter($event)"
     >
-    </sp-connect-filter-toolbar>
-    <div class="flex-col flex-100">
-        <div class="flex-col justify-center items-start flex-100">
-            @if (adapterLoadingError) {
-                <div
-                    class="container-fluid marketplace-container flex-row justify-center items-center flex-100"
-                >
-                    <h4>
-                        Available adapters could not be loaded. Did you start a
-                        Connect worker node?
-                    </h4>
-                </div>
-            }
-            @if (adaptersLoading) {
-                <div
-                    class="container-fluid marketplace-container flex-row justify-center items-center flex-100"
-                >
-                    <sp-spinner
-                        [diameter]="20"
-                        layout="row"
-                        gap="8px"
-                        text="Searching for available adapters, please wait..."
-                    ></sp-spinner>
-                </div>
-            }
-            @if (!adaptersLoading && !adapterLoadingError) {
-                <div class="container-fluid marketplace-container">
-                    <div class="adapter-catalog__grid">
-                        @for (
-                            adapterDescription of adapterDescriptions
-                                | adapterFilter: currentFilter;
-                            track adapterDescription
-                        ) {
-                            <sp-adapter-catalog-item
-                                attr.id="{{
-                                    adapterDescription.name.replaceAll(' ', '_')
-                                }}"
-                                class="adapter-description"
-                                [adapter]="adapterDescription"
-                            ></sp-adapter-catalog-item>
-                        } @empty {
-                            <p class="adapter-catalog__empty">
-                                {{ 'No results found' | translate }}
-                            </p>
-                        }
-                    </div>
-                </div>
-            }
+        <sp-connect-filter-toolbar
+            pageActions
+            (filterChangedEmitter)="applyFilter($event)"
+        />
+    </sp-page-header>
+    @if (adapterLoadingError) {
+        <div class="flex-row justify-center items-center flex-100">
+            <h4>
+                Available adapters could not be loaded. Did you start a Connect
+                worker node?
+            </h4>
         </div>
-    </div>
+    } @else if (adaptersLoading) {
+        <div class="flex-row justify-center items-center flex-100">
+            <sp-spinner
+                [diameter]="20"
+                layout="row"
+                gap="8px"
+                text="Searching for available adapters, please wait..."
+            ></sp-spinner>
+        </div>
+    } @else {
+        <sp-overview-card-grid class="sp-catalog-grid">
+            @for (
+                adapterDescription of adapterDescriptions
+                    | adapterFilter: currentFilter;
+                track adapterDescription
+            ) {
+                <sp-adapter-catalog-item
+                    [attr.id]="adapterDescription.name.replaceAll(' ', '_')"
+                    [adapter]="adapterDescription"
+                />
+            } @empty {
+                <div class="sp-panel-empty" role="status">
+                    {{ 'No results found' | translate }}
+                </div>
+            }
+        </sp-overview-card-grid>
+    }
 </sp-basic-view>

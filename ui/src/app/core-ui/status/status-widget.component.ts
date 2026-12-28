@@ -17,7 +17,6 @@
  */
 
 import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
-import { NgStyle } from '@angular/common';
 
 @Component({
     selector: 'sp-status-widget',
@@ -25,7 +24,6 @@ import { NgStyle } from '@angular/common';
     templateUrl: './status-widget.component.html',
     styleUrls: ['./status-widget.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [NgStyle],
 })
 export class StatusWidgetComponent {
     @Input() widgetHeight = '150px';

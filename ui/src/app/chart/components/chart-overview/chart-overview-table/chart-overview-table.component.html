@@ -51,7 +51,7 @@
                 tableId="charts"
                 [showActionsMenu]="true"
                 [rowsClickable]="true"
-                (rowClicked)="openChart($event, false)"
+                (rowClicked)="openChart($event, true)"
                 matSort
             >
                 <ng-container matColumnDef="favorite">
@@ -123,9 +123,13 @@
                     </th>
                     <td mat-cell *matCellDef="let element">
                         <div class="chart-type-content text-sm">
-                            <mat-icon [matTooltip]="element.chartTypeName">{{
-                                element.chartTypeIcon
-                            }}</mat-icon>
+                            <sp-chart-type-preview
+                                [chart]="element.chartType"
+                                [matTooltip]="element.chartType.label"
+                            />
+                            <span class="cdk-visually-hidden">{{
+                                element.chartType.label
+                            }}</span>
                         </div>
                     </td>
                 </ng-container>

@@ -51,7 +51,6 @@ import {
 } from '@streampipes/platform-services';
 import {
     SpAlertBannerComponent,
-    SpSecondaryToolbarComponent,
     SpStatusLabelComponent,
     SpTableComponent,
 } from '@streampipes/shared-ui';
@@ -94,7 +93,6 @@ const ALL = 'all';
         MatCell,
         TranslatePipe,
         SpAlertBannerComponent,
-        SpSecondaryToolbarComponent,
         SpStatusLabelComponent,
         SpTableComponent,
     ],

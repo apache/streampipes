@@ -32,18 +32,14 @@
     min-height: 0;
 }
 
-.topology-endpoints__table {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: auto;
-}
-
 .topology-endpoints__connector {
-    width: 18rem;
+    width: 24rem;
+    max-width: 100%;
 }
 
 .topology-endpoints__search {
     width: 16rem;
+    max-width: 100%;
 }
 
 .topology-endpoints__summary,
@@ -54,11 +50,6 @@
 
 .topology-endpoints__muted {
     margin: 0;
-}
-
-// The toolbar sits directly below the tabs; without it, keep the page spacing.
-.topology-endpoints--no-toolbar {
-    padding-top: var(--space-lg);
 }
 
 .topology-endpoints__summary strong {
@@ -103,7 +94,7 @@ span.topology-endpoints__link {
 .topology-endpoints__text {
     display: flex;
     flex-direction: column;
-    min-width: 0;
+    min-width: 15rem;
 }
 
 .topology-endpoints__uri {

@@ -37,6 +37,7 @@
 }
 
 .box {
+    border: 0 solid var(--color-bg-2);
     display: flex;
     flex-flow: column;
     max-height: 100%;
@@ -52,6 +53,33 @@
 
 .widget-header {
     padding-left: 15px;
+}
+
+:host(.dashboard-widget) {
+    .box {
+        border-color: var(--color-border-subtle);
+        border-radius: var(--radius-sm);
+        overflow: clip;
+    }
+
+    .widget-header {
+        padding-inline: min(var(--padding-panel-header-x), 3%)
+            min(var(--space-xs), 1%);
+    }
+
+    .widget-identity,
+    .name-input {
+        min-width: 0;
+    }
+
+    .widget-title {
+        overflow: hidden;
+        overflow-wrap: anywhere;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-height: 1.2;
+    }
 }
 
 ::-webkit-scrollbar-track {
