@@ -166,6 +166,8 @@ export class EditUnitTransformationComponent implements OnInit {
     transformUnit() {
         if (this.transformUnitEnable) {
             this.transformUnitEnable = false;
+            this.cachedProperty.measurementUnit =
+                this.cachedProperty.additionalMetadata.fromMeasurementUnit;
             this.cachedProperty.additionalMetadata.toMeasurementUnit =
                 undefined;
         } else {
