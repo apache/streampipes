@@ -28,8 +28,7 @@ import {
     SystemNotificationConfig,
     SystemNotificationService,
 } from '@streampipes/platform-services';
-import { SpLabelComponent } from '@streampipes/shared-ui';
-import { MatTooltip } from '@angular/material/tooltip';
+import { MatIcon } from '@angular/material/icon';
 import { EMPTY, Subscription, merge, timer } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
 import {
@@ -56,7 +55,11 @@ const MAX_TIMER_DELAY_MS = 2 ** 31 - 1;
     templateUrl: './system-notification.component.html',
     styleUrls: ['./system-notification.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [SpLabelComponent, MatTooltip],
+    host: {
+        '[attr.role]':
+            "notification?.enabled && tone === 'error' ? 'alert' : 'status'",
+    },
+    imports: [MatIcon],
 })
 export class SpSystemNotificationComponent implements OnInit {
     private notificationService = inject(SystemNotificationService);

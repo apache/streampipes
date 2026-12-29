@@ -16,28 +16,32 @@
 ~
 -->
 
-<header
-    class="page-header"
-    [class.page-header--with-back]="backLinkTarget?.length"
->
-    @if (backLinkTarget?.length) {
-        <div class="page-header__navigation">
-            <button
-                type="button"
-                mat-icon-button
-                color="accent"
-                [attr.aria-label]="backLinkLabel | translate"
-                [matTooltip]="backLinkLabel | translate"
-                (click)="navigateBack()"
-            >
-                <mat-icon aria-hidden="true">arrow_back</mat-icon>
-            </button>
-        </div>
-    }
+@let parent = useBreadcrumb && !backLinkTarget ? (parent$ | async) : null;
+@let back = backLinkTarget ?? parent?.link;
+@let parentLabel =
+    parent?.translate ? (parent.label | translate) : parent?.label;
+@let backLabel =
+    parentLabel
+        ? (backLinkLabel | translate) + ' · ' + parentLabel
+        : (backLinkLabel | translate);
+<header class="page-header">
     <div
         class="page-header__identity"
         [style.--page-header-icon-color]="iconColor"
     >
+        @if (back?.length) {
+            <button
+                type="button"
+                mat-icon-button
+                class="page-header__back"
+                [attr.aria-label]="backLabel"
+                [matTooltip]="backLabel"
+                (click)="navigateBack(back)"
+                data-cy="page-header-back"
+            >
+                <mat-icon aria-hidden="true">arrow_back</mat-icon>
+            </button>
+        }
         @if (icon) {
             <div class="page-header__icon" aria-hidden="true">
                 <mat-icon>{{ icon }}</mat-icon>

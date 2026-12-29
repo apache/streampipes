@@ -95,6 +95,18 @@ navigation, and content in this order:
 </sp-basic-view>
 ```
 
+Keep overview headers free of breadcrumbs. On a detail view set
+`[backLinkTarget]` to the overview route, or use `<sp-page-header useBreadcrumb>`
+when the view publishes a hierarchy through `SpBreadcrumbService`. The last
+item represents the current page. The nearest linked parent supplies the
+destination and accessible label for Back. Keep the view icon beside Back.
+When a generic title such as “Edit pipeline” needs context, pass the pipeline
+or plant name as the description. Omit it if the title already names the object.
+
+Header actions share the title row while both fit. Allow grouped controls in
+`pageActions` to wrap within the available width. Use the named `page-header`
+container for compact controls so they also respond to sidebar changes.
+
 Place the header and optional tabs directly inside the basic view. The shell
 extends the header surface to both edges and adds one gap before the content
 (`--space-lg`, or `--space-md` in narrow containers). Its `padding` input

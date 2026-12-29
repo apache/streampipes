@@ -23,10 +23,22 @@
 >
     <sp-page-header
         variant="workspace"
-        [title]="originalPipeline?.name || ('New Pipeline' | translate)"
+        [title]="
+            originalPipeline
+                ? cloneMode
+                    ? originalPipeline.name
+                    : ('Edit pipeline' | translate)
+                : ('New Pipeline' | translate)
+        "
         icon="play_arrow"
         iconColor="var(--color-pipeline)"
-        [backLinkTarget]="['pipelines']"
+        [description]="
+            originalPipeline && !cloneMode ? originalPipeline.name : undefined
+        "
+        [useBreadcrumb]="!!originalPipeline && !cloneMode"
+        [backLinkTarget]="
+            !originalPipeline || cloneMode ? ['pipelines'] : undefined
+        "
     >
         @if (cloneMode) {
             <sp-label

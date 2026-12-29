@@ -20,6 +20,7 @@
     <sp-basic-view [hideNavbar]="true" [padding]="true">
         @let pageHeaderAssetLinkType = pageHeaderAssetLinkType$ | async;
         <sp-page-header
+            [backLinkTarget]="['dashboard']"
             variant="workspace"
             [title]="dashboard?.name || ('Dashboard' | translate)"
             icon="dashboard"

@@ -17,16 +17,14 @@
  */
 
 import { SystemNotificationType } from '@streampipes/platform-services';
-import { SpLabelComponent } from '@streampipes/shared-ui';
 
-export type NotificationTone = NonNullable<SpLabelComponent['tone']>;
+export type NotificationTone = 'info' | 'warning' | 'error';
 
 export function toNotificationTone(
     type: SystemNotificationType,
 ): NotificationTone {
     switch (type) {
         case 'CRITICAL':
-            // sp-label calls this tone 'error'
             return 'error';
         case 'WARNING':
             return 'warning';

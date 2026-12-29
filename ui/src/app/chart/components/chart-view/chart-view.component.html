@@ -20,6 +20,7 @@
     <sp-basic-view [hideNavbar]="true" [padding]="true">
         @let pageHeaderAssetLinkType = pageHeaderAssetLinkType$ | async;
         <sp-page-header
+            [backLinkTarget]="['chart']"
             variant="workspace"
             [title]="
                 dataView?.baseAppearanceConfig?.widgetTitle ||

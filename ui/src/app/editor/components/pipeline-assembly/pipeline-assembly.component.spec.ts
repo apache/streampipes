@@ -103,7 +103,7 @@ describe('Pipeline editor workspace header', () => {
         ).not.toBeNull();
         expect(
             root.querySelector(
-                '.workspace-container__toolbar sp-pipeline-assembly-options',
+                'sp-secondary-toolbar sp-pipeline-assembly-options',
             ),
         ).not.toBeNull();
         expect(
@@ -113,11 +113,27 @@ describe('Pipeline editor workspace header', () => {
         ).not.toBeNull();
     });
 
-    it('identifies existing and cloned pipelines', () => {
+    it('shows the pipeline being edited below the title', () => {
+        const root: HTMLElement = render({
+            name: 'Packaging line',
+        } as Pipeline).nativeElement;
+        expect(root.querySelector('h1').textContent).toContain('Edit pipeline');
+        expect(
+            root.querySelector('.page-header__description').textContent,
+        ).toContain('Packaging line');
+        expect(root.querySelector('.page-header__icon').textContent).toContain(
+            'play_arrow',
+        );
+    });
+
+    it('identifies a cloned pipeline without repeating its name', () => {
         const fixture = render({ name: 'Packaging line' } as Pipeline, true);
         expect(fixture.nativeElement.querySelector('h1').textContent).toContain(
             'Packaging line',
         );
+        expect(
+            fixture.nativeElement.querySelector('.page-header__description'),
+        ).toBeNull();
         expect(
             fixture.nativeElement.querySelector('[pageMeta]').textContent,
         ).toContain('Clone');

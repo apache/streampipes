@@ -17,19 +17,48 @@
  */
 
 :host {
+    flex: none;
+    max-height: 25dvh;
+    overflow: auto;
+}
+
+.notice {
+    --notice-tone: var(--color-info);
+    // Keep the accent distinct on both pale and dark notice backgrounds.
+    --notice-accent: color-mix(
+        in srgb,
+        var(--notice-tone) 68%,
+        var(--color-default-text)
+    );
+
     display: flex;
-    min-width: 0;
+    align-items: center;
+    gap: var(--space-sm);
+    padding: var(--space-xs) var(--space-lg);
+    min-height: 2.25rem;
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--notice-accent);
+    background: var(--color-info-bg);
+    color: var(--color-default-text);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    overflow-wrap: anywhere;
 }
 
-sp-label {
-    min-width: 0;
-    --sp-label-min-width: 0;
+.notice[data-tone='warning'] {
+    --notice-tone: var(--color-warning);
+    background: var(--color-warning-bg);
 }
 
-.notification-text {
-    display: block;
-    max-width: min(60ch, 40vw);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+.notice[data-tone='error'] {
+    --notice-tone: var(--color-error);
+    background: var(--color-error-bg);
+}
+
+mat-icon {
+    color: var(--notice-accent);
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    font-size: 1.25rem;
 }

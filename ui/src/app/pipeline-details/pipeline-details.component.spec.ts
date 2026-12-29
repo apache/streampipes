@@ -140,7 +140,7 @@ describe('Pipeline details workspace', () => {
         ).toBeNull();
         expect(
             root.querySelector(
-                'sp-workspace-container .workspace-container__toolbar sp-pipeline-details-toolbar',
+                'sp-workspace-container sp-secondary-toolbar sp-pipeline-details-toolbar',
             ),
         ).not.toBeNull();
         expect(

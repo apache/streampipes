@@ -16,8 +16,16 @@
  *
  */
 
-import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
-import { Router } from '@angular/router';
+import { AsyncPipe } from '@angular/common';
+import {
+    booleanAttribute,
+    ChangeDetectionStrategy,
+    Component,
+    inject,
+    Input,
+} from '@angular/core';
+import { SpBreadcrumbService } from '../../services/breadcrumb.service';
+import { NavigationExtras, Router } from '@angular/router';
 import { MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
@@ -31,10 +39,15 @@ import { TranslatePipe } from '@ngx-translate/core';
     host: {
         '[class.page-header-workspace]': "variant === 'workspace'",
     },
-    imports: [MatIconButton, MatIcon, MatTooltip, TranslatePipe],
+    imports: [AsyncPipe, MatIconButton, MatIcon, MatTooltip, TranslatePipe],
 })
 export class SpPageHeaderComponent {
     constructor(private router: Router) {}
+
+    protected readonly parent$ = inject(SpBreadcrumbService).parent$;
+
+    @Input({ transform: booleanAttribute })
+    useBreadcrumb = false;
 
     @Input({ required: true })
     title: string;
@@ -57,9 +70,17 @@ export class SpPageHeaderComponent {
     @Input()
     backLinkLabel = 'Back';
 
-    navigateBack(): void {
-        if (this.backLinkTarget?.length) {
-            this.router.navigate(this.backLinkTarget);
+    /** Resolve current view state at click time for the immediate parent only. */
+    @Input()
+    backLinkExtras?: () => NavigationExtras;
+
+    navigateBack(target = this.backLinkTarget): void {
+        if (target?.length) {
+            if (this.backLinkExtras) {
+                this.router.navigate(target, this.backLinkExtras());
+            } else {
+                this.router.navigate(target);
+            }
         }
     }
 }
