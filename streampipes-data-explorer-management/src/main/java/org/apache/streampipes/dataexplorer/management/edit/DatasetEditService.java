@@ -40,6 +40,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Changes individual stored events of a dataset: single values, whole rows, and text within one column.
@@ -257,7 +258,8 @@ public final class DatasetEditService {
 
   /**
    * Every stored property of an event is carried over, also one that the schema of the dataset does not list,
-   * because the old events are removed as a whole.
+   * because the old events are removed as a whole. An event without any value to carry over cannot be written
+   * again; it stays as it is, and so does every event of the old value that shares its timestamp.
    */
   private long moveDimensionValue(DatasetEditBackend storage,
                                   DatasetMetadata dataset,
@@ -268,6 +270,7 @@ public final class DatasetEditService {
     var query = eventsOf(request, source).select(ALL_COLUMNS).build();
     var pending = new ArrayList<DatasetRowUpdate>();
     long[] state = {0, Long.MAX_VALUE, Long.MIN_VALUE};
+    var kept = new TreeSet<Long>();
     forEachRow(dataset, query, row -> {
       Map<String, Object> values = new LinkedHashMap<>();
       for (var name : row.columns()) {
@@ -277,6 +280,7 @@ public final class DatasetEditService {
         }
       }
       if (values.isEmpty()) {
+        kept.add(row.timestamp());
         return;
       }
       var key = row.key(columns);
@@ -295,7 +299,17 @@ public final class DatasetEditService {
       storage.upsertRows(dataset, pending);
     }
     if (state[0] > 0) {
-      storage.deleteByDimensions(dataset, Map.of(request.column(), source), state[1], state[2]);
+      var old = Map.of(request.column(), source);
+      long start = state[1];
+      for (long timestamp : kept.subSet(state[1], true, state[2], true)) {
+        if (timestamp > start) {
+          storage.deleteByDimensions(dataset, old, start, timestamp - 1);
+        }
+        start = timestamp + 1;
+      }
+      if (start <= state[2]) {
+        storage.deleteByDimensions(dataset, old, start, state[2]);
+      }
     }
     return state[0];
   }

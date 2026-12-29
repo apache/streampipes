@@ -61,6 +61,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -313,6 +314,24 @@ class DatasetEditServiceTest {
     assertEquals(Map.of("legacy", "kept", "state", "run"), moved.get(0).values());
     assertEquals(Map.of("legacy", "only legacy"), moved.get(1).values());
     verify(editBackend).deleteByDimensions(dataset, Map.of("machine", "m1"), 100L, 200L);
+  }
+
+  @Test
+  void dimensionReplacementKeepsEventsThatHaveNoValueToCarryOver() {
+    when(administration.dimensionValues(dataset, List.of("machine"))).thenReturn(Map.of("machine", List.of("m1")));
+    answerQueries(spec -> isAggregation(spec)
+        ? List.of(new QueryBatch(List.of("time", "max", "min"), Map.of(), List.of(Arrays.asList(0L, 4.0, 1.0))))
+        : List.of(new QueryBatch(List.of("time", "machine", "state"), Map.of(), List.of(
+            Arrays.asList(50L, "m1", null), Arrays.asList(100L, "m1", "run"), Arrays.asList(200L, "m1", null),
+            Arrays.asList(300L, "m1", "stop")))));
+
+    var result = service.replace(dataset, new DatasetReplaceRequest("machine", "m1", "m2", true, true, null, null), false);
+
+    assertEquals(2, result.changedRows());
+    assertEquals(2, capturedUpserts().size());
+    verify(editBackend).deleteByDimensions(dataset, Map.of("machine", "m1"), 100L, 199L);
+    verify(editBackend).deleteByDimensions(dataset, Map.of("machine", "m1"), 201L, 300L);
+    verify(editBackend, times(2)).deleteByDimensions(any(), any(), anyLong(), anyLong());
   }
 
   @Test

@@ -201,10 +201,12 @@ export class DatasetDetailsEventsComponent
         const oldest = this.rows[this.rows.length - 1].key.timestamp;
         const generation = this.loadGeneration;
         this.loadingOlder = true;
+        this.loadFailed = false;
         this.query(oldest + 1)
             .pipe(finalize(() => this.finishLoading(generation, true)))
             .subscribe(result => {
-                if (generation !== this.loadGeneration) {
+                // A failed request keeps the button, so the page can be retried.
+                if (generation !== this.loadGeneration || this.loadFailed) {
                     return;
                 }
                 const older = toDataRows(result, this.columns);
@@ -226,7 +228,8 @@ export class DatasetDetailsEventsComponent
         this.query(timestamp)
             .pipe(finalize(() => this.finishLoading(generation, true)))
             .subscribe(result => {
-                if (generation !== this.loadGeneration) {
+                // A failed request keeps the button, so the page can be retried.
+                if (generation !== this.loadGeneration || this.loadFailed) {
                     return;
                 }
                 const older = toDataRows(result, this.columns);
