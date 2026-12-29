@@ -92,6 +92,13 @@ export class DatasetReplaceDialogComponent implements OnInit {
     @Input()
     endDate?: number;
 
+    /** Properties that the storage holds differently than the schema says. */
+    @Input()
+    storageMismatches: string[] = [];
+
+    /** The user chose to replace although storage and schema do not match. */
+    ignoreStorageMismatch = false;
+
     step: ReplaceStep = 'input';
     column = '';
     search = '';
@@ -159,6 +166,25 @@ export class DatasetReplaceDialogComponent implements OnInit {
         return this.columns.find(column => column.name === this.column);
     }
 
+    get hasStorageMismatch(): boolean {
+        return this.storageMismatches.length > 0;
+    }
+
+    get storageMismatchText(): string {
+        return this.translateService.instant(
+            'These properties are stored differently than the schema says: {{properties}}. A change can also affect events that are not shown here.',
+            { properties: this.storageMismatches.join(', ') },
+        );
+    }
+
+    get canReplace(): boolean {
+        return (
+            !this.busy &&
+            !!this.preview?.matches &&
+            (!this.hasStorageMismatch || this.ignoreStorageMismatch)
+        );
+    }
+
     get canPreview(): boolean {
         return !!this.column && this.search !== '' && !this.busy;
     }
@@ -188,17 +214,22 @@ export class DatasetReplaceDialogComponent implements OnInit {
     backToInput(): void {
         this.step = 'input';
         this.preview = null;
+        this.ignoreStorageMismatch = false;
         this.errorMessage = '';
     }
 
     replace(): void {
-        if (this.busy || !this.preview?.matches) {
+        if (!this.canReplace) {
             return;
         }
         this.busy = true;
         this.errorMessage = '';
         this.datalakeRestService
-            .replaceDatasetValues(this.datasetId, this.request())
+            .replaceDatasetValues(
+                this.datasetId,
+                this.request(),
+                this.hasStorageMismatch && this.ignoreStorageMismatch,
+            )
             .pipe(finalize(() => (this.busy = false)))
             .subscribe({
                 next: result => {

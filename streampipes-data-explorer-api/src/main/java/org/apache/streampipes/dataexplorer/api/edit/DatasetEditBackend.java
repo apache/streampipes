@@ -32,6 +32,15 @@ import java.util.Set;
 public interface DatasetEditBackend {
 
   /**
+   * Names the properties that the storage holds in another role than the schema of the dataset says: a stored
+   * identifying property that is not among the given dimensions, or one of the dimensions that is stored as a
+   * plain value. Events of such a dataset cannot be addressed exactly, so a change can affect other events too.
+   *
+   * @param dimensions the dimension properties of the dataset according to its schema
+   */
+  List<String> identityConflicts(DatasetMetadata dataset, List<String> dimensions);
+
+  /**
    * Returns those of the given keys that identify a stored event. Each key must carry every dimension property of
    * the dataset, with {@code null} for a dimension the event does not have.
    */

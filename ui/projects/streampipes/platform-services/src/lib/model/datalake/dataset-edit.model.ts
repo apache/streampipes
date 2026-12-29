@@ -35,10 +35,17 @@ export interface DatasetRowUpdate {
 export interface DatasetEditCapabilities {
     supported: boolean;
     maxRowsPerRequest: number;
+    /**
+     * Properties that the storage holds in another role than the schema says.
+     * If there are any, a change can affect more events than the ones it
+     * names and is only made with ignoreStorageMismatch.
+     */
+    storageMismatches?: string[];
 }
 
 export interface DatasetChangedRows {
     changedRows: number;
+    storageMismatchIgnored?: boolean;
 }
 
 export interface DatasetReplaceRequest {

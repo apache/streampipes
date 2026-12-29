@@ -30,6 +30,7 @@ import org.apache.streampipes.dataexplorer.api.edit.DatasetRowKey;
 import org.apache.streampipes.dataexplorer.api.edit.DatasetRowUpdate;
 import org.apache.streampipes.dataexplorer.api.query.QueryExecutionException;
 import org.apache.streampipes.dataexplorer.management.edit.DatasetChangedRows;
+import org.apache.streampipes.dataexplorer.management.edit.DatasetEditCapabilities;
 import org.apache.streampipes.dataexplorer.management.edit.DatasetEditService;
 import org.apache.streampipes.dataexplorer.management.edit.DatasetReplacePreview;
 import org.apache.streampipes.dataexplorer.management.edit.DatasetReplaceRequest;
@@ -114,26 +115,49 @@ class DatasetEditResourceTest {
   @Test
   void updateDelegatesAndRecordsTheNumberOfRowsWithoutTheirValues() {
     var updates = List.of(new DatasetRowUpdate(new DatasetRowKey(1L, Map.of()), Map.of("temp", 1.0)));
-    when(editService.updateRows(dataset, updates)).thenReturn(1);
+    when(editService.updateRows(dataset, updates, false)).thenReturn(new DatasetChangedRows(1, false));
 
-    var response = resource.updateRows(ID, new DatasetEditResource.RowUpdatesRequest(updates));
+    var response = resource.updateRows(ID, new DatasetEditResource.RowUpdatesRequest(updates), false);
 
     assertEquals(HttpStatus.OK, response.getStatusCode());
-    assertEquals(new DatasetChangedRows(1), response.getBody());
+    assertEquals(new DatasetChangedRows(1, false), response.getBody());
     verify(auditService).record(StandardAuditEvents.DATASET_ROWS_UPDATE, AuditOutcome.SUCCEEDED, SID, ID,
-        new DatasetRowsUpdatedDetails(1));
+        new DatasetRowsUpdatedDetails(1, false));
   }
 
   @Test
   void deletionDelegatesAndIsAudited() {
     var keys = List.of(new DatasetRowKey(1L, Map.of()), new DatasetRowKey(2L, Map.of()));
-    when(editService.deleteRows(dataset, keys)).thenReturn(2);
+    when(editService.deleteRows(dataset, keys, false)).thenReturn(new DatasetChangedRows(2, false));
 
-    var response = resource.deleteRows(ID, new DatasetEditResource.RowDeletionsRequest(keys));
+    var response = resource.deleteRows(ID, new DatasetEditResource.RowDeletionsRequest(keys), false);
 
     assertEquals(HttpStatus.OK, response.getStatusCode());
     verify(auditService).record(StandardAuditEvents.DATASET_ROWS_DELETE, AuditOutcome.SUCCEEDED, SID, ID,
-        new DatasetRowsDeletedDetails(2));
+        new DatasetRowsDeletedDetails(2, false));
+  }
+
+  @Test
+  void changeDespiteMismatchingStorageNeedsTheExplicitRequestAndIsAuditedAsSuch() {
+    var keys = List.of(new DatasetRowKey(1L, Map.of()));
+    when(editService.deleteRows(dataset, keys, false)).thenThrow(new IllegalArgumentException("do not match"));
+    when(editService.deleteRows(dataset, keys, true)).thenReturn(new DatasetChangedRows(1, true));
+
+    var refused = resource.deleteRows(ID, new DatasetEditResource.RowDeletionsRequest(keys), false);
+    assertEquals(HttpStatus.BAD_REQUEST, refused.getStatusCode());
+    verifyNoInteractions(auditService);
+
+    var response = resource.deleteRows(ID, new DatasetEditResource.RowDeletionsRequest(keys), true);
+    assertEquals(new DatasetChangedRows(1, true), response.getBody());
+    verify(auditService).record(StandardAuditEvents.DATASET_ROWS_DELETE, AuditOutcome.SUCCEEDED, SID, ID,
+        new DatasetRowsDeletedDetails(1, true));
+  }
+
+  @Test
+  void capabilitiesNameThePropertiesThatTheStorageHoldsDifferently() {
+    var capabilities = new DatasetEditCapabilities(true, 1000, List.of("line"));
+    when(editService.capabilities(dataset)).thenReturn(capabilities);
+    assertEquals(capabilities, resource.getCapabilities(ID).getBody());
   }
 
   @Test
@@ -141,37 +165,38 @@ class DatasetEditResourceTest {
     var request = new DatasetReplaceRequest("state", "a", "b", false, true, null, null);
     when(editService.previewReplace(dataset, request))
         .thenReturn(new DatasetReplacePreview(3, false, false, List.of()));
-    when(editService.replace(dataset, request)).thenReturn(new DatasetChangedRows(3));
+    when(editService.replace(dataset, request, false)).thenReturn(new DatasetChangedRows(3, false));
 
     assertEquals(HttpStatus.OK, resource.previewReplace(ID, request).getStatusCode());
     verifyNoInteractions(auditService);
 
-    var response = resource.replace(ID, request);
-    assertEquals(new DatasetChangedRows(3), response.getBody());
+    var response = resource.replace(ID, request, false);
+    assertEquals(new DatasetChangedRows(3, false), response.getBody());
     verify(auditService).record(StandardAuditEvents.DATASET_VALUES_REPLACE, AuditOutcome.SUCCEEDED, SID, ID,
-        new DatasetValuesReplacedDetails("state", 3));
+        new DatasetValuesReplacedDetails("state", 3, false));
   }
 
   @Test
   void invalidRequestsAreBadRequestsAndNotAudited() {
     var keys = List.of(new DatasetRowKey(1L, Map.of("unknown", "x")));
-    when(editService.deleteRows(dataset, keys)).thenThrow(new IllegalArgumentException("not a dimension"));
+    when(editService.deleteRows(dataset, keys, false)).thenThrow(new IllegalArgumentException("not a dimension"));
     var request = new DatasetReplaceRequest("state", "a", "b", false, true, null, null);
-    when(editService.replace(dataset, request)).thenThrow(new UnsupportedOperationException("not supported"));
+    when(editService.replace(dataset, request, false)).thenThrow(new UnsupportedOperationException("not supported"));
 
-    var response = resource.deleteRows(ID, new DatasetEditResource.RowDeletionsRequest(keys));
+    var response = resource.deleteRows(ID, new DatasetEditResource.RowDeletionsRequest(keys), false);
     assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
     assertNotNull(response.getBody());
-    assertEquals(HttpStatus.BAD_REQUEST, resource.replace(ID, request).getStatusCode());
+    assertEquals(HttpStatus.BAD_REQUEST, resource.replace(ID, request, false).getStatusCode());
     verifyNoInteractions(auditService);
   }
 
   @Test
   void storageFailuresAreServerErrorsAndNotAudited() {
     var updates = List.of(new DatasetRowUpdate(new DatasetRowKey(1L, Map.of()), Map.of("temp", 1.0)));
-    when(editService.updateRows(dataset, updates)).thenThrow(new QueryExecutionException("field type conflict"));
+    when(editService.updateRows(dataset, updates, false))
+        .thenThrow(new QueryExecutionException("field type conflict"));
 
-    var response = resource.updateRows(ID, new DatasetEditResource.RowUpdatesRequest(updates));
+    var response = resource.updateRows(ID, new DatasetEditResource.RowUpdatesRequest(updates), false);
 
     assertTrue(response.getStatusCode().is5xxServerError());
     verifyNoInteractions(auditService);
@@ -181,7 +206,7 @@ class DatasetEditResourceTest {
   void unknownDatasetIsNotFound() {
     when(management.resolve("gone")).thenReturn(Optional.empty());
     var error = assertThrows(SpMessageException.class,
-        () -> resource.deleteRows("gone", new DatasetEditResource.RowDeletionsRequest(List.of())));
+        () -> resource.deleteRows("gone", new DatasetEditResource.RowDeletionsRequest(List.of()), false));
     assertEquals(HttpStatus.NOT_FOUND, error.getStatus());
     verifyNoInteractions(editService);
   }

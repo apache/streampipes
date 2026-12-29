@@ -383,6 +383,41 @@ export class DatasetUtils {
         ).its('body');
     }
 
+    /**
+     * Changes the scope of a property in the schema only. The stored events
+     * keep their layout, so the storage does not match the schema afterwards.
+     */
+    public static changeSchemaPropertyScope(
+        datasetName: string,
+        runtimeName: string,
+        propertyScope: string,
+    ) {
+        return this.getDataset(datasetName).then((dataset: any) => {
+            dataset.eventSchema.eventProperties
+                .filter(property => property.runtimeName === runtimeName)
+                .forEach(property => (property.propertyScope = propertyScope));
+            return this.authenticatedRequest(
+                'PUT',
+                `/streampipes-backend/api/v4/datalake/measure/${encodeURIComponent(dataset.elementId)}`,
+                dataset,
+            );
+        });
+    }
+
+    /** Changes stored events through the REST API without failing on an error status. */
+    public static requestDeleteDataRows(
+        datasetName: string,
+        keys: { timestamp: number; dimensions: Record<string, string> }[],
+        ignoreStorageMismatch = false,
+    ): Cypress.Chainable<Cypress.Response<any>> {
+        return this.authenticatedRequest(
+            'POST',
+            `/streampipes-backend/api/v4/datalake/measurements/${encodeURIComponent(datasetName)}/rows/delete?ignoreStorageMismatch=${ignoreStorageMismatch}`,
+            { keys },
+            false,
+        );
+    }
+
     /** Requests the data of a dataset without failing on an error status. */
     public static requestDatasetData(
         datasetIdOrName: string,
@@ -433,6 +468,23 @@ export class DatasetUtils {
             cy.request({
                 method: 'GET',
                 url,
+                auth: { bearer: win.localStorage.getItem('auth-token') },
+                failOnStatusCode,
+            }),
+        );
+    }
+
+    private static authenticatedRequest(
+        method: string,
+        url: string,
+        body: unknown,
+        failOnStatusCode = true,
+    ): Cypress.Chainable<Cypress.Response<any>> {
+        return cy.window().then(win =>
+            cy.request({
+                method,
+                url,
+                body,
                 auth: { bearer: win.localStorage.getItem('auth-token') },
                 failOnStatusCode,
             }),
@@ -529,6 +581,13 @@ export class DatasetUtils {
             DatasetBtns.replaceWholeValueMode().check();
         }
         DatasetBtns.replacePreview().click();
+    }
+
+    /** Saves on a dataset whose storage does not match the schema: the change has to be confirmed. */
+    public static saveDataChangesDespiteStorageMismatch() {
+        DatasetBtns.dataSaveChanges().click();
+        SharedBtns.confirmDialogConfirmBtn().click();
+        DatasetBtns.dataSaveChanges().should('be.disabled');
     }
 
     public static confirmReplaceValues() {

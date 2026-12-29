@@ -149,6 +149,8 @@ export class DatasetDetailsEventsComponent
 
     /** The user may write this dataset type and the storage can edit rows. */
     canEdit = false;
+    /** Properties that the storage holds differently than the schema says. */
+    storageMismatches: string[] = [];
     private maxRowsPerRequest = 1000;
     saving = false;
     errorMessage = '';
@@ -353,6 +355,7 @@ export class DatasetDetailsEventsComponent
             .pipe(catchError(() => of(null)))
             .subscribe(capabilities => {
                 this.canEdit = !!capabilities?.supported;
+                this.storageMismatches = capabilities?.storageMismatches ?? [];
                 this.maxRowsPerRequest =
                     capabilities?.maxRowsPerRequest ?? this.maxRowsPerRequest;
             });
@@ -376,18 +379,52 @@ export class DatasetDetailsEventsComponent
             this.errorMessage = this.tooManyRows();
             return;
         }
+        if (!this.hasStorageMismatch) {
+            this.sendChanges();
+            return;
+        }
+        const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+            width: '500px',
+            data: {
+                title: this.translateService.instant('Change the data anyway?'),
+                subtitle: this.storageMismatchText,
+                cancelTitle: this.translateService.instant('Cancel'),
+                confirmTitle: this.translateService.instant('Change data'),
+            },
+        });
+        dialogRef.afterClosed().subscribe(result => {
+            if (result === 'confirm') {
+                this.sendChanges();
+            }
+        });
+    }
+
+    private sendChanges(): void {
         this.saving = true;
         this.errorMessage = '';
         this.datalakeRestService
             .updateDatasetRows(
                 this.dataset.elementId,
                 this.edits.updates(this.rows),
+                this.hasStorageMismatch,
             )
             .pipe(finalize(() => (this.saving = false)))
             .subscribe({
                 next: () => this.edits.applySavedChanges(this.rows),
                 error: error => (this.errorMessage = this.describe(error)),
             });
+    }
+
+    get hasStorageMismatch(): boolean {
+        return this.storageMismatches.length > 0;
+    }
+
+    /** Says why a change can reach further than the events it names. */
+    get storageMismatchText(): string {
+        return this.translateService.instant(
+            'These properties are stored differently than the schema says: {{properties}}. A change can also affect events that are not shown here.',
+            { properties: this.storageMismatches.join(', ') },
+        );
     }
 
     deleteSelectedRows(): void {
@@ -406,9 +443,11 @@ export class DatasetDetailsEventsComponent
                     'Delete {{count}} selected rows?',
                     { count: selected.length },
                 ),
-                subtitle: this.translateService.instant(
-                    'This operation cannot be undone.',
-                ),
+                subtitle: this.hasStorageMismatch
+                    ? this.storageMismatchText
+                    : this.translateService.instant(
+                          'This operation cannot be undone.',
+                      ),
                 cancelTitle: this.translateService.instant('Cancel'),
                 confirmTitle: this.translateService.instant('Delete rows'),
             },
@@ -423,6 +462,7 @@ export class DatasetDetailsEventsComponent
                 .deleteDatasetRows(
                     this.dataset.elementId,
                     selected.map(row => row.key),
+                    this.hasStorageMismatch,
                 )
                 .pipe(finalize(() => (this.saving = false)))
                 .subscribe({
@@ -466,6 +506,7 @@ export class DatasetDetailsEventsComponent
                 data: {
                     datasetId: this.dataset.elementId,
                     columns: this.replaceableColumns,
+                    storageMismatches: this.storageMismatches,
                     startDate: this.timeRangeActive
                         ? this.timeSettings.startTime
                         : undefined,

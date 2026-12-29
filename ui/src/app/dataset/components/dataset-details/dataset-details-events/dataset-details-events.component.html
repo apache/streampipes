@@ -74,6 +74,17 @@
                 </div>
             </sp-secondary-toolbar>
 
+            @if (canEdit && hasStorageMismatch) {
+                <sp-alert-banner
+                    type="warning"
+                    [title]="
+                        'The stored events do not match the schema of this dataset.'
+                            | translate
+                    "
+                    [description]="storageMismatchText"
+                    data-cy="dataset-data-storage-mismatch"
+                ></sp-alert-banner>
+            }
             @if (errorMessage) {
                 <sp-alert-banner
                     type="error"

@@ -38,7 +38,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -60,6 +62,20 @@ public final class InfluxEditBackend implements DatasetEditBackend {
   public InfluxEditBackend(String database, Supplier<InfluxDB> clients) {
     this.database = database;
     this.clients = clients;
+  }
+
+  /** A point is identified by its tags, so the tag keys have to be exactly the dimensions of the schema. */
+  @Override
+  public List<String> identityConflicts(DatasetMetadata dataset, List<String> dimensions) {
+    try (var client = clients.get()) {
+      var conflicts = new TreeSet<String>();
+      var tags = firstColumn(query(client,
+          new Query("SHOW TAG KEYS FROM " + InfluxQueryIdentifiers.quoted(dataset.getStorageName()), database)));
+      tags.stream().filter(tag -> !dimensions.contains(tag)).forEach(conflicts::add);
+      var fields = fieldTypes(client, dataset).keySet();
+      dimensions.stream().filter(fields::contains).forEach(conflicts::add);
+      return List.copyOf(conflicts);
+    }
   }
 
   @Override
@@ -226,19 +242,30 @@ public final class InfluxEditBackend implements DatasetEditBackend {
     var result = query(client,
         new Query("SHOW FIELD KEYS FROM " + InfluxQueryIdentifiers.quoted(dataset.getStorageName()), database));
     Map<String, String> types = new HashMap<>();
-    if (result.getResults() != null) {
-      for (var statement : result.getResults()) {
-        if (statement.getSeries() == null) {
-          continue;
-        }
-        for (var series : statement.getSeries()) {
-          if (series.getValues() != null) {
-            series.getValues().forEach(row -> types.putIfAbsent(String.valueOf(row.get(0)), String.valueOf(row.get(1))));
-          }
+    forEachRow(result, row -> types.putIfAbsent(String.valueOf(row.get(0)), String.valueOf(row.get(1))));
+    return types;
+  }
+
+  private List<String> firstColumn(QueryResult result) {
+    var values = new ArrayList<String>();
+    forEachRow(result, row -> values.add(String.valueOf(row.get(0))));
+    return values;
+  }
+
+  private void forEachRow(QueryResult result, Consumer<List<Object>> consumer) {
+    if (result.getResults() == null) {
+      return;
+    }
+    for (var statement : result.getResults()) {
+      if (statement.getSeries() == null) {
+        continue;
+      }
+      for (var series : statement.getSeries()) {
+        if (series.getValues() != null) {
+          series.getValues().forEach(consumer);
         }
       }
     }
-    return types;
   }
 
   private BatchPoints.Builder newBatch() {

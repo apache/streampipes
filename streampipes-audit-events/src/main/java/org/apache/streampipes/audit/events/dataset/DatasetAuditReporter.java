@@ -57,19 +57,23 @@ public final class DatasetAuditReporter {
         new DatasetDataDeletedDetails(startDate, endDate));
   }
 
-  public void rowsUpdated(String actor, String datasetId, int rows) {
+  public void rowsUpdated(String actor, String datasetId, long rows, boolean storageMismatchIgnored) {
     auditService.record(StandardAuditEvents.DATASET_ROWS_UPDATE, AuditOutcome.SUCCEEDED, actor, datasetId,
-        new DatasetRowsUpdatedDetails(rows));
+        new DatasetRowsUpdatedDetails(rows, storageMismatchIgnored));
   }
 
-  public void rowsDeleted(String actor, String datasetId, int rows) {
+  public void rowsDeleted(String actor, String datasetId, long rows, boolean storageMismatchIgnored) {
     auditService.record(StandardAuditEvents.DATASET_ROWS_DELETE, AuditOutcome.SUCCEEDED, actor, datasetId,
-        new DatasetRowsDeletedDetails(rows));
+        new DatasetRowsDeletedDetails(rows, storageMismatchIgnored));
   }
 
-  public void valuesReplaced(String actor, String datasetId, String column, long rows) {
+  public void valuesReplaced(String actor,
+                             String datasetId,
+                             String column,
+                             long rows,
+                             boolean storageMismatchIgnored) {
     auditService.record(StandardAuditEvents.DATASET_VALUES_REPLACE, AuditOutcome.SUCCEEDED, actor, datasetId,
-        new DatasetValuesReplacedDetails(column, rows));
+        new DatasetValuesReplacedDetails(column, rows, storageMismatchIgnored));
   }
 
   public void dataTruncated(String actor, String datasetId) {

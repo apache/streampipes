@@ -20,6 +20,10 @@ package org.apache.streampipes.audit.events.dataset;
 
 import org.apache.streampipes.audit.api.AuditDetails;
 
-/** Stores how many individually selected stored events were deleted. */
-public record DatasetRowsDeletedDetails(int rows) implements AuditDetails {
+/**
+ * Stores how many individually selected stored events were deleted.
+ *
+ * @param storageMismatchIgnored the deletion was made although the stored events did not match the schema
+ */
+public record DatasetRowsDeletedDetails(long rows, boolean storageMismatchIgnored) implements AuditDetails {
 }

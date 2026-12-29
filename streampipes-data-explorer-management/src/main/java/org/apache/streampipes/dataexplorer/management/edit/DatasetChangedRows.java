@@ -18,5 +18,9 @@
 
 package org.apache.streampipes.dataexplorer.management.edit;
 
-public record DatasetChangedRows(long changedRows) {
+/**
+ * @param changedRows            number of changed events
+ * @param storageMismatchIgnored true if the change was made although the stored events do not match the schema
+ */
+public record DatasetChangedRows(long changedRows, boolean storageMismatchIgnored) {
 }

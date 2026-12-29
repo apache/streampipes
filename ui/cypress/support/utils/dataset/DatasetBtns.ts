@@ -323,6 +323,26 @@ export class DatasetBtns {
         });
     }
 
+    public static dataStorageMismatch() {
+        return cy.dataCy('dataset-data-storage-mismatch', { timeout: 10000 });
+    }
+
+    public static dataError() {
+        return cy.dataCy('dataset-data-error', { timeout: 10000 });
+    }
+
+    public static replaceStorageMismatch() {
+        return cy.dataCy('dataset-replace-storage-mismatch', {
+            timeout: 10000,
+        });
+    }
+
+    public static replaceIgnoreStorageMismatch() {
+        return cy.get('[data-cy="dataset-replace-ignore-mismatch"] input', {
+            timeout: 10000,
+        });
+    }
+
     public static replaceColumn() {
         return cy.dataCy('dataset-replace-column', { timeout: 10000 });
     }

@@ -289,24 +289,31 @@ export class DatalakeRestService {
     /**
      * Overwrites measurement values of single stored events. Values that
      * are not listed keep their stored value.
+     *
+     * @param ignoreStorageMismatch change the data although the stored events
+     * do not match the schema (see DatasetEditCapabilities.storageMismatches)
      */
     updateDatasetRows(
         datasetId: string,
         updates: DatasetRowUpdate[],
+        ignoreStorageMismatch = false,
     ): Observable<DatasetChangedRows> {
         return this.http.put<DatasetChangedRows>(
             this.datasetRowsUrl(datasetId),
             { updates },
+            { params: this.mismatchParams(ignoreStorageMismatch) },
         );
     }
 
     deleteDatasetRows(
         datasetId: string,
         keys: DatasetRowKey[],
+        ignoreStorageMismatch = false,
     ): Observable<DatasetChangedRows> {
         return this.http.post<DatasetChangedRows>(
             `${this.datasetRowsUrl(datasetId)}/delete`,
             { keys },
+            { params: this.mismatchParams(ignoreStorageMismatch) },
         );
     }
 
@@ -323,11 +330,19 @@ export class DatalakeRestService {
     replaceDatasetValues(
         datasetId: string,
         request: DatasetReplaceRequest,
+        ignoreStorageMismatch = false,
     ): Observable<DatasetChangedRows> {
         return this.http.post<DatasetChangedRows>(
             `${this.datasetRowsUrl(datasetId)}/replace`,
             request,
+            { params: this.mismatchParams(ignoreStorageMismatch) },
         );
+    }
+
+    private mismatchParams(ignoreStorageMismatch: boolean): HttpParams {
+        return ignoreStorageMismatch
+            ? new HttpParams().set('ignoreStorageMismatch', 'true')
+            : new HttpParams();
     }
 
     private datasetRowsUrl(datasetId: string): string {

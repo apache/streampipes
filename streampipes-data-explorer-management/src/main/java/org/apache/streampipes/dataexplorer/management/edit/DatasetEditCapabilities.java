@@ -18,9 +18,14 @@
 
 package org.apache.streampipes.dataexplorer.management.edit;
 
+import java.util.List;
+
 /**
  * @param supported         true if the configured storage can change individual events
  * @param maxRowsPerRequest upper bound of rows in one update or delete request
+ * @param storageMismatches properties that the storage holds in another role than the schema of the dataset says;
+ *                          if there are any, a change can affect more events than the ones it names and is only
+ *                          made on explicit request
  */
-public record DatasetEditCapabilities(boolean supported, int maxRowsPerRequest) {
+public record DatasetEditCapabilities(boolean supported, int maxRowsPerRequest, List<String> storageMismatches) {
 }

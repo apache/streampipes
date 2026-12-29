@@ -126,6 +126,24 @@ class InfluxEditBackendTest {
   }
 
   @Test
+  void storedTagsAndFieldsThatContradictTheDimensionsOfTheSchemaAreNamed() {
+    when(client.query(any(Query.class))).thenAnswer(invocation -> {
+      Query query = invocation.getArgument(0);
+      return query.getCommand().startsWith("SHOW TAG KEYS")
+          ? rows(List.of("machine"), List.of("line"))
+          : rows(List.of("temp", "float"), List.of("site", "string"));
+    });
+
+    // line is a stored tag that is no dimension; site is a dimension that is stored as a field.
+    assertEquals(List.of("line", "site"), backend.identityConflicts(dataset(), List.of("machine", "site", "unused")));
+    assertEquals(List.of(), backend.identityConflicts(dataset(), List.of("machine", "line", "unused")));
+
+    var query = ArgumentCaptor.forClass(Query.class);
+    verify(client, times(4)).query(query.capture());
+    assertEquals("SHOW TAG KEYS FROM \"machine\"", query.getAllValues().getFirst().getCommand());
+  }
+
+  @Test
   void incompleteAnswerToTheExistenceCheckIsAnError() {
     when(client.query(any(Query.class))).thenReturn(new QueryResult());
     assertThrows(QueryExecutionException.class, () -> backend.existingRows(dataset(), List.of(key(1L))));
@@ -221,6 +239,17 @@ class InfluxEditBackendTest {
     var result = new QueryResult();
     result.setResults(List.of(statement));
     when(client.query(any(Query.class))).thenReturn(result);
+  }
+
+  @SafeVarargs
+  private static QueryResult rows(List<Object>... values) {
+    var series = new QueryResult.Series();
+    series.setValues(List.of(values));
+    var statement = new QueryResult.Result();
+    statement.setSeries(List.of(series));
+    var result = new QueryResult();
+    result.setResults(List.of(statement));
+    return result;
   }
 
   private static DatasetRowKey key(long timestamp, String... dimensions) {

@@ -68,8 +68,11 @@ public final class DatasetEditService {
     this.backend = backend;
   }
 
-  public DatasetEditCapabilities capabilities() {
-    return new DatasetEditCapabilities(backend.isPresent(), MAX_ROWS_PER_REQUEST);
+  public DatasetEditCapabilities capabilities(DatasetMetadata dataset) {
+    var mismatches = backend
+        .map(storage -> storage.identityConflicts(dataset, new DatasetEditColumns(dataset).dimensions()))
+        .orElse(List.of());
+    return new DatasetEditCapabilities(backend.isPresent(), MAX_ROWS_PER_REQUEST, mismatches);
   }
 
   /**
@@ -77,9 +80,11 @@ public final class DatasetEditService {
    * changed here. Nothing is written when one of the events does not exist any more, because the storage would
    * create an event that only holds the changed values.
    *
-   * @return the number of changed events
+   * @param ignoreStorageMismatch make the change although the stored events do not match the schema
    */
-  public int updateRows(DatasetMetadata dataset, List<DatasetRowUpdate> updates) {
+  public DatasetChangedRows updateRows(DatasetMetadata dataset,
+                                       List<DatasetRowUpdate> updates,
+                                       boolean ignoreStorageMismatch) {
     var storage = requireBackend();
     requireRowCount(updates == null ? 0 : updates.size());
     var columns = new DatasetEditColumns(dataset);
@@ -92,6 +97,7 @@ public final class DatasetEditService {
       update.values().forEach((name, value) -> values.put(name, columns.coerce(name, value)));
       normalized.add(new DatasetRowUpdate(columns.completeKey(update.key()), values));
     }
+    boolean mismatch = hasIgnoredStorageMismatch(storage, dataset, columns, ignoreStorageMismatch);
     var keys = normalized.stream().map(DatasetRowUpdate::key).toList();
     var existing = storage.existingRows(dataset, keys);
     long missing = keys.stream().filter(key -> !existing.contains(key)).count();
@@ -100,21 +106,25 @@ public final class DatasetEditService {
           "%d of the changed events do not exist any more. Reload the data and try again.".formatted(missing));
     }
     storage.upsertRows(dataset, normalized);
-    return normalized.size();
+    return new DatasetChangedRows(normalized.size(), mismatch);
   }
 
   /**
    * Removes single events.
    *
+   * @param ignoreStorageMismatch delete although the stored events do not match the schema
    * @return the number of requested deletions; a key without a stored event is not an error
    */
-  public int deleteRows(DatasetMetadata dataset, List<DatasetRowKey> keys) {
+  public DatasetChangedRows deleteRows(DatasetMetadata dataset,
+                                       List<DatasetRowKey> keys,
+                                       boolean ignoreStorageMismatch) {
     var storage = requireBackend();
     requireRowCount(keys == null ? 0 : keys.size());
     var columns = new DatasetEditColumns(dataset);
     var normalized = keys.stream().map(columns::completeKey).toList();
+    boolean mismatch = hasIgnoredStorageMismatch(storage, dataset, columns, ignoreStorageMismatch);
     storage.deleteRows(dataset, normalized);
-    return normalized.size();
+    return new DatasetChangedRows(normalized.size(), mismatch);
   }
 
   public DatasetReplacePreview previewReplace(DatasetMetadata dataset, DatasetReplaceRequest request) {
@@ -154,13 +164,43 @@ public final class DatasetEditService {
     return new DatasetReplacePreview(matches, false, false, samples);
   }
 
-  public DatasetChangedRows replace(DatasetMetadata dataset, DatasetReplaceRequest request) {
+  /**
+   * @param ignoreStorageMismatch replace although the stored events do not match the schema
+   */
+  public DatasetChangedRows replace(DatasetMetadata dataset,
+                                    DatasetReplaceRequest request,
+                                    boolean ignoreStorageMismatch) {
     var storage = requireBackend();
     var columns = new DatasetEditColumns(dataset);
     var replacement = new DatasetTextReplacement(columns, request);
-    return new DatasetChangedRows(columns.isDimension(request.column())
+    boolean mismatch = hasIgnoredStorageMismatch(storage, dataset, columns, ignoreStorageMismatch);
+    long changed = columns.isDimension(request.column())
         ? replaceDimension(storage, dataset, columns, request, replacement)
-        : replaceMeasurement(storage, dataset, columns, request, replacement));
+        : replaceMeasurement(storage, dataset, columns, request, replacement);
+    return new DatasetChangedRows(changed, mismatch);
+  }
+
+  /**
+   * An event is addressed by its timestamp and the dimensions of the schema. If the storage identifies events by
+   * other properties, a change reaches further than the events it names: several events are deleted or merged,
+   * or a new, incomplete event is written. Such a change is only made on explicit request.
+   *
+   * @return true if there is a mismatch that the caller chose to ignore
+   */
+  private boolean hasIgnoredStorageMismatch(DatasetEditBackend storage,
+                                            DatasetMetadata dataset,
+                                            DatasetEditColumns columns,
+                                            boolean ignoreStorageMismatch) {
+    var conflicts = storage.identityConflicts(dataset, columns.dimensions());
+    if (conflicts.isEmpty()) {
+      return false;
+    }
+    if (!ignoreStorageMismatch) {
+      throw new IllegalArgumentException(("The stored events of this dataset do not match its schema (%s), so a "
+          + "change can affect events other than the selected ones. Set ignoreStorageMismatch=true to change the "
+          + "data anyway.").formatted(String.join(", ", conflicts)));
+    }
+    return true;
   }
 
   /** Only the changed column is written back, so all other values of an event are untouched. */

@@ -20,6 +20,11 @@ package org.apache.streampipes.audit.events.dataset;
 
 import org.apache.streampipes.audit.api.AuditDetails;
 
-/** Stores the column of a search-and-replace and the number of changed events, not the replaced text. */
-public record DatasetValuesReplacedDetails(String column, long rows) implements AuditDetails {
+/**
+ * Stores the column of a search-and-replace and the number of changed events, not the replaced text.
+ *
+ * @param storageMismatchIgnored the change was made although the stored events did not match the schema
+ */
+public record DatasetValuesReplacedDetails(String column, long rows, boolean storageMismatchIgnored)
+    implements AuditDetails {
 }

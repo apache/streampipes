@@ -23,14 +23,14 @@ import org.apache.streampipes.dataexplorer.api.edit.DatasetRowKey;
 import org.apache.streampipes.dataexplorer.api.edit.DatasetRowUpdate;
 import org.apache.streampipes.dataexplorer.api.query.QueryExecutionException;
 import org.apache.streampipes.dataexplorer.management.DatasetServices;
-import org.apache.streampipes.dataexplorer.management.edit.DatasetChangedRows;
-import org.apache.streampipes.dataexplorer.management.edit.DatasetEditCapabilities;
 import org.apache.streampipes.dataexplorer.management.edit.DatasetEditService;
 import org.apache.streampipes.dataexplorer.management.edit.DatasetReplaceRequest;
 import org.apache.streampipes.model.message.Notifications;
 import org.apache.streampipes.resource.management.SpResourceManager;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
@@ -42,6 +42,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -54,6 +55,10 @@ public class DatasetEditResource extends AbstractDatasetResource {
 
   private static final Logger LOG = LoggerFactory.getLogger(DatasetEditResource.class);
   private static final String WRITE_ACCESS = "this.hasWriteAuthority() and this.hasDatasetPermission(#measurementId, 'WRITE')";
+
+  private static final String IGNORE_STORAGE_MISMATCH = "ignoreStorageMismatch";
+  private static final String IGNORE_STORAGE_MISMATCH_DESCRIPTION =
+      "make the change although the stored events do not match the schema of the dataset";
 
   private final DatasetEditService editService;
   private final DatasetAuditReporter datasetAudit;
@@ -72,22 +77,28 @@ public class DatasetEditResource extends AbstractDatasetResource {
 
   @GetMapping(path = "/capabilities", produces = MediaType.APPLICATION_JSON_VALUE)
   @PreAuthorize("this.hasReadAuthority() and this.hasDatasetPermission(#measurementId, 'READ')")
-  @Operation(summary = "Tells whether the storage supports changing individual stored events", tags = {"Data Lake"})
-  public DatasetEditCapabilities getCapabilities(@PathVariable("measurementId") String measurementId) {
-    requireDataset(measurementId);
-    return editService.capabilities();
+  @Operation(summary = "Tells whether and how safely individual stored events of the dataset can be changed",
+      tags = {"Data Lake"})
+  public ResponseEntity<?> getCapabilities(@PathVariable("measurementId") String measurementId) {
+    var dataset = requireDataset(measurementId);
+    return execute("read edit capabilities", () -> editService.capabilities(dataset));
   }
 
   @PutMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
   @PreAuthorize(WRITE_ACCESS)
   @Operation(summary = "Overwrite measurement values of single stored events", tags = {"Data Lake"})
   public ResponseEntity<?> updateRows(@PathVariable("measurementId") String measurementId,
-                                      @RequestBody RowUpdatesRequest request) {
+                                      @RequestBody RowUpdatesRequest request,
+                                      @Parameter(in = ParameterIn.QUERY,
+                                          description = IGNORE_STORAGE_MISMATCH_DESCRIPTION)
+                                      @RequestParam(value = IGNORE_STORAGE_MISMATCH, defaultValue = "false")
+                                      boolean ignoreStorageMismatch) {
     var dataset = requireDataset(measurementId);
     return execute("update rows", () -> {
-      int rows = editService.updateRows(dataset, request.updates());
-      datasetAudit.rowsUpdated(getAuthenticatedUserSid(), dataset.getElementId(), rows);
-      return new DatasetChangedRows(rows);
+      var result = editService.updateRows(dataset, request.updates(), ignoreStorageMismatch);
+      datasetAudit.rowsUpdated(getAuthenticatedUserSid(), dataset.getElementId(), result.changedRows(),
+          result.storageMismatchIgnored());
+      return result;
     });
   }
 
@@ -96,12 +107,17 @@ public class DatasetEditResource extends AbstractDatasetResource {
   @PreAuthorize(WRITE_ACCESS)
   @Operation(summary = "Delete single stored events", tags = {"Data Lake"})
   public ResponseEntity<?> deleteRows(@PathVariable("measurementId") String measurementId,
-                                      @RequestBody RowDeletionsRequest request) {
+                                      @RequestBody RowDeletionsRequest request,
+                                      @Parameter(in = ParameterIn.QUERY,
+                                          description = IGNORE_STORAGE_MISMATCH_DESCRIPTION)
+                                      @RequestParam(value = IGNORE_STORAGE_MISMATCH, defaultValue = "false")
+                                      boolean ignoreStorageMismatch) {
     var dataset = requireDataset(measurementId);
     return execute("delete rows", () -> {
-      int rows = editService.deleteRows(dataset, request.keys());
-      datasetAudit.rowsDeleted(getAuthenticatedUserSid(), dataset.getElementId(), rows);
-      return new DatasetChangedRows(rows);
+      var result = editService.deleteRows(dataset, request.keys(), ignoreStorageMismatch);
+      datasetAudit.rowsDeleted(getAuthenticatedUserSid(), dataset.getElementId(), result.changedRows(),
+          result.storageMismatchIgnored());
+      return result;
     });
   }
 
@@ -120,12 +136,16 @@ public class DatasetEditResource extends AbstractDatasetResource {
   @PreAuthorize(WRITE_ACCESS)
   @Operation(summary = "Replace text in the values of one column", tags = {"Data Lake"})
   public ResponseEntity<?> replace(@PathVariable("measurementId") String measurementId,
-                                   @RequestBody DatasetReplaceRequest request) {
+                                   @RequestBody DatasetReplaceRequest request,
+                                   @Parameter(in = ParameterIn.QUERY,
+                                       description = IGNORE_STORAGE_MISMATCH_DESCRIPTION)
+                                   @RequestParam(value = IGNORE_STORAGE_MISMATCH, defaultValue = "false")
+                                   boolean ignoreStorageMismatch) {
     var dataset = requireDataset(measurementId);
     return execute("replace", () -> {
-      var result = editService.replace(dataset, request);
+      var result = editService.replace(dataset, request, ignoreStorageMismatch);
       datasetAudit.valuesReplaced(getAuthenticatedUserSid(), dataset.getElementId(), request.column(),
-          result.changedRows());
+          result.changedRows(), result.storageMismatchIgnored());
       return result;
     });
   }

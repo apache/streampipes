@@ -20,6 +20,10 @@ package org.apache.streampipes.audit.events.dataset;
 
 import org.apache.streampipes.audit.api.AuditDetails;
 
-/** Stores how many stored events had values overwritten; the values themselves are not retained. */
-public record DatasetRowsUpdatedDetails(int rows) implements AuditDetails {
+/**
+ * Stores how many stored events had values overwritten; the values themselves are not retained.
+ *
+ * @param storageMismatchIgnored the change was made although the stored events did not match the schema
+ */
+public record DatasetRowsUpdatedDetails(long rows, boolean storageMismatchIgnored) implements AuditDetails {
 }

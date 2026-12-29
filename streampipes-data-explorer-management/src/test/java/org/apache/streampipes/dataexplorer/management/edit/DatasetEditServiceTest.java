@@ -90,8 +90,8 @@ class DatasetEditServiceTest {
     values.put("temp", "21.5");
     values.put("count", 3.0);
     values.put("state", "idle");
-    assertEquals(1, service.updateRows(dataset, List.of(new DatasetRowUpdate(new DatasetRowKey(1000L, Map.of()),
-        values))));
+    assertEquals(new DatasetChangedRows(1, false), service.updateRows(dataset,
+        List.of(new DatasetRowUpdate(new DatasetRowKey(1000L, Map.of()), values)), false));
 
     var update = capturedUpserts().getFirst();
     assertEquals(21.5, update.values().get("temp"));
@@ -108,10 +108,33 @@ class DatasetEditServiceTest {
     when(editBackend.existingRows(eq(dataset), anyList())).thenReturn(java.util.Set.of(stored));
 
     var error = assertThrows(IllegalArgumentException.class, () -> service.updateRows(dataset, List.of(
-        new DatasetRowUpdate(stored, Map.of("temp", 1.0)), new DatasetRowUpdate(gone, Map.of("temp", 2.0)))));
+        new DatasetRowUpdate(stored, Map.of("temp", 1.0)), new DatasetRowUpdate(gone, Map.of("temp", 2.0))), false));
 
     assertTrue(error.getMessage().startsWith("1 of the changed events"));
     verify(editBackend, never()).upsertRows(any(), anyList());
+  }
+
+  @Test
+  void storageThatIdentifiesEventsDifferentlyThanTheSchemaIsOnlyChangedOnExplicitRequest() {
+    when(editBackend.identityConflicts(dataset, List.of("machine"))).thenReturn(List.of("line"));
+    var key = new DatasetRowKey(1000L, Map.of("machine", "m1"));
+    var updates = List.of(new DatasetRowUpdate(key, Map.of("temp", 1.0)));
+    var replacement = new DatasetReplaceRequest("state", "a", "b", false, true, null, null);
+
+    assertEquals(List.of("line"), service.capabilities(dataset).storageMismatches());
+    var error = assertThrows(IllegalArgumentException.class, () -> service.updateRows(dataset, updates, false));
+    assertTrue(error.getMessage().contains("line"));
+    assertTrue(error.getMessage().contains("ignoreStorageMismatch=true"));
+    assertThrows(IllegalArgumentException.class, () -> service.deleteRows(dataset, List.of(key), false));
+    assertThrows(IllegalArgumentException.class, () -> service.replace(dataset, replacement, false));
+    verify(editBackend, never()).upsertRows(any(), anyList());
+    verify(editBackend, never()).deleteRows(any(), anyList());
+    assertTrue(queries.isEmpty());
+
+    assertEquals(new DatasetChangedRows(1, true), service.updateRows(dataset, updates, true));
+    assertEquals(new DatasetChangedRows(1, true), service.deleteRows(dataset, List.of(key), true));
+    verify(editBackend).upsertRows(eq(dataset), anyList());
+    verify(editBackend).deleteRows(eq(dataset), anyList());
   }
 
   @Test
@@ -147,15 +170,15 @@ class DatasetEditServiceTest {
     for (long i = 0; i <= DatasetEditService.MAX_ROWS_PER_REQUEST; i++) {
       keys.add(new DatasetRowKey(i, Map.of()));
     }
-    assertThrows(IllegalArgumentException.class, () -> service.deleteRows(dataset, keys));
-    assertThrows(IllegalArgumentException.class, () -> service.deleteRows(dataset, List.of()));
+    assertThrows(IllegalArgumentException.class, () -> service.deleteRows(dataset, keys, false));
+    assertThrows(IllegalArgumentException.class, () -> service.deleteRows(dataset, List.of(), false));
     verifyNoInteractions(editBackend);
   }
 
   @Test
   void deletionAlwaysNamesEveryDimension() {
     service.deleteRows(dataset, List.of(new DatasetRowKey(1000L, Map.of()),
-        new DatasetRowKey(2000L, Map.of("machine", "m1"))));
+        new DatasetRowKey(2000L, Map.of("machine", "m1"))), false);
 
     @SuppressWarnings("unchecked")
     ArgumentCaptor<List<DatasetRowKey>> keys = ArgumentCaptor.forClass(List.class);
@@ -164,17 +187,18 @@ class DatasetEditServiceTest {
     assertNull(keys.getValue().get(0).dimensions().get("machine"));
     assertEquals("m1", keys.getValue().get(1).dimensions().get("machine"));
     assertThrows(IllegalArgumentException.class,
-        () -> service.deleteRows(dataset, List.of(new DatasetRowKey(1L, Map.of("site", "x")))));
+        () -> service.deleteRows(dataset, List.of(new DatasetRowKey(1L, Map.of("site", "x"))), false));
   }
 
   @Test
   void storageWithoutEditSupportIsReportedAndRejected() {
     var unsupported = new DatasetEditService(new DatasetQueryService(mock(IDatasetMetadataManagement.class),
         queryBackend), administration, Optional.empty());
-    assertFalse(unsupported.capabilities().supported());
-    assertTrue(service.capabilities().supported());
+    assertFalse(unsupported.capabilities(dataset).supported());
+    assertTrue(unsupported.capabilities(dataset).storageMismatches().isEmpty());
+    assertTrue(service.capabilities(dataset).supported());
     assertThrows(UnsupportedOperationException.class,
-        () -> unsupported.deleteRows(dataset, List.of(new DatasetRowKey(1L, Map.of()))));
+        () -> unsupported.deleteRows(dataset, List.of(new DatasetRowKey(1L, Map.of())), false));
   }
 
   @Test
@@ -184,7 +208,7 @@ class DatasetEditServiceTest {
         Arrays.asList(2000L, "error_e42 again", null),
         Arrays.asList(3000L, null, "m1")))));
 
-    var result = service.replace(dataset, new DatasetReplaceRequest("state", "E42", "E43", false, false, 10L, 20L));
+    var result = service.replace(dataset, new DatasetReplaceRequest("state", "E42", "E43", false, false, 10L, 20L), false);
 
     assertEquals(2, result.changedRows());
     var updates = capturedUpserts();
@@ -207,7 +231,7 @@ class DatasetEditServiceTest {
     answerQueries(spec -> List.of(new QueryBatch(List.of("time", "state", "machine"), Map.of(), List.of(
         Arrays.asList(1000L, "a.b", "m1"), Arrays.asList(2000L, "axb", "m1")))));
 
-    var result = service.replace(dataset, new DatasetReplaceRequest("state", "a.b", "$1", false, true, null, null));
+    var result = service.replace(dataset, new DatasetReplaceRequest("state", "a.b", "$1", false, true, null, null), false);
 
     assertEquals(1, result.changedRows());
     assertEquals(Map.of("state", "$1"), capturedUpserts().getFirst().values());
@@ -221,7 +245,7 @@ class DatasetEditServiceTest {
         Arrays.asList(1000L, "run", "m1"), Arrays.asList(2000L, "running", "m1")))));
 
     assertEquals(1, service.replace(dataset,
-        new DatasetReplaceRequest("state", "run", "active", true, true, null, null)).changedRows());
+        new DatasetReplaceRequest("state", "run", "active", true, true, null, null), false).changedRows());
     assertTrue(queries.getFirst().predicates().contains(new QuerySpec.Comparison("state", QuerySpec.Operator.EQ,
         new QuerySpec.Literal("run"))));
   }
@@ -229,11 +253,11 @@ class DatasetEditServiceTest {
   @Test
   void replaceIsLimitedToTextColumns() {
     assertThrows(IllegalArgumentException.class, () -> service.replace(dataset,
-        new DatasetReplaceRequest("temp", "1", "2", false, true, null, null)));
+        new DatasetReplaceRequest("temp", "1", "2", false, true, null, null), false));
     assertThrows(IllegalArgumentException.class, () -> service.replace(dataset,
-        new DatasetReplaceRequest("state", "", "2", false, true, null, null)));
+        new DatasetReplaceRequest("state", "", "2", false, true, null, null), false));
     assertThrows(IllegalArgumentException.class, () -> service.replace(dataset,
-        new DatasetReplaceRequest("state", "a", "b", false, true, 5L, 1L)));
+        new DatasetReplaceRequest("state", "a", "b", false, true, 5L, 1L), false));
     verifyNoInteractions(editBackend);
   }
 
@@ -252,7 +276,7 @@ class DatasetEditServiceTest {
               Arrays.asList(200L, "idle", 9.0, 1.0, "m10"))));
     });
 
-    var result = service.replace(dataset, new DatasetReplaceRequest("machine", "m1", "m10", false, true, null, null));
+    var result = service.replace(dataset, new DatasetReplaceRequest("machine", "m1", "m10", false, true, null, null), false);
 
     assertEquals(3, result.changedRows());
     var order = inOrder(editBackend);
@@ -281,7 +305,7 @@ class DatasetEditServiceTest {
         : List.of(new QueryBatch(List.of("time", "legacy", "machine", "state"), Map.of(), List.of(
             Arrays.asList(100L, "kept", "m1", "run"), Arrays.asList(200L, "only legacy", "m1", null)))));
 
-    var result = service.replace(dataset, new DatasetReplaceRequest("machine", "m1", "m2", true, true, null, null));
+    var result = service.replace(dataset, new DatasetReplaceRequest("machine", "m1", "m2", true, true, null, null), false);
 
     assertEquals(2, result.changedRows());
     assertEquals(List.of("*"), queries.getLast().projections().stream().map(QuerySpec.Projection::field).toList());
@@ -303,7 +327,7 @@ class DatasetEditServiceTest {
     });
 
     var error = assertThrows(IllegalArgumentException.class, () -> service.replace(dataset,
-        new DatasetReplaceRequest("machine", "m", "press-", false, true, null, null)));
+        new DatasetReplaceRequest("machine", "m", "press-", false, true, null, null), false));
 
     assertTrue(error.getMessage().contains("'m2'"));
     assertTrue(queries.stream().allMatch(DatasetEditServiceTest::isAggregation));
@@ -317,8 +341,9 @@ class DatasetEditServiceTest {
     answerQueries(spec -> List.of());
 
     assertEquals(0, service.replace(dataset,
-        new DatasetReplaceRequest("machine", "m1", "x", true, true, 1L, 2L)).changedRows());
-    verifyNoInteractions(editBackend);
+        new DatasetReplaceRequest("machine", "m1", "x", true, true, 1L, 2L), false).changedRows());
+    verify(editBackend, never()).upsertRows(any(), anyList());
+    verify(editBackend, never()).deleteByDimensions(any(), any(), anyLong(), anyLong());
   }
 
   @Test
@@ -393,7 +418,8 @@ class DatasetEditServiceTest {
   }
 
   private void update(String column, Object value) {
-    service.updateRows(dataset, List.of(new DatasetRowUpdate(new DatasetRowKey(1L, Map.of()), Map.of(column, value))));
+    service.updateRows(dataset,
+        List.of(new DatasetRowUpdate(new DatasetRowKey(1L, Map.of()), Map.of(column, value))), false);
   }
 
   private List<DatasetRowUpdate> capturedUpserts() {
