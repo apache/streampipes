@@ -53,7 +53,10 @@
         [ariaLabel]="'Topology' | translate"
     ></sp-page-nav-tabs>
 
-    <div class="topology-host__content">
+    <div
+        class="topology-host__content"
+        [class.sp-page-workspace]="view() === 'graph'"
+    >
         @switch (view()) {
             @case ('findings') {
                 <sp-topology-findings

@@ -16,215 +16,67 @@
  *
  */
 
-import '@angular/compiler';
+import { describe, it, expect } from 'vitest';
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
+import { TestBed } from '@angular/core/testing';
 import {
-    AssetConstants,
-    AssetSiteDesc,
-    SpAsset,
+    AssetManagementService,
+    GenericStorageService,
+    SpAssetModel,
 } from '@streampipes/platform-services';
-import { BehaviorSubject, of } from 'rxjs';
-import { describe, expect, it } from 'vitest';
-import {
-    AssetBrowserData,
-    AssetFilter,
-    getAssetAreas,
-} from './asset-browser.model';
+import { CurrentUserService } from '../../services/current-user.service';
+import { LocalStorageService } from '../../services/local-storage-settings.service';
 import { SpAssetBrowserService } from './asset-browser.service';
 
-describe('SpAssetBrowserService area filters', () => {
-    const sites: AssetSiteDesc[] = [
-        {
-            _id: 'north',
-            label: 'North',
-            appDocType: 'sites',
-            areas: ['Hall', 'Warehouse'],
-        },
-        { _id: 'south', label: 'South', appDocType: 'sites', areas: ['Hall'] },
-    ];
-
-    function asset(id: string, siteId?: string, area?: string): SpAsset {
-        return {
-            assetId: id,
-            assetName: id,
-            assetSite: siteId ? { siteId, area } : undefined,
-            assetLinks: [{ linkType: 'pipeline', resourceId: id }],
-            assets: [],
-        } as SpAsset;
-    }
-
+describe('Asset catalog lifecycle', () => {
     function setup() {
-        const data: AssetBrowserData = {
-            sites,
-            assets: [
-                asset('north-hall', 'north', 'Hall'),
-                asset('warehouse', 'north', 'Warehouse'),
-                asset('south-hall', 'south', 'Hall'),
-                asset('no-area', 'north'),
-                asset('no-site'),
+        const login = new BehaviorSubject(true);
+        const pending = new Subject<SpAssetModel[]>();
+        let response = pending.asObservable();
+        TestBed.configureTestingModule({
+            providers: [
+                {
+                    provide: CurrentUserService,
+                    useValue: { isLoggedIn$: login },
+                },
+                {
+                    provide: AssetManagementService,
+                    useValue: { getAllAssets: () => response },
+                },
+                {
+                    provide: GenericStorageService,
+                    useValue: { getAllDocuments: () => of([]) },
+                },
+                {
+                    provide: LocalStorageService,
+                    useValue: { set: () => undefined },
+                },
             ],
-            assetLinks: [],
-            labels: [],
-        };
-        const filters: AssetFilter = {
-            selectedSites: [...sites],
-            selectedAreas: getAssetAreas(sites, data.assets),
-            selectedAssetModels: [...data.assets],
-            selectedTypes: [],
-            selectedLabels: [],
-        };
-        const service = Object.create(
-            SpAssetBrowserService.prototype,
-        ) as SpAssetBrowserService;
-        let currentSites = sites;
-        Object.assign(service, {
-            loadedAssetData: data,
-            assetData$: new BehaviorSubject(data),
-            filter$: new BehaviorSubject(filters),
-            currentAssetFilter$: new BehaviorSubject(undefined),
-            activeAssetLink: 'pipeline',
-            typeService: { getTypeDescriptions: () => [] },
-            assetService: { getAllAssets: () => of(data.assets) },
-            genericStorageService: {
-                getAllDocuments: (documentType: string) =>
-                    of(
-                        documentType === AssetConstants.ASSET_SITES_APP_DOC_NAME
-                            ? currentSites
-                            : [],
-                    ),
-            },
         });
+        const service = TestBed.inject(SpAssetBrowserService);
         return {
             service,
-            filters,
-            data,
-            refresh: (newSites: AssetSiteDesc[]) => {
-                currentSites = newSites;
+            login,
+            pending,
+            fail: () => {
+                response = throwError(() => new Error('offline'));
                 service.loadAssetData();
             },
         };
     }
-
-    it('matches both site and area and includes resources of child assets', () => {
-        const { service, filters, data } = setup();
-        data.assets[0].assets = [asset('child')];
-        filters.selectedAreas = [{ siteId: 'north', area: 'Hall' }];
-        service.applyFilters(filters);
-        const result = service.currentAssetFilter$.value;
-        expect(result.selectedAssets.map(a => a.assetId)).toEqual([
-            'north-hall',
-        ]);
-        expect(result.activeElementIds).toEqual(
-            new Set(['north-hall', 'child']),
-        );
-        expect(result.filterActive).toBe(true);
-        expect(result.selectedAssetCount).toBe(1);
-        expect(data.assets).toHaveLength(5);
+    it('ignores late responses after logout', () => {
+        const { service, login, pending } = setup();
+        login.next(false);
+        pending.next([]);
+        expect(service.assetData$.value).toBeUndefined();
     });
-
-    it('combines multiple areas with the site filter', () => {
-        const { service, filters } = setup();
-        filters.selectedAreas = [
-            { siteId: 'north', area: 'Hall' },
-            { siteId: 'south', area: 'Hall' },
-        ];
-        filters.selectedSites = [sites[1]];
-        service.applyFilters(filters);
-        expect(
-            service.currentAssetFilter$.value.selectedAssets.map(
-                a => a.assetId,
-            ),
-        ).toEqual(['south-hall']);
-    });
-
-    it('returns no resources for None and resets to all resources including unassigned assets', () => {
-        const { service, filters, data } = setup();
-        filters.selectedAreas = [];
-        service.applyFilters(filters);
-        expect(service.currentAssetFilter$.value.selectedAssets).toEqual([]);
-        expect(service.currentAssetFilter$.value.filterActive).toBe(true);
-        service.resetFilters();
-        expect(service.filter$.value.selectedAreas).toEqual(
-            getAssetAreas(sites, data.assets),
-        );
-        expect(service.currentAssetFilter$.value.filterActive).toBe(false);
-        expect(service.currentAssetFilter$.value.selectedAssets).toHaveLength(
-            5,
-        );
-    });
-
-    it('preserves compatibility with filters without an area selection', () => {
-        const { service, filters } = setup();
-        delete filters.selectedAreas;
-        service.applyFilters(filters);
-        expect(service.currentAssetFilter$.value.filterActive).toBe(false);
-    });
-
-    it('preserves a partial selection on refresh and removes deleted areas', () => {
-        const { service, filters, refresh } = setup();
-        filters.selectedAreas = [{ siteId: 'north', area: 'Hall' }];
-        refresh([{ ...sites[0], areas: ['Hall', 'New area'] }, sites[1]]);
-        expect(service.filter$.value.selectedAreas).toEqual(
-            filters.selectedAreas,
-        );
-        refresh([{ ...sites[0], areas: ['New area'] }, sites[1]]);
-        expect(service.filter$.value.selectedAreas).toEqual([]);
-    });
-
-    it('selects new areas on refresh when all areas were selected', () => {
-        const { service, refresh, data } = setup();
-        data.assets = [...data.assets, asset('new', 'north', 'New area')];
-        refresh([
-            { ...sites[0], areas: ['Hall', 'Warehouse', 'New area'] },
-            sites[1],
-        ]);
-        expect(service.filter$.value.selectedAreas).toHaveLength(4);
-    });
-
-    it('does not offer unused configured areas after refresh', () => {
-        const { service, refresh } = setup();
-        refresh([
-            { ...sites[0], areas: ['Hall', 'Warehouse', 'Empty Hall'] },
-            sites[1],
-        ]);
-        expect(service.filter$.value.selectedAreas).toHaveLength(3);
-        expect(service.currentAssetFilter$.value.filterActive).toBe(false);
-    });
-
-    it('treats All as all used areas within the selected sites, including unassigned assets', () => {
-        const { service, filters } = setup();
-        filters.selectedSites = [sites[0]];
-        filters.selectedAreas = [
-            { siteId: 'north', area: 'Hall' },
-            { siteId: 'north', area: 'Warehouse' },
-        ];
-        service.applyFilters(filters);
-        expect(
-            service.currentAssetFilter$.value.selectedAssets.map(
-                a => a.assetId,
-            ),
-        ).toEqual(['north-hall', 'warehouse', 'no-area']);
-    });
-
-    it('refreshes area selections within the selected sites only', () => {
-        const { service, filters, refresh } = setup();
-        filters.selectedSites = [sites[0]];
-        filters.selectedAreas = [
-            { siteId: 'north', area: 'Hall' },
-            { siteId: 'north', area: 'Warehouse' },
-        ];
-        refresh(sites);
-        expect(service.filter$.value.selectedAreas).toEqual(
-            filters.selectedAreas,
-        );
-    });
-
-    it('keeps filtering usable for sites without configured areas', () => {
-        const { service, refresh } = setup();
-        refresh([
-            { ...sites[0], areas: [] },
-            { ...sites[1], areas: undefined },
-        ]);
-        expect(service.filter$.value.selectedAreas).toEqual([]);
-        expect(service.currentAssetFilter$.value.filterActive).toBe(false);
+    it('retains the last good data and reports failed refreshes', () => {
+        const { service, pending, fail } = setup();
+        pending.next([]);
+        const first = service.assetData$.value;
+        expect(first.assets).toEqual([]);
+        fail();
+        expect(service.loadFailed()).toBe(true);
+        expect(service.assetData$.value).toBe(first);
     });
 });

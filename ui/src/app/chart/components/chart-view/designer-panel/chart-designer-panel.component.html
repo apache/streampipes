@@ -27,22 +27,15 @@
                     [(selectedIndex)]="selectedIndex"
                     (animationDone)="focusRequestedFields()"
                     color="accent"
-                    class="mat-tab-fill-height flex-fill"
+                    class="sp-designer-tabs mat-tab-fill-height flex-fill"
                 >
-                    <mat-tab
-                        data-cy="designer-panel-data-config"
-                        labelClass="chart-designer-tab"
-                    >
+                    <mat-tab data-cy="designer-panel-data-config">
                         <ng-template mat-tab-label>
-                            <span
-                                class="designer-tab-label flex-row items-center gap-sm"
-                            >
-                                <mat-icon
-                                    fontIcon="table_chart"
-                                    aria-hidden="true"
-                                />
-                                {{ 'Data' | translate }}
-                            </span>
+                            <mat-icon
+                                fontIcon="table_chart"
+                                aria-hidden="true"
+                            />
+                            {{ 'Data' | translate }}
                         </ng-template>
                         <div class="scroll-tab-content">
                             <sp-chart-data-settings
@@ -58,19 +51,11 @@
                     </mat-tab>
                     <mat-tab
                         data-cy="designer-panel-visualization-config"
-                        labelClass="chart-designer-tab"
                         [disabled]="!hasMeasure"
                     >
                         <ng-template mat-tab-label>
-                            <span
-                                class="designer-tab-label flex-row items-center gap-sm"
-                            >
-                                <mat-icon
-                                    fontIcon="bar_chart"
-                                    aria-hidden="true"
-                                />
-                                {{ 'Visualization' | translate }}
-                            </span>
+                            <mat-icon fontIcon="bar_chart" aria-hidden="true" />
+                            {{ 'Visualization' | translate }}
                         </ng-template>
                         <div class="scroll-tab-content">
                             @if (

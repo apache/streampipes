@@ -16,40 +16,15 @@
  *
  */
 
-.new-adapter-title {
-    margin-top: 5px;
-}
-
-.configuration-box {
-    width: 100%;
-    margin-bottom: 10px;
-    box-shadow: 1px 1px 2px #555;
-    border: 1px solid gray;
-    padding: 10px 10px 10px 60px;
-    margin-left: 20px;
-}
-
-.padding {
-    padding: 15px;
-    margin-bottom: 2%;
-}
-
-.stepper-button {
-    margin-left: 10px;
-}
-
-.disable-editing {
-    pointer-events: none !important;
-    opacity: 0.5;
-}
-
-.stepper {
-    background-color: var(--color-bg-0);
-}
-
 .adapter-configuration__logo {
     display: block;
-    width: 6rem;
-    height: 4.5rem;
+    width: 3.5rem;
+    height: 2.75rem;
     object-fit: contain;
+}
+
+@container (max-width: 42rem) {
+    .adapter-configuration__logo {
+        display: none;
+    }
 }

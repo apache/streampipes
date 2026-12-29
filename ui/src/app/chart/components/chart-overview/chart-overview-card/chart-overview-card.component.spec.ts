@@ -47,10 +47,13 @@ class ChartOverviewCardHostComponent {
         createdAtEpochMs: 1,
         lastModifiedEpochMs: 2,
         multiSourceChart: false,
-        widgetType: 'line-chart',
+        widgetType: 'time-series-chart',
         healthStatus: 'OK',
-        chartTypeIcon: 'show_chart',
-        chartTypeName: 'Line chart',
+        chartType: {
+            id: 'time-series-chart',
+            label: 'Line chart',
+            icon: 'show_chart',
+        },
         createdAtLabel: '01.11.2026',
         lastModifiedLabel: '04.11.2026',
         showLegacyWarning: false,
@@ -101,12 +104,17 @@ describe('ChartOverviewCardComponent', () => {
             'Pump pressure',
         );
         expect(card().querySelector('.card-header--compact')).not.toBeNull();
-        expect(card().querySelector('.card-icon mat-icon').textContent).toBe(
-            'show_chart',
-        );
+        expect(card().querySelector('.card-icon svg .line')).not.toBeNull();
         expect(text('chart-card-type')).toBe('Line chart');
         expect(text('chart-card-dataset')).toBe('pump_flow');
         expect(text('chart-card-last-modified')).toBe('04.11.2026');
+    });
+
+    it('uses the registered icon for a chart without SVG artwork', async () => {
+        await update({ chartType: { id: 'map', label: 'Map', icon: 'map' } });
+        expect(
+            card().querySelector('.card-icon mat-icon').textContent.trim(),
+        ).toBe('map');
     });
 
     it('falls back when the chart has no dataset', async () => {

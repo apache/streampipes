@@ -16,9 +16,7 @@
   ~
   -->
 
-<div
-    class="element-id mt-xs mb-xs p-xs flex-row justify-center items-center gap-2xs"
->
+<div class="element-id flex-row items-center gap-2xs">
     <span class="element-id-text flex-row items-center"
         >{{ label }}&nbsp;<b>{{ value }}</b></span
     >
@@ -26,6 +24,7 @@
         class="element-id-copy-button flex-row justify-center items-center"
         mat-icon-button
         [cdkCopyToClipboard]="value"
+        [attr.aria-label]="('Copy' | translate) + ' ' + label"
         [matTooltip]="'Copy' | translate"
     >
         <mat-icon class="element-id-copy-icon">content_copy</mat-icon>

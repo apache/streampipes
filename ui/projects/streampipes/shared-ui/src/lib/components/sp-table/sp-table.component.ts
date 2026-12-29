@@ -21,7 +21,6 @@ import {
     AfterViewInit,
     ChangeDetectorRef,
     Component,
-    computed,
     ContentChild,
     ContentChildren,
     EventEmitter,
@@ -33,6 +32,7 @@ import {
     Output,
     QueryList,
     Signal,
+    signal,
     SimpleChanges,
     TemplateRef,
     ViewChild,
@@ -108,10 +108,13 @@ import {
     SpTableNameSearchConfig,
     SpTableResolvedAssetContext,
 } from './sp-table.model';
+import { AssetCatalog } from '../asset-browser/asset-context-index';
+import { AssetFilterChipsComponent } from '../asset-browser/asset-filter-chips.component';
 import { SpTableAssetContextService } from './sp-asset-context/sp-table-asset-context.service';
 import {
     SpTableColumnFilterService,
     SpTableOpenColumnFilter,
+    SpTableColumnFilterSummary,
     SpTableResolvedColumnFilterConfig,
 } from './sp-column-filter/sp-table-column-filter.service';
 import { SpTableColumnFilterPanelComponent } from './sp-column-filter/sp-table-column-filter-panel.component';
@@ -192,8 +195,6 @@ const BELOW_TRIGGER_POSITIONS: ConnectedPosition[] = [
     },
 ];
 
-const COLUMN_FILTER_PANEL_GAP = 4;
-
 @Component({
     selector: 'sp-table',
     templateUrl: './sp-table.component.html',
@@ -236,6 +237,7 @@ const COLUMN_FILTER_PANEL_GAP = 4;
         SpOverviewCardGridComponent,
         CdkConnectedOverlay,
         SpTableColumnFilterPanelComponent,
+        AssetFilterChipsComponent,
         SpTableColumnFilterComponent,
         SpSecondaryToolbarComponent,
     ],
@@ -258,12 +260,23 @@ export class SpTableComponent<T>
 
     @Input() columns: string[];
     @Input() noBorder = false;
+    /** Override the default placement for standalone or embedded tables. */
+    @Input() toolbarPlacement?: 'integrated' | 'page';
     /**
      * Lays out header and data rows as flex rows, so cells can be sized with flex classes
      * (`flex-1`, `basis-*`). This is how tables with former `fxFlex` cells rendered.
      */
     @Input() flexRows = false;
     @Input() noToolbarBorderTop = false;
+    /** Let a parent header render controlsTemplate in place of the table toolbar. */
+    @Input() externalControls = false;
+    @ViewChild('pageSelectionControl')
+    protected pageSelectionControl?: MatCheckbox | MatButton;
+    @ViewChild('tableControls', { static: true })
+    controlsTemplate: TemplateRef<unknown>;
+    /** Optional shortcut for a parent toolbar alongside controlsTemplate. */
+    @ViewChild('assetContextButton', { static: true })
+    assetContextButtonTemplate: TemplateRef<unknown>;
     @Input() rowsClickable = false;
     @Input() showPaginator = true;
     @Input() showActionsMenu = false;
@@ -325,7 +338,11 @@ export class SpTableComponent<T>
     @ContentChild(SpTableCardDirective, { read: TemplateRef })
     cardTemplate?: TemplateRef<any>;
 
-    visiblePageRows: T[] = [];
+    // The paginator supplies the first page after the header has been checked.
+    private readonly pageRows = signal<T[]>([]);
+    get visiblePageRows(): T[] {
+        return this.pageRows();
+    }
     selectedMultiAction: string | null = null;
     nameSearchTerm = '';
     favoritesOnly = false;
@@ -352,7 +369,8 @@ export class SpTableComponent<T>
     private localStorageService = inject(LocalStorageService);
     private currentUserService = inject(CurrentUserService);
     private featureCardService = inject(FeatureCardService);
-    private assetBrowserService = inject(SpAssetBrowserService);
+    readonly assetBrowserService = inject(SpAssetBrowserService);
+    private catalog = inject(AssetCatalog);
     private assetContextService = inject(SpTableAssetContextService);
     private liveAnnouncer = inject(LiveAnnouncer);
     private translateService = inject(TranslateService);
@@ -393,6 +411,9 @@ export class SpTableComponent<T>
         );
         this.assetDataSubscription =
             this.assetBrowserService.assetData$.subscribe(assetData => {
+                this.columnFilterService.index.set(
+                    this.catalog.index(assetData),
+                );
                 this.assetContextIndex =
                     this.assetContextService.buildAssetContextIndex(assetData);
                 this.applyAssetContextSortingAccessor();
@@ -445,7 +466,7 @@ export class SpTableComponent<T>
         }
 
         if (changes['dataSource']) {
-            this.visiblePageRows = [];
+            this.pageRows.set([]);
             this.applyAssetContextSortingAccessor();
             this.configureFiltering();
             if (this.viewInitialized) {
@@ -555,16 +576,37 @@ export class SpTableComponent<T>
         return this.columnFilterService.configs().length > 0;
     }
 
-    /** Shows the chip bar only while filters are active, or in views without headers. */
+    get usePageToolbar(): boolean {
+        return this.toolbarPlacement
+            ? this.toolbarPlacement === 'page'
+            : !this.noBorder && !this.externalControls;
+    }
+
+    get showInlineAddFilter(): boolean {
+        return (
+            this.usePageToolbar &&
+            !this.externalControls &&
+            this.hasColumnFilters &&
+            this.showAddColumnFilter
+        );
+    }
+
+    /** Keep a separate row for active chips or a filter picker without a toolbar. */
     get showColumnFilterBar(): boolean {
         return (
             this.hasColumnFilters &&
             (this.columnFilterService.hasActiveFilters() ||
-                this.showAddColumnFilter)
+                (this.showAddColumnFilter && !this.showInlineAddFilter))
         );
     }
 
     /** Offers the column list when a filterable column has no visible header. */
+    get onlyContextFilter(): boolean {
+        return (
+            this.columnFilterService.configs().length === 1 &&
+            !!this.columnFilterService.contextColumn()
+        );
+    }
     get showAddColumnFilter(): boolean {
         const renderedColumns = this.renderedColumns;
         return (
@@ -575,45 +617,7 @@ export class SpTableComponent<T>
         );
     }
 
-    /** Anchors a panel opened from a header to the whole column. */
-    get columnFilterOrigin(): HTMLElement {
-        return (
-            this.openColumnFilterHeader() ??
-            this.columnFilterService.openFilter()?.origin ??
-            this.hostElement.nativeElement
-        );
-    }
-
-    /**
-     * Opens a panel from a header right beside the filter button. Without room
-     * on the right, it opens left of the column, so the values stay visible.
-     */
-    readonly columnFilterPositions = computed<ConnectedPosition[]>(() => {
-        const header = this.openColumnFilterHeader();
-        const button = this.columnFilterService.openFilter()?.origin;
-        if (!header || !button) {
-            return BELOW_TRIGGER_POSITIONS;
-        }
-        const headerLeft = header.getBoundingClientRect().left;
-        const buttonRight = button.getBoundingClientRect().right;
-        return [
-            {
-                originX: 'start',
-                originY: 'top',
-                overlayX: 'start',
-                overlayY: 'top',
-                offsetX: buttonRight - headerLeft + COLUMN_FILTER_PANEL_GAP,
-            },
-            {
-                originX: 'start',
-                originY: 'top',
-                overlayX: 'end',
-                overlayY: 'top',
-                offsetX: -COLUMN_FILTER_PANEL_GAP,
-            },
-            ...BELOW_TRIGGER_POSITIONS,
-        ];
-    });
+    readonly columnFilterPositions = BELOW_TRIGGER_POSITIONS;
 
     get filteredRowCount(): number {
         return this.dataSource?.filteredData?.length ?? 0;
@@ -698,7 +702,9 @@ export class SpTableComponent<T>
                 id: `asset:${asset.id}`,
                 label: asset.label,
                 tone: 'neutral' as const,
-                tooltip: asset.tooltip,
+                tooltip:
+                    this.columnFilterService.matchingPaths(row, asset.id) ||
+                    asset.tooltip,
             })),
             ...assetContext.labels.map(label => ({
                 id: `label:${label._id ?? label.label}`,
@@ -926,6 +932,18 @@ export class SpTableComponent<T>
         this.applyNameSearchFilter('');
     }
 
+    filterDescription(summary: SpTableColumnFilterSummary | undefined): string {
+        if (!summary) return '';
+        const translate = (key: string) => this.translateService.instant(key);
+        return [
+            summary.operator ? translate(summary.operator) : '',
+            summary.values.map(translate).join(', '),
+            summary.text,
+        ]
+            .filter(Boolean)
+            .join(' ');
+    }
+
     openColumnFilter(columnId: string | undefined, origin: HTMLElement) {
         this.columnFilterService.open(columnId, origin);
     }
@@ -1151,7 +1169,12 @@ export class SpTableComponent<T>
         const configs: SpTableResolvedColumnFilterConfig<T>[] = (
             this.columnFilters ?? []
         ).map(config => this.resolveColumnFilter(config));
-        if (this.columnFilters && this.assetContextConfig) {
+        this.columnFilterService.linkType =
+            this.assetContextConfig?.resourceLinkType;
+        this.columnFilterService.byElementId = this.columnFilters?.some(
+            c => c.type === 'assetContext' && c.assetElementId,
+        );
+        if (this.assetContextConfig) {
             configs.push(this.resolveColumnFilter(this.assetContextFilter()));
         }
         this.columnFilterService.configs.set(this.inColumnOrder(configs));
@@ -1178,24 +1201,16 @@ export class SpTableComponent<T>
             }
         });
         this.columnFilterService.restore(filters);
+        if (this.columnFilterService.reconcile()) this.storeColumnFilters();
     }
 
-    /** Filters by the sites, assets and labels shown in the asset context column. */
     private assetContextFilter(): SpTableColumnFilterConfig<T> {
         return {
             columnId: this.assetContextColumnId,
             label: _('Asset Context'),
-            type: 'enum',
-            value: row => {
-                const assetContext = this.getAssetContext(row);
-                return assetContext
-                    ? [
-                          ...assetContext.sites,
-                          ...assetContext.assets,
-                          ...assetContext.labels,
-                      ].map(item => item.label)
-                    : [];
-            },
+            type: 'assetContext',
+            value: row =>
+                this.getAssetContextResourceId(row, this.assetContextConfig),
         };
     }
 
@@ -1218,6 +1233,10 @@ export class SpTableComponent<T>
      * filters may already use them.
      */
     private onAssetContextLoaded() {
+        if (this.columnFilterService.reconcile()) {
+            this.storeColumnFilters();
+            this.configureFiltering();
+        }
         this.refreshColumnFilters();
     }
 
@@ -1272,17 +1291,9 @@ export class SpTableComponent<T>
         if (this.tableId) {
             this.localStorageService.set(
                 this.columnFilterStorageKey(),
-                this.columnFilterService.filters(),
+                this.columnFilterService.localFilters(),
             );
         }
-    }
-
-    private openColumnFilterHeader(): HTMLElement | undefined {
-        return (
-            this.columnFilterService
-                .openFilter()
-                ?.origin.closest<HTMLElement>('th') ?? undefined
-        );
     }
 
     private columnFilterStorageKey(): string {
@@ -1300,8 +1311,13 @@ export class SpTableComponent<T>
             openFilter.origin.focus();
             return;
         }
-        if (openFilter.columnId) {
-            this.focusColumnFilterButton(openFilter.columnId);
+        if (
+            !openFilter.columnId ||
+            !this.focusColumnFilterButton(openFilter.columnId)
+        ) {
+            this.hostElement.nativeElement
+                .querySelector<HTMLElement>('[data-cy="sp-table-add-filter"]')
+                ?.focus();
         }
     }
 
@@ -1315,7 +1331,7 @@ export class SpTableComponent<T>
     }
 
     private updateRenderedState(rows: T[], reconcileSelection = true) {
-        this.visiblePageRows = rows;
+        this.pageRows.set(rows);
         this.rebuildGroupedSections(rows);
 
         if (reconcileSelection) {

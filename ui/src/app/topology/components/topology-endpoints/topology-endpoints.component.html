@@ -16,20 +16,38 @@
 ~
 -->
 
-<div
-    class="topology-endpoints"
-    data-cy="topology-endpoints"
-    [class.topology-endpoints--no-toolbar]="connectors().length === 0"
->
+<div class="topology-endpoints" data-cy="topology-endpoints">
+    @if (loading()) {
+        <mat-progress-bar
+            mode="indeterminate"
+            [attr.aria-label]="'Loading endpoints' | translate"
+        />
+    }
+    @if (failed()) {
+        <sp-alert-banner
+            type="error"
+            [title]="'The endpoints could not be loaded.' | translate"
+        ></sp-alert-banner>
+    }
+
     @if (connectors().length > 0) {
-        <sp-secondary-toolbar [borderTop]="false">
-            <div class="flex-row flex-wrap items-center justify-between gap-md">
+        <sp-table
+            class="sp-table-bounded"
+            [columns]="displayedColumns()"
+            [dataSource]="dataSource"
+            [showPaginator]="false"
+        >
+            <div
+                tableToolbar
+                class="flex-row flex-wrap items-center justify-between gap-md"
+            >
                 <div
-                    class="flex-row flex-wrap items-center gap-sm form-field-small"
+                    class="flex-row flex-auto flex-wrap items-center gap-sm form-field-small"
                 >
                     <mat-form-field
                         class="topology-endpoints__connector"
                         color="accent"
+                        subscriptSizing="dynamic"
                         appearance="outline"
                     >
                         <mat-select
@@ -60,6 +78,7 @@
                     <mat-form-field
                         class="topology-endpoints__search"
                         color="accent"
+                        subscriptSizing="dynamic"
                         appearance="outline"
                     >
                         <input
@@ -80,173 +99,146 @@
                     {{ 'Resources' | translate }}
                 </span>
             </div>
-        </sp-secondary-toolbar>
-    }
-    @if (loading()) {
-        <mat-progress-bar
-            mode="indeterminate"
-            [attr.aria-label]="'Loading endpoints' | translate"
-        />
-    }
-    @if (failed()) {
-        <sp-alert-banner
-            type="error"
-            [title]="'The endpoints could not be loaded.' | translate"
-        ></sp-alert-banner>
-    }
-
-    @if (connectors().length > 0) {
-        <div class="topology-endpoints__table">
-            <sp-table
-                [columns]="displayedColumns()"
-                [dataSource]="dataSource"
-                [showPaginator]="false"
-            >
-                <ng-container matColumnDef="endpoint">
-                    <th mat-header-cell *matHeaderCellDef>
-                        {{ 'Endpoint' | translate }}
-                    </th>
-                    <td mat-cell *matCellDef="let row">
-                        @if (row.uri && row.groupStart) {
-                            @if (row.endpoint; as endpoint) {
-                                <button
-                                    type="button"
-                                    class="topology-endpoints__link"
-                                    [matTooltip]="'Show in graph' | translate"
-                                    matTooltipPosition="above"
-                                    (click)="showInGraph(endpoint.id)"
-                                >
-                                    <mat-icon aria-hidden="true">{{
-                                        types().icon(endpoint)
-                                    }}</mat-icon>
-                                    <ng-container
-                                        *ngTemplateOutlet="
-                                            endpointText;
-                                            context: { $implicit: row }
-                                        "
-                                    ></ng-container>
-                                </button>
-                            } @else {
-                                <!-- Not in the loaded graph, e.g. resolved after it was built -->
-                                <span class="topology-endpoints__link">
-                                    <ng-container
-                                        *ngTemplateOutlet="
-                                            endpointText;
-                                            context: { $implicit: row }
-                                        "
-                                    ></ng-container>
-                                </span>
-                            }
-                        } @else if (!row.uri) {
-                            <span class="topology-endpoints__muted">{{
-                                'No endpoint' | translate
-                            }}</span>
-                        }
-                    </td>
-                </ng-container>
-
-                <ng-container matColumnDef="resource">
-                    <th mat-header-cell *matHeaderCellDef>
-                        {{ 'Resource' | translate }}
-                    </th>
-                    <td mat-cell *matCellDef="let row">
-                        <span class="topology-endpoints__resource">
-                            @if (row.resource; as resource) {
-                                <mat-icon
-                                    aria-hidden="true"
-                                    [style.color]="types().color(resource)"
-                                    >{{ types().icon(resource) }}</mat-icon
-                                >
-                            }
-                            <span>{{ row.resourceLabel }}</span>
-                        </span>
-                    </td>
-                </ng-container>
-
-                @for (column of attributeColumns(); track column.key) {
-                    <ng-container [matColumnDef]="'attr:' + column.key">
-                        <th mat-header-cell *matHeaderCellDef>
-                            {{ column.label }}
-                        </th>
-                        <td mat-cell *matCellDef="let row">
-                            {{ attributeValue(row, column.key) }}
-                        </td>
-                    </ng-container>
-                }
-
-                <ng-container matColumnDef="status">
-                    <th mat-header-cell *matHeaderCellDef>
-                        {{ 'Status' | translate }}
-                    </th>
-                    <td mat-cell *matCellDef="let row">
-                        @if (row.status === 'FAILED') {
-                            <sp-status-label
-                                tone="error"
-                                [label]="'Resolution failed' | translate"
-                                [matTooltip]="row.error"
-                            ></sp-status-label>
-                        } @else if (
-                            labels.statusTone(row.resource?.status);
-                            as tone
-                        ) {
-                            <sp-status-label
-                                [tone]="tone"
-                                [label]="
-                                    labels.statusLabel(row.resource.status)
-                                "
-                            ></sp-status-label>
-                        }
-                    </td>
-                </ng-container>
-
-                <ng-container matColumnDef="actions">
-                    <th mat-header-cell *matHeaderCellDef></th>
-                    <td
-                        mat-cell
-                        *matCellDef="let row"
-                        class="topology-endpoints__actions"
-                    >
-                        @if (row.resource) {
+            <ng-container matColumnDef="endpoint">
+                <th mat-header-cell *matHeaderCellDef>
+                    {{ 'Endpoint' | translate }}
+                </th>
+                <td mat-cell *matCellDef="let row">
+                    @if (row.uri && row.groupStart) {
+                        @if (row.endpoint; as endpoint) {
                             <button
-                                mat-icon-button
                                 type="button"
-                                [attr.aria-label]="'Show in graph' | translate"
+                                class="topology-endpoints__link"
                                 [matTooltip]="'Show in graph' | translate"
                                 matTooltipPosition="above"
-                                (click)="showInGraph(row.resource.id)"
+                                (click)="showInGraph(endpoint.id)"
                             >
-                                <mat-icon aria-hidden="true">hub</mat-icon>
+                                <mat-icon aria-hidden="true">{{
+                                    types().icon(endpoint)
+                                }}</mat-icon>
+                                <ng-container
+                                    *ngTemplateOutlet="
+                                        endpointText;
+                                        context: { $implicit: row }
+                                    "
+                                ></ng-container>
                             </button>
-                            <button
-                                mat-icon-button
-                                type="button"
-                                [attr.aria-label]="'Open' | translate"
-                                [matTooltip]="'Open' | translate"
-                                matTooltipPosition="above"
-                                (click)="open(row.resource)"
-                            >
-                                <mat-icon aria-hidden="true"
-                                    >open_in_new</mat-icon
-                                >
-                            </button>
+                        } @else {
+                            <!-- Not in the loaded graph, e.g. resolved after it was built -->
+                            <span class="topology-endpoints__link">
+                                <ng-container
+                                    *ngTemplateOutlet="
+                                        endpointText;
+                                        context: { $implicit: row }
+                                    "
+                                ></ng-container>
+                            </span>
                         }
-                    </td>
-                </ng-container>
+                    } @else if (!row.uri) {
+                        <span class="topology-endpoints__muted">{{
+                            'No endpoint' | translate
+                        }}</span>
+                    }
+                </td>
+            </ng-container>
 
-                <ng-container matColumnDef="resolvedAt">
+            <ng-container matColumnDef="resource">
+                <th mat-header-cell *matHeaderCellDef>
+                    {{ 'Resource' | translate }}
+                </th>
+                <td mat-cell *matCellDef="let row">
+                    <span class="topology-endpoints__resource">
+                        @if (row.resource; as resource) {
+                            <mat-icon
+                                aria-hidden="true"
+                                [style.color]="types().color(resource)"
+                                >{{ types().icon(resource) }}</mat-icon
+                            >
+                        }
+                        <span>{{ row.resourceLabel }}</span>
+                    </span>
+                </td>
+            </ng-container>
+
+            @for (column of attributeColumns(); track column.key) {
+                <ng-container [matColumnDef]="'attr:' + column.key">
                     <th mat-header-cell *matHeaderCellDef>
-                        {{ 'Resolved' | translate }}
+                        {{ column.label }}
                     </th>
-                    <td
-                        mat-cell
-                        *matCellDef="let row"
-                        class="topology-endpoints__muted"
-                    >
-                        {{ row.resolvedAt | date: 'short' }}
+                    <td mat-cell *matCellDef="let row">
+                        {{ attributeValue(row, column.key) }}
                     </td>
                 </ng-container>
-            </sp-table>
-        </div>
+            }
+
+            <ng-container matColumnDef="status">
+                <th mat-header-cell *matHeaderCellDef>
+                    {{ 'Status' | translate }}
+                </th>
+                <td mat-cell *matCellDef="let row">
+                    @if (row.status === 'FAILED') {
+                        <sp-status-label
+                            tone="error"
+                            [label]="'Resolution failed' | translate"
+                            [matTooltip]="row.error"
+                        ></sp-status-label>
+                    } @else if (
+                        labels.statusTone(row.resource?.status);
+                        as tone
+                    ) {
+                        <sp-status-label
+                            [tone]="tone"
+                            [label]="labels.statusLabel(row.resource.status)"
+                        ></sp-status-label>
+                    }
+                </td>
+            </ng-container>
+
+            <ng-container matColumnDef="actions">
+                <th mat-header-cell *matHeaderCellDef></th>
+                <td
+                    mat-cell
+                    *matCellDef="let row"
+                    class="topology-endpoints__actions"
+                >
+                    @if (row.resource) {
+                        <button
+                            mat-icon-button
+                            type="button"
+                            [attr.aria-label]="'Show in graph' | translate"
+                            [matTooltip]="'Show in graph' | translate"
+                            matTooltipPosition="above"
+                            (click)="showInGraph(row.resource.id)"
+                        >
+                            <mat-icon aria-hidden="true">hub</mat-icon>
+                        </button>
+                        <button
+                            mat-icon-button
+                            type="button"
+                            [attr.aria-label]="'Open' | translate"
+                            [matTooltip]="'Open' | translate"
+                            matTooltipPosition="above"
+                            (click)="open(row.resource)"
+                        >
+                            <mat-icon aria-hidden="true">open_in_new</mat-icon>
+                        </button>
+                    }
+                </td>
+            </ng-container>
+
+            <ng-container matColumnDef="resolvedAt">
+                <th mat-header-cell *matHeaderCellDef>
+                    {{ 'Resolved' | translate }}
+                </th>
+                <td
+                    mat-cell
+                    *matCellDef="let row"
+                    class="topology-endpoints__muted"
+                >
+                    {{ row.resolvedAt | date: 'short' }}
+                </td>
+            </ng-container>
+        </sp-table>
     } @else if (!loading() && !failed()) {
         <p class="topology-endpoints__muted" data-cy="topology-endpoints-empty">
             {{

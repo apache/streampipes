@@ -32,7 +32,6 @@ import { ConfigurationCodePanelComponent } from '../../../core-ui/configuration-
 
 @Component({
     selector: 'sp-adapter-code-panel',
-    host: { class: 'flex-row' },
     templateUrl: './adapter-code-panel.component.html',
     styleUrls: ['./adapter-code-panel.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,

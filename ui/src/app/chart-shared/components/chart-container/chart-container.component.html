@@ -22,12 +22,11 @@
         background: configuredWidget.baseAppearanceConfig.backgroundColor,
         color: configuredWidget.baseAppearanceConfig.textColor,
         height: '100%',
-        border: !dataViewMode
-            ? (dashboardChartOverrides?.borderThickness || 0) +
-              'px solid var(--color-bg-2)'
-            : 'none',
         boxSizing: 'border-box',
     }"
+    [style.border-width.px]="
+        dataViewMode ? 0 : (dashboardChartOverrides?.borderThickness ?? 0)
+    "
     [attr.data-cy]="
         'widget-' + configuredWidget.baseAppearanceConfig.widgetTitle
     "
@@ -35,15 +34,21 @@
     @if (!previewMode) {
         <div class="widget-header h-40 w-100 flex-row">
             <div class="flex-row flex-100">
-                <div class="text-md font-bold flex-row items-center flex-1">
+                <div
+                    class="widget-identity text-md font-bold flex-row items-center flex-1"
+                >
                     @if (!isEditingName) {
                         <ng-container>
                             @if (!dataViewMode) {
-                                {{
+                                @let widgetTitle =
                                     dashboardItem?.name ||
-                                        configuredWidget.baseAppearanceConfig
-                                            .widgetTitle
-                                }}
+                                    configuredWidget.baseAppearanceConfig
+                                        .widgetTitle;
+                                <span
+                                    class="widget-title"
+                                    [title]="widgetTitle"
+                                    >{{ widgetTitle }}</span
+                                >
                             }
                             @if (!dataViewMode && editMode) {
                                 <button

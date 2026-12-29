@@ -29,6 +29,8 @@ import { MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
+import { FACETS, Facet } from '../../asset-browser/asset-context-index';
+import type { SpAssetContextFilterComponent } from '../../asset-browser/asset-context-filter.component';
 import { SpTableColumnFilterService } from './sp-table-column-filter.service';
 
 /**
@@ -45,28 +47,46 @@ import { SpTableColumnFilterService } from './sp-table-column-filter.service';
 export class SpTableColumnFilterComponent {
     readonly columnId = input.required<string>();
 
-    private readonly filterService = inject(SpTableColumnFilterService);
+    /** Header shortcuts may share a local filter with an adjacent map or grid. */
+    readonly assetFilter =
+        input<SpAssetContextFilterComponent<{ assetId?: string }>>();
+    readonly facet = input<Facet>();
+    private readonly table = inject(SpTableColumnFilterService);
+    private readonly service = computed(
+        () => this.assetFilter()?.service ?? this.table,
+    );
     private readonly button = viewChild('filterButton', {
         read: ElementRef<HTMLButtonElement>,
     });
 
-    readonly config = computed(() =>
-        this.filterService
-            .configs()
-            .find(config => config.columnId === this.columnId()),
-    );
+    readonly config = computed(() => {
+        const config = this.service().config(this.columnId());
+        const facet = FACETS.find(f => f.key === this.facet());
+        return config && facet ? { ...config, label: facet.label } : config;
+    });
     readonly active = computed(() =>
-        this.filterService.isActive(this.columnId()),
+        this.facet()
+            ? !!this.service().selection()[this.facet()]?.length
+            : this.service().isActive(this.columnId()),
     );
-    readonly open = computed(() => this.filterService.isOpen(this.columnId()));
+    readonly open = computed(
+        () =>
+            this.service().isOpen(this.columnId()) &&
+            (!this.facet() ||
+                this.service().openFilter()?.facet === this.facet()),
+    );
 
     /** Opens the filter panel without sorting the column underneath. */
     toggle(event: Event): void {
         event.stopPropagation();
         if (this.open()) {
-            this.filterService.close();
+            this.service().close();
             return;
         }
-        this.filterService.open(this.columnId(), this.button().nativeElement);
+        this.service().open(
+            this.columnId(),
+            this.button().nativeElement,
+            this.facet(),
+        );
     }
 }

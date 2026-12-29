@@ -18,100 +18,79 @@
 
 :host {
     --status-box-color: var(--color-primary);
-    --status-box-bg: color-mix(
+    --status-box-text: color-mix(
         in srgb,
-        var(--status-box-color) 14%,
-        var(--color-bg-0)
+        var(--status-box-color) 48%,
+        var(--mat-sys-on-surface)
     );
 }
 
 .status-container {
     width: 100%;
     box-sizing: border-box;
-
     min-height: 7rem;
-    height: auto;
-
+    height: 100%;
     border-radius: var(--radius-md);
-
-    background: var(--status-box-bg);
-    color: var(--status-box-color);
-
-    transition:
-        transform var(--motion-duration-fast, 160ms)
-            var(--motion-easing-standard, ease),
-        opacity var(--motion-duration-fast, 160ms)
-            var(--motion-easing-standard, ease);
-    position: relative;
-    overflow: hidden;
+    background-color: color-mix(
+        in srgb,
+        var(--status-box-color) var(--status-box-tint, 28%),
+        var(--color-bg-0)
+    );
+    color: var(--status-box-text);
+    cursor: pointer;
+    transition: background-color var(--motion-duration-fast)
+        var(--motion-easing-standard);
 }
 
-/* Inner layout */
 .status-content {
+    box-sizing: border-box;
     height: 100%;
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: var(--space-lg);
+    gap: var(--space-sm);
+    padding-inline: var(--space-lg);
 }
 
-/* Left column */
 .status-main {
     display: grid;
     gap: var(--space-xs);
     align-content: center;
-    min-width: 0; /* allows text truncation */
+    min-width: 0;
 }
 
 .status-number {
     font-weight: 700;
-    font-size: 2rem; /* ~text-3xl */
+    font-size: var(--font-size-3xl);
     line-height: 1;
     letter-spacing: -0.02em;
 }
 
 .status-title {
-    font-weight: 600;
-    font-size: 1rem;
-    opacity: 0.9;
-
-    /* avoid overflow on long titles */
+    font-weight: var(--font-weight-semibold);
+    font-size: var(--font-size-md);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
-/* Action link */
 .status-action {
     display: inline-flex;
     align-items: center;
     gap: var(--space-xs);
-
     margin-top: var(--space-xs);
     width: fit-content;
-
-    color: var(--status-box-color);
-    text-decoration: none;
-
-    font-weight: 600;
-    font-size: 0.9rem;
-    font-family: inherit;
-    opacity: 0.9;
-    cursor: pointer;
-
     padding: var(--space-xs) var(--space-sm);
     border: 0;
     border-radius: var(--radius-pill);
-
-    /* subtle “chip” feel without changing colors */
-    background: color-mix(in srgb, var(--status-box-color) 8%, transparent);
-    transition:
-        transform var(--motion-duration-fast, 160ms)
-            var(--motion-easing-standard, ease),
-        opacity var(--motion-duration-fast, 160ms)
-            var(--motion-easing-standard, ease),
-        background var(--motion-duration-fast, 160ms)
-            var(--motion-easing-standard, ease);
+    background: color-mix(in srgb, var(--color-bg-0) 60%, transparent);
+    color: inherit;
+    font-family: inherit;
+    font-weight: var(--font-weight-semibold);
+    font-size: var(--font-size-sm);
+    cursor: pointer;
+    transition: background-color var(--motion-duration-fast)
+        var(--motion-easing-standard);
 }
 
 .status-action .material-icons {
@@ -119,43 +98,22 @@
     line-height: 1;
 }
 
-/* Right icon */
 .status-icon {
     font-size: 3.25rem;
-    color: var(--status-box-color);
-    opacity: 0.5;
+    color: color-mix(in srgb, var(--status-box-color) 80%, currentColor);
     line-height: 1;
-    justify-self: end;
-
-    /* keep the icon visually tucked in */
-    transform: translateY(2px);
     pointer-events: none;
 }
 
-/* Hover / active */
 .status-container:hover {
-    cursor: pointer;
-    opacity: 1;
-    transform: translateY(-2px);
+    --status-box-tint: 34%;
 }
 
-.status-container:active {
-    transform: translateY(-1px);
-}
-
-.status-container:focus-visible {
-    outline: 3px solid
-        color-mix(in srgb, var(--status-box-color) 38%, transparent);
-    outline-offset: 2px;
-}
-
-/* Action hover */
 .status-action:hover {
-    opacity: 1;
-    transform: translateY(-1px);
-    background: color-mix(in srgb, var(--status-box-color) 12%, transparent);
+    background: var(--color-bg-0);
 }
 
+.status-container:focus-visible,
 .status-action:focus-visible {
     outline: 2px solid currentColor;
     outline-offset: 2px;

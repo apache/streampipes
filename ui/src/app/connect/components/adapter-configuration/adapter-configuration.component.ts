@@ -25,7 +25,12 @@ import {
     ViewChild,
     ChangeDetectionStrategy,
 } from '@angular/core';
-import { MatStep, MatStepLabel, MatStepper } from '@angular/material/stepper';
+import {
+    MatStep,
+    MatStepLabel,
+    MatStepper,
+    MatStepperIcon,
+} from '@angular/material/stepper';
 import {
     AdapterDescription,
     PipelineElementAssetService,
@@ -68,6 +73,7 @@ import { DeleteAdapterDialogComponent } from '../../dialog/delete-adapter-dialog
         MatStepper,
         MatStep,
         MatStepLabel,
+        MatStepperIcon,
         AdapterSettingsComponent,
         ConfigureSchemaComponent,
         ConfigureFieldsComponent,

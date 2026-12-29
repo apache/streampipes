@@ -18,6 +18,7 @@
 
 :host {
     display: flex;
+    flex-grow: 1;
     flex-direction: column;
     min-width: 0;
     min-height: 100%;

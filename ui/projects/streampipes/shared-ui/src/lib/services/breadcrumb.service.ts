@@ -16,7 +16,7 @@
  *
  */
 
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, map } from 'rxjs';
 import { SpBreadcrumbItem } from '../models/sp-navigation.model';
 import { Injectable } from '@angular/core';
 
@@ -24,6 +24,16 @@ import { Injectable } from '@angular/core';
 export class SpBreadcrumbService {
     currentNavHierarchy$: BehaviorSubject<SpBreadcrumbItem[]> =
         new BehaviorSubject<SpBreadcrumbItem[]>([]);
+
+    // The last entry is the current view. Skip any non-navigable groups.
+    readonly parent$ = this.currentNavHierarchy$.pipe(
+        map(items =>
+            items
+                .slice(0, -1)
+                .reverse()
+                .find(item => item.link?.length),
+        ),
+    );
 
     updateBreadcrumb(breadcrumbItems: SpBreadcrumbItem[]) {
         this.currentNavHierarchy$.next(breadcrumbItems);

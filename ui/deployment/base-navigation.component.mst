@@ -17,7 +17,7 @@
  */
 
 
-import { NavigationEnd, Router } from '@angular/router';
+import { NavigationEnd, PRIMARY_OUTLET, Router } from '@angular/router';
 import { PageName } from '../navigation/page-name.enum';
 import { AuthService } from '../../services/auth.service';
 import {
@@ -27,7 +27,8 @@ import {
 import { AppConstants } from '../../services/app.constants';
 import { UserPrivilege } from '../auth/user-privilege.enum';
 import { UserRole } from '../auth/user-role.enum';
-import { inject } from '@angular/core';
+import { DestroyRef, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CollapseService } from '../collapse.service';
 import { NavMenuService } from '../navigation/nav-menu.service';
 
@@ -72,6 +73,7 @@ export abstract class BaseNavigationComponent {
     {{/categoriesActive}}
   ];
 
+   private readonly destroyRef = inject(DestroyRef);
    protected navMenuService = inject(NavMenuService);
    public menu = this.navMenuService.items;
 
@@ -86,7 +88,7 @@ export abstract class BaseNavigationComponent {
    shortcutHintsVisible = this.keyboardShortcutService.shortcutHintsVisible;
 
     onInit() {
-      this.currentUserService.user$.subscribe(user => {
+      this.currentUserService.user$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
         this.menu.forEach(m => m.visible = this.isNavItemVisible(m.privileges));
         const menuGroups = this.categories.map(category => {
           return {
@@ -99,14 +101,18 @@ export abstract class BaseNavigationComponent {
         this.topItems = menuGroups.find(m => m.title === 'top')?.items || [];
         this.menuGroups = menuGroups.filter(m => m.title !== 'top');
       });
-      this.activePage = this.router.url.replace('/', '');
-      this.activePageName = this.getPageTitle(this.activePage);
-      this.router.events.subscribe(event => {
+      this.setActivePage(this.router.url);
+      this.router.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(event => {
         if (event instanceof NavigationEnd) {
-          this.activePage = event.url.split('/')[1];
-          this.activePageName = this.getPageTitle(this.activePage);
+          this.setActivePage(event.urlAfterRedirects);
         }
       });
+    }
+
+    private setActivePage(url: string): void {
+      const primary = this.router.parseUrl(url).root.children[PRIMARY_OUTLET];
+      this.activePage = primary?.segments[0]?.path ?? '';
+      this.activePageName = this.getPageTitle(this.activePage);
     }
 
     getPageTitle(path) {
@@ -123,14 +129,7 @@ export abstract class BaseNavigationComponent {
     }
 
     go(path, payload?) {
-      if (payload === undefined) {
-        this.router.navigateByUrl(path);
-        this.activePage = path;
-      } else {
-        this.router.navigateByUrl(path, payload);
-        this.activePage = path;
-      }
-      this.activePageName = this.getPageTitle(this.activePage);
+      this.router.navigateByUrl(path, payload);
     }
 
     public isNavItemVisible(privileges: string[]): boolean {

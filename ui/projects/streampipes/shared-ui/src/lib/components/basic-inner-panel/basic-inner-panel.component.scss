@@ -34,7 +34,7 @@
     min-width: 0;
     overflow: hidden;
     background: var(--color-bg-0);
-    border: 1px solid var(--color-border-subtle);
+    border: var(--page-border);
     border-radius: var(--radius-md);
     color: var(--mat-sys-on-surface);
 }
@@ -54,7 +54,7 @@
 }
 
 .inner-panel-divided .inner-panel-header {
-    border-bottom-color: var(--color-border-subtle);
+    border-bottom-color: var(--page-border-color);
 }
 
 .inner-panel-collapsed .inner-panel-header {
@@ -106,7 +106,7 @@
     padding: var(--space-xs) var(--space-lg) var(--space-lg);
 }
 
-.inner-panel-headless .inner-panel-body {
+.inner-panel-body--headless {
     padding-top: var(--space-lg);
 }
 

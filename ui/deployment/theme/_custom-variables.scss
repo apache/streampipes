@@ -24,10 +24,14 @@
     --color-secondary: rgb(57, 181, 74);
     --color-secondary-dark: #7ac98a;
 
+    --color-page-canvas: var(--color-canvas, #fafbfd);
+
     --color-loading-bar: var(--color-primary);
     --color-primary-alt: rgb(59, 92, 149);
 
     --color-menubar-bg: var(--color-secondary);
+    --color-account-bg: color-mix(in srgb, var(--color-menubar-bg) 82%, white);
+    --color-account-text: var(--color-menubar-text-menu-group);
     --color-menubar-bg-menu-item: var(--color-secondary);
     --color-menubar-bg-menu-item-hover: var(--color-secondary);
     --color-menubar-bg-menu-item-selected: var(--color-secondary);
@@ -63,6 +67,7 @@
 .dark-mode {
     --color-primary: var(--color-primary-dark);
     --color-secondary: var(--color-secondary-dark);
+    --color-page-canvas: var(--color-canvas, var(--mat-sys-background));
     --color-chart-1: #6ea0e0;
     --color-chart-7: #8da4bf;
     --color-chart-10: #d67ab1;
@@ -79,6 +84,8 @@
     --color-navigation-link-text: rgba(255, 255, 255, 0.86);
     --color-navigation-divider: rgba(255, 255, 255, 0.12);
     --color-menubar-bg: var(--color-navigation-bg);
+    --color-account-bg: color-mix(in srgb, var(--color-menubar-bg) 92%, white);
+    --color-account-text: white;
     --color-menubar-bg-menu-item: transparent;
     --color-menubar-bg-menu-item-hover: var(--color-navigation-hover);
     --color-menubar-bg-menu-item-selected: var(--color-navigation-bg-selected);

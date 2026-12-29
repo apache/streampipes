@@ -19,7 +19,7 @@
 .menubar-root {
     --mb-width: 16.25rem;
     --mb-width-collapsed: 4rem;
-    --mb-item-height: 2.75rem;
+    --mb-control-size: 2.75rem;
     --mb-outline: color-mix(
         in srgb,
         var(--color-menubar-text-menu-item) 14%,
@@ -58,7 +58,7 @@
 
     position: sticky;
     top: 0;
-    height: 100vh;
+    height: 100dvh;
     width: var(--mb-width);
     box-sizing: border-box;
     border-right: 1px solid var(--mb-outline);
@@ -75,7 +75,8 @@
 
 /* Header */
 .menubar-header {
-    min-height: var(--size-app-toolbar);
+    flex: none;
+    min-height: var(--shell-header-min-height);
     padding: 0 var(--space-sm) 0 var(--space-md);
     border-bottom: 1px solid var(--mb-outline);
     display: flex;
@@ -84,7 +85,7 @@
 }
 
 .brand {
-    height: calc(var(--size-app-toolbar) - var(--space-sm));
+    height: 2.25rem;
     min-width: 0;
     flex: 1 1 auto;
     display: flex;
@@ -99,22 +100,34 @@
     object-fit: contain;
 }
 
-.collapse-btn {
-    flex: 0 0 auto;
-    width: var(--mb-item-height);
-    height: var(--mb-item-height);
+.collapse-btn,
+.menu-group-title,
+.menu-item {
     border: 1px solid transparent;
     border-radius: var(--radius-sm);
     background: transparent;
-    color: var(--color-menubar-text-menu-group);
-    display: grid;
-    place-items: center;
     cursor: pointer;
     transition:
         background-color var(--motion-duration-standard)
             var(--motion-easing-standard),
         border-color var(--motion-duration-standard)
             var(--motion-easing-standard);
+}
+
+.collapse-btn:focus-visible,
+.menu-group-title:focus-visible,
+.menu-item:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+}
+
+.collapse-btn {
+    flex: 0 0 auto;
+    width: var(--mb-control-size);
+    height: var(--mb-control-size);
+    color: var(--color-menubar-text-menu-group);
+    display: grid;
+    place-items: center;
 }
 
 .collapse-btn:hover {
@@ -124,11 +137,6 @@
 
 .collapse-btn:active {
     background: var(--mb-item-active);
-}
-
-.collapse-btn:focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: -2px;
 }
 
 .collapse-icon {
@@ -146,7 +154,8 @@
 
 /* Scroll area */
 .menubar-scroll {
-    padding: var(--space-md) var(--space-sm) var(--space-lg);
+    min-height: 0;
+    padding: var(--space-xs) var(--space-sm);
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-color: var(--mb-scrollbar-thumb) transparent;
@@ -172,36 +181,26 @@
     background-color: var(--mb-scrollbar-thumb-hover);
 }
 
-/* Ungrouped items */
-.top-items {
-    margin-top: var(--space-xl);
-}
-
 /* Group header */
-.menu-group {
-    margin: var(--space-xs) 0 var(--space-md);
+.menubar-root:not(.collapsed) .menu-group {
+    margin-block-start: var(--space-xs);
+
+    @media (height >= 55rem) {
+        margin-block-start: var(--space-sm);
+    }
 }
 
 .menu-group-title {
     font-family: var(--font-family, revert);
     width: 100%;
-    min-height: 2.25rem;
-    padding: var(--space-xs) var(--space-sm);
-    border: 1px solid transparent;
-    border-radius: var(--radius-sm);
-    background: transparent;
+    min-height: 2rem;
+    padding: 0.125rem var(--space-sm);
     color: var(--color-menubar-text-menu-group);
     font-weight: var(--font-weight-semibold);
     letter-spacing: 0.01em;
     display: flex;
     align-items: center;
     gap: var(--space-sm);
-    cursor: pointer;
-    transition:
-        background-color var(--motion-duration-standard)
-            var(--motion-easing-standard),
-        border-color var(--motion-duration-standard)
-            var(--motion-easing-standard);
 }
 
 .menu-group-title:hover {
@@ -211,11 +210,6 @@
         var(--color-menubar-bg-menu-group-hover) 88%,
         var(--color-menubar-text-menu-group) 12%
     );
-}
-
-.menu-group-title:focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: -2px;
 }
 
 .chevron {
@@ -229,38 +223,22 @@
     transform: rotate(180deg);
 }
 
-/* Accordion container */
-.menu-group-items {
-    margin-top: var(--space-2xs);
-    overflow: hidden;
-}
-
-.menu-group-items.instant {
-    transition: none;
-}
-
 /* Menu item button */
 .menu-item {
     font-family: var(--font-family, revert);
     position: relative;
     width: 100%;
-    height: var(--mb-item-height);
+    min-height: 2.5rem;
     padding: 0 var(--space-sm);
-    margin: var(--space-2xs) 0;
-    border: 1px solid transparent;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    display: inline-flex;
+    display: flex;
     align-items: center;
     gap: var(--space-sm);
-    cursor: pointer;
     text-align: left;
-    transition:
-        background-color var(--motion-duration-standard)
-            var(--motion-easing-standard),
-        border-color var(--motion-duration-standard)
-            var(--motion-easing-standard);
     color: var(--color-menubar-text-menu-item);
+}
+
+.menu-item + .menu-item {
+    margin-block-start: 0.125rem;
 }
 
 .menu-item:hover {
@@ -271,11 +249,6 @@
 
 .menu-item:active {
     background: var(--mb-item-active);
-}
-
-.menu-item:focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: -2px;
 }
 
 .menu-item-selected {
@@ -319,18 +292,37 @@
 }
 
 .menubar-root.collapsed .shortcut-key {
-    position: absolute;
-    top: 0;
-    right: 0;
+    box-sizing: border-box;
     min-width: 1.125rem;
-    padding: 0 var(--space-2xs);
-    line-height: 1rem;
+    padding: 0;
 }
 
 .text-ellipsis {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+.menubar-root.collapsed {
+    .top-items:has(.menu-item) + .groups::before,
+    .menu-group + .menu-group::before {
+        content: '';
+        display: block;
+        width: 1.75rem;
+        height: 1px;
+        margin: var(--space-xs) auto;
+        background: var(--mb-outline-strong);
+    }
+
+    // Leave room for both the icon and the key, even with a scrollbar.
+    .menubar-scroll:has(.shortcut-key) {
+        padding-inline: var(--space-2xs);
+    }
+
+    .menu-item:has(.shortcut-key) {
+        padding-inline: 0;
+        gap: var(--space-2xs);
+    }
 }
 
 .menubar-root.collapsed .menubar-header,
@@ -346,9 +338,23 @@
     padding-inline: var(--space-xs);
 }
 
-.menubar-root.collapsed .menu-group-title {
-    justify-content: center;
-    padding: var(--space-sm) 0;
+// Keep the same density in the expanded sidebar and the icon rail.
+@media (height < 58.75rem) and (pointer: fine) {
+    .menu-item {
+        min-height: 2.25rem;
+    }
+
+    .item-title {
+        font-size: 0.97rem;
+    }
+}
+
+// Include hybrid devices with both a mouse and a touchscreen.
+@media (any-pointer: coarse) {
+    .menu-item,
+    .menu-group-title {
+        min-height: var(--mb-control-size);
+    }
 }
 
 @media (max-width: 60rem) {

@@ -41,6 +41,13 @@ import { SpBasicInnerPanelComponent } from './basic-inner-panel.component';
         >
             <pre>preview</pre>
         </sp-basic-inner-panel>
+        <sp-basic-inner-panel
+            id="comparison"
+            [hideToolbar]="true"
+            padding="none"
+        >
+            <pre>comparison</pre>
+        </sp-basic-inner-panel>
         <sp-basic-inner-panel id="legacy" panelTitle="Fields" innerPadding="0">
             <p>Rows</p>
         </sp-basic-inner-panel>
@@ -123,6 +130,13 @@ describe('SpBasicInnerPanelComponent', () => {
                 .querySelector('#flush .inner-panel-body')
                 .classList.contains('inner-panel-body--none'),
         ).toBe(true);
+    });
+
+    it('keeps edge-to-edge content flush when the toolbar is hidden', () => {
+        const panel = render().nativeElement.querySelector('#comparison');
+        expect(panel.querySelector('.inner-panel-header')).toBeNull();
+        const body = panel.querySelector('.inner-panel-body');
+        expect(getComputedStyle(body).paddingTop).toBe('0px');
     });
 
     it('keeps the deprecated innerPadding as an override', () => {

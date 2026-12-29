@@ -36,8 +36,10 @@
     gap: var(--space-sm);
 }
 
-.script-secondary-toolbar {
-    border-top: 0;
+.script-toolbar {
+    box-sizing: border-box;
+    min-height: calc(3.5rem - 1px);
+    padding-block: var(--space-xs);
 }
 
 .script-footer {
@@ -75,13 +77,17 @@
 }
 
 .script-disabled-info {
-    padding: var(--space-md);
+    padding: var(--space-sm) var(--space-md);
+    color: var(--mat-sys-on-surface-variant);
 }
 
 .code-editor-disabled {
-    height: 18rem;
+    min-height: 10rem;
+    height: 11rem;
 }
 
+.code-editor[hidden],
+.script-footer[hidden],
 .script-toolbar [hidden] {
     display: none;
 }
@@ -90,7 +96,7 @@
     box-sizing: border-box;
     height: 100%;
     margin: 0;
-    padding: var(--space-md) var(--space-lg);
+    padding: var(--space-md);
     overflow: auto;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -100,10 +106,6 @@
         ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: var(--font-size-xs);
     line-height: 1.6;
-}
-
-.code-editor[hidden] {
-    display: none;
 }
 
 // ngx-monaco-editor-v2 sets its inner container to 98%, leaving a visible strip.

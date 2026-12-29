@@ -28,11 +28,4 @@
     min-height: 0;
     flex: 1 1 auto;
     flex-direction: column;
-    padding-top: var(--space-lg);
-}
-
-@container (max-width: 42rem) {
-    .configuration-section-host__content {
-        padding-top: var(--space-md);
-    }
 }

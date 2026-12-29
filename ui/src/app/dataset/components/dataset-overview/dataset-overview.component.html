@@ -45,7 +45,9 @@
             [attr.aria-label]="'Refresh' | translate"
             [matTooltip]="'Refresh' | translate"
             data-cy="refresh-data-lake-measures"
-            (click)="loadAvailableDatasets()"
+            (click)="
+                assetFilterService.loadAssetData(); loadAvailableDatasets()
+            "
         >
             <mat-icon aria-hidden="true">refresh</mat-icon>
         </button>

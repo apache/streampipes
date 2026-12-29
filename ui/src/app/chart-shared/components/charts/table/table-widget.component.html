@@ -437,10 +437,11 @@
                                 </button>
                                 <button
                                     type="button"
-                                    class="advanced-cancel-btn"
+                                    mat-flat-button
+                                    class="btn-tertiary small-button"
                                     (click)="cancelAdvancedPanel()"
                                 >
-                                    Cancel
+                                    {{ 'Cancel' | translate }}
                                 </button>
                                 @if (hasAdvancedFilter(openFilterColumn)) {
                                     <button

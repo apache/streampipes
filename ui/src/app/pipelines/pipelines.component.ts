@@ -32,15 +32,11 @@ import {
 } from '@streampipes/platform-services';
 import {
     CurrentUserService,
-    DialogRef,
-    DialogService,
-    PanelType,
     SpAssetBrowserService,
     SpBasicViewComponent,
     SpBreadcrumbService,
     SpPageHeaderComponent,
 } from '@streampipes/shared-ui';
-import { StartAllPipelinesDialogComponent } from './dialog/start-all-pipelines/start-all-pipelines-dialog.component';
 import { Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
 import { UserPrivilege } from '../core/auth/user-privilege.enum';
@@ -52,7 +48,7 @@ import { MatTooltip } from '@angular/material/tooltip';
 import { PipelineOverviewComponent } from './components/pipeline-overview/pipeline-overview.component';
 import { FunctionsOverviewComponent } from './components/functions-overview/functions-overview.component';
 import { TranslatePipe } from '@ngx-translate/core';
-import { MatTab, MatTabGroup } from '@angular/material/tabs';
+import { MatTab, MatTabGroup, MatTabLabel } from '@angular/material/tabs';
 import { AsyncPipe } from '@angular/common';
 import { MatIcon } from '@angular/material/icon';
 
@@ -72,6 +68,7 @@ import { MatIcon } from '@angular/material/icon';
         TranslatePipe,
         MatTab,
         MatTabGroup,
+        MatTabLabel,
         AsyncPipe,
         MatIcon,
     ],
@@ -79,7 +76,6 @@ import { MatIcon } from '@angular/material/icon';
 export class PipelinesComponent implements OnInit, OnDestroy {
     pipeline: Pipeline;
     pipelines: PipelineSummaryDto[] = [];
-    filteredPipelines: PipelineSummaryDto[] = [];
     starting = false;
     stopping = false;
 
@@ -91,28 +87,19 @@ export class PipelinesComponent implements OnInit, OnDestroy {
     isAdminRole = false;
 
     user$: Subscription;
-    assetFilter$: Subscription;
-    currentFilters: Set<string> = new Set<string>();
 
     private pipelineService = inject(PipelineService);
-    private dialogService = inject(DialogService);
     private currentUserService = inject(CurrentUserService);
     private authService = inject(AuthService);
     private router = inject(Router);
     private functionsService = inject(FunctionsService);
     private breadcrumbService = inject(SpBreadcrumbService);
-    private assetFilterService = inject(SpAssetBrowserService);
+    readonly assetFilterService = inject(SpAssetBrowserService);
 
     readonly pageHeaderAssetLinkType$ =
         this.assetFilterService.getAssetLinkType$('pipeline');
 
     ngOnInit() {
-        this.assetFilterService.applyAssetLinkType('pipeline');
-        this.assetFilter$ =
-            this.assetFilterService.currentAssetFilter$.subscribe(filter => {
-                this.currentFilters = filter?.activeElementIds;
-                this.applyPipelineFilters(this.currentFilters);
-            });
         this.breadcrumbService.updateBreadcrumb(
             this.breadcrumbService.getRootLink(SpPipelineRoutes.BASE),
         );
@@ -140,50 +127,7 @@ export class PipelinesComponent implements OnInit, OnDestroy {
             this.pipelines = resourceSummary.resources.sort((a, b) =>
                 a.name.localeCompare(b.name),
             );
-            this.applyPipelineFilters(this.currentFilters);
-        });
-    }
-
-    applyPipelineFilters(elementIds: Set<string>) {
-        this.currentFilters = elementIds;
-        if (elementIds === undefined) {
-            this.filteredPipelines = [];
-        } else if (elementIds.size === 0) {
-            this.filteredPipelines = this.pipelines;
-        } else {
-            this.filteredPipelines = this.pipelines.filter(p =>
-                elementIds.has(p.elementId),
-            );
-        }
-        this.pipelinesReady = true;
-    }
-
-    checkCurrentSelectionStatus(status) {
-        let active = true;
-        this.filteredPipelines.forEach(pipeline => {
-            if (pipeline.running === status) {
-                active = false;
-            }
-        });
-        return active;
-    }
-
-    startAllPipelines(action) {
-        const dialogRef: DialogRef<StartAllPipelinesDialogComponent> =
-            this.dialogService.open(StartAllPipelinesDialogComponent, {
-                panelType: PanelType.STANDARD_PANEL,
-                title: (action ? 'Start' : 'Stop') + ' all pipelines',
-                width: '70vw',
-                data: {
-                    pipelines: this.filteredPipelines,
-                    action: action,
-                },
-            });
-
-        dialogRef.afterClosed().subscribe(data => {
-            if (data) {
-                this.getPipelines();
-            }
+            this.pipelinesReady = true;
         });
     }
 
@@ -193,6 +137,5 @@ export class PipelinesComponent implements OnInit, OnDestroy {
 
     ngOnDestroy() {
         this.user$?.unsubscribe();
-        this.assetFilter$?.unsubscribe();
     }
 }

@@ -24,14 +24,16 @@
 >
     @if (dataset) {
         <div class="flex-col flex-100">
-            @if (schemaRows.length > 0) {
+            @if (dataSource.data.length > 0) {
                 <div data-cy="dataset-details-schema-table">
-                    <table mat-table [dataSource]="schemaRows" class="w-100">
+                    <sp-table
+                        [columns]="schemaColumns"
+                        [dataSource]="dataSource"
+                        [showPaginator]="false"
+                    >
                         <ng-container matColumnDef="runtimeName">
                             <th mat-header-cell *matHeaderCellDef>
-                                <strong>{{
-                                    'Runtime Name' | translate
-                                }}</strong>
+                                {{ 'Runtime Name' | translate }}
                             </th>
                             <td mat-cell *matCellDef="let row">
                                 <div class="runtime-name-row">
@@ -53,7 +55,7 @@
 
                         <ng-container matColumnDef="label">
                             <th mat-header-cell *matHeaderCellDef>
-                                <strong>{{ 'Field Name' | translate }}</strong>
+                                {{ 'Field Name' | translate }}
                             </th>
                             <td mat-cell *matCellDef="let row">
                                 {{ row.label }}
@@ -62,11 +64,10 @@
 
                         <ng-container matColumnDef="dataType">
                             <th mat-header-cell *matHeaderCellDef>
-                                <strong>{{ 'Data type' | translate }}</strong>
+                                {{ 'Data type' | translate }}
                             </th>
                             <td mat-cell *matCellDef="let row">
                                 <div
-                                    class="value"
                                     [attr.data-cy]="
                                         'dataset-details-schema-type-' +
                                         row.runtimeName
@@ -79,22 +80,13 @@
 
                         <ng-container matColumnDef="description">
                             <th mat-header-cell *matHeaderCellDef>
-                                <strong>{{ 'Description' | translate }}</strong>
+                                {{ 'Description' | translate }}
                             </th>
                             <td mat-cell *matCellDef="let row">
                                 {{ row.description }}
                             </td>
                         </ng-container>
-
-                        <tr
-                            mat-header-row
-                            *matHeaderRowDef="schemaColumns"
-                        ></tr>
-                        <tr
-                            mat-row
-                            *matRowDef="let row; columns: schemaColumns"
-                        ></tr>
-                    </table>
+                    </sp-table>
                 </div>
             } @else {
                 <div class="empty-state">

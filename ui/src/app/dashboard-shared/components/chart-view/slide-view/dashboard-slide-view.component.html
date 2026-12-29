@@ -16,64 +16,50 @@
 ~
 -->
 
-<div class="flex-col flex-100" style="overflow-y: hidden">
-    <div class="h-100 flex-row flex-100">
-        @if (widgetsAvailable && currentWidget) {
-            <div class="selection-box flex-col">
-                @for (item of dashboard.widgets; track item; let i = $index) {
-                    <div
-                        [ngClass]="
-                            item.dataViewElementId === currentWidget.elementId
-                                ? 'viz-preview viz-preview-selected'
-                                : 'viz-preview'
-                        "
-                        class="flex-row justify-center items-center"
-                        (click)="selectWidget(i, item.dataViewElementId)"
-                    >
-                        <div
-                            class="flex-col justify-center items-center flex-100"
-                        >
-                            @if (widgetsVisible) {
-                                <span class="slide-view-title text-sm">{{
-                                    configuredWidgets.get(
-                                        item.dataViewElementId
-                                    ).baseAppearanceConfig.widgetTitle
-                                }}</span>
-                            }
-                        </div>
-                    </div>
-                }
-            </div>
-        }
-        <div class="flex-100 flex-row">
-            <div class="h-100 w-100 mw-100 flex-100" id="slideViewOuter">
-                @if (
-                    widgetsAvailable &&
-                    displayWidget &&
-                    currentWidget &&
-                    widgetsVisible
-                ) {
-                    <sp-chart-container
-                        [timeSettings]="timeSettings"
-                        [globalTimeEnabled]="
-                            dashboard.dashboardGeneralSettings.globalTimeEnabled
-                        "
-                        (deleteCallback)="deleteCallback.emit($event)"
-                        (startEditModeEmitter)="startEditMode($event)"
-                        [dashboardItem]="currentDashboardItem"
-                        [configuredWidget]="currentWidget"
-                        [dataLakeMeasure]="currentMeasure"
-                        [observableGenerator]="observableGenerator"
-                        [editMode]="editMode"
-                        [gridMode]="false"
-                        [widgetIndex]="selectedWidgetIndex"
-                        [dashboardChartOverrides]="
-                            dashboard.dashboardGeneralSettings
-                                ?.chartOverrides || {}
-                        "
-                    ></sp-chart-container>
-                }
-            </div>
+<div class="slide-layout flex-row flex-100">
+    @if (widgetsAvailable && currentWidget) {
+        <div class="selection-box flex-col gap-sm">
+            @for (item of dashboard.widgets; track item; let i = $index) {
+                <button
+                    type="button"
+                    class="viz-preview"
+                    [attr.aria-current]="
+                        i === selectedWidgetIndex ? 'true' : null
+                    "
+                    (click)="selectWidget(i, item.dataViewElementId)"
+                >
+                    @if (widgetsVisible) {
+                        {{
+                            configuredWidgets.get(item.dataViewElementId)
+                                .baseAppearanceConfig.widgetTitle
+                        }}
+                    }
+                </button>
+            }
         </div>
+    }
+    <div class="slide-content flex-1" id="slideViewOuter">
+        @if (
+            widgetsAvailable && displayWidget && currentWidget && widgetsVisible
+        ) {
+            <sp-chart-container
+                [timeSettings]="timeSettings"
+                [globalTimeEnabled]="
+                    dashboard.dashboardGeneralSettings.globalTimeEnabled
+                "
+                (deleteCallback)="deleteCallback.emit($event)"
+                (startEditModeEmitter)="startEditMode($event)"
+                [dashboardItem]="currentDashboardItem"
+                [configuredWidget]="currentWidget"
+                [dataLakeMeasure]="currentMeasure"
+                [observableGenerator]="observableGenerator"
+                [editMode]="editMode"
+                [gridMode]="false"
+                [widgetIndex]="selectedWidgetIndex"
+                [dashboardChartOverrides]="
+                    dashboard.dashboardGeneralSettings?.chartOverrides || {}
+                "
+            ></sp-chart-container>
+        }
     </div>
 </div>

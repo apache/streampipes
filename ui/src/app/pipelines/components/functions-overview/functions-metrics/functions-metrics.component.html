@@ -37,7 +37,7 @@
         }}</mat-icon>
     </button>
     @if (activeFunction && contentReady) {
-        <div class="flex-col flex-100">
+        <div class="flex-col flex-100 gap-lg">
             @for (
                 messagesIn of metrics.messagesIn | keyvalue;
                 track messagesIn

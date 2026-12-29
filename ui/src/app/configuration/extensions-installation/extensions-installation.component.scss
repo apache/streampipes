@@ -21,8 +21,6 @@
     align-items: center;
     flex-wrap: wrap;
     gap: var(--space-sm) var(--space-lg);
-    padding-block: var(--space-sm) var(--space-md);
-    border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .extensions-toolbar__actions,
@@ -62,13 +60,6 @@
     flex: 0 1 14rem;
 }
 
-.extensions-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
-    gap: var(--space-lg);
-    min-width: 0;
-}
-
 .extensions-loading {
     min-height: 12rem;
     display: flex;
@@ -91,4 +82,8 @@
         order: -1;
         flex-basis: 100%;
     }
+}
+
+.sp-panel-empty {
+    grid-column: 1 / -1;
 }

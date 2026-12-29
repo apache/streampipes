@@ -17,10 +17,10 @@
 -->
 
 <div class="flex-col flex-100">
-    <div class="flex-row gap-sm flex-100">
+    <div class="property-row flex-row gap-sm">
         <div class="flex-row items-center">
             <div>
-                <b style="white-space: nowrap">
+                <b class="property-label">
                     {{ label }}
                 </b>
             </div>
@@ -44,7 +44,9 @@
             }
         </div>
 
-        <div class="flex-row justify-end items-center gap-lg flex-100">
+        <div
+            class="property-actions flex-row flex-wrap justify-end items-center gap-lg flex-auto"
+        >
             @if (isPrimitive && isNumber && isTimestampProperty()) {
                 <mat-icon
                     [matTooltip]="'marked as timestamp' | translate"
@@ -99,11 +101,12 @@
                 <div class="ml-5 mr-5 flex-row justify-end items-center">
                     <button
                         mat-flat-button
-                        class="mat-basic"
+                        class="btn-tertiary"
                         (click)="openEditDialog(eventProperty)"
                         [attr.data-cy]="'edit-' + label.toLowerCase()"
                     >
-                        <mat-icon>edit</mat-icon>&nbsp;{{ 'Edit' | translate }}
+                        <mat-icon aria-hidden="true">edit</mat-icon>
+                        <span>{{ 'Edit' | translate }}</span>
                     </button>
                 </div>
             }

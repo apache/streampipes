@@ -18,7 +18,7 @@
 
 <sp-basic-view [hideNavbar]="true" [padding]="true">
     @if (currentUser) {
-        <sp-welcome [user]="currentUser"></sp-welcome>
+        <sp-welcome class="sp-page-identity" [user]="currentUser"></sp-welcome>
     }
 
     <div class="home-content">
@@ -47,8 +47,28 @@
                     [title]="'Assets' | translate"
                     class="asset-section"
                 >
-                    <div section-actions>
+                    <div
+                        section-actions
+                        class="flex-row items-center justify-end flex-wrap gap-sm"
+                    >
                         @if (assets.length > 0) {
+                            @if (selectedView() === 'map') {
+                                <sp-asset-context-filter
+                                    viewId="home-assets"
+                                    [externalChips]="true"
+                                    [rows]="assets"
+                                    (filtered)="filteredAssets = $event"
+                                />
+                            } @else if (assetTable()?.table; as table) {
+                                <ng-container
+                                    [ngTemplateOutlet]="
+                                        table.assetContextButtonTemplate
+                                    "
+                                />
+                                <ng-container
+                                    [ngTemplateOutlet]="table.controlsTemplate"
+                                />
+                            }
                             <mat-button-toggle-group
                                 name="Asset view"
                                 aria-label="Asset view mode"
@@ -65,6 +85,9 @@
                         }
                     </div>
                     @if (assets.length > 0) {
+                        <ng-container
+                            [ngTemplateOutlet]="contextFilter()?.filterBar()"
+                        />
                         <div class="assets-content flex-col flex-fill">
                             @if (selectedView() === 'map') {
                                 @if (
@@ -97,7 +120,7 @@
                                     [assetLinkTypes]="assetLinkTypes"
                                     [sites]="sites"
                                     [locationConfig]="locationConfig"
-                                    [assets]="filteredAssets"
+                                    [assets]="assets"
                                 >
                                 </sp-home-asset-table>
                             }

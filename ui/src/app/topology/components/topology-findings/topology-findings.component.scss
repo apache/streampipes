@@ -32,19 +32,9 @@
     min-height: 0;
 }
 
-// Without the toolbar, keep the spacing below the tabs.
-.topology-findings--no-toolbar {
-    padding-top: var(--space-lg);
-}
-
-.topology-findings__table {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: auto;
-}
-
 .topology-findings__filter {
-    width: 12rem;
+    width: 15rem;
+    max-width: 100%;
 }
 
 .topology-findings__summary,

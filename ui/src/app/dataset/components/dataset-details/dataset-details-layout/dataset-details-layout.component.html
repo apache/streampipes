@@ -19,6 +19,7 @@
 <sp-basic-view [hideNavbar]="true" [padding]="true">
     @if (datasetNotFound) {
         <sp-page-header
+            [backLinkTarget]="['datasets']"
             variant="workspace"
             [title]="'Dataset' | translate"
             icon="dataset"
@@ -29,6 +30,7 @@
         </div>
     } @else if (dataset) {
         <sp-page-header
+            [backLinkTarget]="['datasets']"
             variant="workspace"
             [title]="dataset.measureName"
             [description]="dataset.description"
@@ -36,7 +38,7 @@
             iconColor="var(--color-measurement)"
             data-cy="dataset-details-header"
         >
-            <div pageActions class="dataset-details-layout__actions">
+            <ng-container pageDetails>
                 <sp-element-id [value]="dataset.elementId"></sp-element-id>
                 @if (dataset.storageName) {
                     <sp-element-id
@@ -45,8 +47,10 @@
                         data-cy="dataset-details-storage-name"
                     ></sp-element-id>
                 }
-                <ng-content select="[pageActions]"></ng-content>
-            </div>
+            </ng-container>
+            <ng-container pageActions
+                ><ng-content select="[pageActions]"></ng-content
+            ></ng-container>
         </sp-page-header>
 
         <sp-page-nav-tabs
@@ -55,10 +59,7 @@
             ariaLabel="Details"
         ></sp-page-nav-tabs>
 
-        <div
-            class="dataset-details-layout__content"
-            [class.dataset-details-layout__content--flush]="contentFlush"
-        >
+        <div class="dataset-details-layout__content">
             <ng-content></ng-content>
         </div>
     } @else {

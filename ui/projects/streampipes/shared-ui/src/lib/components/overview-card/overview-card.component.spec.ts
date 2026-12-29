@@ -16,7 +16,7 @@
  *
  */
 
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { SpOverviewCardGridComponent } from './overview-card-grid.component';
@@ -35,10 +35,20 @@ import { SpOverviewCardComponent } from './overview-card.component';
                 <button cardFooterActions>Settings</button>
             </sp-overview-card>
             <sp-overview-card id="minimal" title="Valve" />
+            <sp-overview-card
+                id="catalog"
+                title="Motor"
+                [headingLevel]="3"
+                [logoUrl]="logoUrl()"
+            >
+                <span cardIcon>Fallback</span>
+            </sp-overview-card>
         </sp-overview-card-grid>
     `,
 })
-class OverviewCardHostComponent {}
+class OverviewCardHostComponent {
+    readonly logoUrl = signal('motor.png');
+}
 
 describe('SpOverviewCardComponent', () => {
     function render(): HTMLElement {
@@ -127,6 +137,26 @@ describe('SpOverviewCardComponent', () => {
         fixture.detectChanges();
 
         expect(header.classList.contains('card-header--compact')).toBe(true);
+    });
+
+    it('shows the projected icon when the logo fails and retries a new URL', () => {
+        const fixture = TestBed.createComponent(OverviewCardHostComponent);
+        fixture.detectChanges();
+        const card = fixture.nativeElement.querySelector(
+            '#catalog',
+        ) as HTMLElement;
+        expect(
+            card.querySelector('[role="heading"]').getAttribute('aria-level'),
+        ).toBe('3');
+        card.querySelector('.card-logo').dispatchEvent(new Event('error'));
+        fixture.detectChanges();
+        expect(card.querySelector('.card-logo')).toBeNull();
+        expect(card.querySelector('.card-icon span')).not.toBeNull();
+        fixture.componentInstance.logoUrl.set('replacement.png');
+        fixture.detectChanges();
+        expect(card.querySelector('.card-logo').getAttribute('src')).toBe(
+            'replacement.png',
+        );
     });
 
     it('applies the accent colour', () => {

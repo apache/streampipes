@@ -88,6 +88,7 @@
                     }
                 </div>
                 <sp-table
+                    toolbarPlacement="integrated"
                     [columns]="displayedColumns"
                     [dataSource]="dataSource"
                     [showPaginator]="false"
@@ -202,7 +203,7 @@
     <div class="sp-dialog-actions">
         <button
             mat-flat-button
-            class="btn-secondary"
+            class="btn-tertiary"
             type="button"
             data-cy="topology-impact-close"
             (click)="close()"

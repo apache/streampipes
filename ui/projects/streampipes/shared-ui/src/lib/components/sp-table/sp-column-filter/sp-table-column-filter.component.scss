@@ -29,7 +29,7 @@
     width: 1.75rem;
     height: 1.75rem;
     padding: 0;
-    color: color-mix(in srgb, var(--mat-sys-on-surface) 45%, transparent);
+    color: var(--mat-sys-outline);
 }
 
 .column-filter-button mat-icon {
@@ -39,6 +39,7 @@
 }
 
 .column-filter-button:hover,
+.column-filter-button:focus-visible,
 .column-filter-button[aria-expanded='true'] {
     color: var(--color-primary);
 }

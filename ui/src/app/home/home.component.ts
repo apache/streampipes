@@ -19,17 +19,18 @@
 import {
     Component,
     inject,
-    OnDestroy,
     OnInit,
     signal,
+    viewChild,
     ChangeDetectionStrategy,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { HomeService } from './home.service';
 import {
     CurrentUserService,
     LocalStorageService,
     SpAlertBannerComponent,
-    SpAssetBrowserService,
+    SpAssetContextFilterComponent,
     SpBasicViewComponent,
     SpBreadcrumbService,
     SpSpinnerComponent,
@@ -46,7 +47,7 @@ import {
     SpAssetModel,
     UserInfo,
 } from '@streampipes/platform-services';
-import { forkJoin, Subscription } from 'rxjs';
+import { forkJoin } from 'rxjs';
 import { StatusBox } from './models/home.model';
 import { WelcomeComponent } from './components/welcome/welcome.component';
 import { StatusComponent } from './components/status.component';
@@ -72,11 +73,13 @@ import { TranslatePipe } from '@ngx-translate/core';
         MatButtonToggle,
         HomeAssetMapComponent,
         SpAlertBannerComponent,
+        SpAssetContextFilterComponent,
         HomeAssetTableComponent,
+        NgTemplateOutlet,
         TranslatePipe,
     ],
 })
-export class HomeComponent implements OnInit, OnDestroy {
+export class HomeComponent implements OnInit {
     serviceLinks = [];
     showStatus = false;
 
@@ -89,6 +92,10 @@ export class HomeComponent implements OnInit, OnDestroy {
 
     currentUser: UserInfo;
     selectedView = signal<string>('table');
+    readonly contextFilter = viewChild(
+        SpAssetContextFilterComponent<SpAssetModel>,
+    );
+    readonly assetTable = viewChild(HomeAssetTableComponent);
     contentLoaded = false;
 
     private homeService = inject(HomeService);
@@ -98,9 +105,6 @@ export class HomeComponent implements OnInit, OnDestroy {
     private locationService = inject(LocationConfigService);
     private assetService = inject(AssetManagementService);
     private localStorageService = inject(LocalStorageService);
-    private assetFilterService = inject(SpAssetBrowserService);
-
-    assetFilter$: Subscription;
 
     constructor() {
         this.serviceLinks = this.homeService.getFilteredServiceLinks();
@@ -115,13 +119,6 @@ export class HomeComponent implements OnInit, OnDestroy {
 
     ngOnInit() {
         this.currentUser = this.currentUserService.getCurrentUser();
-        this.assetFilter$ =
-            this.assetFilterService.currentAssetFilter$.subscribe(filter => {
-                this.filteredAssets = filter.selectedAssets as SpAssetModel[];
-                if (this.filteredAssets) {
-                    this.sortAssetLinks(this.filteredAssets);
-                }
-            });
         forkJoin([
             this.genericStorageService.getAllDocuments(
                 AssetConstants.ASSET_LINK_TYPES_DOC_NAME,
@@ -165,9 +162,5 @@ export class HomeComponent implements OnInit, OnDestroy {
     updateView(view: string): void {
         this.selectedView.set(view);
         this.localStorageService.set('default-asset-view', view);
-    }
-
-    ngOnDestroy() {
-        this.assetFilter$?.unsubscribe();
     }
 }

@@ -37,7 +37,6 @@
     min-height: 0;
     flex: 1 1 auto;
     flex-direction: column;
-    padding-top: var(--space-lg);
 }
 
 .function-details-layout__loading,
@@ -53,9 +52,5 @@
     .function-details-layout__actions {
         width: 100%;
         justify-content: flex-start;
-    }
-
-    .function-details-layout__content {
-        padding-top: var(--space-md);
     }
 }

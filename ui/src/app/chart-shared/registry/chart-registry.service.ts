@@ -68,6 +68,12 @@ import { ProgressBarWidgetComponent } from '../components/charts/progress-bar/pr
 import { ProgressBarWidgetConfigComponent } from '../components/charts/progress-bar/config/progress-bar-widget-config.component';
 import { ProgressBarWidgetAppearanceConfigComponent } from '../components/charts/progress-bar/appearance-config/progress-bar-appearance-config.component';
 
+export interface ChartTypeSummary {
+    id: string;
+    label: string;
+    icon?: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ChartRegistry {
     private gaugeRenderer = inject(SpGaugeRendererService);
@@ -82,8 +88,7 @@ export class ChartRegistry {
     private translateService = inject(TranslateService);
 
     chartTypes: IWidget<any>[] = [];
-    registeredChartSummary: Record<string, { icon: string; label: string }> =
-        {};
+    private registeredChartSummary = new Map<string, ChartTypeSummary>();
 
     constructor() {
         this.chartTypes = [
@@ -310,13 +315,14 @@ export class ChartRegistry {
     }
 
     private makeChartSummary() {
-        this.registeredChartSummary = {};
-        this.chartTypes.forEach(c => {
-            this.registeredChartSummary[c.id] = {
-                label: c.label,
-                icon: c.icon,
-            };
-        });
+        this.registeredChartSummary.clear();
+        for (const { id, label, icon, alias } of this.chartTypes) {
+            const summary = { id, label, icon };
+            this.registeredChartSummary.set(id, summary);
+            if (alias) {
+                this.registeredChartSummary.set(alias, summary);
+            }
+        }
     }
 
     registerChart(chart: IWidget<any>): void {
@@ -340,11 +346,13 @@ export class ChartRegistry {
         return this.getChartTemplate(chartId).id;
     }
 
-    getRegisteredChartSummary(chartId: string): {
-        icon: string;
-        label: string;
-    } {
-        return this.registeredChartSummary[chartId];
+    getRegisteredChartSummary(chartId: string): ChartTypeSummary {
+        return (
+            this.registeredChartSummary.get(chartId) ?? {
+                id: chartId,
+                label: chartId,
+            }
+        );
     }
 
     private findBackwardsCompatibleChart(chartId: string): IWidget<any> {

@@ -180,3 +180,48 @@
 .time-range-selector--emphasized .time-range-selector__refresh {
     margin-inline-start: var(--space-sm);
 }
+
+// Keep both dates and the navigation buttons visible in a narrow header.
+@container page-header (max-width: 32rem) {
+    sp-time-range-selector {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .time-range-selector--emphasized {
+        .time-range-selector__navigation,
+        .time-range-selector__selection,
+        .time-range-selector__selection .mdc-button__label {
+            min-width: 0;
+        }
+
+        .time-range-selector__selection {
+            height: auto;
+            padding-block: var(--space-2xs);
+        }
+
+        .time-range-selector__selection .mdc-button__label,
+        .formatted-datetime {
+            max-width: 100%;
+        }
+
+        .formatted-datetime {
+            white-space: normal;
+            line-height: var(--line-height-tight);
+        }
+
+        .time-range-selector__end {
+            display: block;
+        }
+
+        .time-range-selector__calendar,
+        .time-range-selector__separator {
+            display: none;
+        }
+
+        .time-range-selector__step,
+        .time-range-selector__refresh {
+            flex: none;
+        }
+    }
+}

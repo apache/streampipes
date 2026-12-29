@@ -31,7 +31,7 @@ import {
 } from '@angular/core';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { formatDate } from '@angular/common';
-import { MatButton, MatIconButton } from '@angular/material/button';
+import { MatButton } from '@angular/material/button';
 import { MatOption, provideNativeDateAdapter } from '@angular/material/core';
 import {
     MatDatepicker,
@@ -39,6 +39,7 @@ import {
     MatDatepickerToggle,
 } from '@angular/material/datepicker';
 import { MatFormField, MatSuffix } from '@angular/material/form-field';
+import { MatTooltip } from '@angular/material/tooltip';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { MatSelect } from '@angular/material/select';
@@ -48,12 +49,8 @@ import {
     SpTableColumnFilterOperator,
     SpTableColumnFilterOption,
 } from '../sp-table.model';
-import { FormFieldComponent } from '../../form-field/form-field.component';
-import { SearchSelectComponent } from '../../search-select/search-select.component';
-import {
-    SearchSelectChipTemplateDirective,
-    SearchSelectOptionTemplateDirective,
-} from '../../search-select/search-select-template.directive';
+import { FACETS, Facet } from '../../asset-browser/asset-context-index';
+import { SpAssetBrowserService } from '../../asset-browser/asset-browser.service';
 import { SpTableColumnFilterService } from './sp-table-column-filter.service';
 import {
     columnFilterOperators,
@@ -83,9 +80,9 @@ const DATE_INPUT_OPERATORS: SpTableColumnFilterOperator[] = [
     imports: [
         CdkTrapFocus,
         MatButton,
-        MatIconButton,
         MatFormField,
         MatIcon,
+        MatTooltip,
         MatInput,
         MatOption,
         MatSelect,
@@ -94,18 +91,14 @@ const DATE_INPUT_OPERATORS: SpTableColumnFilterOperator[] = [
         MatDatepickerInput,
         MatDatepickerToggle,
         MatSuffix,
-        FormFieldComponent,
-        SearchSelectComponent,
-        SearchSelectChipTemplateDirective,
-        SearchSelectOptionTemplateDirective,
     ],
 })
 export class SpTableColumnFilterPanelComponent implements OnDestroy {
     readonly closePanel = output<void>();
-    /** Translated by the search select itself. */
+    readonly browser = inject(SpAssetBrowserService);
     readonly valueSearchPlaceholder = _('Search values');
 
-    private readonly filterService = inject(SpTableColumnFilterService);
+    readonly filterService = inject(SpTableColumnFilterService);
     private readonly translate = inject(TranslateService);
     private readonly injector = inject(Injector);
     private readonly body = viewChild<ElementRef<HTMLElement>>('panelBody');
@@ -153,13 +146,81 @@ export class SpTableColumnFilterPanelComponent implements OnDestroy {
     // Kept as computed values, so the datepicker does not reset typed text.
     readonly dateFrom = computed(() => this.toDate(this.draft()?.value));
     readonly dateTo = computed(() => this.toDate(this.draft()?.valueTo));
-    readonly selectedOptions = computed(() => {
-        const values = this.draft()?.values ?? [];
-        return this.options().filter(option => values.includes(option.value));
+    readonly facet = signal<Facet | undefined>(
+        this.filterService.openFilter()?.facet,
+    );
+    readonly query = signal('');
+    readonly isAsset = computed(() => this.config()?.type === 'assetContext');
+    readonly facetTitle = computed(
+        () => FACETS.find(f => f.key === this.facet())?.label,
+    );
+    readonly filteredOptions = computed(() =>
+        this.options().filter(o => this.includes(this.optionText(o))),
+    );
+    readonly groups = computed(() => {
+        const catalog = this.filterService.index();
+        const selection = this.filterService.selection();
+        return FACETS.filter(f => !this.facet() || this.facet() === f.key)
+            .map(f => {
+                const options = catalog?.available(f.key, selection) ?? [];
+                const chip = this.filterService
+                    .chips()
+                    .find(c => c.key === f.key);
+                return {
+                    ...f,
+                    summary: chip?.extra
+                        ? chip.text + ' +' + chip.extra
+                        : chip?.text,
+                    options: options.filter(o => this.includes(o.label)),
+                };
+            })
+            .filter(f => !this.query().trim() || f.options.length);
     });
-    /** Searches the value list by the translated label. */
-    readonly optionSearchText = (option: SpTableColumnFilterOption): string =>
-        this.optionText(option);
+    readonly showCategories = computed(
+        () => !this.facet() && !this.query().trim(),
+    );
+    readonly showUnassigned = computed(
+        () =>
+            !this.facet() &&
+            !!this.filterService.linkType &&
+            this.includes(
+                this.translate.instant(_('Without asset assignment')),
+            ),
+    );
+
+    private includes(text: string): boolean {
+        return text
+            .toLocaleLowerCase()
+            .includes(this.query().trim().toLocaleLowerCase());
+    }
+
+    drill(key?: Facet): void {
+        this.facet.set(key);
+        this.query.set('');
+        afterNextRender(() => this.focusFirstControl(), {
+            injector: this.injector,
+        });
+    }
+
+    toggleAsset(key: Facet, id: string): void {
+        const selection = this.filterService.selection();
+        const ids = selection[key] ?? [];
+        this.filterService.setContext({
+            ...selection,
+            unassigned: false,
+            [key]: this.toggle(ids, id),
+        });
+    }
+
+    toggleEnum(value: string): void {
+        this.updateDraft({ values: this.toggle(this.draft().values, value) });
+        this.commit();
+    }
+
+    private toggle(ids: string[], id: string): string[] {
+        return ids.includes(id) ? ids.filter(v => v !== id) : [...ids, id];
+    }
+
     readonly pickableConfigs = computed(() => this.filterService.configs());
 
     private commitTimer?: ReturnType<typeof setTimeout>;
@@ -214,11 +275,6 @@ export class SpTableColumnFilterPanelComponent implements OnDestroy {
         return this.draft()?.values.includes(value) ?? false;
     }
 
-    setValues(options: SpTableColumnFilterOption[]): void {
-        this.updateDraft({ values: options.map(option => option.value) });
-        this.commit();
-    }
-
     optionText(option: SpTableColumnFilterOption): string {
         return this.translate.instant(option.label);
     }
@@ -234,6 +290,13 @@ export class SpTableColumnFilterPanelComponent implements OnDestroy {
     }
 
     clear(): void {
+        if (this.isAsset()) {
+            if (this.facet()) this.filterService.removeFacet(this.facet());
+            else this.filterService.setContext({});
+            this.query.set('');
+            this.focusFirstControl();
+            return;
+        }
         clearTimeout(this.commitTimer);
         this.commitTimer = undefined;
         if (this.columnId()) {
@@ -287,7 +350,7 @@ export class SpTableColumnFilterPanelComponent implements OnDestroy {
     private commit(): void {
         clearTimeout(this.commitTimer);
         this.commitTimer = undefined;
-        if (!this.columnId() || !this.draft()) {
+        if (this.isAsset() || !this.columnId() || !this.draft()) {
             return;
         }
         // The draft keeps the typed text, so typing is not rewritten.
@@ -305,10 +368,10 @@ export class SpTableColumnFilterPanelComponent implements OnDestroy {
     }
 
     private focusFirstControl(): void {
-        this.body()
-            ?.nativeElement.querySelector<HTMLElement>(
-                'mat-select, input, button',
-            )
-            ?.focus();
+        const body = this.body()?.nativeElement;
+        const first =
+            body?.querySelector<HTMLElement>('input:not([type=checkbox])') ??
+            body?.querySelector<HTMLElement>('mat-select,button');
+        first?.focus();
     }
 }

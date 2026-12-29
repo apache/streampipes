@@ -16,7 +16,7 @@
  *
  */
 
-import { Component, viewChild } from '@angular/core';
+import { Component, signal, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import {
@@ -25,9 +25,10 @@ import {
     MatHeaderCellDef,
     MatTableDataSource,
 } from '@angular/material/table';
+import { MatSort, MatSortHeader } from '@angular/material/sort';
 import { provideTranslateService } from '@ngx-translate/core';
 import { BehaviorSubject } from 'rxjs';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SpTableComponent } from '../sp-table.component';
 import { SpTableColumnFilterComponent } from './sp-table-column-filter.component';
 import { SpTableCardDirective } from '../sp-actions/sp-table-card.directive';
@@ -59,6 +60,8 @@ const HOUR = 60 * 60 * 1000;
         MatColumnDef,
         MatHeaderCellDef,
         MatCellDef,
+        MatSort,
+        MatSortHeader,
     ],
     template: `
         <sp-table
@@ -68,7 +71,9 @@ const HOUR = 60 * 60 * 1000;
             [columnFilters]="columnFilters"
             [favoriteIds]="favoriteIds"
             [assetContextConfig]="assetContextConfig"
-            tableId="test"
+            [toolbarPlacement]="toolbarPlacement()"
+            matSort
+            [tableId]="tableId"
             resourceIdKey="_id"
         >
             <ng-container matColumnDef="status">
@@ -83,7 +88,7 @@ const HOUR = 60 * 60 * 1000;
                 </td>
             </ng-container>
             <ng-container matColumnDef="name">
-                <th mat-header-cell *matHeaderCellDef>
+                <th mat-header-cell mat-sort-header *matHeaderCellDef>
                     Name
                     <sp-table-column-filter
                         columnId="name"
@@ -116,6 +121,10 @@ const HOUR = 60 * 60 * 1000;
     `,
 })
 class SpTableFilterHostComponent {
+    tableId = 'test';
+    readonly toolbarPlacement = signal<'integrated' | 'page' | undefined>(
+        undefined,
+    );
     readonly table = viewChild.required(SpTableComponent<FilterRow>);
 
     dataSource = new MatTableDataSource<FilterRow>([
@@ -180,6 +189,7 @@ const assetData = {
         {
             assetId: 'asset-1',
             assetName: 'Press Line',
+            assetSite: { siteId: 'north', area: 'Hall' },
             assetLinks: ['r1', 'r2'].map(resourceId => ({
                 resourceId,
                 linkType: 'adapter',
@@ -193,7 +203,10 @@ const assetData = {
         },
     ],
     assetLinks: [],
-    sites: [],
+    sites: [
+        { _id: 'north', label: 'North' },
+        { _id: 'south', label: 'South' },
+    ],
     labels: [],
 } as unknown as AssetBrowserData;
 
@@ -322,7 +335,9 @@ describe('SpTableComponent column filters', () => {
         await setup();
 
         await openFilter('assetContext');
-        await tickOption('Press Line');
+        byCy('sp-filter-facet-asset').click();
+        await render();
+        await tickOption('asset-1');
         await closePanel();
 
         expect(rowNames()).toEqual(['Press 01', 'Press 02']);
@@ -331,12 +346,178 @@ describe('SpTableComponent column filters', () => {
         );
     });
 
+    it('offers asset filtering even without other column definitions', async () => {
+        await setup();
+        fixture.componentInstance.columnFilters = undefined;
+        await render();
+        await openFilter('assetContext');
+        byCy('sp-filter-unassigned').click();
+        await render();
+        expect(rowNames()).toEqual(['Conveyor 03']);
+        byCy('sp-filter-facet-site').click();
+        await render();
+        await tickOption('north');
+        expect(rowNames()).toEqual(['Press 01', 'Press 02']);
+        expect(
+            fixture.componentInstance.table().columnFilterService.selection(),
+        ).toEqual({ site: ['north'] });
+    });
+
+    it('filters across categories and removes just one chip', async () => {
+        await setup();
+        await openFilter('assetContext');
+        const search = byCy<HTMLInputElement>(
+            'sp-table-column-filter-value-search',
+        );
+        search.value = 'press';
+        search.dispatchEvent(new Event('input'));
+        await render();
+        await tickOption('asset-1');
+        await closePanel();
+        await openFilter('assetContext');
+        byCy('sp-filter-facet-site').click();
+        await render();
+        await tickOption('south');
+        await closePanel();
+        const service = fixture.componentInstance.table().columnFilterService;
+        expect(service.chips()).toHaveLength(2);
+        expect(rowNames()).toEqual([]);
+        service.removeFacet('site');
+        await render();
+        expect(service.selection()).toEqual({ asset: ['asset-1'] });
+        expect(rowNames()).toEqual(['Press 01', 'Press 02']);
+    });
+
+    it('abbreviates an area only when its site is unambiguous', async () => {
+        await setup();
+        const service = fixture.componentInstance.table().columnFilterService;
+        const area = [JSON.stringify(['north', 'Hall'])];
+        const areaChip = () =>
+            service.chips().find(chip => chip.key === 'area');
+        service.setContext({ site: ['north'], area });
+        await render();
+        expect(areaChip()).toMatchObject({
+            text: 'Hall',
+            tooltip: 'Hall · North',
+        });
+        service.setContext({ site: ['north', 'south'], area });
+        await render();
+        expect(areaChip().text).toBe('Hall · North');
+        expect(service.chips().find(chip => chip.key === 'site')).toMatchObject(
+            {
+                text: 'North',
+                extra: 1,
+                tooltip: 'North, South',
+            },
+        );
+    });
+
+    it('shows full area and site names on hover over a compact chip', async () => {
+        await setup();
+        const service = fixture.componentInstance.table().columnFilterService;
+        service.setContext({
+            site: ['north'],
+            area: [JSON.stringify(['north', 'Hall'])],
+        });
+        await render();
+        const chip = Array.from(
+            document.querySelectorAll<HTMLButtonElement>(
+                '[data-cy="sp-table-filter-chip-assetContext"]',
+            ),
+        ).find(button => button.textContent.includes('Hall'));
+        expect(chip.textContent).not.toContain('North');
+        chip.dispatchEvent(new MouseEvent('mouseenter'));
+        await vi.waitFor(() => {
+            fixture.detectChanges();
+            expect(
+                document.querySelector('mat-tooltip-component')?.textContent,
+            ).toContain('Hall · North');
+        });
+        chip.dispatchEvent(new MouseEvent('mouseleave'));
+    });
+
+    it('migrates text selections and reconciles stale IDs after refresh', async () => {
+        await setup({ assetContext: { operator: 'is', values: ['North'] } });
+        const service = fixture.componentInstance.table().columnFilterService;
+        expect(service.selection()).toEqual({ site: ['north'] });
+        expect(
+            JSON.parse(localStorage.getItem(STORAGE_KEY)).assetContext,
+        ).toBeUndefined();
+        expect(JSON.parse(localStorage.getItem('sp-asset-context-v1'))).toEqual(
+            { version: 1, context: { site: ['north'] } },
+        );
+        TestBed.inject(SpAssetBrowserService).assetData$.next({
+            ...assetData,
+            sites: [],
+        });
+        await render();
+        expect(service.hasActiveFilters()).toBe(false);
+        expect(rowNames()).toHaveLength(3);
+        expect(service.notice()).toBeTruthy();
+    });
+
+    it('shares context with another resource list and keeps other filters on their table', async () => {
+        await setup();
+        const first = fixture.componentInstance.table().columnFilterService;
+        first.setContext({ site: ['north'] });
+        await openFilter('status');
+        await tickOption('Stopped');
+        await closePanel();
+        expect(rowNames()).toEqual(['Press 02']);
+        expect(
+            Object.keys(JSON.parse(localStorage.getItem(STORAGE_KEY))),
+        ).toEqual(['status']);
+        const other = TestBed.createComponent(SpTableFilterHostComponent);
+        other.componentInstance.tableId = 'other';
+        other.componentInstance.assetContextConfig = {
+            resourceLinkType: 'chart',
+            resourceIdKey: '_id',
+        };
+        other.detectChanges();
+        const second = other.componentInstance.table().columnFilterService;
+        expect(second.selection()).toEqual({ site: ['north'] });
+        expect(second.isActive('status')).toBe(false);
+        expect(other.componentInstance.table().filteredRowCount).toBe(0);
+        second.setContext({ unassigned: true });
+        await render();
+        expect(first.selection()).toEqual({ unassigned: true });
+        expect(rowNames()).toEqual([]);
+        second.clearAll();
+        await render();
+        expect(first.selection()).toEqual({});
+        expect(rowNames()).toEqual(['Press 02']);
+        other.destroy();
+    });
+
+    it('keeps an explicit reset when opening a view with an older saved selection', async () => {
+        await setup({ assetContext: { operator: 'is', values: ['North'] } });
+        const service = fixture.componentInstance.table().columnFilterService;
+        service.clearAll();
+        expect(
+            JSON.parse(localStorage.getItem('sp-asset-context-v1')).context,
+        ).toEqual({});
+        service.restore({
+            assetContext: {
+                operator: 'is',
+                value: '',
+                valueTo: '',
+                values: ['South'],
+            },
+        });
+        expect(service.hasActiveFilters()).toBe(false);
+    });
+
     it('does not sort or select the column when the filter button is clicked', async () => {
         await setup();
         const table = fixture.componentInstance.table();
+        const header = byCy('sp-table-column-filter-name').closest('th');
+        header.click();
+        await render();
+        expect(header.getAttribute('aria-sort')).toBe('ascending');
 
         await openFilter('name');
 
+        expect(header.getAttribute('aria-sort')).toBe('ascending');
         expect(table.columnFilterService.openFilter()?.columnId).toBe('name');
         expect(table.selectedRows).toEqual([]);
     });
@@ -423,6 +604,31 @@ describe('SpTableComponent column filters', () => {
 
         expect(rowNames()).toEqual(['Press 01', 'Press 02', 'Conveyor 03']);
         expect(JSON.parse(localStorage.getItem(STORAGE_KEY))).toEqual({});
+    });
+
+    it('combines asset and name filters with a single count and reset on an empty result', async () => {
+        await setup();
+        const table = fixture.componentInstance.table();
+        table.columnFilterService.setContext({ site: ['north'] });
+        table.columnFilterService.setFilter('name', {
+            operator: 'contains',
+            value: 'Conveyor',
+            valueTo: '',
+            values: [],
+        });
+        await render();
+        expect(rowNames()).toEqual([]);
+        expect(byCy('sp-table-empty-message').textContent.trim()).toBe(
+            'No entries match the current filters.',
+        );
+        expect(byCy('sp-table-filter-count').textContent.trim()).toBe('0 of 3');
+        expect(
+            byCy('sp-table-filter-bar').querySelectorAll('.column-filter-chip'),
+        ).toHaveLength(2);
+        byCy('sp-table-empty-clear-filters').click();
+        await render();
+        expect(byCy('sp-table-filter-bar')).toBeNull();
+        expect(rowNames()).toHaveLength(3);
     });
 
     it('combines the favorites filter with the column filters', async () => {
@@ -539,11 +745,55 @@ describe('SpTableComponent column filters', () => {
         expect(byCy('sp-table-filter-bar')).toBeNull();
     });
 
-    it('offers the column list in the card view', async () => {
+    it('uses the outlined funnel when the card picker opens the asset context directly', async () => {
         await setup();
+        const host = fixture.componentInstance;
+        host.columnFilters = undefined;
+        host.table().setViewMode('cards');
+        await render();
+        const icon = byCy('sp-table-add-filter').querySelector('mat-icon');
+        expect(icon.textContent.trim()).toBe('filter_alt');
+        expect(icon.classList.contains('material-icons-outlined')).toBe(true);
+    });
+
+    it('keeps the page filter picker inline and preserves active chips across views', async () => {
+        await setup();
+        const host = fixture.componentInstance;
+        host.table().setViewMode('cards');
+        await render();
+        expect(byCy('sp-table-filter-bar')).toBeNull();
+        expect(
+            byCy('sp-table-add-filter')
+                .querySelector('mat-icon')
+                .textContent.trim(),
+        ).toBe('add');
+        expect(
+            byCy('sp-table-add-filter').closest('.grouping-toolbar'),
+        ).not.toBeNull();
+
+        byCy('sp-table-add-filter').click();
+        await render();
+        byCy('sp-table-column-filter-pick-status').click();
+        await render();
+        await tickOption('Running');
+        await closePanel();
+        expect(byCy('sp-table-filter-chip-status')).not.toBeNull();
+
+        host.table().setViewMode('list');
+        await render();
+        expect(byCy('sp-table-add-filter')).toBeNull();
+        expect(byCy('sp-table-filter-chip-status')).not.toBeNull();
+    });
+
+    it('keeps the column picker in the filter bar for an integrated toolbar', async () => {
+        await setup();
+        fixture.componentInstance.toolbarPlacement.set('integrated');
         fixture.componentInstance.table().setViewMode('cards');
         await render();
         expect(byCy('sp-table-filter-count')).toBeNull();
+        expect(
+            byCy('sp-table-filter-bar').contains(byCy('sp-table-add-filter')),
+        ).toBe(true);
 
         byCy('sp-table-add-filter').click();
         await render();

@@ -22,7 +22,6 @@ import {
     Component,
     inject,
     Input,
-    OnDestroy,
     OnInit,
     ViewChild,
 } from '@angular/core';
@@ -59,12 +58,13 @@ import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
 import { MatDialog } from '@angular/material/dialog';
 import { _, TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ChartRoutingService } from '../../../../chart-shared/services/chart-routing.service';
-import { finalize, Subscription } from 'rxjs';
+import { finalize } from 'rxjs';
 import { MatSort, MatSortHeader } from '@angular/material/sort';
 import { MatMenuItem } from '@angular/material/menu';
 import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
 import { ChartRegistry } from '../../../../chart-shared/registry/chart-registry.service';
+import { ChartTypePreviewComponent } from '../../../../chart-shared/components/chart-type-preview/chart-type-preview.component';
 import { ChartOverviewRow } from '../chart-overview-row';
 import { ChartOverviewCardComponent } from '../chart-overview-card/chart-overview-card.component';
 import { FavoriteToggleComponent } from '../../../../favorites/favorite-toggle.component';
@@ -81,6 +81,7 @@ type ManageableChart = DataExplorerWidgetModel & {
     templateUrl: './chart-overview-table.component.html',
     styleUrls: ['../chart-overview.component.scss'],
     imports: [
+        ChartTypePreviewComponent,
         FavoriteToggleComponent,
         SpTableComponent,
         SpTableColumnFilterComponent,
@@ -104,7 +105,7 @@ type ManageableChart = DataExplorerWidgetModel & {
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ChartOverviewTableComponent implements OnInit, OnDestroy {
+export class ChartOverviewTableComponent implements OnInit {
     @Input()
     hasDataExplorerWritePrivileges: boolean;
 
@@ -135,7 +136,7 @@ export class ChartOverviewTableComponent implements OnInit, OnDestroy {
             columnId: 'chartType',
             label: _('Type'),
             type: 'enum',
-            value: chart => chart.chartTypeName,
+            value: chart => chart.chartType.label,
         },
         { columnId: 'lastModified', label: _('Last modified'), type: 'date' },
         { columnId: 'createdAt', label: _('Created'), type: 'date' },
@@ -147,7 +148,6 @@ export class ChartOverviewTableComponent implements OnInit, OnDestroy {
     isLoading = false;
     hasLoadedCharts = false;
     charts: ChartOverviewRow[] = [];
-    filteredCharts: ChartOverviewRow[] = [];
 
     private dataViewService = inject(ChartService);
     private dialog = inject(MatDialog);
@@ -162,24 +162,9 @@ export class ChartOverviewTableComponent implements OnInit, OnDestroy {
     readonly chartLinkType$ =
         this.assetFilterService.getAssetLinkType$('chart');
 
-    assetFilter$: Subscription;
-    currentFilterIds?: Set<string>;
-    private chartTypeMetadata = new Map<
-        string,
-        { icon: string; label: string }
-    >();
-
     readonly favorites = inject(FavoritesStore);
 
     ngOnInit(): void {
-        this.assetFilterService.applyAssetLinkType('chart');
-        this.assetFilter$ =
-            this.assetFilterService.currentAssetFilter$.subscribe(filter => {
-                this.currentFilterIds = filter?.activeElementIds;
-                this.applyChartFilters(this.currentFilterIds);
-                this.cdr.markForCheck();
-            });
-
         this.dataSource.sortingDataAccessor = (chart, column) => {
             if (column === 'name') {
                 return chart.name;
@@ -212,7 +197,7 @@ export class ChartOverviewTableComponent implements OnInit, OnDestroy {
                         .map(chart => this.toChartOverviewRow(chart))
                         .sort((a, b) => a.name.localeCompare(b.name));
                     this.hasLoadedCharts = true;
-                    this.applyChartFilters(this.currentFilterIds);
+                    this.dataSource.data = this.charts;
                     this.cdr.markForCheck();
                 },
                 error: () => {
@@ -220,10 +205,6 @@ export class ChartOverviewTableComponent implements OnInit, OnDestroy {
                     this.cdr.markForCheck();
                 },
             });
-    }
-
-    ngOnDestroy(): void {
-        this.assetFilter$?.unsubscribe();
     }
 
     openChart(dataView: ChartSummaryDto, editMode: boolean): void {
@@ -324,19 +305,6 @@ export class ChartOverviewTableComponent implements OnInit, OnDestroy {
         );
     }
 
-    applyChartFilters(elementIds?: Set<string>): void {
-        if (elementIds === undefined) {
-            this.filteredCharts = [];
-        } else if (elementIds.size === 0) {
-            this.filteredCharts = this.charts;
-        } else {
-            this.filteredCharts = this.charts.filter(a =>
-                elementIds.has(a.elementId),
-            );
-        }
-        this.dataSource.data = this.filteredCharts;
-    }
-
     private withChart(
         chartSummary: ChartSummaryDto,
         callback: (chart: DataExplorerWidgetModel) => void,
@@ -348,33 +316,14 @@ export class ChartOverviewTableComponent implements OnInit, OnDestroy {
             });
     }
 
-    private getChartTypeMetadata(widgetType: string): {
-        icon: string;
-        label: string;
-    } {
-        const cached = this.chartTypeMetadata.get(widgetType);
-        if (cached) {
-            return cached;
-        }
-
-        const template =
-            this.chartRegistryService.getRegisteredChartSummary(widgetType);
-        const metadata = {
-            icon: template?.icon ?? 'insert_chart',
-            label: template?.label ?? widgetType,
-        };
-        this.chartTypeMetadata.set(widgetType, metadata);
-        return metadata;
-    }
-
     private toChartOverviewRow(chart: ChartSummaryDto): ChartOverviewRow {
-        const typeMetadata = this.getChartTypeMetadata(chart.widgetType);
         const sanitizedName = chart.name.replaceAll(' ', '');
 
         return {
             ...chart,
-            chartTypeIcon: typeMetadata.icon,
-            chartTypeName: typeMetadata.label,
+            chartType: this.chartRegistryService.getRegisteredChartSummary(
+                chart.widgetType,
+            ),
             createdAtLabel:
                 chart.createdAtEpochMs !== null
                     ? this.dateFormatService.formatDate(chart.createdAtEpochMs)
