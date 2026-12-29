@@ -41,6 +41,21 @@ function filter(change: Partial<SpTableColumnFilter>): SpTableColumnFilter {
 }
 
 describe('sp-table column filter util', () => {
+    it('ignores malformed stored asset values even before the catalog loads', () => {
+        const saved = {
+            operator: 'is',
+            version: 1,
+            context: {
+                site: 'north',
+                asset: ['a', null, '', 'a'],
+                label: [42],
+            },
+        };
+        expect(
+            sanitizeColumnFilter({ type: 'assetContext' }, saved)?.context,
+        ).toEqual({ asset: ['a'] });
+    });
+
     it('creates a text filter with the contains operator', () => {
         expect(createColumnFilter('text')).toEqual(filter({}));
     });

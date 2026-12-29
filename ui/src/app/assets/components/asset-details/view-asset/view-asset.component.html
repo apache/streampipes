@@ -19,6 +19,7 @@
 @if (asset) {
     <sp-basic-view [hideNavbar]="true" [padding]="true">
         <sp-page-header
+            [backLinkTarget]="['assets']"
             variant="workspace"
             [title]="selectedAsset?.assetName || asset.assetName"
             [description]="

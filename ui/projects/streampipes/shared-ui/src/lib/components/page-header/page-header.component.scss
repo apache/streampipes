@@ -22,26 +22,25 @@
     width: 100%;
     min-width: 0;
     box-sizing: border-box;
-    container-type: inline-size;
+    container: page-header / inline-size;
 }
 
 .page-header {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-md) var(--space-lg);
 }
 
-.page-header--with-back {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-}
-
-.page-header__navigation {
-    display: flex;
-    align-items: center;
+.page-header__back {
+    --mat-icon-button-icon-color: var(--fg-muted);
+    flex: none;
 }
 
 .page-header__identity {
+    // Let the actions wrap before they squeeze a long title into a few characters.
+    flex: 1 1 auto;
+    max-width: 100%;
     min-width: 0;
     display: flex;
     align-items: center;
@@ -49,9 +48,9 @@
 }
 
 .page-header__icon {
-    width: 2.75rem;
-    height: 2.75rem;
-    flex: 0 0 2.75rem;
+    width: var(--page-icon-size, 2.75rem);
+    height: var(--page-icon-size, 2.75rem);
+    flex: none;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -97,6 +96,7 @@
 
 .page-header__description {
     max-width: 70ch;
+    overflow-wrap: anywhere;
     margin: var(--space-xs) 0 0;
     color: var(--fg-muted);
     font-size: var(--font-size-sm);
@@ -118,6 +118,7 @@
 
 .page-header__actions {
     min-width: 0;
+    max-width: 100%;
     display: flex;
     align-items: center;
     justify-content: flex-end;
@@ -130,29 +131,28 @@
 }
 
 :host(.page-header-workspace) {
+    --page-icon-size: 2.25rem;
+}
+
+.page-header__identity:has(.page-header__back) {
+    --page-icon-size: 2.5rem;
+    gap: var(--space-xs);
+
     .page-header__icon {
-        width: 2.25rem;
-        height: 2.25rem;
-        flex-basis: 2.25rem;
+        margin-inline-end: var(--space-2xs);
     }
 }
 
-@container (max-width: 42rem) {
-    .page-header {
-        grid-template-columns: minmax(0, 1fr);
-        align-items: start;
+@container page-header (max-width: 42rem) {
+    .page-header__identity {
+        gap: var(--space-sm);
     }
 
-    .page-header--with-back {
-        grid-template-columns: auto minmax(0, 1fr);
-    }
-
-    .page-header--with-back .page-header__actions {
-        grid-column: 1 / -1;
+    .page-header__identity:has(.page-header__back) {
+        --page-icon-size: 2.25rem;
     }
 
     .page-header__actions {
-        width: 100%;
         justify-content: flex-start;
     }
 }

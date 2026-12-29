@@ -1,0 +1,80 @@
+<!--
+~ Licensed to the Apache Software Foundation (ASF) under one or more
+~ contributor license agreements.  See the NOTICE file distributed with
+~ this work for additional information regarding copyright ownership.
+~ The ASF licenses this file to You under the Apache License, Version 2.0
+~ (the "License"); you may not use this file except in compliance with
+~ the License.  You may obtain a copy of the License at
+~
+~    http://www.apache.org/licenses/LICENSE-2.0
+~
+~ Unless required by applicable law or agreed to in writing, software
+~ distributed under the License is distributed on an "AS IS" BASIS,
+~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+~ See the License for the specific language governing permissions and
+~ limitations under the License.
+~
+-->
+
+@if (user(); as account) {
+    <button
+        type="button"
+        class="account-trigger"
+        [class.collapsed]="collapsed()"
+        [matMenuTriggerFor]="menu"
+        #trigger="matMenuTrigger"
+        [attr.aria-label]="('User preferences' | translate) + ' · ' + name()"
+        [matTooltip]="name()"
+        [matTooltipDisabled]="!collapsed() || trigger.menuOpen"
+        matTooltipPosition="right"
+        data-cy="sp-user-preferences"
+    >
+        <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+        @if (!collapsed()) {
+            <span class="name">{{ name() }}</span>
+            <mat-icon aria-hidden="true">expand_less</mat-icon>
+        }
+    </button>
+    <mat-menu
+        #menu="matMenu"
+        class="sp-account-menu"
+        yPosition="above"
+        xPosition="after"
+        [overlapTrigger]="false"
+    >
+        <div
+            class="summary"
+            role="group"
+            [attr.aria-label]="'Account' | translate"
+        >
+            <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+            <div class="identity">
+                <strong [title]="name()">{{ name() }}</strong>
+                @if (account.username && account.username !== name()) {
+                    <span [title]="account.username">{{
+                        account.username
+                    }}</span>
+                }
+            </div>
+        </div>
+        <mat-divider />
+        <button mat-menu-item routerLink="/profile" data-cy="sp-profile">
+            <mat-icon aria-hidden="true">perm_identity</mat-icon>
+            {{ 'Profile' | translate }}
+        </button>
+        <button mat-menu-item routerLink="/help" data-cy="sp-help">
+            <mat-icon aria-hidden="true">help_outline</mat-icon>
+            {{ 'Help' | translate }}
+        </button>
+        <mat-divider />
+        <button
+            mat-menu-item
+            id="sp_logout"
+            (click)="logout()"
+            data-cy="sp-logout"
+        >
+            <mat-icon aria-hidden="true">exit_to_app</mat-icon>
+            {{ 'Logout' | translate }}
+        </button>
+    </mat-menu>
+}

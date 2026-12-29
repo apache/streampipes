@@ -95,6 +95,18 @@ navigation, and content in this order:
 </sp-basic-view>
 ```
 
+Keep overview headers free of breadcrumbs. On a detail view set
+`[backLinkTarget]` to the overview route, or use `<sp-page-header useBreadcrumb>`
+when the view publishes a hierarchy through `SpBreadcrumbService`. The last
+item represents the current page. The nearest linked parent supplies the
+destination and accessible label for Back. Keep the view icon beside Back.
+When a generic title such as “Edit pipeline” needs context, pass the pipeline
+or plant name as the description. Omit it if the title already names the object.
+
+Header actions share the title row while both fit. Allow grouped controls in
+`pageActions` to wrap within the available width. Use the named `page-header`
+container for compact controls so they also respond to sidebar changes.
+
 Place the header and optional tabs directly inside the basic view. The shell
 extends the header surface to both edges and adds one gap before the content
 (`--space-lg`, or `--space-md` in narrow containers). Its `padding` input
@@ -570,7 +582,23 @@ The chip bar is hidden while no filter is active.
 The card view has no headers, so it always shows the bar with "Add filter".
 Set `tableId` to remember the filters of a table in local storage.
 
-With `columnFilters` and `assetContextConfig`, the asset context column gets a filter by its sites, assets and labels without further config.
+Setting `assetContextConfig` automatically adds the Asset Context filter, even without other column filters.
+Sites, areas and assets refer to the model root. The ISA-95 type and inherited labels must match on the same linked node.
+Multiple values within a category are alternatives. All selected categories must match.
+The exclusive "Without asset assignment" option finds resources with no links of the configured type.
+
+For tables of asset models, include `{columnId: 'assetContext', type: 'assetContext', label: 'Asset Context', value: row => row.assetId}` in `columnFilters`.
+Use `assetElementId: true` if the accessor returns the model document ID.
+When projecting `controlsTemplate` into a parent toolbar, use `assetContextButtonTemplate` alongside it to open the table's asset filter.
+Pass all rows to the table so the name filter and asset context share one result count and reset action.
+For a map or grid outside a table, use `<sp-asset-context-filter viewId="my-view" [rows]="assets" (filtered)="visibleAssets = $event" />`.
+In a toolbar, give the filter a template reference such as `#context` and set `[externalChips]="true"`.
+Place `<ng-container [ngTemplateOutlet]="context.filterBar()" />` below the toolbar to keep controls in place as chips wrap.
+Keep the source list separate from the result. The asset context follows the user across tables, maps and grids on the same origin.
+The shared store persists stable IDs and synchronizes browser tabs. A reset also clears the context for other views.
+Direct asset views skip "Without asset assignment" without discarding it. Other column filters still belong to their table.
+The view ID allows a previous view-specific context to be migrated on first use.
+
 If a page loads column values later without replacing the data, it calls `refreshColumnFilters()` on the table so the filters see them.
 Columns that already have their own filter, such as favourites with the favourites button, get no column filter.
 

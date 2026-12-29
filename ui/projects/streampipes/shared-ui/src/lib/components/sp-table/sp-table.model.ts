@@ -16,6 +16,7 @@
  *
  */
 
+import { AssetSelection } from '../asset-browser/asset-context-index';
 import { SpLabel } from '@streampipes/platform-services';
 
 export interface SpTableMultiActionOption {
@@ -68,7 +69,8 @@ export class SpTableResolvedAssetContext {
     }
 }
 
-export type SpTableColumnFilterType = 'text' | 'enum' | 'date' | 'number';
+export type SpTableColumnFilterType =
+    'text' | 'enum' | 'assetContext' | 'date' | 'number';
 
 export type SpTableColumnFilterOperator =
     | 'contains'
@@ -118,6 +120,8 @@ export interface SpTableColumnFilterConfig<T = unknown> {
     optionLabel?: (value: string) => string;
     /** Offers "Is empty" for text columns whose value can be missing. */
     allowEmpty?: boolean;
+    /** A direct asset filter normally reads assetId. Set for document IDs instead. */
+    assetElementId?: boolean;
 }
 
 export interface SpTableColumnFilter {
@@ -126,6 +130,8 @@ export interface SpTableColumnFilter {
     value: string;
     /** Upper bound of the `between` operator. */
     valueTo: string;
+    context?: AssetSelection;
+    version?: 1;
     /** Selected values of enum filters. */
     values: string[];
 }

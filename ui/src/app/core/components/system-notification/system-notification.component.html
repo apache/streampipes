@@ -17,15 +17,10 @@
 -->
 
 @if (notification?.enabled) {
-    <sp-label
-        [tone]="tone"
-        size="small"
-        variant="solid"
-        shape="badge"
-        [matTooltip]="notification.message"
-        matTooltipPosition="below"
-        data-cy="system-notification"
-    >
-        <span class="notification-text">{{ notification.message }}</span>
-    </sp-label>
+    <div class="notice" [attr.data-tone]="tone" data-cy="system-notification">
+        <mat-icon aria-hidden="true">{{
+            tone === 'error' ? 'error' : tone === 'warning' ? 'warning' : 'info'
+        }}</mat-icon>
+        <span>{{ notification.message }}</span>
+    </div>
 }

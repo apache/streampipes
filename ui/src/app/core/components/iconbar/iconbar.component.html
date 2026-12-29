@@ -59,6 +59,12 @@
                         [class.menu-item-selected]="item.link === activePage"
                         [attr.data-cy]="'navigation-icon-' + item.link"
                         (click)="go(item.link)"
+                        [attr.aria-label]="item.title | translate"
+                        [attr.aria-keyshortcuts]="
+                            item.shortcutKey
+                                ? 'Shift+' + (item.shortcutKey | uppercase)
+                                : null
+                        "
                         [attr.title]="
                             collapsed() ? (item.title | translate) : null
                         "
@@ -94,7 +100,9 @@
                         [class.hidden]="collapsed()"
                         class="menu-group-title text-sm"
                         (click)="toggleGroup(group)"
-                        [attr.aria-expanded]="!group.collapsed"
+                        [attr.aria-expanded]="
+                            !group.collapsed || shortcutHintsVisible()
+                        "
                         [attr.aria-controls]="'menu-group-' + group.title"
                     >
                         <span
@@ -104,7 +112,9 @@
                         >
                         <mat-icon
                             class="chevron"
-                            [class.rotate]="!group.collapsed"
+                            [class.rotate]="
+                                !group.collapsed || shortcutHintsVisible()
+                            "
                             [class.hidden]="collapsed()"
                             >expand_more</mat-icon
                         >
@@ -113,14 +123,11 @@
                     <!-- Group items (accordion) -->
                     <div
                         class="menu-group-items"
-                        [style.maxHeight]="
+                        [hidden]="
                             group.collapsed &&
                             !collapsed() &&
                             !shortcutHintsVisible()
-                                ? '0px'
-                                : '500px'
                         "
-                        [class.instant]="collapsed()"
                         [id]="'menu-group-' + group.title"
                     >
                         @for (item of group.items; track item.title) {
@@ -135,6 +142,13 @@
                                         'navigation-icon-' + item.link
                                     "
                                     (click)="go(item.link)"
+                                    [attr.aria-label]="item.title | translate"
+                                    [attr.aria-keyshortcuts]="
+                                        item.shortcutKey
+                                            ? 'Shift+' +
+                                              (item.shortcutKey | uppercase)
+                                            : null
+                                    "
                                     [attr.title]="
                                         collapsed()
                                             ? (item.title | translate)
@@ -167,10 +181,8 @@
                         }
                     </div>
                 </section>
-                @if (collapsed()) {
-                    <mat-divider></mat-divider>
-                }
             }
         </div>
     </div>
+    <sp-account-menu [collapsed]="collapsed()" />
 </nav>

@@ -43,7 +43,9 @@
             [matTooltip]="'Refresh adapters' | translate"
             matTooltipPosition="below"
             color="accent"
-            (click)="getAdaptersRunning(true)"
+            (click)="
+                assetFilterService.loadAssetData(); getAdaptersRunning(true)
+            "
         >
             <mat-icon aria-hidden="true">refresh</mat-icon>
         </button>

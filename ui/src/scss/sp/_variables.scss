@@ -45,7 +45,6 @@
 
     --button-border-radius: 5px;
     --iconbar-width: 35px;
-    --size-app-toolbar: 3.25rem;
     --navbar-icon-border-radius: 0;
     --navbar-icon-padding: 0;
 
@@ -136,6 +135,7 @@
     );
 
     // Semantic appearance tokens
+    --shell-header-min-height: 4.75rem;
     --page-surface: var(--color-bg-main-panel-header);
     --page-canvas: var(
         --color-page-canvas,
@@ -149,7 +149,7 @@
     --page-border: 1px solid var(--page-border-color);
     --page-border-color: color-mix(
         in srgb,
-        var(--mat-sys-on-surface) 12%,
+        var(--mat-sys-on-surface) var(--page-border-strength, 9%),
         var(--page-surface)
     );
     --page-tab-accent: var(
@@ -219,6 +219,7 @@
 }
 
 .dark-mode {
+    --page-border-strength: 12%;
     --color-bg-outer: var(--color-bg-1);
     --color-bg-page-container: var(--color-bg-0);
     --color-bg-main-panel-header: var(--color-bg-0);

@@ -75,6 +75,15 @@
         margin-bottom: var(--page-content-gap);
     }
 
+    // Keep the Home greeting level with the logo and let long titles wrap.
+    > sp-welcome.sp-page-identity {
+        display: flex;
+        align-items: center;
+        box-sizing: border-box;
+        min-height: var(--shell-header-min-height);
+        padding-block: var(--space-sm);
+    }
+
     @container (max-width: 42rem) {
         --page-gap: var(--space-md);
 

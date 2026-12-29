@@ -115,13 +115,12 @@ export class SpAssetOverviewComponent implements OnInit, OnDestroy {
     private dialogService = inject(DialogService);
     private router = inject(Router);
     private idGeneratorService = inject(IdGeneratorService);
-    private assetBrowserService = inject(SpAssetBrowserService);
+    readonly assetBrowserService = inject(SpAssetBrowserService);
     private currentUserService = inject(CurrentUserService);
     private dialog = inject(MatDialog);
     private translateService = inject(TranslateService);
 
     existingAssets: AssetSummaryDto[] = [];
-    filteredAssets: AssetSummaryDto[] = [];
     sitesById: Record<string, AssetSiteDesc> = {};
 
     displayedColumns: string[] = [
@@ -132,7 +131,13 @@ export class SpAssetOverviewComponent implements OnInit, OnDestroy {
     ];
     readonly columnFilters: SpTableColumnFilterConfig<AssetSummaryDto>[] = [
         { columnId: 'assetName', label: _('Asset'), type: 'text' },
-        { columnId: 'location', label: _('Location'), type: 'enum' },
+        {
+            columnId: 'location',
+            label: _('Asset Context'),
+            type: 'assetContext',
+            value: row => row.elementId,
+            assetElementId: true,
+        },
     ];
 
     @ViewChild(MatSort)
@@ -143,11 +148,7 @@ export class SpAssetOverviewComponent implements OnInit, OnDestroy {
 
     hasWritePrivilege = false;
 
-    assetFilter$: Subscription;
     assetData$: Subscription;
-    currentFilterIds?: Set<string>;
-
-    private assetFilterService = inject(SpAssetBrowserService);
 
     readonly favorites = inject(FavoritesStore);
 
@@ -176,34 +177,9 @@ export class SpAssetOverviewComponent implements OnInit, OnDestroy {
         );
 
         this.loadAssets();
-
-        this.assetFilter$ =
-            this.assetFilterService.currentAssetFilter$.subscribe(filter => {
-                const elementIdsSet = new Set<string>();
-
-                if (
-                    filter?.selectedAssets &&
-                    Array.isArray(filter.selectedAssets)
-                ) {
-                    filter.selectedAssets.forEach(asset => {
-                        if ((asset as SpAssetModel)?.elementId) {
-                            elementIdsSet.add(
-                                (asset as SpAssetModel)?.elementId,
-                            );
-                        }
-                    });
-                }
-
-                this.currentFilterIds =
-                    filter?.selectedAssets === undefined
-                        ? undefined
-                        : elementIdsSet;
-                this.applyAssetFilters(this.currentFilterIds);
-            });
     }
 
     ngOnDestroy(): void {
-        this.assetFilter$?.unsubscribe();
         this.assetData$?.unsubscribe();
     }
 
@@ -212,20 +188,9 @@ export class SpAssetOverviewComponent implements OnInit, OnDestroy {
             this.existingAssets = result.resources.sort((a, b) =>
                 a.assetName.localeCompare(b.assetName),
             );
-            this.applyAssetFilters(this.currentFilterIds);
+            this.dataSource.sort = this.sort;
+            this.dataSource.data = this.existingAssets;
         });
-    }
-
-    applyAssetFilters(elementIds?: Set<string>): void {
-        if (elementIds === undefined || elementIds.size === 0) {
-            this.filteredAssets = this.existingAssets;
-        } else {
-            this.filteredAssets = this.existingAssets.filter(a =>
-                elementIds.has(a.elementId),
-            );
-        }
-        this.dataSource.sort = this.sort;
-        this.dataSource.data = this.filteredAssets;
     }
 
     getLocationLabel(asset: AssetSummaryDto): string {

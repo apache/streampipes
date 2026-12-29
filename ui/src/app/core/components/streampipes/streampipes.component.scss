@@ -19,7 +19,7 @@
 .layout-container {
     display: flex;
     flex-direction: row;
-    height: 100vh;
+    height: 100dvh;
 }
 
 .menubar {
@@ -30,32 +30,6 @@
     flex-direction: column;
 }
 
-.menu-header {
-    text-align: center;
-    padding: 10px 0;
-    font-weight: 600;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.menu-items {
-    flex-grow: 1;
-    display: flex;
-    flex-direction: column;
-    padding-top: 10px;
-}
-
-.menu-item {
-    padding: 10px 20px;
-    cursor: pointer;
-    transition: background 0.2s ease;
-    font-size: 14px;
-}
-
-.menu-item:hover {
-    background: rgba(255, 255, 255, 0.1);
-}
-
-/* Right side layout */
 .main-section {
     flex: 1 1 auto;
     min-width: 0;
@@ -63,10 +37,6 @@
     flex-direction: column;
     height: 100%;
     background: var(--color-bg-main-panel-content);
-}
-
-.sp-toolbar-outer {
-    background: var(--color-toolbar-bg);
 }
 
 .content {

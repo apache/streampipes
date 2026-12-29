@@ -169,7 +169,10 @@ export class EditorComponent implements OnInit {
                     this.originalPipeline = pipelineResp;
                     this.breadcrumbService.updateBreadcrumb([
                         SpPipelineRoutes.BASE,
-                        { label: this.originalPipeline.name },
+                        {
+                            label: this.originalPipeline.name,
+                            link: ['pipelines', 'details', pipelineId],
+                        },
                         {
                             label: this.cloneMode
                                 ? _('Create from existing')

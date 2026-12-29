@@ -193,6 +193,35 @@
             </div>
         }
 
+        @if (
+            columnFilterService.contextColumn() &&
+            assetBrowserService.loadFailed?.()
+        ) {
+            <div role="alert">
+                {{ 'Could not load asset data.' | translate }}
+                <button
+                    type="button"
+                    class="btn-tertiary small-button"
+                    mat-flat-button
+                    (click)="assetBrowserService.loadAssetData()"
+                >
+                    {{ 'Refresh' | translate }}
+                </button>
+            </div>
+        }
+        @if (columnFilterService.notice(); as message) {
+            <div role="status">
+                {{ message | translate }}
+                <button
+                    type="button"
+                    mat-flat-button
+                    class="btn-tertiary small-button"
+                    (click)="columnFilterService.notice.set('')"
+                >
+                    {{ 'Close' | translate }}
+                </button>
+            </div>
+        }
         @if (showColumnFilterBar) {
             <sp-secondary-toolbar
                 [borderTop]="false"
@@ -215,66 +244,71 @@
                         config of columnFilterService.activeConfigs();
                         track config.columnId
                     ) {
-                        @let summary =
-                            columnFilterService.summary(config.columnId);
-                        <sp-label
-                            class="column-filter-chip"
-                            tone="neutral"
-                            shape="pill"
-                            size="small"
-                        >
-                            <button
-                                type="button"
-                                class="column-filter-chip__main"
-                                aria-haspopup="dialog"
-                                [attr.aria-expanded]="
-                                    columnFilterService.isOpen(config.columnId)
-                                "
-                                [attr.data-cy]="
-                                    'sp-table-filter-chip-' + config.columnId
-                                "
-                                (click)="
-                                    openColumnFilter(
-                                        config.columnId,
-                                        $any($event.currentTarget)
-                                    )
-                                "
-                            >
-                                <span class="column-filter-chip__column"
-                                    >{{ config.label | translate }}:</span
+                        @if (config.type === 'assetContext') {
+                            <sp-asset-filter-chips />
+                        } @else {
+                            @let summary =
+                                columnFilterService.summary(config.columnId);
+                            @let description = filterDescription(summary);
+                            <span class="column-filter-chip">
+                                <button
+                                    type="button"
+                                    class="column-filter-chip__main"
+                                    [matTooltip]="description"
+                                    [matTooltipShowDelay]="400"
+                                    aria-haspopup="dialog"
+                                    [attr.aria-expanded]="
+                                        columnFilterService.isOpen(
+                                            config.columnId
+                                        )
+                                    "
+                                    [attr.data-cy]="
+                                        'sp-table-filter-chip-' +
+                                        config.columnId
+                                    "
+                                    (click)="
+                                        openColumnFilter(
+                                            config.columnId,
+                                            $any($event.currentTarget)
+                                        )
+                                    "
                                 >
-                                @if (summary?.operator) {
-                                    {{ summary.operator | translate }}
-                                }
-                                @for (
-                                    value of summary?.values ?? [];
-                                    track $index
-                                ) {
-                                    {{ value | translate
-                                    }}{{ $last ? '' : ',' }}
-                                }
-                                @if (summary?.hiddenValueCount) {
-                                    +{{ summary.hiddenValueCount }}
-                                }
-                                {{ summary?.text }}
-                            </button>
-                            <button
-                                type="button"
-                                class="column-filter-chip__remove flex-row items-center justify-center"
-                                [attr.aria-label]="
-                                    ('Remove filter' | translate) +
-                                    ': ' +
-                                    (config.label | translate)
-                                "
-                                [attr.data-cy]="
-                                    'sp-table-filter-chip-remove-' +
-                                    config.columnId
-                                "
-                                (click)="clearColumnFilter(config.columnId)"
-                            >
-                                <mat-icon aria-hidden="true">close</mat-icon>
-                            </button>
-                        </sp-label>
+                                    <span class="column-filter-chip__text"
+                                        ><span
+                                            class="column-filter-chip__column"
+                                            >{{
+                                                config.label | translate
+                                            }}: </span
+                                        >{{ description }}</span
+                                    >
+                                    @if (summary?.hiddenValueCount) {
+                                        <span class="column-filter-chip__extra"
+                                            >+{{
+                                                summary.hiddenValueCount
+                                            }}</span
+                                        >
+                                    }
+                                </button>
+                                <button
+                                    type="button"
+                                    class="column-filter-chip__remove flex-row items-center justify-center"
+                                    [attr.aria-label]="
+                                        ('Remove filter' | translate) +
+                                        ': ' +
+                                        (config.label | translate)
+                                    "
+                                    [attr.data-cy]="
+                                        'sp-table-filter-chip-remove-' +
+                                        config.columnId
+                                    "
+                                    (click)="clearColumnFilter(config.columnId)"
+                                >
+                                    <mat-icon aria-hidden="true"
+                                        >close</mat-icon
+                                    >
+                                </button>
+                            </span>
+                        }
                     }
                     @if (showAddColumnFilter && !showInlineAddFilter) {
                         <ng-container *ngTemplateOutlet="addFilter" />
@@ -306,9 +340,9 @@
 
     <ng-template
         cdkConnectedOverlay
-        [cdkConnectedOverlayOrigin]="columnFilterOrigin"
+        [cdkConnectedOverlayOrigin]="columnFilterService.openFilter()?.anchor"
         [cdkConnectedOverlayOpen]="!!columnFilterService.openFilter()"
-        [cdkConnectedOverlayPositions]="columnFilterPositions()"
+        [cdkConnectedOverlayPositions]="columnFilterPositions"
         [cdkConnectedOverlayHasBackdrop]="true"
         [cdkConnectedOverlayViewportMargin]="8"
         [cdkConnectedOverlayPush]="true"
@@ -355,18 +389,50 @@
         }
     </ng-template>
 
+    <ng-template #assetContextButton>
+        @if (columnFilterService.contextColumn(); as context) {
+            <button
+                type="button"
+                mat-flat-button
+                class="btn-secondary"
+                aria-haspopup="dialog"
+                [attr.aria-expanded]="
+                    columnFilterService.isOpen(context.columnId)
+                "
+                data-cy="sp-table-add-filter"
+                (click)="
+                    openColumnFilter(
+                        context.columnId,
+                        $any($event.currentTarget)
+                    )
+                "
+            >
+                <mat-icon fontSet="material-icons-outlined" aria-hidden="true"
+                    >filter_alt</mat-icon
+                >
+                <span>{{ 'Asset Context' | translate }}</span>
+            </button>
+        }
+    </ng-template>
+
     <ng-template #addFilter>
-        <button
-            type="button"
-            mat-flat-button
-            class="btn-tertiary small-button"
-            aria-haspopup="dialog"
-            data-cy="sp-table-add-filter"
-            (click)="openColumnFilter(undefined, $any($event.currentTarget))"
-        >
-            <mat-icon aria-hidden="true">add</mat-icon>
-            <span>{{ 'Add filter' | translate }}</span>
-        </button>
+        @if (onlyContextFilter) {
+            <ng-container *ngTemplateOutlet="assetContextButton" />
+        } @else {
+            <button
+                type="button"
+                mat-flat-button
+                class="btn-secondary"
+                aria-haspopup="dialog"
+                data-cy="sp-table-add-filter"
+                (click)="
+                    openColumnFilter(undefined, $any($event.currentTarget))
+                "
+            >
+                <mat-icon aria-hidden="true">add</mat-icon>
+                <span>{{ 'Add filter' | translate }}</span>
+            </button>
+        }
     </ng-template>
 
     <ng-template #tableControls>
@@ -767,7 +833,12 @@
                         tone="neutral"
                         variant="soft"
                         [labelText]="asset.label"
-                        [matTooltip]="asset.tooltip"
+                        [matTooltip]="
+                            columnFilterService.matchingPaths(
+                                element,
+                                asset.id
+                            ) || asset.tooltip
+                        "
                     >
                     </sp-label>
                 }
