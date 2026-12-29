@@ -124,6 +124,18 @@ describe('Adapter template configuration', () => {
         expect(getSampleEvents.mock.calls[0][0].config[0].value).toBe('2000');
         expect(settings.selectedTemplate).toBe(false);
     });
+
+    it('keeps the entered name and description when clearing a template', () => {
+        original.name = 'My adapter';
+        original.description = 'My description';
+
+        settings.loadTemplate({ value: false });
+        component.nextAdapterSettings();
+
+        const adapter = state.state().adapterDescription;
+        expect(adapter.name).toBe('My adapter');
+        expect(adapter.description).toBe('My description');
+    });
 });
 
 describe('Adapter creation progress', () => {
