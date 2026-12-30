@@ -25,6 +25,7 @@ import org.apache.streampipes.extensions.api.pe.IStreamPipesPipelineElement;
 import org.apache.streampipes.sinks.databases.jvm.couchdb.CouchDbSink;
 import org.apache.streampipes.sinks.databases.jvm.ditto.DittoSink;
 import org.apache.streampipes.sinks.databases.jvm.iotdb.IotDbSink;
+import org.apache.streampipes.sinks.databases.jvm.iotdbtable.IotDbTableSink;
 import org.apache.streampipes.sinks.databases.jvm.milvus.MilvusSink;
 import org.apache.streampipes.sinks.databases.jvm.parquet.ParquetSink;
 import org.apache.streampipes.sinks.databases.jvm.postgresql.PostgreSqlSink;
@@ -48,6 +49,7 @@ public class DatabaseSinksExtensionModuleExport implements IExtensionModuleExpor
         new CouchDbSink(),
         new PostgreSqlSink(),
         new IotDbSink(),
+        new IotDbTableSink(),
         new DittoSink(),
         new RedisSink(),
         new MilvusSink(),
