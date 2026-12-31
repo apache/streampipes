@@ -19,7 +19,13 @@
 <div class="standard-dialog-panel">
     <div class="standard-dialog-panel-header">
         <span class="dialog-title">{{ dialogTitle }}</span>
-        <button mat-icon-button (click)="close()" class="mr-5">
+        <button
+            mat-icon-button
+            [disabled]="dialogRef.disableClose"
+            [attr.aria-label]="'Close' | translate"
+            (click)="close()"
+            class="mr-5"
+        >
             <mat-icon>clear</mat-icon>
         </button>
     </div>

@@ -687,8 +687,6 @@
                             >
                                 @if (group.color) {
                                     <sp-label
-                                        size="small"
-                                        variant="soft"
                                         [color]="group.color"
                                         [labelText]="group.title"
                                     >
@@ -699,9 +697,7 @@
                                     </h4>
                                 }
                                 <sp-label
-                                    size="small"
                                     tone="neutral"
-                                    variant="soft"
                                     [labelText]="group.count"
                                 >
                                 </sp-label>
@@ -812,14 +808,7 @@
                 showGroupedSitesInAssetContext && assetContext.sites.length > 0
             ) {
                 @for (site of assetContext.sites; track site.id) {
-                    <sp-label
-                        size="small"
-                        class="site-label"
-                        tone="info"
-                        variant="soft"
-                        [labelText]="site.label"
-                    >
-                    </sp-label>
+                    <sp-label tone="info" [labelText]="site.label"> </sp-label>
                 }
             }
             @if (
@@ -828,10 +817,7 @@
             ) {
                 @for (asset of assetContext.assets; track asset.id) {
                     <sp-label
-                        size="small"
-                        class="asset-label"
                         tone="neutral"
-                        variant="soft"
                         [labelText]="asset.label"
                         [matTooltip]="
                             columnFilterService.matchingPaths(
@@ -851,12 +837,7 @@
                     label of assetContext.labels;
                     track label._id ?? label.label
                 ) {
-                    <sp-label
-                        size="small"
-                        variant="soft"
-                        [color]="label.color"
-                        [labelText]="label.label"
-                    >
+                    <sp-label [color]="label.color" [labelText]="label.label">
                     </sp-label>
                 }
             }
@@ -869,8 +850,6 @@
         <div class="card-asset-context">
             @for (item of assetContext.visible; track item.id) {
                 <sp-label
-                    size="small"
-                    variant="soft"
                     [tone]="item.tone"
                     [color]="item.color"
                     [labelText]="item.label"
@@ -881,9 +860,7 @@
             @if (assetContext.hiddenLabels.length) {
                 <sp-label
                     class="card-asset-context__more"
-                    size="small"
                     tone="neutral"
-                    variant="soft"
                     tabindex="0"
                     data-cy="sp-table-card-asset-more"
                     [labelText]="'+' + assetContext.hiddenLabels.length"

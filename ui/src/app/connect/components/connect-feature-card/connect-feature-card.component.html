@@ -39,13 +39,7 @@
                         <div class="feature-card-meta-field-label">
                             {{ 'Adapter status' | translate }}
                         </div>
-                        <sp-label
-                            class="mt-xs"
-                            textCase="uppercase"
-                            [tone]="getStatusTone()"
-                            size="small"
-                            variant="soft"
-                        >
+                        <sp-label class="mt-xs" [tone]="getStatusTone()">
                             {{ getStatusLabel() | translate }}
                         </sp-label>
                     </div>

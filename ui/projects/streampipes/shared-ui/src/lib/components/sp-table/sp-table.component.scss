@@ -571,30 +571,6 @@
     vertical-align: middle;
 }
 
-.asset-context-cell sp-label {
-    max-width: 100%;
-    --sp-label-surface: var(--mat-sys-surface);
-}
-
-.asset-context-cell sp-label ::ng-deep .sp-label {
-    min-width: 0;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-medium);
-    line-height: var(--line-height-tight);
-}
-
-// Keep site and asset text legible on both surfaces. User-defined labels
-// retain their assigned colors.
-.asset-context-cell .site-label ::ng-deep .sp-label {
-    color: color-mix(in srgb, var(--color-info) 50%, var(--mat-sys-on-surface));
-}
-
-.asset-context-cell .asset-label ::ng-deep .sp-label {
-    color: var(--mat-sys-on-surface-variant);
-}
-
 .asset-context-empty {
     color: var(--mat-sys-on-surface-variant);
     font-size: var(--font-size-xs);
@@ -635,15 +611,8 @@
 }
 
 .card-asset-context sp-label {
+    --sp-label-white-space: nowrap;
     flex: 0 1 auto;
-    min-width: 0;
-}
-
-.card-asset-context sp-label ::ng-deep .sp-label {
-    display: block;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 .card-asset-context .card-asset-context__more {

@@ -27,12 +27,7 @@
     }
     <div class="mt-sm flex-row flex-wrap">
         @for (dnsName of dnsNames; track $index) {
-            <sp-label
-                shape="badge"
-                tone="neutral"
-                size="small"
-                [labelText]="dnsName"
-            ></sp-label>
+            <sp-label tone="neutral" [labelText]="dnsName"></sp-label>
         }
     </div>
 </div>

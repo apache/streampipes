@@ -23,6 +23,9 @@ import { BaseDialogComponentUnion } from './base-dialog.model';
 import { OverlayConfig, OverlaySizeConfig } from '@angular/cdk/overlay';
 
 export class DialogRef<T> {
+    /** Block user dismissal during a pending save. Programmatic close still works. */
+    disableClose = false;
+
     private _componentInstance: ComponentRef<T>;
     private _afterClosed: Subject<any> = new Subject<any>();
 

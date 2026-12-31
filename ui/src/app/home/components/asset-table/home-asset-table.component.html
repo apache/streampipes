@@ -75,12 +75,7 @@
         </th>
         <td mat-cell *matCellDef="let asset">
             @if (asset.assetType?.isa95AssetType) {
-                <sp-label
-                    tone="neutral"
-                    variant="soft"
-                    size="small"
-                    class="cell-nowrap"
-                >
+                <sp-label tone="neutral" class="cell-nowrap">
                     {{ getIsa95Type(asset) }}
                 </sp-label>
             } @else {

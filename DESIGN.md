@@ -425,11 +425,10 @@ Shared components are compact, dependable, and familiar. Prefer the existing
 
 ### Chips
 
-- **Style:** `sp-label` supports solid, soft, and outline variants with semantic
-  or domain-specific color input. Default labels use a pill shape (`999px`) and
-  compact horizontal padding.
-- **State:** Use text and icons alongside color. Badge shapes are slightly tighter
-  and heavier than general-purpose pills.
+- Use `sp-label` for tags and counts. All views use the compact overview
+  badge with a soft tint, medium-weight text and the original casing.
+- Use `tone` for semantic colors or `color` for assigned label colors.
+  Keep meaning visible in text or an icon. Use `sp-status-label` for resource states.
 
 ### Cards / Containers
 

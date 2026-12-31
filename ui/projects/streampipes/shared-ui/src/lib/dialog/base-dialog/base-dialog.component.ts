@@ -54,7 +54,7 @@ export abstract class BaseDialogComponent<T> {
     }
 
     close() {
-        this.dialogRef.close();
+        if (!this.dialogRef.disableClose) this.dialogRef.close();
     }
 
     abstract closeDialog();

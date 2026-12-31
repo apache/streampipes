@@ -21,6 +21,7 @@ import {
     ViewEncapsulation,
     ChangeDetectionStrategy,
 } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { BaseDialogComponent } from '../base-dialog/base-dialog.component';
 import { MatIconButton } from '@angular/material/button';
 import { CdkPortalOutlet } from '@angular/cdk/portal';
@@ -32,7 +33,7 @@ import { MatIcon } from '@angular/material/icon';
     encapsulation: ViewEncapsulation.None,
     styleUrls: ['./standard-dialog.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [MatIconButton, CdkPortalOutlet, MatIcon],
+    imports: [MatIconButton, CdkPortalOutlet, MatIcon, TranslatePipe],
 })
 export class StandardDialogComponent<T> extends BaseDialogComponent<T> {
     constructor() {

@@ -16,68 +16,144 @@
 ~
 -->
 
-<div
-    class="form-field-small mt-10 flex-col"
-    [ngClass]="editMode() ? '' : 'create-label'"
+<form
+    class="sp-dialog-container"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="(label ? 'Edit label' : 'New label') | translate"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+    (ngSubmit)="saveLabel()"
+    [attr.aria-busy]="saving()"
 >
-    <div class="flex-row items-center gap-sm flex-100">
-        @if (showPreview()) {
-            <sp-form-field [level]="3" label="" class="mt-xs">
-                <sp-label
-                    variant="solid"
-                    size="medium"
-                    shape="pill"
-                    [labelText]="draftLabel().label"
-                    [color]="draftLabel().color"
-                ></sp-label>
-            </sp-form-field>
-        }
-        <sp-form-field [level]="3" [label]="'Label' | translate">
-            <mat-form-field color="accent" appearance="outline">
+    <div class="sp-dialog-content p-15 flex-col gap-sm">
+        <sp-form-field [level]="3" [label]="'Name' | translate">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
                 <input
                     matInput
-                    [ngModel]="draftLabel().label"
-                    (ngModelChange)="updateLabelName($event)"
+                    name="label"
+                    cdkFocusInitial
+                    #name="ngModel"
+                    [(ngModel)]="draft.label"
+                    [attr.aria-label]="'Name' | translate"
+                    [attr.aria-invalid]="
+                        duplicate || (name.touched && !draft.label.trim())
+                    "
+                    [disabled]="saving()"
+                    required
                     data-cy="label-name"
                 />
             </mat-form-field>
+            @if (duplicate) {
+                <span class="error" role="alert">{{
+                    'A label with this name already exists.' | translate
+                }}</span>
+            } @else if (name.touched && !draft.label.trim()) {
+                <span class="error" role="alert">{{
+                    'Enter a label name.' | translate
+                }}</span>
+            }
         </sp-form-field>
         <sp-form-field [level]="3" [label]="'Description' | translate">
-            <mat-form-field color="accent" appearance="outline">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
                 <input
                     matInput
-                    [ngModel]="draftLabel().description"
-                    (ngModelChange)="updateDescription($event)"
+                    name="description"
+                    [(ngModel)]="draft.description"
+                    [attr.aria-label]="'Description' | translate"
+                    [disabled]="saving()"
                     data-cy="label-description"
                 />
             </mat-form-field>
         </sp-form-field>
-        <sp-form-field [level]="3" [label]="'Color' | translate">
-            <input
-                [colorPicker]="draftLabel().color"
-                (colorPickerChange)="updateColor($event)"
-                [cpPosition]="'bottom'"
-                [style.background]="draftLabel().color"
-            />
-        </sp-form-field>
-        <div class="flex-row justify-end items-center flex-1">
-            <button
-                mat-button
-                mat-flat-button
-                class="btn-tertiary mr-5"
-                (click)="cancelEmitter.emit()"
-            >
-                {{ 'Cancel' | translate }}
-            </button>
-            <button
-                mat-button
-                mat-flat-button
-                color="accent"
-                data-cy="save-label-button"
-                (click)="saveLabel()"
-            >
-                {{ 'Save' | translate }}
-            </button>
+        <div class="appearance">
+            <sp-form-field [level]="3" [label]="'Color' | translate">
+                <div class="color-input">
+                    <button
+                        type="button"
+                        class="swatch"
+                        [disabled]="saving()"
+                        [attr.aria-label]="'Color' | translate"
+                        [attr.aria-expanded]="pickerOpen"
+                        (click)="pickerOpen = !pickerOpen"
+                    >
+                        <span [style.background-color]="draft.color"></span>
+                    </button>
+                    <mat-form-field
+                        appearance="outline"
+                        subscriptSizing="dynamic"
+                    >
+                        <input
+                            matInput
+                            name="color"
+                            data-cy="label-color"
+                            [ngModel]="hex"
+                            (ngModelChange)="updateColor($event)"
+                            [disabled]="saving()"
+                            [attr.aria-label]="'Color' | translate"
+                            [attr.aria-invalid]="invalidHex"
+                            placeholder="#RRGGBB"
+                            autocomplete="off"
+                            spellcheck="false"
+                        />
+                    </mat-form-field>
+                </div>
+                @if (invalidHex) {
+                    <span class="error" role="alert">#RRGGBB / #RRGGBBAA</span>
+                }
+            </sp-form-field>
+            <sp-form-field [level]="3" [label]="'Preview' | translate">
+                <div class="preview">
+                    <sp-label
+                        [labelText]="
+                            draft.label.trim() || ('Label' | translate)
+                        "
+                        [color]="draft.color"
+                    />
+                </div>
+            </sp-form-field>
         </div>
+        @if (pickerOpen) {
+            <div class="picker" #pickerPanel>
+                <span
+                    [colorPicker]="draft.color"
+                    (colorPickerChange)="updateColor($event)"
+                    (colorPickerOpen)="
+                        pickerPanel.scrollIntoView({ block: 'nearest' })
+                    "
+                    cpDialogDisplay="inline"
+                    cpAlphaChannel="always"
+                    cpOutputFormat="hex"
+                    [cpDisableInput]="true"
+                    [cpToggle]="true"
+                ></span>
+            </div>
+        }
+        @if (failed()) {
+            <div class="error" role="alert">
+                {{ 'Could not save the label. Try again.' | translate }}
+            </div>
+        }
     </div>
-</div>
+    <div class="sp-dialog-actions justify-end">
+        <button
+            type="button"
+            mat-flat-button
+            class="btn-tertiary"
+            [disabled]="saving()"
+            (click)="dialog.close()"
+        >
+            {{ 'Cancel' | translate }}
+        </button>
+        <button
+            mat-flat-button
+            type="submit"
+            [disabled]="
+                saving() || !draft.label.trim() || duplicate || invalidHex
+            "
+            data-cy="save-label-button"
+        >
+            {{ 'Save' | translate }}
+        </button>
+    </div>
+</form>

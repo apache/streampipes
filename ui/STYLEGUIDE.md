@@ -51,7 +51,7 @@ that depend on the surface. Keep foreground and background pairs together.
 | `--color-action`, `--color-on-action`                                                                   | Filled primary buttons, including hover and pressed states. Links and focus retain the primary role.                        |
 | `--color-menubar-icon-selected`                                                                         | Selected navigation icon in both sidebar widths                                                                             |
 | `--color-tab-indicator`                                                                                 | Active underline in Material tabs and `sp-page-nav-tabs`                                                                    |
-| `--color-on-success`, `--color-on-warning`, `--color-on-error`, `--color-on-info`, `--color-on-neutral` | Foreground of solid `sp-label` tones. Explicit label colors keep their computed contrast.                                   |
+| `--color-on-success`, `--color-on-warning`, `--color-on-error`, `--color-on-info`, `--color-on-neutral` | Foreground on solid semantic surfaces.                                                                                      |
 
 Deployments that provide their own `AppConstants` can set `LOGO_URL` for
 login, setup, startup and kiosk screens and `NAVIGATION_LOGO_URL` for the
@@ -200,7 +200,8 @@ feature component.
 Place page-wide actions, compact status labels, and copyable identifiers in the
 `pageActions` slot. Repeated utility actions such as refresh should be icon-only
 buttons with an accessible label and tooltip. Keep section-specific actions in
-the corresponding `sp-split-section` action slot.
+the corresponding `sp-split-section` action slot. For a wide toolbar, add `class="wrap-actions"`
+to the section so the controls can move below the heading on narrow screens.
 
 Use `sp-basic-header-title-component` only for embedded headings where a
 `sp-split-section` is not appropriate:
@@ -266,6 +267,10 @@ Use `sp-status-label` for the state of a resource, such as running or stopped. H
 the text where space is tight, for example in table cells: the label then becomes
 the tooltip and accessible name of the symbol. Use `sp-label` for values such as
 counts, and for tags such as asset labels, which have no state.
+All labels use the compact overview badge. Set `tone` for semantic colors
+or `color` for an assigned color. Leave sizing, shape and casing to the
+component. Labels wrap by default. In single-line cards set
+`--sp-label-white-space: nowrap` and expose the full text in a tooltip.
 
 ```html
 <sp-status-label tone="success" [label]="A"></sp-status-label>

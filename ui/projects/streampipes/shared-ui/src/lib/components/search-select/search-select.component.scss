@@ -32,7 +32,6 @@ mat-form-field {
 
 .search-select-chip-colored {
     background-color: transparent;
-    color: var(--sp-search-select-chip-fg);
     min-height: auto;
     padding: 0;
     --mat-chip-container-height: auto;
@@ -43,33 +42,18 @@ mat-form-field {
     --mat-chip-outline-width: 0;
     --mat-chip-flat-selected-outline-width: 0;
     --mat-chip-focus-outline-color: transparent;
-    --mat-chip-label-text-color: var(--sp-search-select-chip-fg);
-    --mat-chip-selected-label-text-color: var(--sp-search-select-chip-fg);
-    --mat-chip-with-trailing-icon-trailing-icon-color: var(
-        --sp-search-select-chip-fg
-    );
-    --mat-chip-selected-trailing-icon-color: var(--sp-search-select-chip-fg);
     --mdc-chip-elevated-container-color: transparent;
     --mdc-chip-outline-color: transparent;
     --mdc-chip-outline-width: 0;
     --mdc-chip-focus-outline-color: transparent;
-    --mdc-chip-label-text-color: var(--sp-search-select-chip-fg);
-    --mdc-chip-with-trailing-icon-trailing-icon-color: var(
-        --sp-search-select-chip-fg
-    );
-    --mdc-chip-with-trailing-icon-trailing-icon-hover-color: var(
-        --sp-search-select-chip-fg
-    );
-    --mdc-chip-with-trailing-icon-trailing-icon-focus-color: var(
-        --sp-search-select-chip-fg
-    );
 }
 
 // Angular Material renders chip outlines inside component internals. Colored
 // items use sp-label for the visible badge, so the Material wrapper stays flat.
 :host ::ng-deep .search-select-chip-colored {
-    .mat-mdc-chip-focus-overlay {
-        display: none;
+    &:focus-within {
+        outline: 2px solid var(--mat-sys-primary);
+        outline-offset: 2px;
     }
 
     .mdc-evolution-chip__cell,
@@ -95,10 +79,7 @@ mat-form-field {
         padding-right: 0;
     }
 
-    .mdc-evolution-chip__action,
-    .mdc-evolution-chip__text-label,
-    .mat-mdc-chip-action-label,
     .mat-icon {
-        color: var(--sp-search-select-chip-fg);
+        color: var(--mat-sys-on-surface-variant);
     }
 }

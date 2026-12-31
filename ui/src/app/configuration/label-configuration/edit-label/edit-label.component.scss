@@ -16,11 +16,63 @@
  *
  */
 
-.create-label {
-    border: 1px solid var(--color-bg-3);
-    padding: 10px;
+mat-form-field {
+    width: 100%;
 }
 
-.mr-5 {
-    margin-right: 5px;
+.appearance {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-lg);
+}
+
+.appearance sp-form-field:last-child {
+    flex: 1 1 10rem;
+    min-width: 0;
+}
+
+.color-input,
+.preview {
+    display: flex;
+    align-items: center;
+    min-height: 2.25rem;
+    gap: var(--space-sm);
+}
+
+.color-input mat-form-field {
+    width: 9rem;
+}
+
+.swatch {
+    display: grid;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: var(--space-2xs);
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: var(--radius-sm);
+    background: var(--mat-sys-surface);
+    cursor: pointer;
+}
+
+.swatch span {
+    border-radius: var(--space-2xs);
+}
+
+.picker {
+    display: flex;
+    justify-content: center;
+    scroll-margin-bottom: var(--space-md);
+}
+
+// ngx-color-picker provides a fixed white background without a theme input.
+:host ::ng-deep .picker .color-picker {
+    background-color: var(--mat-sys-surface);
+    border-color: var(--mat-sys-outline-variant);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+}
+
+.error {
+    color: var(--color-error);
+    font-size: var(--font-size-sm);
 }

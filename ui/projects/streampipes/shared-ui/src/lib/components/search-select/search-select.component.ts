@@ -23,7 +23,6 @@ import {
     ViewChild,
     booleanAttribute,
     computed,
-    inject,
     input,
     model,
     signal,
@@ -53,7 +52,6 @@ import {
     SearchSelectChipTemplateDirective,
     SearchSelectOptionTemplateDirective,
 } from './search-select-template.directive';
-import { SpColorizationService } from '../../services/colorization.service';
 import { SpLabelComponent } from '../sp-label/sp-label.component';
 
 const DISPLAY_VALUE_FIELDS = [
@@ -105,8 +103,6 @@ const IDENTITY_FIELDS = [
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SearchSelectComponent<T = unknown> {
-    private colorizationService = inject(SpColorizationService);
-
     readonly items = input<T[]>([]);
     readonly multiple = input(false);
     /** Optional single-value free-text conversion; existing selection-only callers are unchanged. */
@@ -261,13 +257,6 @@ export class SearchSelectComponent<T = unknown> {
     itemColor(item: T): string | undefined {
         const color = this.toRecord(item)?.['color'];
         return typeof color === 'string' ? color : undefined;
-    }
-
-    itemContrastColor(item: T): string | undefined {
-        const color = this.itemColor(item);
-        return color
-            ? this.colorizationService.generateContrastColor(color)
-            : undefined;
     }
 
     protected trackItem = (_index: number, item: T): string =>
