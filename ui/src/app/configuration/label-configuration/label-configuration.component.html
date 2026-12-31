@@ -16,116 +16,166 @@
 ~
 -->
 
-<div class="flex-col">
-    <sp-split-section
-        [title]="'Labels' | translate"
-        [subtitle]="
-            'Configure labels which can be assigned to assets and other resources'
-                | translate
-        "
-    >
-        <div class="flex-row items-start gap-sm" section-actions>
-            <button
-                mat-button
-                mat-flat-button
-                color="accent"
-                data-cy="new-label-button"
-                (click)="createLabelMode.set(true)"
-            >
-                <mat-icon>add</mat-icon><span>{{ 'New' | translate }}</span>
-            </button>
-        </div>
-        @if (createLabelMode()) {
-            <div class="mb-10">
-                <sp-edit-label
-                    (cancelEmitter)="createLabelMode.set(false)"
-                    (saveEmitter)="saveLabel($event)"
-                ></sp-edit-label>
-            </div>
-        }
-
-        <sp-table
-            [noBorder]="true"
-            class="mt-10"
-            [dataSource]="dataSource"
-            [columns]="['label', 'description', 'actions']"
-            matSort
-            data-cy="available-labels-list"
+<sp-split-section
+    class="wrap-actions"
+    [title]="'Labels' | translate"
+    [subtitle]="
+        'Configure labels which can be assigned to assets and other resources'
+            | translate
+    "
+>
+    <div section-actions class="flex-row flex-wrap items-center gap-sm">
+        <button
+            mat-icon-button
+            [attr.aria-label]="'Refresh' | translate"
+            [matTooltip]="'Refresh' | translate"
+            [disabled]="busy()"
+            (click)="reloadLabels()"
         >
-            <ng-container matColumnDef="label">
-                <th mat-header-cell mat-sort-header *matHeaderCellDef>
-                    <b>{{ 'Label' | translate }}</b>
-                </th>
-                <td mat-cell *matCellDef="let label">
-                    <sp-label
-                        [labelText]="label.label"
-                        [color]="label.color"
-                        variant="solid"
-                        shape="pill"
-                        size="small"
-                        data-cy="label-text"
-                    >
-                    </sp-label>
-                </td>
-            </ng-container>
-            <ng-container matColumnDef="description">
-                <th mat-header-cell mat-sort-header *matHeaderCellDef>
-                    <b>{{ 'Description' | translate }}</b>
-                </th>
+            <mat-icon>refresh</mat-icon>
+        </button>
+        <ng-container [ngTemplateOutlet]="table.controlsTemplate" />
+        <button
+            mat-flat-button
+            data-cy="new-label-button"
+            [disabled]="busy() || error() === 'load'"
+            (click)="editLabel()"
+        >
+            <mat-icon>add</mat-icon>{{ 'New label' | translate }}
+        </button>
+    </div>
 
-                <td mat-cell *matCellDef="let label">
-                    @if (!isEditMode(label._id)) {
-                        {{ label.description }}
+    @if (error()) {
+        <div class="feedback flex-row items-center gap-sm" role="alert">
+            @switch (error()) {
+                @case ('load') {
+                    {{ 'Could not load labels.' | translate }}
+                }
+                @case ('usage') {
+                    {{ 'Could not check label usage.' | translate }}
+                }
+                @case ('delete') {
+                    {{ 'Could not delete the label.' | translate }}
+                }
+                @case ('assigned') {
+                    {{ 'Label is still in use' | translate }}
+                }
+            }
+        </div>
+    }
+    <sp-table
+        #table
+        [noBorder]="true"
+        [externalControls]="true"
+        [nameSearchConfig]="{
+            enabled: true,
+            searchKey: ['label', 'description'],
+            placeholder: 'Search labels' | translate,
+        }"
+        resourceIdKey="_id"
+        [dataSource]="dataSource"
+        [columns]="['label', 'description', 'usage', 'actions']"
+        matSort
+        matSortActive="label"
+        matSortDirection="asc"
+        data-cy="available-labels-list"
+        [attr.aria-busy]="busy()"
+    >
+        <ng-container matColumnDef="label">
+            <th mat-header-cell mat-sort-header *matHeaderCellDef>
+                {{ 'Label' | translate }}
+            </th>
+            <td mat-cell *matCellDef="let label">
+                <sp-label
+                    data-cy="label-text"
+                    [labelText]="label.label"
+                    [color]="label.color"
+                />
+                <div class="label-details">
+                    @if (label.description) {
+                        <div>{{ label.description }}</div>
                     }
-                    @if (isEditMode(label._id)) {
-                        <sp-edit-label
-                            [editMode]="true"
-                            [showPreview]="false"
-                            [label]="label"
-                            (cancelEmitter)="removeEditedLabel(label._id)"
-                            (saveEmitter)="updateLabel($event)"
-                        ></sp-edit-label>
-                    }
-                </td>
-            </ng-container>
-            <ng-container matColumnDef="actions">
-                <th mat-header-cell *matHeaderCellDef></th>
-                <td mat-cell *matCellDef="let label">
-                    <div class="flex-row justify-end items-center">
-                        @if (!isEditMode(label._id)) {
-                            <button
-                                mat-icon-button
-                                color="accent"
-                                [matTooltip]="'Edit label' | translate"
-                                (click)="addEditedLabel(label._id)"
-                            >
-                                <mat-icon>edit</mat-icon>
-                            </button>
-                        }
-                        <div
-                            matTooltip="{{
-                                labelsinUse.includes(label._id)
-                                    ? ('To delete a label, please remove the label from all assets'
-                                      | translate)
-                                    : ('Delete label' | translate)
-                            }}"
-                            [matTooltipShowDelay]="0"
-                            [matTooltipHideDelay]="0"
-                            class="tooltip-container"
+                    <ng-container
+                        [ngTemplateOutlet]="usage"
+                        [ngTemplateOutletContext]="{ $implicit: label }"
+                    />
+                </div>
+            </td>
+        </ng-container>
+        <ng-container matColumnDef="description">
+            <th mat-header-cell mat-sort-header *matHeaderCellDef>
+                {{ 'Description' | translate }}
+            </th>
+            <td mat-cell *matCellDef="let label">
+                {{ label.description || '—' }}
+            </td>
+        </ng-container>
+        <ng-container matColumnDef="usage">
+            <th mat-header-cell *matHeaderCellDef>
+                {{ 'Asset usage' | translate }}
+            </th>
+            <td mat-cell *matCellDef="let label">
+                <ng-container
+                    [ngTemplateOutlet]="usage"
+                    [ngTemplateOutletContext]="{ $implicit: label }"
+                />
+            </td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef></th>
+            <td mat-cell *matCellDef="let label">
+                <div class="flex-row justify-end items-center">
+                    <button
+                        mat-icon-button
+                        data-cy="edit-label-button"
+                        [disabled]="busy() || error() === 'load'"
+                        [matTooltip]="'Edit label' | translate"
+                        [attr.aria-label]="
+                            ('Edit label' | translate) + ' ' + label.label
+                        "
+                        (click)="editLabel(label)"
+                    >
+                        <mat-icon>edit</mat-icon>
+                    </button>
+                    <span
+                        [matTooltip]="
+                            inUse()?.has(label._id)
+                                ? ('To delete a label, please remove the label from all assets.'
+                                  | translate)
+                                : ('Delete label' | translate)
+                        "
+                    >
+                        <button
+                            mat-icon-button
+                            class="btn-warn"
+                            [disabled]="
+                                busy() ||
+                                error() === 'load' ||
+                                inUse()?.has(label._id) !== false
+                            "
+                            [attr.aria-label]="
+                                ('Delete label' | translate) + ' ' + label.label
+                            "
+                            (click)="deleteLabel(label)"
+                            data-cy="delete-label-button"
                         >
-                            <button
-                                mat-icon-button
-                                class="btn-warn"
-                                color="accent"
-                                (click)="deleteLabel(label)"
-                                data-cy="delete-label-button"
-                            >
-                                <mat-icon>delete</mat-icon>
-                            </button>
-                        </div>
-                    </div>
-                </td>
-            </ng-container>
-        </sp-table>
-    </sp-split-section>
-</div>
+                            <mat-icon>delete</mat-icon>
+                        </button>
+                    </span>
+                </div>
+            </td>
+        </ng-container>
+    </sp-table>
+</sp-split-section>
+
+<ng-template #usage let-label>
+    @if (inUse(); as ids) {
+        @if (ids.has(label._id)) {
+            {{ 'In use' | translate }}
+        } @else {
+            <span class="muted">{{ 'Unused' | translate }}</span>
+        }
+    } @else {
+        —
+    }
+</ng-template>

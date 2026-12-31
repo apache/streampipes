@@ -44,9 +44,6 @@ export class ViewAssetLabelsComponent implements OnInit, OnChanges {
     @Input()
     asset: SpAsset;
 
-    @Input()
-    size: 'small' | 'medium' | 'large' = 'medium';
-
     allLabels: SpLabel[] = [];
     assignedLabels: SpLabel[] = [];
 

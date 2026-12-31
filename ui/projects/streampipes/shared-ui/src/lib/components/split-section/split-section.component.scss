@@ -42,6 +42,23 @@
     grid-template-rows: auto auto;
 }
 
+// Let wide toolbars move below the title before the subtitle becomes cramped.
+:host(.wrap-actions) .section-header {
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: var(--space-sm);
+
+    sp-basic-header-title-component {
+        flex: 1 1 20rem;
+        min-width: 0;
+    }
+
+    .header-actions {
+        max-width: 100%;
+        min-width: 0;
+    }
+}
+
 .section-outline {
     border: var(--page-border);
     border-radius: var(--radius-md);

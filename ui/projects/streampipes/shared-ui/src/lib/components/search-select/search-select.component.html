@@ -27,12 +27,9 @@
         >
             @for (item of selectedItems(); track trackItem($index, item)) {
                 @let color = itemColor(item);
-                @let contrastColor = itemContrastColor(item);
                 <mat-chip-row
                     (removed)="removeItem(item)"
                     [class.search-select-chip-colored]="color"
-                    [style.--sp-search-select-chip-bg]="color"
-                    [style.--sp-search-select-chip-fg]="contrastColor"
                 >
                     @if (chipTemplate) {
                         <ng-container
@@ -43,7 +40,6 @@
                     } @else if (color) {
                         <sp-label
                             [labelText]="displayValue(item)"
-                            size="small"
                             [color]="color"
                         >
                         </sp-label>
@@ -53,11 +49,11 @@
                     <button
                         matChipRemove
                         type="button"
-                        [style.color]="contrastColor"
+                        [attr.aria-label]="
+                            ('Remove' | translate) + ' ' + displayValue(item)
+                        "
                     >
-                        <mat-icon [style.color]="contrastColor">
-                            cancel
-                        </mat-icon>
+                        <mat-icon>cancel</mat-icon>
                     </button>
                 </mat-chip-row>
             }
@@ -120,11 +116,7 @@
                     >
                     </ng-container>
                 } @else if (color) {
-                    <sp-label
-                        [labelText]="displayValue(item)"
-                        size="small"
-                        [color]="color"
-                    >
+                    <sp-label [labelText]="displayValue(item)" [color]="color">
                     </sp-label>
                 } @else {
                     {{ displayValue(item) }}

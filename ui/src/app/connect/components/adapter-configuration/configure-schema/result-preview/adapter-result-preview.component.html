@@ -89,7 +89,6 @@
                     <span>{{ 'Changed fields' | translate }}</span>
                     <sp-label
                         [labelText]="changedFields().length"
-                        size="small"
                         tone="neutral"
                     ></sp-label>
                 </div>
@@ -99,7 +98,7 @@
                 >
                     @for (field of changedFields(); track field) {
                         <li>
-                            <sp-label size="small" variant="soft" tone="neutral"
+                            <sp-label tone="neutral"
                                 ><code>{{ field }}</code></sp-label
                             >
                         </li>

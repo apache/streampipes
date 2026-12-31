@@ -16,7 +16,52 @@
  *
  */
 
-.label-item {
-    border-bottom: 1px solid var(--color-bg-3);
-    padding: 5px;
+:host {
+    display: block;
+    container-type: inline-size;
+}
+
+.label-details {
+    display: none;
+}
+
+.mat-column-label {
+    width: 25%;
+}
+
+.mat-column-description {
+    overflow-wrap: anywhere;
+}
+
+.mat-column-usage,
+.mat-column-actions {
+    width: 1%;
+    white-space: nowrap;
+}
+
+.muted {
+    color: var(--mat-sys-on-surface-variant);
+}
+
+.feedback {
+    color: var(--color-error);
+}
+
+@container (max-width: 40rem) {
+    .mat-column-description,
+    .mat-column-usage {
+        display: none;
+    }
+
+    .mat-column-label {
+        width: auto;
+        padding-block: var(--space-sm);
+    }
+
+    .label-details {
+        display: block;
+        margin-top: var(--space-2xs);
+        overflow-wrap: anywhere;
+        font-size: var(--font-size-sm);
+    }
 }

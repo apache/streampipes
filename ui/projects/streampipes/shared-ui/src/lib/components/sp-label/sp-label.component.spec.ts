@@ -19,35 +19,30 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { SpLabelComponent } from './sp-label.component';
-import { SpColorizationService } from '../../services/colorization.service';
 
-describe('SpLabelComponent solid contrast', () => {
-    it('uses the current tone with the existing contrast as fallback', () => {
+describe('SpLabelComponent', () => {
+    it('displays zero and defaults to the neutral tone', () => {
         const fixture = TestBed.createComponent(SpLabelComponent);
-        const colors = TestBed.inject(SpColorizationService);
-        fixture.componentRef.setInput('variant', 'solid');
-        for (const tone of ['success', 'warning']) {
-            fixture.componentRef.setInput('tone', tone);
-            fixture.detectChanges();
-            const fallback = colors.generateContrastColor(
-                `var(--color-${tone})`,
-            );
-            expect(fixture.componentInstance.hostContrast).toBe(
-                `var(--color-on-${tone}, ${fallback})`,
-            );
-        }
+        fixture.componentRef.setInput('labelText', 0);
+        fixture.detectChanges();
+        const host = fixture.nativeElement as HTMLElement;
+        expect(host.textContent.trim()).toBe('0');
+        expect(host.dataset.tone).toBe('neutral');
     });
 
-    it('keeps explicit colors independent of semantic tones', () => {
+    it('restores the latest semantic tone when a custom color is removed', () => {
         const fixture = TestBed.createComponent(SpLabelComponent);
-        fixture.componentRef.setInput('variant', 'solid');
+        const host = fixture.nativeElement as HTMLElement;
+        const color = () => host.style.getPropertyValue('--sp-label-color');
         fixture.componentRef.setInput('tone', 'warning');
         fixture.componentRef.setInput('color', '#445566');
         fixture.detectChanges();
-        expect(fixture.componentInstance.hostContrast).toBe(
-            TestBed.inject(SpColorizationService).generateContrastColor(
-                '#445566',
-            ),
-        );
+        expect(color()).toBe('#445566');
+        expect(host.dataset.tone).toBeUndefined();
+        fixture.componentRef.setInput('tone', 'info');
+        fixture.componentRef.setInput('color', undefined);
+        fixture.detectChanges();
+        expect(color()).toBe('var(--color-info)');
+        expect(host.dataset.tone).toBe('info');
     });
 });

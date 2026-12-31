@@ -32,7 +32,6 @@
                     (pipeline.running ? 'Running' : 'Stopped') | translate
                 "
                 [tone]="pipeline.running ? 'success' : 'neutral'"
-                size="small"
             ></sp-label>
         }
         @if (pipelineAvailable && !pipelineNotFound) {

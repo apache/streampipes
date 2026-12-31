@@ -129,6 +129,8 @@ export class DialogService {
 
         if (!config.disableClose) {
             overlayRef.backdropClick().subscribe(() => {
+                if (panelDialogComponentRef.instance.dialogRef.disableClose)
+                    return;
                 panelDialogComponentRef.instance.close();
                 overlayRef.dispose();
             });
