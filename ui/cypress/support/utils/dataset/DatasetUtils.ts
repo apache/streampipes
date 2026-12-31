@@ -19,6 +19,7 @@
 import { PermissionUtils } from '../user/PermissionUtils';
 import { GeneralUtils } from '../GeneralUtils';
 import { DatasetBtns } from './DatasetBtns';
+import { SharedBtns } from '../shared/SharedBtns';
 
 export class DatasetUtils {
     private static readonly CSV_IMPORT_FIXTURE_PREFIX = 'cypress/fixtures/';
@@ -301,8 +302,8 @@ export class DatasetUtils {
         );
     }
 
-    public static openLatestEventsTab() {
-        GeneralUtils.tab('Latest events');
+    public static openDataTab() {
+        GeneralUtils.tab('Data');
     }
 
     public static setLatestEventsLimit(limit: number) {
@@ -382,6 +383,41 @@ export class DatasetUtils {
         ).its('body');
     }
 
+    /**
+     * Changes the scope of a property in the schema only. The stored events
+     * keep their layout, so the storage does not match the schema afterwards.
+     */
+    public static changeSchemaPropertyScope(
+        datasetName: string,
+        runtimeName: string,
+        propertyScope: string,
+    ) {
+        return this.getDataset(datasetName).then((dataset: any) => {
+            dataset.eventSchema.eventProperties
+                .filter(property => property.runtimeName === runtimeName)
+                .forEach(property => (property.propertyScope = propertyScope));
+            return this.authenticatedRequest(
+                'PUT',
+                `/streampipes-backend/api/v4/datalake/measure/${encodeURIComponent(dataset.elementId)}`,
+                dataset,
+            );
+        });
+    }
+
+    /** Changes stored events through the REST API without failing on an error status. */
+    public static requestDeleteDataRows(
+        datasetName: string,
+        keys: { timestamp: number; dimensions: Record<string, string> }[],
+        ignoreStorageMismatch = false,
+    ): Cypress.Chainable<Cypress.Response<any>> {
+        return this.authenticatedRequest(
+            'POST',
+            `/streampipes-backend/api/v4/datalake/measurements/${encodeURIComponent(datasetName)}/rows/delete?ignoreStorageMismatch=${ignoreStorageMismatch}`,
+            { keys },
+            false,
+        );
+    }
+
     /** Requests the data of a dataset without failing on an error status. */
     public static requestDatasetData(
         datasetIdOrName: string,
@@ -436,5 +472,127 @@ export class DatasetUtils {
                 failOnStatusCode,
             }),
         );
+    }
+
+    private static authenticatedRequest(
+        method: string,
+        url: string,
+        body: unknown,
+        failOnStatusCode = true,
+    ): Cypress.Chainable<Cypress.Response<any>> {
+        return cy.window().then(win =>
+            cy.request({
+                method,
+                url,
+                body,
+                auth: { bearer: win.localStorage.getItem('auth-token') },
+                failOnStatusCode,
+            }),
+        );
+    }
+
+    public static openDatasetDataTab(datasetName: string) {
+        this.openDatasetDetails(datasetName);
+        this.openDataTab();
+        DatasetBtns.datasetDetailsEventsTable().should('be.visible');
+    }
+
+    public static expectDataRowCount(count: number) {
+        DatasetBtns.dataRows().should('have.length', count);
+    }
+
+    public static expectDataCell(
+        rowIndex: number,
+        columnName: string,
+        expectedValue: string,
+    ) {
+        DatasetBtns.dataCell(rowIndex, columnName).should(
+            'have.text',
+            ` ${expectedValue} `,
+        );
+    }
+
+    public static expectDataColumnValues(
+        columnName: string,
+        expectedValues: string[],
+    ) {
+        DatasetBtns.datasetDetailsEventCell(columnName).should(cells => {
+            const values = [...cells].map(cell => cell.textContent.trim());
+            expect(values).to.deep.equal(expectedValues);
+        });
+    }
+
+    public static editDataCell(
+        rowIndex: number,
+        columnName: string,
+        value: string,
+    ) {
+        DatasetBtns.dataCell(rowIndex, columnName).dblclick();
+        DatasetBtns.dataCellInput().clear().type(`${value}{enter}`);
+    }
+
+    public static saveDataChanges() {
+        DatasetBtns.dataSaveChanges().click();
+        DatasetBtns.dataSaveChanges().should('be.disabled');
+    }
+
+    public static selectDataRows(...rowIndexes: number[]) {
+        rowIndexes.forEach(rowIndex =>
+            DatasetBtns.dataRowCheckbox(rowIndex).check(),
+        );
+    }
+
+    public static deleteSelectedDataRows() {
+        DatasetBtns.dataDeleteRows().click();
+        SharedBtns.confirmDialogConfirmBtn().click();
+    }
+
+    public static applyDataFilter(
+        columnName: string,
+        operator: string,
+        value: string,
+    ) {
+        DatasetBtns.dataOpenFilters().click();
+        DatasetBtns.dataFilterColumn().click();
+        DatasetBtns.dataFilterColumnOption(columnName).click();
+        DatasetBtns.dataFilterOperator().click();
+        DatasetBtns.dataFilterOperatorOption(operator).click();
+        DatasetBtns.dataFilterValue().clear().type(value);
+        DatasetBtns.dataApplyFilters().click();
+    }
+
+    public static selectDataTimeRange(timeSelectionId: string) {
+        DatasetBtns.dataTimeRangeMenu().click();
+        DatasetBtns.dataTimeRangeQuickSelection(timeSelectionId).click();
+    }
+
+    public static previewReplaceValues(
+        columnName: string,
+        search: string,
+        replacement: string,
+        wholeValue = false,
+    ) {
+        DatasetBtns.dataOpenReplace().click();
+        DatasetBtns.replaceColumn().click();
+        DatasetBtns.replaceColumnOption(columnName).click();
+        DatasetBtns.replaceSearch().type(search);
+        DatasetBtns.replaceReplacement().type(replacement);
+        if (wholeValue) {
+            DatasetBtns.replaceWholeValueMode().check();
+        }
+        DatasetBtns.replacePreview().click();
+    }
+
+    /** Saves on a dataset whose storage does not match the schema: the change has to be confirmed. */
+    public static saveDataChangesDespiteStorageMismatch() {
+        DatasetBtns.dataSaveChanges().click();
+        SharedBtns.confirmDialogConfirmBtn().click();
+        DatasetBtns.dataSaveChanges().should('be.disabled');
+    }
+
+    public static confirmReplaceValues() {
+        DatasetBtns.replaceConfirm().click();
+        DatasetBtns.replaceDone().should('be.visible');
+        DatasetBtns.replaceClose().click();
     }
 }

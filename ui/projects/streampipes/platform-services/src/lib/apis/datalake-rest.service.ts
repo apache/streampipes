@@ -28,6 +28,14 @@ import { Observable, of } from 'rxjs';
 import { DatasetMetadata, SpQueryResult } from '../model/gen/streampipes-model';
 import { map } from 'rxjs/operators';
 import { DatalakeQueryParameters } from '../model/datalake/DatalakeQueryParameters';
+import {
+    DatasetChangedRows,
+    DatasetEditCapabilities,
+    DatasetReplacePreview,
+    DatasetReplaceRequest,
+    DatasetRowKey,
+    DatasetRowUpdate,
+} from '../model/datalake/dataset-edit.model';
 import { NGX_LOADING_BAR_IGNORED } from '@ngx-loading-bar/http-client';
 import {
     DatasetSummaryDto,
@@ -268,6 +276,77 @@ export class DatalakeRestService {
             spQueryResult,
             { params: { ignoreSchemaMismatch } },
         );
+    }
+
+    getDatasetEditCapabilities(
+        datasetId: string,
+    ): Observable<DatasetEditCapabilities> {
+        return this.http.get<DatasetEditCapabilities>(
+            `${this.datasetRowsUrl(datasetId)}/capabilities`,
+        );
+    }
+
+    /**
+     * Overwrites measurement values of single stored events. Values that
+     * are not listed keep their stored value.
+     *
+     * @param ignoreStorageMismatch change the data although the stored events
+     * do not match the schema (see DatasetEditCapabilities.storageMismatches)
+     */
+    updateDatasetRows(
+        datasetId: string,
+        updates: DatasetRowUpdate[],
+        ignoreStorageMismatch = false,
+    ): Observable<DatasetChangedRows> {
+        return this.http.put<DatasetChangedRows>(
+            this.datasetRowsUrl(datasetId),
+            { updates },
+            { params: this.mismatchParams(ignoreStorageMismatch) },
+        );
+    }
+
+    deleteDatasetRows(
+        datasetId: string,
+        keys: DatasetRowKey[],
+        ignoreStorageMismatch = false,
+    ): Observable<DatasetChangedRows> {
+        return this.http.post<DatasetChangedRows>(
+            `${this.datasetRowsUrl(datasetId)}/delete`,
+            { keys },
+            { params: this.mismatchParams(ignoreStorageMismatch) },
+        );
+    }
+
+    previewDatasetReplace(
+        datasetId: string,
+        request: DatasetReplaceRequest,
+    ): Observable<DatasetReplacePreview> {
+        return this.http.post<DatasetReplacePreview>(
+            `${this.datasetRowsUrl(datasetId)}/replace/preview`,
+            request,
+        );
+    }
+
+    replaceDatasetValues(
+        datasetId: string,
+        request: DatasetReplaceRequest,
+        ignoreStorageMismatch = false,
+    ): Observable<DatasetChangedRows> {
+        return this.http.post<DatasetChangedRows>(
+            `${this.datasetRowsUrl(datasetId)}/replace`,
+            request,
+            { params: this.mismatchParams(ignoreStorageMismatch) },
+        );
+    }
+
+    private mismatchParams(ignoreStorageMismatch: boolean): HttpParams {
+        return ignoreStorageMismatch
+            ? new HttpParams().set('ignoreStorageMismatch', 'true')
+            : new HttpParams();
+    }
+
+    private datasetRowsUrl(datasetId: string): string {
+        return `${this.dataLakeUrl}/measurements/${encodeURIComponent(datasetId)}/rows`;
     }
 
     toHttpParams(queryParamObject: any): HttpParams {

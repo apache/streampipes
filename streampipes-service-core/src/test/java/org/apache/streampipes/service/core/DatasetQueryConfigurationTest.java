@@ -40,7 +40,7 @@ class DatasetQueryConfigurationTest {
   void contextShutdownClosesDatasetServices() {
     var queries = mock(DatasetQueryService.class);
     try (var context = new AnnotationConfigApplicationContext()) {
-      context.registerBean(DatasetServices.class, () -> new DatasetServices(queries, null, null));
+      context.registerBean(DatasetServices.class, () -> new DatasetServices(queries, null, null, null));
       context.refresh();
     }
     verify(queries).close();

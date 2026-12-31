@@ -44,6 +44,9 @@ import org.apache.streampipes.audit.events.dataset.DatasetRenamedDetails;
 import org.apache.streampipes.audit.events.dataset.DatasetRetentionConfiguredDetails;
 import org.apache.streampipes.audit.events.dataset.DatasetRetentionRemovedDetails;
 import org.apache.streampipes.audit.events.dataset.DatasetRetentionRunDetails;
+import org.apache.streampipes.audit.events.dataset.DatasetRowsDeletedDetails;
+import org.apache.streampipes.audit.events.dataset.DatasetRowsUpdatedDetails;
+import org.apache.streampipes.audit.events.dataset.DatasetValuesReplacedDetails;
 import org.apache.streampipes.audit.events.pipeline.PipelineCreatedDetails;
 import org.apache.streampipes.audit.events.pipeline.PipelineEditedDetails;
 import org.apache.streampipes.audit.events.pipeline.PipelineLifecycleDetails;
@@ -73,6 +76,12 @@ public final class StandardAuditEvents implements AuditEventProvider {
       new AuditEventDefinition<>("sp.dataset.delete", DatasetDeletedDetails.class, "dataset");
   public static final AuditEventDefinition<DatasetDataDeletedDetails> DATASET_DATA_DELETE =
       new AuditEventDefinition<>("sp.dataset.data.delete", DatasetDataDeletedDetails.class, "dataset");
+  public static final AuditEventDefinition<DatasetRowsUpdatedDetails> DATASET_ROWS_UPDATE =
+      new AuditEventDefinition<>("sp.dataset.rows.update", DatasetRowsUpdatedDetails.class, "dataset");
+  public static final AuditEventDefinition<DatasetRowsDeletedDetails> DATASET_ROWS_DELETE =
+      new AuditEventDefinition<>("sp.dataset.rows.delete", DatasetRowsDeletedDetails.class, "dataset");
+  public static final AuditEventDefinition<DatasetValuesReplacedDetails> DATASET_VALUES_REPLACE =
+      new AuditEventDefinition<>("sp.dataset.values.replace", DatasetValuesReplacedDetails.class, "dataset");
   public static final AuditEventDefinition<DatasetDataTruncatedDetails> DATASET_DATA_TRUNCATE =
       new AuditEventDefinition<>("sp.dataset.data.truncate", DatasetDataTruncatedDetails.class, "dataset");
   public static final AuditEventDefinition<DatasetDroppedDetails> DATASET_DROP =
@@ -159,7 +168,8 @@ public final class StandardAuditEvents implements AuditEventProvider {
       EXPORT_PROVIDER_CREATE, EXPORT_PROVIDER_UPDATE, EXPORT_PROVIDER_DELETE,
       FILE_UPLOAD, FILE_DELETE, MAIL_CONFIGURATION_UPDATE, MAIL_TEMPLATE_UPDATE,
       DATASET_CREATE, DATASET_EDIT, DATASET_RENAME, DATASET_DELETE,
-      DATASET_DATA_DELETE, DATASET_DATA_TRUNCATE, DATASET_DROP, DATASET_DATA_CLEAR,
+      DATASET_DATA_DELETE, DATASET_ROWS_UPDATE, DATASET_ROWS_DELETE, DATASET_VALUES_REPLACE,
+      DATASET_DATA_TRUNCATE, DATASET_DROP, DATASET_DATA_CLEAR,
       DATASET_RETENTION_CONFIGURE, DATASET_RETENTION_REMOVE, DATASET_RETENTION_RUN,
       DASHBOARD_CREATE, DASHBOARD_EDIT, DASHBOARD_DELETE,
       CHART_CREATE, CHART_EDIT, CHART_DELETE);

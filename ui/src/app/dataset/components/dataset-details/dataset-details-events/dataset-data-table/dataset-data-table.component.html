@@ -1,0 +1,202 @@
+<!--
+~ Licensed to the Apache Software Foundation (ASF) under one or more
+~ contributor license agreements.  See the NOTICE file distributed with
+~ this work for additional information regarding copyright ownership.
+~ The ASF licenses this file to You under the Apache License, Version 2.0
+~ (the "License"); you may not use this file except in compliance with
+~ the License.  You may obtain a copy of the License at
+~
+~    http://www.apache.org/licenses/LICENSE-2.0
+~
+~ Unless required by applicable law or agreed to in writing, software
+~ distributed under the License is distributed on an "AS IS" BASIS,
+~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+~ See the License for the specific language governing permissions and
+~ limitations under the License.
+~
+-->
+
+<div class="preview-shell flex-col" data-cy="dataset-details-events-preview">
+    @if (rows.length > 0 && columns.length > 0) {
+        <div
+            class="preview-table-scroll"
+            data-cy="dataset-details-events-table-scroll"
+        >
+            <table class="preview-table" data-cy="dataset-details-events-table">
+                <thead>
+                    <tr>
+                        @if (canEdit) {
+                            <th class="select-col">
+                                <mat-checkbox
+                                    [checked]="edits.allRowsSelected(rows)"
+                                    [indeterminate]="
+                                        edits.selectedRowIds.size > 0 &&
+                                        !edits.allRowsSelected(rows)
+                                    "
+                                    [aria-label]="'Select all rows' | translate"
+                                    data-cy="dataset-data-select-all"
+                                    (change)="
+                                        edits.toggleAllRows(
+                                            rows,
+                                            $event.checked
+                                        )
+                                    "
+                                ></mat-checkbox>
+                            </th>
+                        } @else {
+                            <th class="index-col">#</th>
+                        }
+                        @for (column of columns; track column.name) {
+                            <th [title]="column.name">
+                                {{ column.name }}
+                                @if (column.kind === 'dimension') {
+                                    <mat-icon
+                                        class="dimension-icon"
+                                        [matTooltip]="
+                                            'Dimension: identifies the row'
+                                                | translate
+                                        "
+                                        >sell</mat-icon
+                                    >
+                                }
+                            </th>
+                        }
+                    </tr>
+                </thead>
+                <tbody [spRangeSelection]="rows">
+                    @for (row of rows; track row.id; let rowIndex = $index) {
+                        <tr
+                            data-cy="dataset-data-row"
+                            [class.selected-row]="
+                                edits.selectedRowIds.has(row.id)
+                            "
+                        >
+                            @if (canEdit) {
+                                <td class="select-col">
+                                    <mat-checkbox
+                                        [checked]="
+                                            edits.selectedRowIds.has(row.id)
+                                        "
+                                        [aria-label]="'Select row' | translate"
+                                        spRangeSelectionItem
+                                        data-cy="dataset-data-select-row"
+                                        (change)="
+                                            edits.toggleRow(row, $event.checked)
+                                        "
+                                    ></mat-checkbox>
+                                </td>
+                            } @else {
+                                <td class="index-col">
+                                    {{ rowIndex + 1 }}
+                                </td>
+                            }
+                            @for (column of columns; track column.name) {
+                                @if (edits.isEditing(row, column)) {
+                                    <td
+                                        class="editing-cell"
+                                        [class.invalid-cell]="
+                                            edits.editedCell.invalid
+                                        "
+                                    >
+                                        @if (column.type === 'boolean') {
+                                            <select
+                                                class="cell-input"
+                                                [attr.aria-label]="
+                                                    cellLabel(row, column)
+                                                "
+                                                [(ngModel)]="
+                                                    edits.editedCell.text
+                                                "
+                                                data-cy="dataset-data-cell-input"
+                                                (blur)="edits.commitEditing()"
+                                                (keydown.enter)="
+                                                    edits.commitEditing()
+                                                "
+                                                (keydown.escape)="
+                                                    edits.cancelEditing()
+                                                "
+                                            >
+                                                <option value="true">
+                                                    true
+                                                </option>
+                                                <option value="false">
+                                                    false
+                                                </option>
+                                            </select>
+                                        } @else {
+                                            <input
+                                                class="cell-input"
+                                                [attr.inputmode]="
+                                                    column.type === 'string'
+                                                        ? 'text'
+                                                        : 'decimal'
+                                                "
+                                                [attr.aria-label]="
+                                                    cellLabel(row, column)
+                                                "
+                                                [attr.aria-invalid]="
+                                                    edits.editedCell.invalid
+                                                "
+                                                [(ngModel)]="
+                                                    edits.editedCell.text
+                                                "
+                                                data-cy="dataset-data-cell-input"
+                                                (blur)="edits.commitEditing()"
+                                                (keydown.enter)="
+                                                    edits.commitEditing()
+                                                "
+                                                (keydown.escape)="
+                                                    edits.cancelEditing()
+                                                "
+                                            />
+                                        }
+                                    </td>
+                                } @else {
+                                    <td
+                                        [class.editable-cell]="
+                                            isEditable(column)
+                                        "
+                                        [class.changed-cell]="
+                                            edits.isChanged(row, column)
+                                        "
+                                        [attr.tabindex]="
+                                            isEditable(column) ? 0 : null
+                                        "
+                                        [title]="
+                                            formatValue(
+                                                column,
+                                                edits.cellValue(row, column)
+                                            )
+                                        "
+                                        [attr.data-cy]="
+                                            'dataset-details-event-cell-' +
+                                            column.name
+                                        "
+                                        (dblclick)="startEditing(row, column)"
+                                        (keydown.enter)="
+                                            startEditing(row, column)
+                                        "
+                                    >
+                                        {{
+                                            formatValue(
+                                                column,
+                                                edits.cellValue(row, column)
+                                            )
+                                        }}
+                                    </td>
+                                }
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    } @else {
+        <div
+            class="preview-empty flex-row justify-center items-center flex-1"
+            data-cy="dataset-details-events-empty"
+        >
+            {{ 'No data available.' | translate }}
+        </div>
+    }
+</div>

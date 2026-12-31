@@ -17,79 +17,37 @@
  */
 
 .event-limit-select {
-    width: 8rem;
+    width: 11rem;
 }
 
 .loading-state {
     min-height: 12rem;
 }
 
-.preview-table-scroll {
-    max-height: max(14rem, calc(100dvh - 22rem));
-    overflow: auto;
+.events-tab-content {
+    min-height: 0;
 }
 
-.preview-table {
-    width: max-content;
-    min-width: 100%;
-    border-collapse: separate;
-    border-spacing: 0;
-    font-size: var(--font-size-sm);
-    font-variant-numeric: tabular-nums;
-    line-height: var(--line-height-tight);
-    background: var(--color-bg-0);
+.events-preview-section {
+    align-items: stretch;
 }
 
-.preview-table th,
-.preview-table td {
-    padding: var(--space-sm) var(--space-md);
-    text-align: left;
-    border-bottom: 1px solid var(--color-border-subtle);
-    white-space: nowrap;
-    max-width: 16rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
+.create-chart-action {
+    padding-top: var(--space-sm);
+    flex: 0 0 auto;
 }
 
-.preview-table th {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    background: var(--page-table-heading);
-    color: var(--mat-sys-on-surface-variant);
-    font-weight: var(--font-weight-semibold);
-}
-
-.preview-table tbody tr:last-child td {
-    border-bottom: none;
-}
-
-.preview-table tbody tr:hover td {
-    background: var(--color-surface-selected-subtle);
-}
-
-.preview-table th.index-col,
-.preview-table td.index-col {
-    position: sticky;
-    left: 0;
-    z-index: 1;
-    border-inline-end: var(--page-border);
-    min-width: var(--size-table-index-column);
-    max-width: var(--size-table-index-column);
-    text-align: right;
+.edit-hint {
+    margin: var(--space-sm) 0 0;
     color: var(--color-secondary-text);
-    background: var(--color-bg-0);
+    font-size: var(--font-size-sm);
 }
 
-.preview-table th.index-col {
-    z-index: 2;
-    background: var(--page-table-heading);
+.field-prefix {
+    margin-right: var(--space-xs);
+    color: var(--color-secondary-text);
 }
 
-.preview-empty {
-    min-height: 12rem;
+.filter-panel {
     padding: var(--space-md);
-    text-align: center;
-    color: var(--color-secondary-text);
-    font-size: var(--font-size-sm);
 }

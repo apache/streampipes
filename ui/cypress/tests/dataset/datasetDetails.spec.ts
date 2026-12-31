@@ -37,7 +37,7 @@ describe('Test Data Set Details', () => {
         DatasetUtils.expectSchemaField('sensorId', 'String');
         DatasetUtils.expectSchemaField('sensor_fault_flags', 'Boolean');
 
-        DatasetUtils.openLatestEventsTab();
+        DatasetUtils.openDataTab();
         DatasetUtils.expectLatestEventsForColumn('density');
         DatasetUtils.expectLatestEventsForColumn('mass_flow');
         DatasetUtils.setLatestEventsLimit(5);

@@ -103,7 +103,7 @@ public class PropertyHandler {
     point.tag(sanitizedRuntimeName, escapeSpecialCharacters(primitiveField.getAsString()));
   }
 
-  private String escapeSpecialCharacters(String value) {
+  static String escapeSpecialCharacters(String value) {
     return value
         .replace("\r", "\\r")
         .replace("\n", "\\n");

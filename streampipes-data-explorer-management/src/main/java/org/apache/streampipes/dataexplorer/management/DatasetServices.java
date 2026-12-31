@@ -18,9 +18,12 @@
 
 package org.apache.streampipes.dataexplorer.management;
 
+import org.apache.streampipes.dataexplorer.management.edit.DatasetEditService;
+
 /** Application services assembled once by the composition root. */
 public record DatasetServices(DatasetQueryService queries, DatasetAdministrationService administration,
-                              DatasetExportService exports) implements AutoCloseable {
+                              DatasetExportService exports, DatasetEditService edits) implements AutoCloseable {
+
   @Override
   public void close() {
     queries.close();

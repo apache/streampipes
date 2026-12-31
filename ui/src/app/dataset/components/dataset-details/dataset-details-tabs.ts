@@ -36,7 +36,7 @@ export class SpDatasetDetailsTabs {
             },
             {
                 itemId: 'events',
-                itemTitle: _('Latest events'),
+                itemTitle: _('Data'),
                 itemLink: ['datasets', elementId, 'events'],
                 itemIcon: 'table_view',
             },
