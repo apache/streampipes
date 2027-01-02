@@ -35,8 +35,6 @@ import {
     DialogRef,
     InputSchemaPanelComponent,
     PipelineElementDocumentationComponent,
-    SpBasicInnerPanelComponent,
-    SpDeploymentSettingsComponent,
 } from '@streampipes/shared-ui';
 import { JsplumbService } from '../../services/jsplumb.service';
 import {
@@ -69,6 +67,7 @@ import { MatDivider } from '@angular/material/divider';
 import { MatButton } from '@angular/material/button';
 import { TranslatePipe } from '@ngx-translate/core';
 import { MatIcon } from '@angular/material/icon';
+import { AdvancedElementSettingsComponent } from './advanced-element-settings/advanced-element-settings.component';
 import { isCoreManagedStaticProperty } from '../../../core-ui/static-properties/core-managed-static-property';
 
 @Component({
@@ -94,8 +93,7 @@ import { isCoreManagedStaticProperty } from '../../../core-ui/static-properties/
         MatButton,
         TranslatePipe,
         MatIcon,
-        SpBasicInnerPanelComponent,
-        SpDeploymentSettingsComponent,
+        AdvancedElementSettingsComponent,
     ],
 })
 export class CustomizeComponent implements OnInit, AfterViewInit {

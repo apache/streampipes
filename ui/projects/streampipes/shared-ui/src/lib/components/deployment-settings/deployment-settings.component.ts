@@ -42,6 +42,21 @@ import { SearchSelectComponent } from '../search-select/search-select.component'
 import { SpAlertBannerComponent } from '../alert-banner/alert-banner.component';
 
 /**
+ * The selected service tags none of the given running tags matches.
+ */
+export function findUnavailableServiceTags(
+    selected: SpServiceTag[] | undefined,
+    running: SpServiceTag[],
+): SpServiceTag[] {
+    return (selected ?? []).filter(
+        tag =>
+            !running.some(
+                r => r.prefix === tag.prefix && r.value === tag.value,
+            ),
+    );
+}
+
+/**
  * Lets the user restrict an adapter, a pipeline element or another deployable resource to
  * extensions services which carry certain service tags.
  */
@@ -119,13 +134,9 @@ export class SpDeploymentSettingsComponent implements OnInit, OnChanges {
     }
 
     private get notRunningServiceTags(): SpServiceTag[] {
-        return (this.deploymentConfiguration.desiredServiceTags ?? []).filter(
-            selected =>
-                !this.runningServiceTags.some(
-                    running =>
-                        running.prefix === selected.prefix &&
-                        running.value === selected.value,
-                ),
+        return findUnavailableServiceTags(
+            this.deploymentConfiguration.desiredServiceTags,
+            this.runningServiceTags,
         );
     }
 

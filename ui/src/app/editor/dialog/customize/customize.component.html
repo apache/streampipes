@@ -135,21 +135,14 @@
                                     }
                                 </form>
                                 @if (showDeploymentSettings) {
-                                    <sp-basic-inner-panel
+                                    <sp-advanced-element-settings
                                         class="mt-lg"
-                                        [panelTitle]="
-                                            'Service Selection' | translate
+                                        [deploymentConfiguration]="
+                                            cachedPipelineElement.deploymentConfiguration
                                         "
-                                        data-cy="pipeline-element-deployment"
+                                        [serviceTags]="serviceTags"
                                     >
-                                        <sp-deployment-settings
-                                            [deploymentConfiguration]="
-                                                cachedPipelineElement.deploymentConfiguration
-                                            "
-                                            [serviceTags]="serviceTags"
-                                        >
-                                        </sp-deployment-settings>
-                                    </sp-basic-inner-panel>
+                                    </sp-advanced-element-settings>
                                 }
                             </div>
                         </div>
