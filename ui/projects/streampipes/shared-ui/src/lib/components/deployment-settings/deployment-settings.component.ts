@@ -83,9 +83,6 @@ export class SpDeploymentSettingsComponent implements OnInit, OnChanges {
     deploymentMode = 'all';
 
     ngOnInit(): void {
-        if (this.deploymentConfiguration.desiredServiceTags?.length > 0) {
-            this.deploymentMode = 'filter';
-        }
         if (this.serviceTags === undefined) {
             this.serviceTagService.getCustomServiceTags().subscribe(res => {
                 this.runningServiceTags = res;
@@ -95,6 +92,11 @@ export class SpDeploymentSettingsComponent implements OnInit, OnChanges {
     }
 
     ngOnChanges(changes: SimpleChanges): void {
+        if (changes['deploymentConfiguration']) {
+            // Also when the configuration is replaced later, e.g. by resetting a template:
+            // the mode must not hide a restriction which would still be saved.
+            this.deploymentMode = this.hasDesiredServiceTags ? 'filter' : 'all';
+        }
         if (changes['serviceTags'] && this.serviceTags !== undefined) {
             this.runningServiceTags = this.serviceTags;
             this.runningServiceTagsLoaded = true;

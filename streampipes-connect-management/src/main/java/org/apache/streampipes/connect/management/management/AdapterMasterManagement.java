@@ -25,6 +25,7 @@ import org.apache.streampipes.commons.exceptions.connect.AdapterException;
 import org.apache.streampipes.commons.prometheus.adapter.AdapterMetrics;
 import org.apache.streampipes.loadbalance.LoadManager;
 import org.apache.streampipes.loadbalance.pipeline.ExtensionsLogProvider;
+import org.apache.streampipes.loadbalance.placement.PlacementRequest;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestManager;
 import org.apache.streampipes.manager.execution.endpoint.ExtensionsServiceEndpointGenerator;
 import org.apache.streampipes.manager.util.GroundingUtils;
@@ -238,7 +239,7 @@ public class AdapterMasterManagement {
         // Find endpoint to start adapter on
         var service = new ExtensionsServiceEndpointGenerator(resourceManager.getServiceDiscovery())
             .selectService(ad.getAppId(), SpServiceUrlProvider.ADAPTER,
-                                ad.getDeploymentConfiguration().getDesiredServiceTags());
+                                PlacementRequest.desiredTags(ad.getDeploymentConfiguration()));
 
         // Update selected endpoint URL of adapter
         ad.setSelectedEndpointUrl(service.getServiceUrl());

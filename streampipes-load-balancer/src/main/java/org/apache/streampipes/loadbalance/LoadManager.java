@@ -115,7 +115,7 @@ public class LoadManager {
       return null;
     }
     if (!environment.getLoadManagerEnable().getValueOrDefault() || loadBalancer == null) {
-      return serviceRegistrations.isEmpty() ? null : serviceRegistrations.get(0);
+      return serviceRegistrations.get(0);
     }
     return loadBalancer.allocation(serviceRegistrations, labels);
   }

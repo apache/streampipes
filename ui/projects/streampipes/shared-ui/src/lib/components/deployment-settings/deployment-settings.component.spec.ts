@@ -16,6 +16,7 @@
  *
  */
 
+import { SimpleChange } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import {
     ExtensionDeploymentConfiguration,
@@ -55,10 +56,25 @@ describe('SpDeploymentSettingsComponent', () => {
         const component = TestBed.runInInjectionContext(
             () => new SpDeploymentSettingsComponent(),
         );
+        configure(component, selected);
+        return component;
+    }
+
+    function configure(
+        component: SpDeploymentSettingsComponent,
+        selected: SpServiceTag[],
+    ): void {
+        const previous = component.deploymentConfiguration;
         component.deploymentConfiguration =
             new ExtensionDeploymentConfiguration();
         component.deploymentConfiguration.desiredServiceTags = selected;
-        return component;
+        component.ngOnChanges({
+            deploymentConfiguration: new SimpleChange(
+                previous,
+                component.deploymentConfiguration,
+                previous === undefined,
+            ),
+        });
     }
 
     it('starts unrestricted and loads the tags of the running services', () => {
@@ -118,6 +134,28 @@ describe('SpDeploymentSettingsComponent', () => {
         expect(component.deploymentConfiguration.desiredServiceTags).toEqual(
             [],
         );
+    });
+
+    it('shows the restriction of a configuration which replaces an unrestricted one', () => {
+        const component = create([tag('edge')], [tag('edge')]);
+        component.ngOnInit();
+        component.deploymentMode = 'all';
+        component.handleSelectionChange({ value: 'all' } as any);
+
+        configure(component, [tag('edge')]);
+
+        expect(component.deploymentMode).toBe('filter');
+    });
+
+    it('shows no restriction when an unrestricted configuration replaces a restricted one', () => {
+        const component = create([], [tag('edge')]);
+        component.ngOnInit();
+        component.deploymentMode = 'filter';
+        component.onServiceTagsChange([tag('edge')]);
+
+        configure(component, []);
+
+        expect(component.deploymentMode).toBe('all');
     });
 
     it('reports a restriction without tags as having no effect', () => {

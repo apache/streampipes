@@ -27,6 +27,7 @@ import org.apache.streampipes.connect.transformer.api.exception.ScriptCompilatio
 import org.apache.streampipes.connect.transformer.api.exception.ScriptExecutionException;
 import org.apache.streampipes.extensions.api.connect.exception.WorkerAdapterException;
 import org.apache.streampipes.extensions.management.connect.adapter.ScriptContextResolver;
+import org.apache.streampipes.loadbalance.placement.PlacementRequest;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestManager;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestTarget;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestTargets;
@@ -145,8 +146,7 @@ public class GuessManagement {
     var selectedService = endpointGenerator.selectService(
         adapterDescription.getAppId(),
         SpServiceUrlProvider.ADAPTER,
-        adapterDescription.getDeploymentConfiguration()
-                          .getDesiredServiceTags()
+        PlacementRequest.desiredTags(adapterDescription.getDeploymentConfiguration())
     );
 
     return ExtensionServiceRequestTargets.adapterSampleData(selectedService);
