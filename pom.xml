@@ -88,11 +88,11 @@
 
         <rocketmq.version>5.2.2</rocketmq.version>
         <jsrosbridge.version>0.2.0</jsrosbridge.version>
-        <s3.version>2.61.4</s3.version>
+        <s3.version>2.61.7</s3.version>
         <siddhi.version>5.1.35</siddhi.version>
         <simple-java-mail.version>9.3.13</simple-java-mail.version>
         <slack-api.version>1.4.0</slack-api.version>
-        <springdoc.version>3.3.0</springdoc.version>
+        <springdoc.version>3.3.1</springdoc.version>
         <swagger.version>2.2.56</swagger.version>
         <tsfile.version>2.5.0</tsfile.version>
         <xz.version>1.13</xz.version>
@@ -119,7 +119,7 @@
         <jaxb-runtime.version>2.3.9</jaxb-runtime.version>
         <jakarta-jaxb-runtime.version>4.0.6</jakarta-jaxb-runtime.version>
         <jakarta-activation.version>2.1.4</jakarta-activation.version>
-        <java-websocket.version>1.6.0</java-websocket.version>
+        <java-websocket.version>1.6.1</java-websocket.version>
         <javax-websocket-api.version>1.1</javax-websocket-api.version>
         <jetbrains.version>26.1.0</jetbrains.version>
         <snakeyaml.version>3.2</snakeyaml.version>
