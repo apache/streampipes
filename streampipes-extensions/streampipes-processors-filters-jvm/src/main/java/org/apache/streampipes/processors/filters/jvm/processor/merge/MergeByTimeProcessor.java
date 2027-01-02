@@ -26,9 +26,8 @@ import org.apache.streampipes.extensions.api.pe.routing.SpOutputCollector;
 import org.apache.streampipes.model.DataProcessorType;
 import org.apache.streampipes.model.extensions.ExtensionAssetType;
 import org.apache.streampipes.model.runtime.Event;
-import org.apache.streampipes.model.runtime.EventFactory;
-import org.apache.streampipes.model.schema.EventSchema;
 import org.apache.streampipes.model.schema.PropertyScope;
+import org.apache.streampipes.processors.filters.jvm.processor.util.MergedEventOutput;
 import org.apache.streampipes.sdk.builder.ProcessingElementBuilder;
 import org.apache.streampipes.sdk.builder.StreamRequirementsBuilder;
 import org.apache.streampipes.sdk.builder.processor.DataProcessorConfiguration;
@@ -37,8 +36,6 @@ import org.apache.streampipes.sdk.helpers.Labels;
 import org.apache.streampipes.sdk.helpers.Locales;
 import org.apache.streampipes.sdk.helpers.OutputStrategies;
 
-import java.util.List;
-
 public class MergeByTimeProcessor implements IStreamPipesDataProcessor {
 
   protected static final String TIMESTAMP_MAPPING_STREAM_1_KEY = "timestamp_mapping_stream_1";
@@ -46,11 +43,10 @@ public class MergeByTimeProcessor implements IStreamPipesDataProcessor {
   protected static final String NUMBER_MAPPING = "number_mapping";
   protected static final String TIME_INTERVAL = "time-interval";
 
-  private List<String> outputKeySelectors;
+  private MergedEventOutput output;
   private String timestampFieldStream0;
   private String timestampFieldStream1;
   private Integer timeInterval;
-  private EventSchema outputSchema;
 
   private StreamBuffer streamBufferS0;
   private StreamBuffer streamBufferS1;
@@ -81,8 +77,8 @@ public class MergeByTimeProcessor implements IStreamPipesDataProcessor {
   @Override
   public void onPipelineStarted(IDataProcessorParameters parameters, SpOutputCollector spOutputCollector,
                                 EventProcessorRuntimeContext runtimeContext) throws SpRuntimeException {
-    this.outputSchema = parameters.getModel().getOutputStream().getEventSchema();
-    this.outputKeySelectors = parameters.extractor().outputKeySelectors();
+    var outputSchema = parameters.getModel().getOutputStream().getEventSchema();
+    this.output = new MergedEventOutput(parameters.extractor().outputKeySelectors(), outputSchema);
     this.timestampFieldStream0 = parameters.extractor().mappingPropertyValue(TIMESTAMP_MAPPING_STREAM_1_KEY);
     this.timestampFieldStream1 = parameters.extractor().mappingPropertyValue(TIMESTAMP_MAPPING_STREAM_2_KEY);
 
@@ -110,8 +106,7 @@ public class MergeByTimeProcessor implements IStreamPipesDataProcessor {
         long time1 = e1.getFieldBySelector(timestampFieldStream1).getAsPrimitive().getAsLong();
 
         if (time0 + timeInterval > time1 && time1 > time0 - timeInterval) {
-          Event resultingEvent = mergeEvents(e0, e1);
-          spOutputCollector.collect(resultingEvent);
+          spOutputCollector.collect(output.create(e0, e1));
           this.streamBufferS0.removeOldEvents(time0);
           this.streamBufferS1.removeOldEvents(time1);
         }
@@ -139,9 +134,5 @@ public class MergeByTimeProcessor implements IStreamPipesDataProcessor {
 
   @Override
   public void onPipelineStopped() throws SpRuntimeException {
-  }
-
-  private Event mergeEvents(Event e1, Event e2) {
-    return EventFactory.fromEvents(e1, e2, outputSchema).getSubset(outputKeySelectors);
   }
 }
