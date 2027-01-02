@@ -137,6 +137,7 @@ public class CompactAdapterResource extends AbstractAdapterResource<AdapterMaste
       );
       return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
     }
+    rejectMissingName(compactAdapter.name());
 
     var principalSid = getAuthenticatedUserSid();
     var adapterDescription = convertToAdapterDescription(compactAdapter, principalSid);
@@ -197,6 +198,7 @@ public class CompactAdapterResource extends AbstractAdapterResource<AdapterMaste
       @RequestBody CompactAdapter compactAdapter
   ) throws Exception {
 
+    rejectMissingName(compactAdapter.name());
     var existingAdapter = managementService.getAdapter(elementId);
     if (existingAdapter != null) {
       var principalSid = getAuthenticatedUserSid();

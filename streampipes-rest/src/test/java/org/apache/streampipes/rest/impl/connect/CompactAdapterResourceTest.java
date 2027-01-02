@@ -26,6 +26,7 @@ import org.apache.streampipes.model.client.user.DefaultRole;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
 import org.apache.streampipes.model.connect.adapter.compact.CompactAdapter;
 import org.apache.streampipes.model.connect.adapter.compact.CreateOptions;
+import org.apache.streampipes.rest.shared.exception.SpMessageException;
 import org.apache.streampipes.storage.api.pipeline.ICompactPipelineTemplateStorage;
 import org.apache.streampipes.storage.api.pipeline.IPipelineElementDescriptionStorage;
 
@@ -38,6 +39,7 @@ import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.lang.reflect.Field;
+import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -148,6 +150,32 @@ class CompactAdapterResourceTest {
     assertPersistPipelineIsReached();
   }
 
+  @Test
+  void testAddAdapterCompact_missingName_returnsBadRequest() {
+    authenticateWith(DefaultPrivilege.Constants.PRIVILEGE_WRITE_ADAPTER_VALUE);
+
+    for (String name : Arrays.asList(null, "", " ")) {
+      SpMessageException exception = assertThrows(
+          SpMessageException.class,
+          () -> resource.addAdapterCompact(compactAdapterWithName(name))
+      );
+      assertEquals(HttpStatus.BAD_REQUEST, exception.getStatus());
+    }
+    verifyNoInteractions(compactAdapterManagement, adapterManagement, eventPublisher);
+  }
+
+  @Test
+  void testUpdateAdapterCompact_missingName_returnsBadRequest() {
+    for (String name : Arrays.asList(null, "", " ")) {
+      SpMessageException exception = assertThrows(
+          SpMessageException.class,
+          () -> resource.updateAdapterCompact(ADAPTER_ID, compactAdapterWithName(name))
+      );
+      assertEquals(HttpStatus.BAD_REQUEST, exception.getStatus());
+    }
+    verifyNoInteractions(compactAdapterManagement, adapterManagement, eventPublisher);
+  }
+
   private void assertPersistPipelineIsReached() throws Exception {
     var exception = assertThrows(
         IllegalArgumentException.class,
@@ -166,6 +194,10 @@ class CompactAdapterResourceTest {
 
   private static CompactAdapter compactAdapter(CreateOptions createOptions) {
     return new CompactAdapter(ADAPTER_ID, "adapter", null, "app-id", null, null, null, createOptions);
+  }
+
+  private static CompactAdapter compactAdapterWithName(String name) {
+    return new CompactAdapter(ADAPTER_ID, name, null, "app-id", null, null, null, null);
   }
 
   private static void setField(Object target, String name, Object value) throws Exception {
