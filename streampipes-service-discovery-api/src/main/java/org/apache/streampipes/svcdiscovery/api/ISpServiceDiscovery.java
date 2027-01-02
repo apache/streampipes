@@ -26,7 +26,8 @@ import java.util.Set;
 public interface ISpServiceDiscovery {
 
   /**
-   * Get custom service tags
+   * Get the custom service tags configured by users. Transport tags, which services add
+   * themselves, are not included.
    *
    * @return set of service tags
    */

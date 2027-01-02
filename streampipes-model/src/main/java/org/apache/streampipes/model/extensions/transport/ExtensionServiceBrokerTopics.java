@@ -165,4 +165,13 @@ public final class ExtensionServiceBrokerTopics {
   public static boolean isNatsTransportTag(SpServiceTag tag) {
     return tag.getPrefix() == SpServiceTagPrefix.CUSTOM && TRANSPORT_TAG_NATS.equals(tag.getValue());
   }
+
+  /**
+   * Whether the tag was added by the service itself to announce how it can be reached, as opposed
+   * to a custom tag which was configured by a user.
+   */
+  public static boolean isTransportTag(SpServiceTag tag) {
+    return isNatsTransportTag(tag)
+        || tag.getPrefix() == SpServiceTagPrefix.CUSTOM && TRANSPORT_TAG_HTTP.equals(tag.getValue());
+  }
 }
