@@ -17,7 +17,7 @@
  * under the License.
  */
 // @ts-nocheck
-// Generated using typescript-generator version 3.2.1263 on 2026-12-11 21:39:45.
+// Generated using typescript-generator version 3.2.1263 on 2026-12-24 15:41:22.
 
 export class NamedStreamPipesEntity implements Storable {
     '@class':
@@ -2358,6 +2358,8 @@ export class FreeTextStaticProperty extends StaticProperty {
     'htmlAllowed': boolean;
     'htmlFontFormat': boolean;
     'mapsTo': string;
+    'maxValue': number;
+    'minValue': number;
     'multiLine': boolean;
     'placeholdersSupported': boolean;
     'requiredDatatype': string;
@@ -2377,6 +2379,8 @@ export class FreeTextStaticProperty extends StaticProperty {
         instance.htmlAllowed = data.htmlAllowed;
         instance.htmlFontFormat = data.htmlFontFormat;
         instance.mapsTo = data.mapsTo;
+        instance.maxValue = data.maxValue;
+        instance.minValue = data.minValue;
         instance.multiLine = data.multiLine;
         instance.placeholdersSupported = data.placeholdersSupported;
         instance.requiredDatatype = data.requiredDatatype;

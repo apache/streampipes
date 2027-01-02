@@ -55,12 +55,12 @@ The processor works with any input event stream.
 Select one of the following window types:
 
 1. **Time Window**
-   * Window size in milliseconds
+   * Window duration of at least 1 millisecond
    * Events are grouped by time intervals
    * Example: 1000ms window emits events every second
 
 2. **Length Window**
-   * Window size in event count
+   * Window size of at least 1 event
    * Events are grouped by count
    * Example: Window size of 10 emits every 10 events
 

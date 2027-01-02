@@ -132,9 +132,39 @@ public class StaticProperties {
     return property;
   }
 
+  public static FreeTextStaticProperty integerFreeTextProperty(Label label, Integer minValue, Integer maxValue) {
+    return boundedFreeTextProperty(integerFreeTextProperty(label), minValue, maxValue);
+  }
 
   public static FreeTextStaticProperty doubleFreeTextProperty(Label label) {
     return freeTextProperty(label, Datatypes.Double);
+  }
+
+  public static FreeTextStaticProperty doubleFreeTextProperty(Label label, Double minValue, Double maxValue) {
+    return boundedFreeTextProperty(doubleFreeTextProperty(label), minValue, maxValue);
+  }
+
+  private static FreeTextStaticProperty boundedFreeTextProperty(FreeTextStaticProperty property,
+                                                                Number minValue,
+                                                                Number maxValue) {
+    var min = finiteBound(minValue);
+    var max = finiteBound(maxValue);
+    if (min != null && max != null && min > max) {
+      throw new IllegalArgumentException("Minimum value must not exceed maximum value");
+    }
+    property.setMinValue(min);
+    property.setMaxValue(max);
+    return property;
+  }
+
+  private static Double finiteBound(Number value) {
+    if (value == null) {
+      return null;
+    }
+    if (!Double.isFinite(value.doubleValue())) {
+      throw new IllegalArgumentException("Numeric bounds must be finite");
+    }
+    return value.doubleValue();
   }
 
   public static FreeTextStaticProperty freeTextProperty(Label label, Datatypes datatype) {

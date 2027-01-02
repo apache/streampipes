@@ -104,46 +104,59 @@ export class StaticFreeInputComponent
 
     collectValidators() {
         const validators: ValidatorFn[] = [];
-        if (!this.staticProperty.optional) {
+        const {
+            minValue,
+            maxValue,
+            optional,
+            requiredDatatype,
+            requiredDomainProperty,
+        } = this.staticProperty;
+        const bounded = minValue != null || maxValue != null;
+        if (optional && !bounded) {
+            return validators;
+        }
+        if (!optional) {
             validators.push(Validators.required);
-            if (
-                DataType.isNumberType(this.staticProperty.requiredDatatype) ||
-                DataType.isNumberType(
-                    this.staticProperty.requiredDomainProperty,
-                )
-            ) {
-                validators.push(ValidateNumber);
+        }
+        if (
+            bounded ||
+            DataType.isNumberType(requiredDatatype) ||
+            DataType.isNumberType(requiredDomainProperty)
+        ) {
+            validators.push(ValidateNumber);
+            if (bounded && DataType.isIntegerType(requiredDatatype)) {
+                validators.push(Validators.pattern(/^[+-]?\d+$/));
+                this.errorMessage = this.translateService.instant(
+                    'Please enter an integer',
+                );
+            } else {
                 this.errorMessage = this.translateService.instant(
                     'The value should be a number',
                 );
-            } else if (
-                this.staticProperty.requiredDomainProperty ===
-                SemanticType.SO_URL
-            ) {
-                validators.push(ValidateUrl);
-                this.errorMessage = this.translateService.instant(
-                    'Please enter a valid URL',
-                );
-            } else if (
-                this.staticProperty.requiredDatatype === DataType.STRING
-            ) {
-                validators.push(ValidateString);
-                this.errorMessage = this.translateService.instant(
-                    'Please enter a valid String',
-                );
             }
+            if (minValue != null) {
+                validators.push(Validators.min(minValue));
+            }
+            if (maxValue != null) {
+                validators.push(Validators.max(maxValue));
+            }
+        } else if (requiredDomainProperty === SemanticType.SO_URL) {
+            validators.push(ValidateUrl);
+            this.errorMessage = this.translateService.instant(
+                'Please enter a valid URL',
+            );
+        } else if (requiredDatatype === DataType.STRING) {
+            validators.push(ValidateString);
+            this.errorMessage = this.translateService.instant(
+                'Please enter a valid String',
+            );
         }
 
         return validators;
     }
 
     emitUpdate() {
-        const valid =
-            this.staticProperty.optional ||
-            (this.staticProperty.value !== undefined &&
-                this.staticProperty.value !== '' &&
-                this.staticProperty.value !== null);
-        this.applyCompletedConfiguration(valid);
+        this.applyCompletedConfiguration(this.fieldValid);
     }
 
     onStatusChange(_status: any) {}

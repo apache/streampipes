@@ -90,10 +90,8 @@ export class StaticPropertyUtilService {
         let clone;
         const id = this.idGeneratorService.generatePrefixedId();
         if (val instanceof FreeTextStaticProperty) {
-            clone = new FreeTextStaticProperty();
+            clone = FreeTextStaticProperty.fromData(val);
             clone.elementId = id;
-            clone.value = val.value;
-            clone.requiredDomainProperty = val.requiredDomainProperty;
         } else if (val instanceof FileStaticProperty) {
             clone = new FileStaticProperty();
             clone.elementId = id;

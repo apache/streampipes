@@ -28,10 +28,30 @@
                     (blur)="emitUpdate()"
                     [attr.data-cy]="fieldName"
                 />
-                @if (!fieldValid) {
-                    <mat-error>
-                        {{ errorMessage }}
-                    </mat-error>
+                @if (parentForm.controls[fieldName].errors; as errors) {
+                    @if (errors.required) {
+                        <mat-error>
+                            {{ 'Please enter a value' | translate }}
+                        </mat-error>
+                    } @else if (errors.validNumber || errors.pattern) {
+                        <mat-error>{{ errorMessage }}</mat-error>
+                    } @else if (errors.min) {
+                        <mat-error
+                            [textContent]="
+                                'The value must be at least {{min}}'
+                                    | translate: { min: errors.min.min }
+                            "
+                        ></mat-error>
+                    } @else if (errors.max) {
+                        <mat-error
+                            [textContent]="
+                                'The value must be at most {{max}}'
+                                    | translate: { max: errors.max.max }
+                            "
+                        ></mat-error>
+                    } @else {
+                        <mat-error>{{ errorMessage }}</mat-error>
+                    }
                 }
             </mat-form-field>
         </div>

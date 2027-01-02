@@ -27,6 +27,7 @@ import org.apache.streampipes.manager.event.PipelineSavedEvent;
 import org.apache.streampipes.manager.execution.status.PipelineStatusManager;
 import org.apache.streampipes.manager.matching.PipelineVerificationHandlerV2;
 import org.apache.streampipes.manager.matching.output.OutputSchemaUnavailableException;
+import org.apache.streampipes.manager.matching.v2.pipeline.NumericParameterValidator;
 import org.apache.streampipes.manager.pipeline.PipelineEditChanges;
 import org.apache.streampipes.manager.pipeline.PipelineManager;
 import org.apache.streampipes.manager.pipeline.compact.CompactPipelineManagement;
@@ -227,12 +228,20 @@ public class PipelineResource extends AbstractAuthGuardedRestResource {
   @Operation(summary = "Store a new pipeline", tags = {"Pipeline"})
   @PreAuthorize("this.hasWriteAuthority()")
   public ResponseEntity<SuccessMessage> addPipeline(@RequestBody Pipeline pipeline) {
-
+    validateNumericParameters(pipeline);
     String pipelineId = pipelineManager.addPipeline(getAuthenticatedUserSid(), pipeline);
     eventPublisher.publishEvent(new PipelineSavedEvent(pipelineId));
     SuccessMessage message = Notifications.success("Pipeline stored");
     message.addNotification(new Notification("id", pipelineId));
     return ok(message);
+  }
+
+  private void validateNumericParameters(Pipeline pipeline) {
+    var errors = NumericParameterValidator.validatePipeline(pipeline, descriptionStorage);
+    if (!errors.isEmpty()) {
+      throw new SpNotificationException(HttpStatus.BAD_REQUEST,
+          new Notification("Invalid pipeline parameter", errors.getFirst().getMessage()));
+    }
   }
 
   @PostMapping(
@@ -326,6 +335,7 @@ public class PipelineResource extends AbstractAuthGuardedRestResource {
     Pipeline storedPipeline = resourceManager.managePipelines().getDb().getElementById(pipelineId);
     Pipeline pipelineBeforeUpdate = storedPipeline.clone();
     if (!storedPipeline.isRunning()) {
+      validateNumericParameters(pipeline);
       DatasetSinkRetargeting.unbindRetargetedSinks(storedPipeline, pipeline);
       storedPipeline.setStreams(pipeline.getStreams());
       storedPipeline.setSepas(pipeline.getSepas());

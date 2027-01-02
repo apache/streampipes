@@ -18,6 +18,7 @@
 
 package org.apache.streampipes.sdk;
 
+import org.apache.streampipes.model.staticproperty.FreeTextStaticProperty;
 import org.apache.streampipes.sdk.helpers.CodeLanguage;
 import org.apache.streampipes.sdk.helpers.Label;
 import org.apache.streampipes.sdk.helpers.Labels;
@@ -29,6 +30,28 @@ public class StaticPropertiesTest {
 
   private static final String TEST_PROPERTY_LABEL = "test-property-id";
   private static final Label defaultLabel = Labels.from("", TEST_PROPERTY_LABEL, "");
+
+  @Test
+  void numericBoundsSurviveCopyWithoutTurningTheInputIntoASlider() {
+    var property = StaticProperties.doubleFreeTextProperty(defaultLabel, -0.5, 0.0);
+    var copy = new FreeTextStaticProperty(property);
+
+    Assertions.assertEquals(-0.5, copy.getMinValue());
+    Assertions.assertEquals(0.0, copy.getMaxValue());
+    Assertions.assertNull(copy.getValueSpecification());
+    Assertions.assertEquals(property, copy);
+    Assertions.assertEquals(property.hashCode(), copy.hashCode());
+    copy.setMinValue(null);
+    Assertions.assertNotEquals(property, copy);
+  }
+
+  @Test
+  void rejectsInvalidRangeDeclarations() {
+    Assertions.assertThrows(IllegalArgumentException.class,
+        () -> StaticProperties.integerFreeTextProperty(defaultLabel, 2, 1));
+    Assertions.assertThrows(IllegalArgumentException.class,
+        () -> StaticProperties.doubleFreeTextProperty(defaultLabel, null, Double.NaN));
+  }
 
   @Test
   public void codeStaticProperty() {
