@@ -1,0 +1,52 @@
+#
+# Licensed to the Apache Software Foundation (ASF) under one or more
+# contributor license agreements.  See the NOTICE file distributed with
+# this work for additional information regarding copyright ownership.
+# The ASF licenses this file to You under the Apache License, Version 2.0
+# (the "License"); you may not use this file except in compliance with
+# the License.  You may obtain a copy of the License at
+#
+#    http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+org.apache.streampipes.sinks.databases.jvm.iotdbtable.title=Apache IoTDB (Tabellenmodell)
+org.apache.streampipes.sinks.databases.jvm.iotdbtable.description=Speichert Ereignisse im Tabellenmodell in einer bestehenden Tabelle einer Apache-IoTDB-Datenbank.
+
+db_host.title=Hostname
+db_host.description=Der Hostname der IoTDB-Instanz
+
+db_port.title=Port
+db_port.description=Der Port der IoTDB-Instanz (Standard 6667)
+
+db_user.title=Benutzername
+db_user.description=Der Benutzername für den IoTDB-Server (Standard "root")
+
+db_password.title=Passwort
+db_password.description=Das Passwort für den IoTDB-Server
+
+db_database.title=Datenbank
+db_database.description=Der Name einer bestehenden Datenbank im Tabellenmodell
+
+db_table.title=Tabelle
+db_table.description=Der Name der Tabelle, in der Ereignisse gespeichert werden
+
+batch_size.title=Batchgröße
+batch_size.description=Die maximale Anzahl an Ereignissen, die in einer Anfrage an IoTDB geschrieben werden
+
+flush_interval.title=Schreibintervall (ms)
+flush_interval.description=Gepufferte Ereignisse werden spätestens nach diesem Intervall geschrieben (0 deaktiviert das zeitbasierte Schreiben)
+
+timestamp_mapping.title=Zeitstempel
+timestamp_mapping.description=Die Ereigniseigenschaft, die in die TIME-Spalte geschrieben wird
+
+tag_mapping.title=Tag-Felder
+tag_mapping.description=Ereigniseigenschaften, die in TAG-Spalten geschrieben werden (als STRING gespeichert)
+
+attribute_mapping.title=Attribut-Felder
+attribute_mapping.description=Ereigniseigenschaften, die in ATTRIBUTE-Spalten geschrieben werden (als STRING gespeichert)
