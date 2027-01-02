@@ -29,6 +29,7 @@ import org.apache.streampipes.model.DataProcessorType;
 import org.apache.streampipes.model.extensions.ExtensionAssetType;
 import org.apache.streampipes.model.runtime.Event;
 import org.apache.streampipes.model.schema.PropertyScope;
+import org.apache.streampipes.processors.transformation.jvm.processor.booloperator.BooleanSignalEdge;
 import org.apache.streampipes.sdk.builder.ProcessingElementBuilder;
 import org.apache.streampipes.sdk.builder.StreamRequirementsBuilder;
 import org.apache.streampipes.sdk.builder.processor.DataProcessorConfiguration;
@@ -36,7 +37,6 @@ import org.apache.streampipes.sdk.helpers.EpProperties;
 import org.apache.streampipes.sdk.helpers.EpRequirements;
 import org.apache.streampipes.sdk.helpers.Labels;
 import org.apache.streampipes.sdk.helpers.Locales;
-import org.apache.streampipes.sdk.helpers.Options;
 import org.apache.streampipes.sdk.helpers.OutputStrategies;
 
 public class BooleanCounterProcessor implements IStreamPipesDataProcessor {
@@ -44,17 +44,8 @@ public class BooleanCounterProcessor implements IStreamPipesDataProcessor {
   public static final String FLANK_ID = "flank";
   public static final String COUNT_FIELD_ID = "countField";
   public static final String COUNT_FIELD_RUNTIME_NAME = "counter";
-  private static final String FLANK_UP = "FALSE -> TRUE";
-  private static final String FLANK_DOWN = "TRUE -> FALSE";
-  private static final String BOTH = "BOTH";
   private String fieldName;
-  /**
-   * Defines which boolean changes should be counted
-   * 0: BOTH
-   * 1: TRUE -> FALSE
-   * 2: FALSE -> TRUE
-   */
-  private int flankUp;
+  private BooleanSignalEdge edge = BooleanSignalEdge.BOTH;
   private boolean fieldValueOfLastEvent;
   private int counter;
 
@@ -74,7 +65,7 @@ public class BooleanCounterProcessor implements IStreamPipesDataProcessor {
                     PropertyScope.NONE)
                 .build())
 
-            .requiredSingleValueSelection(Labels.withId(FLANK_ID), Options.from(BOTH, FLANK_UP, FLANK_DOWN))
+            .requiredSingleValueSelection(Labels.withId(FLANK_ID), BooleanSignalEdge.options())
             .outputStrategy(OutputStrategies
                 .append(EpProperties
                     .numberEp(
@@ -93,13 +84,11 @@ public class BooleanCounterProcessor implements IStreamPipesDataProcessor {
     IDataProcessorParameterExtractor extractor = parameters.extractor();
     String flank = extractor.selectedSingleValue(FLANK_ID, String.class);
     this.fieldName = extractor.mappingPropertyValue(FIELD_ID);
-    this.flankUp = 0;
+    this.edge = BooleanSignalEdge.fromOption(flank, BooleanSignalEdge.BOTH);
 
-    if (flank.equals(FLANK_DOWN)) {
-      this.flankUp = 1;
+    if (this.edge == BooleanSignalEdge.FALLING) {
       this.fieldValueOfLastEvent = true;
-    } else if (flank.equals(FLANK_UP)) {
-      this.flankUp = 2;
+    } else if (this.edge == BooleanSignalEdge.RISING) {
       this.fieldValueOfLastEvent = false;
     }
 
@@ -110,25 +99,7 @@ public class BooleanCounterProcessor implements IStreamPipesDataProcessor {
   public void onEvent(Event inputEvent, SpOutputCollector out) throws SpRuntimeException {
 
     boolean value = inputEvent.getFieldBySelector(fieldName).getAsPrimitive().getAsBoolean();
-    boolean updateCounter = false;
-
-    if (this.flankUp == 2) {
-      // detect up flanks
-      if (!this.fieldValueOfLastEvent && value) {
-        updateCounter = true;
-      }
-    } else if (this.flankUp == 1) {
-      // detect up flanks
-      if (this.fieldValueOfLastEvent && !value) {
-        updateCounter = true;
-      }
-    } else {
-      if (this.fieldValueOfLastEvent != value) {
-        updateCounter = true;
-      }
-    }
-
-    if (updateCounter) {
+    if (this.edge.matches(this.fieldValueOfLastEvent, value)) {
       this.counter++;
       inputEvent.addField(COUNT_FIELD_RUNTIME_NAME, this.counter);
       out.collect(inputEvent);
