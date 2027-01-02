@@ -233,8 +233,10 @@
     }
 }
 
-.selection-toolbar {
-    container: selection-toolbar / inline-size;
+// The container must wrap the toolbar: when the toolbar itself is the container,
+// Chromium 150 does not render the selection controls added after a resize.
+.table-controls {
+    container: table-controls / inline-size;
 }
 
 .grouping-toolbar__select {
@@ -298,7 +300,7 @@
     max-width: 17rem;
 }
 
-@container selection-toolbar (max-width: 82rem) {
+@container table-controls (max-width: 82rem) {
     .selection-toolbar__action-select {
         width: 12rem;
     }
@@ -308,7 +310,7 @@
     }
 }
 
-@container selection-toolbar (max-width: 74rem) {
+@container table-controls (max-width: 74rem) {
     .selection-toolbar--active .table-favorites,
     .table-outer--page .selection-toolbar--active .table-select-visible {
         min-width: 2.25rem;
