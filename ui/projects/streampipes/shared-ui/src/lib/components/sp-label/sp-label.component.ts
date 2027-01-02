@@ -16,113 +16,26 @@
  *
  */
 
-import {
-    Component,
-    HostBinding,
-    Input,
-    OnChanges,
-    SimpleChanges,
-    inject,
-    ChangeDetectionStrategy,
-} from '@angular/core';
-import { SpColorizationService } from '../../services/colorization.service';
+import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 
 @Component({
     selector: 'sp-label',
     templateUrl: './sp-label.component.html',
-    changeDetection: ChangeDetectionStrategy.Eager,
+    changeDetection: ChangeDetectionStrategy.OnPush,
     styleUrls: ['./sp-label.component.scss'],
+    host: {
+        '[attr.data-tone]': "color ? null : (tone || 'neutral')",
+        '[style.--sp-label-color]': 'labelColor',
+    },
 })
-export class SpLabelComponent implements OnChanges {
-    private colorizationService = inject(SpColorizationService);
-
-    @Input()
-    labelText: string | number;
-
-    @Input()
-    small = false;
-
-    @Input()
-    icon: string | undefined = undefined;
-
-    @Input()
-    minWidth = undefined;
-
-    @Input()
-    size: 'small' | 'medium' | 'large' = 'medium';
-
-    /** Visual style (chips/badges) */
-    @Input() variant: 'soft' | 'solid' | 'outline' = 'soft';
-
-    /** Shape controls radius + padding character */
-    @Input() shape: 'pill' | 'rounded' | 'badge' = 'badge';
-
-    /** Text transform */
-    @Input() textCase: 'normal' | 'uppercase' | 'capitalize' = 'normal';
-
-    /** Preferred way: semantic token */
+export class SpLabelComponent {
+    @Input() labelText: string | number;
+    @Input() icon?: string;
+    @Input() minWidth?: string;
     @Input() tone?: 'success' | 'warning' | 'error' | 'info' | 'neutral';
-
-    /** Or provide any CSS color: hex/rgb/var(...) */
     @Input() color?: string;
 
-    /** Optional override: which surface to mix into for soft variant */
-    @Input() surface: string = 'var(--color-bg-2)';
-
-    @HostBinding('attr.data-variant') hostVariant: string;
-    @HostBinding('attr.data-size') hostSize: string;
-    @HostBinding('attr.data-shape') hostShape: string;
-    @HostBinding('attr.data-case') hostCase: string;
-
-    @HostBinding('style.--sp-label-color') hostColor: string;
-    @HostBinding('style.--sp-label-contrast') hostContrast: string;
-    @HostBinding('style.--sp-label-fg') hostFgOverride: string | null = null;
-
-    @HostBinding('style.--sp-label-min-width')
-    get hostMinWidth() {
-        return this.minWidth ?? null;
-    }
-
-    private toneMap: Record<NonNullable<SpLabelComponent['tone']>, string> = {
-        success: 'var(--color-success)',
-        warning: 'var(--color-warning)',
-        error: 'var(--color-error)',
-        info: 'var(--color-info)',
-        neutral: 'var(--color-neutral)',
-    };
-
-    ngOnChanges(_changes: SimpleChanges) {
-        this.hostVariant = this.variant;
-        this.hostSize = this.size;
-        this.hostShape = this.shape;
-        this.hostCase = this.textCase;
-
-        const base = this.getBaseColor();
-        this.hostColor = base;
-
-        // A semantic tone can change at runtime when the user switches themes.
-        const contrast = this.colorizationService.generateContrastColor(base);
-        this.hostContrast =
-            this.tone && !this.color
-                ? `var(--color-on-${this.tone}, ${contrast})`
-                : contrast;
-
-        // Guardrail: if the "accent-as-text" is too light, force readable fg for soft/outline
-        // (You can remove this block if you want pure CSS behavior.)
-        if (this.variant !== 'solid') {
-            this.hostFgOverride = this.colorizationService.ensureContrast(
-                base,
-                this.surface,
-                4.5,
-            );
-        } else {
-            this.hostFgOverride = null;
-        }
-    }
-
-    private getBaseColor(): string {
-        if (this.color) return this.color;
-        if (this.tone) return this.toneMap[this.tone];
-        return 'var(--sp-color-neutral)';
+    protected get labelColor(): string {
+        return this.color || `var(--color-${this.tone || 'neutral'})`;
     }
 }

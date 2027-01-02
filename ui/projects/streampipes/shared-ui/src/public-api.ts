@@ -38,8 +38,6 @@ export * from './lib/dialog/pipeline-element-help/pipeline-element-help.componen
 export * from './lib/dialog/object-manage-dialog/object-manage-dialog.component';
 export * from './lib/dialog/object-manage-dialog/model/object-manage-model.model';
 
-export * from './lib/components/asset-browser/asset-browser-toolbar/asset-browser-toolbar.component';
-export * from './lib/components/asset-browser/asset-browser-toolbar/asset-browser-filter/asset-browser-filter-areas/asset-browser-filter-areas.component';
 export * from './lib/components/basic-header-title/header-title.component';
 export * from './lib/components/basic-inner-panel/basic-inner-panel.component';
 export * from './lib/components/basic-field-description/basic-field-description.component';
@@ -104,6 +102,8 @@ export * from './lib/services/colorization.service';
 export * from './lib/services/time-selection.service';
 export * from './lib/services/name-change.service';
 export * from './lib/components/asset-browser/asset-browser.service';
+export * from './lib/components/asset-browser/asset-context-filter.component';
+export type { AssetSelection } from './lib/components/asset-browser/asset-context-index';
 export * from './lib/services/date-format.service';
 export * from './lib/services/pipeline-element-schema.service';
 export * from './lib/services/asset-configuration.service';

@@ -36,7 +36,8 @@ import { NavMenuService } from '../../navigation/nav-menu.service';
 import { Subscription } from 'rxjs';
 import { NgClass } from '@angular/common';
 import { IconbarComponent } from '../iconbar/iconbar.component';
-import { ToolbarComponent } from '../toolbar/toolbar.component';
+import { SpSystemNotificationComponent } from '../system-notification/system-notification.component';
+import { OverlayContainer } from '@angular/cdk/overlay';
 import { Router, RouterOutlet } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { FavoritesStore } from '../../../favorites/favorites.store';
@@ -57,11 +58,17 @@ import { ShortcutDialogComponent } from '../../../help/components/shortcuts/shor
         ]),
     ],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [NgClass, IconbarComponent, ToolbarComponent, RouterOutlet],
+    imports: [
+        NgClass,
+        IconbarComponent,
+        SpSystemNotificationComponent,
+        RouterOutlet,
+    ],
 })
 export class StreampipesComponent implements OnInit, OnDestroy {
     darkMode: boolean;
 
+    private readonly overlay = inject(OverlayContainer);
     private translate = inject(TranslateService);
     private collapseService = inject(CollapseService);
     private currentUserService = inject(CurrentUserService);
@@ -77,16 +84,17 @@ export class StreampipesComponent implements OnInit, OnDestroy {
     ngOnInit(): void {
         this.darkMode$ = this.currentUserService.darkMode$.subscribe(dm => {
             this.darkMode = dm;
-            if (dm) {
-                document.documentElement.classList.add('dark-mode');
-                document.documentElement.classList.remove('light-mode');
-            } else {
-                document.documentElement.classList.remove('dark-mode');
-                document.documentElement.classList.add('light-mode');
+            for (const element of [
+                document.documentElement,
+                document.body,
+                this.overlay.getContainerElement(),
+            ]) {
+                element.classList.toggle('dark-mode', dm);
+                element.classList.toggle('light-mode', !dm);
             }
         });
         this.user$ = this.currentUserService.user$.subscribe(user => {
-            if (user.language !== null && user.language !== 'browser') {
+            if (user?.language && user.language !== 'browser') {
                 this.translate.use(user.language);
             }
         });

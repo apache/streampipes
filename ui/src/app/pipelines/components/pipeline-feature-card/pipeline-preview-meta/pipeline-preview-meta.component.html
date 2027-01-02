@@ -27,13 +27,7 @@
             >
             <div>
                 <div class="feature-card-meta-field-label">State</div>
-                <sp-label
-                    class="mt-xs"
-                    textCase="uppercase"
-                    [tone]="statusTone"
-                    size="small"
-                    variant="soft"
-                >
+                <sp-label class="mt-xs" [tone]="statusTone">
                     {{ statusString }}
                 </sp-label>
             </div>
@@ -43,13 +37,7 @@
             <mat-icon class="feature-card-meta-icon">favorite</mat-icon>
             <div>
                 <div class="feature-card-meta-field-label">Health</div>
-                <sp-label
-                    class="mt-xs"
-                    textCase="capitalize"
-                    [tone]="healthStatusTone"
-                    size="small"
-                    variant="soft"
-                >
+                <sp-label class="mt-xs" [tone]="healthStatusTone">
                     {{ healthStatus || 'N/A' }}
                 </sp-label>
             </div>

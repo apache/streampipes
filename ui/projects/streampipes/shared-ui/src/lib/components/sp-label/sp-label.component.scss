@@ -17,132 +17,65 @@
  */
 
 :host {
-    --sp-label-color: var(--color-neutral);
-    --sp-label-surface: var(--color-bg-2);
-    --sp-label-contrast: var(--color-default-text);
-
-    --sp-label-bg: transparent;
-    --sp-label-fg: var(--sp-label-color);
-    --sp-label-border: transparent;
-
     display: inline-flex;
+    min-width: 0;
+    max-width: 100%;
+    vertical-align: middle;
 }
 
 .sp-label {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-
-    background: var(--sp-label-bg);
-    color: var(--sp-label-fg);
-
-    font-weight: 500;
-    line-height: 1;
-    letter-spacing: 0.01em;
-    white-space: nowrap;
-
-    padding: 0.2rem 0.55rem;
-    border-radius: 999px;
-
-    min-width: var(--sp-label-min-width, auto);
     justify-content: center;
-}
-
-.sp-label.has-icon sp-icon {
-    display: inline-flex;
-}
-
-/* -----------------------
-   Variants
------------------------- */
-
-:host([data-variant='solid']) {
-    --sp-label-bg: var(--sp-label-color);
-    --sp-label-fg: var(--sp-label-contrast);
-    --sp-label-border: transparent;
-}
-
-:host([data-variant='soft']) {
-    --sp-label-bg: color-mix(
+    gap: var(--space-2xs);
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0.18rem 0.45rem;
+    border-radius: 0.35rem;
+    font-family: var(--font-default);
+    letter-spacing: 0.01em;
+    font-size: var(--sp-label-font-size, var(--font-size-xs));
+    font-weight: var(--font-weight-medium);
+    line-height: var(--line-height-tight);
+    text-transform: none;
+    background: color-mix(
         in srgb,
         var(--sp-label-color) 14%,
-        var(--sp-label-surface)
+        var(--mat-sys-surface)
     );
-    --sp-label-fg: var(--sp-label-color);
-    border: 0;
-    --sp-label-border: color-mix(
+    color: color-mix(
         in srgb,
-        var(--sp-label-color) 35%,
-        transparent
+        var(--sp-label-color) 32%,
+        var(--mat-sys-on-surface)
     );
 }
 
-:host([data-variant='outline']) {
-    --sp-label-bg: transparent;
-    --sp-label-fg: var(--sp-label-color);
-    --sp-label-border: color-mix(
-        in srgb,
-        var(--sp-label-color) 60%,
-        transparent
-    );
+// Keep the assigned hue, including for very light or dark user colors.
+@supports (color: oklch(from red l c h)) {
+    .sp-label {
+        color: oklch(
+            from var(--sp-label-color) min(l, 0.46) min(c, 0.15) h / 1
+        );
+    }
+
+    :host-context(.dark-mode) .sp-label {
+        color: oklch(from var(--sp-label-color) max(l, 0.8) min(c, 0.15) h / 1);
+    }
 }
 
-:host([data-size='medium']) .sp-label > i {
-    font-size: var(--font-size-md);
-    height: var(--font-size-md);
-    width: var(--font-size-md);
+:host([data-tone='neutral']) .sp-label {
+    color: var(--mat-sys-on-surface-variant);
 }
 
-:host([data-size='small']) .sp-label > i {
-    font-size: var(--font-size-sm);
-    height: var(--font-size-sm);
-    width: var(--font-size-sm);
+.material-icons {
+    font-size: 1.2em;
 }
 
-:host([data-size='small']) .sp-label {
-    font-size: var(--font-size-sm);
-    padding: 0.24rem 0.55rem;
-}
-
-:host([data-size='medium']) .sp-label {
-    font-size: var(--font-size-md);
-    padding: 0.26rem 0.65rem;
-}
-
-:host([data-size='large']) .sp-label {
-    font-size: var(--font-size-lg);
-    padding: 0.28rem 0.75rem;
-}
-
-:host([data-shape='pill']) .sp-label {
-    border-radius: 999px;
-}
-
-:host([data-shape='rounded']) .sp-label {
-    border-radius: 0.6rem;
-}
-
-:host([data-shape='badge']) .sp-label {
-    border-radius: 0.35rem;
-    padding: 0.18rem 0.45rem;
-    font-weight: 600;
-    box-shadow: none;
-}
-
-:host([data-shape='badge'][data-size='small']) .sp-label,
-:host([data-shape='badge'][data-size='medium']) .sp-label,
-:host([data-shape='badge'][data-size='large']) .sp-label {
-    padding: 0.18rem 0.45rem;
-}
-
-:host([data-case='normal']) .sp-label {
-    text-transform: none;
-}
-
-:host([data-case='uppercase']) .sp-label {
-    text-transform: uppercase;
-}
-
-:host([data-case='capitalize']) .sp-label {
-    text-transform: capitalize;
+.label-text {
+    min-width: 0;
+    white-space: var(--sp-label-white-space, normal);
+    overflow-wrap: anywhere;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }

@@ -20,11 +20,8 @@
     <div class="flex-row justify-end items-center gap-sm flex-100">
         @for (label of assignedLabels; track label) {
             <sp-label
-                variant="solid"
-                shape="pill"
                 [labelText]="label.label"
                 [color]="label.color"
-                [size]="size"
             ></sp-label>
         }
     </div>

@@ -16,16 +16,15 @@
   ~
   -->
 
-<span class="sp-label" [class.has-icon]="!!icon" [style.min-width]="minWidth">
+<span class="sp-label" [style.min-width]="minWidth">
     @if (icon) {
-        <i class="material-icons centered-icon">{{ icon }}</i>
+        <i class="material-icons" aria-hidden="true">{{ icon }}</i>
     }
-    @if (labelText !== undefined && labelText !== null) {
-        <ng-container>
+    <span class="label-text">
+        @if (labelText !== undefined && labelText !== null) {
             {{ labelText }}
-        </ng-container>
-    }
-    @if (labelText === undefined || labelText === null) {
-        <ng-content></ng-content>
-    }
+        } @else {
+            <ng-content />
+        }
+    </span>
 </span>

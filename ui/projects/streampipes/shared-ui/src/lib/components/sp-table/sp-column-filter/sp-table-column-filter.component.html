@@ -34,7 +34,11 @@
         [matTooltip]="
             ('Filter' | translate) + ': ' + (config.label | translate)
         "
-        [attr.data-cy]="'sp-table-column-filter-' + config.columnId"
+        [attr.data-cy]="
+            'sp-table-column-filter-' +
+            config.columnId +
+            (facet() ? '-' + facet() : '')
+        "
         (click)="toggle($event)"
         (keydown.enter)="$event.stopPropagation()"
         (keydown.space)="$event.stopPropagation()"

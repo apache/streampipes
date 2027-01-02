@@ -51,7 +51,7 @@ that depend on the surface. Keep foreground and background pairs together.
 | `--color-action`, `--color-on-action`                                                                   | Filled primary buttons, including hover and pressed states. Links and focus retain the primary role.                        |
 | `--color-menubar-icon-selected`                                                                         | Selected navigation icon in both sidebar widths                                                                             |
 | `--color-tab-indicator`                                                                                 | Active underline in Material tabs and `sp-page-nav-tabs`                                                                    |
-| `--color-on-success`, `--color-on-warning`, `--color-on-error`, `--color-on-info`, `--color-on-neutral` | Foreground of solid `sp-label` tones. Explicit label colors keep their computed contrast.                                   |
+| `--color-on-success`, `--color-on-warning`, `--color-on-error`, `--color-on-info`, `--color-on-neutral` | Foreground on solid semantic surfaces.                                                                                      |
 
 Deployments that provide their own `AppConstants` can set `LOGO_URL` for
 login, setup, startup and kiosk screens and `NAVIGATION_LOGO_URL` for the
@@ -94,6 +94,18 @@ navigation, and content in this order:
   </div>
 </sp-basic-view>
 ```
+
+Keep overview headers free of breadcrumbs. On a detail view set
+`[backLinkTarget]` to the overview route, or use `<sp-page-header useBreadcrumb>`
+when the view publishes a hierarchy through `SpBreadcrumbService`. The last
+item represents the current page. The nearest linked parent supplies the
+destination and accessible label for Back. Keep the view icon beside Back.
+When a generic title such as “Edit pipeline” needs context, pass the pipeline
+or plant name as the description. Omit it if the title already names the object.
+
+Header actions share the title row while both fit. Allow grouped controls in
+`pageActions` to wrap within the available width. Use the named `page-header`
+container for compact controls so they also respond to sidebar changes.
 
 Place the header and optional tabs directly inside the basic view. The shell
 extends the header surface to both edges and adds one gap before the content
@@ -188,7 +200,8 @@ feature component.
 Place page-wide actions, compact status labels, and copyable identifiers in the
 `pageActions` slot. Repeated utility actions such as refresh should be icon-only
 buttons with an accessible label and tooltip. Keep section-specific actions in
-the corresponding `sp-split-section` action slot.
+the corresponding `sp-split-section` action slot. For a wide toolbar, add `class="wrap-actions"`
+to the section so the controls can move below the heading on narrow screens.
 
 Use `sp-basic-header-title-component` only for embedded headings where a
 `sp-split-section` is not appropriate:
@@ -254,6 +267,10 @@ Use `sp-status-label` for the state of a resource, such as running or stopped. H
 the text where space is tight, for example in table cells: the label then becomes
 the tooltip and accessible name of the symbol. Use `sp-label` for values such as
 counts, and for tags such as asset labels, which have no state.
+All labels use the compact overview badge. Set `tone` for semantic colors
+or `color` for an assigned color. Leave sizing, shape and casing to the
+component. Labels wrap by default. In single-line cards set
+`--sp-label-white-space: nowrap` and expose the full text in a tooltip.
 
 ```html
 <sp-status-label tone="success" [label]="A"></sp-status-label>
@@ -570,7 +587,23 @@ The chip bar is hidden while no filter is active.
 The card view has no headers, so it always shows the bar with "Add filter".
 Set `tableId` to remember the filters of a table in local storage.
 
-With `columnFilters` and `assetContextConfig`, the asset context column gets a filter by its sites, assets and labels without further config.
+Setting `assetContextConfig` automatically adds the Asset Context filter, even without other column filters.
+Sites, areas and assets refer to the model root. The ISA-95 type and inherited labels must match on the same linked node.
+Multiple values within a category are alternatives. All selected categories must match.
+The exclusive "Without asset assignment" option finds resources with no links of the configured type.
+
+For tables of asset models, include `{columnId: 'assetContext', type: 'assetContext', label: 'Asset Context', value: row => row.assetId}` in `columnFilters`.
+Use `assetElementId: true` if the accessor returns the model document ID.
+When projecting `controlsTemplate` into a parent toolbar, use `assetContextButtonTemplate` alongside it to open the table's asset filter.
+Pass all rows to the table so the name filter and asset context share one result count and reset action.
+For a map or grid outside a table, use `<sp-asset-context-filter viewId="my-view" [rows]="assets" (filtered)="visibleAssets = $event" />`.
+In a toolbar, give the filter a template reference such as `#context` and set `[externalChips]="true"`.
+Place `<ng-container [ngTemplateOutlet]="context.filterBar()" />` below the toolbar to keep controls in place as chips wrap.
+Keep the source list separate from the result. The asset context follows the user across tables, maps and grids on the same origin.
+The shared store persists stable IDs and synchronizes browser tabs. A reset also clears the context for other views.
+Direct asset views skip "Without asset assignment" without discarding it. Other column filters still belong to their table.
+The view ID allows a previous view-specific context to be migrated on first use.
+
 If a page loads column values later without replacing the data, it calls `refreshColumnFilters()` on the table so the filters see them.
 Columns that already have their own filter, such as favourites with the favourites button, get no column filter.
 

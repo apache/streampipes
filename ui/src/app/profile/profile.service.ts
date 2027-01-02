@@ -24,13 +24,18 @@ import {
     UserAccount,
 } from '@streampipes/platform-services';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { Observable, Subject } from 'rxjs';
+import { map, tap } from 'rxjs/operators';
 
 @Injectable({ providedIn: 'root' })
 export class ProfileService {
     private http = inject(HttpClient);
     private platformServicesCommons = inject(PlatformServicesCommons);
+
+    private readonly profileSaved = new Subject<
+        Pick<UserAccount, 'username' | 'fullName'>
+    >();
+    readonly profileSaved$ = this.profileSaved.asObservable();
 
     getUserProfile(username: string): Observable<UserAccount> {
         return this.http.get(this.profilePath + '/username/' + username).pipe(
@@ -41,11 +46,16 @@ export class ProfileService {
     }
 
     updateUserProfile(userData: UserAccount): Observable<Message> {
+        const { username, fullName } = userData;
         return this.http
             .put(this.profilePath + '/user/' + userData.principalId, userData)
             .pipe(
                 map(response => {
                     return Message.fromData(response as any);
+                }),
+                tap(response => {
+                    if (response.success)
+                        this.profileSaved.next({ username, fullName });
                 }),
             );
     }

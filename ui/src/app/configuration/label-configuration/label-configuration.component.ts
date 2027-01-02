@@ -18,17 +18,22 @@
 
 import {
     Component,
+    computed,
     OnInit,
     ViewChild,
     inject,
     signal,
     ChangeDetectionStrategy,
 } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { SpConfigurationTabsService } from '../configuration-tabs.service';
 import { LabelsService, SpLabel } from '@streampipes/platform-services';
 import { SpConfigurationRoutes } from '../configuration.breadcrumb';
 import {
     ConfirmDialogComponent,
+    DialogService,
+    PanelType,
+    SpAssetBrowserService,
     SpBreadcrumbService,
     SpLabelComponent,
     SplitSectionComponent,
@@ -48,6 +53,19 @@ import { SpEditLabelComponent } from './edit-label/edit-label.component';
 import { MatTooltip } from '@angular/material/tooltip';
 import { MatIcon } from '@angular/material/icon';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { NgTemplateOutlet } from '@angular/common';
+import {
+    catchError,
+    EMPTY,
+    filter,
+    finalize,
+    forkJoin,
+    map,
+    merge,
+    of,
+    switchMap,
+    tap,
+} from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 
 @Component({
@@ -58,7 +76,7 @@ import { MatDialog } from '@angular/material/dialog';
     imports: [
         SplitSectionComponent,
         MatButton,
-        SpEditLabelComponent,
+        NgTemplateOutlet,
         SpTableComponent,
         MatSort,
         MatColumnDef,
@@ -78,119 +96,145 @@ export class SpLabelConfigurationComponent implements OnInit {
     private breadcrumbService = inject(SpBreadcrumbService);
     private labelsService = inject(LabelsService);
     private tabService = inject(SpConfigurationTabsService);
-    private dialog = inject(MatDialog);
+    private confirmDialog = inject(MatDialog);
+    private dialog = inject(DialogService);
     private translateService = inject(TranslateService);
 
-    allLabels: SpLabel[] = [];
-    readonly createLabelMode = signal(false);
+    private assetBrowser = inject(SpAssetBrowserService);
+    readonly dataSource = new MatTableDataSource<SpLabel>();
+    // Keep an open editor's uniqueness check in sync with catalog updates.
+    readonly labels = signal<SpLabel[]>([]);
+    readonly inUse = signal<Set<string> | null>(null);
+    private readonly loading = signal(true);
+    private readonly deleting = signal(false);
+    readonly busy = computed(() => this.loading() || this.deleting());
+    readonly error = signal<'load' | 'delete' | 'assigned' | 'usage' | null>(
+        null,
+    );
 
-    dataSource: MatTableDataSource<SpLabel> = new MatTableDataSource<SpLabel>();
+    constructor() {
+        // The shared browser also reloads after changes from other tabs.
+        merge(
+            this.assetBrowser.assetData$.pipe(filter(Boolean)),
+            toObservable(this.assetBrowser.loadFailed).pipe(
+                filter(Boolean),
+                map(() => null),
+            ),
+        )
+            .pipe(
+                switchMap(data =>
+                    data
+                        ? of({
+                              labels: data.labels,
+                              usage: this.labelsService.extractLabelIds(
+                                  data.assets,
+                              ),
+                          })
+                        : this.loadWithoutBrowser(),
+                ),
+                takeUntilDestroyed(),
+            )
+            .subscribe(result => {
+                this.loading.set(false);
+                if (!result) {
+                    this.inUse.set(null);
+                    this.error.set('load');
+                    return;
+                }
+                this.labels.set(result.labels);
+                this.dataSource.data = result.labels;
+                this.inUse.set(result.usage ? new Set(result.usage) : null);
+                this.error.set(result.usage ? null : 'usage');
+            });
+    }
 
     @ViewChild(MatSort)
-    sort: MatSort;
-
-    displayedColumns = ['name', 'description', 'actions'];
-    labelsinUse: string[] = [];
-
-    readonly editedLabels = signal<string[]>([]);
+    set sort(sort: MatSort) {
+        this.dataSource.sort = sort;
+    }
 
     ngOnInit(): void {
         this.breadcrumbService.updateBreadcrumb([
             SpConfigurationRoutes.BASE,
             { label: this.tabService.getTabTitle('labels') },
         ]);
-        this.reloadLabels();
     }
 
     reloadLabels(): void {
-        this.labelsService.getAllLabels().subscribe(res => {
-            this.allLabels = res;
-            this.dataSource.data = this.allLabels;
-            setTimeout(() => {
-                this.dataSource.sort = this.sort;
+        this.loading.set(true);
+        this.assetBrowser.loadAssetData();
+    }
+
+    // Labels can still be managed if the browser cannot load sites or asset links.
+    private loadWithoutBrowser() {
+        return forkJoin({
+            labels: this.labelsService.getAllLabels(),
+            usage: this.labelsService
+                .getLabelsInUse()
+                .pipe(catchError(() => of(null))),
+        }).pipe(catchError(() => of(null)));
+    }
+
+    editLabel(label?: SpLabel): void {
+        this.dialog
+            .open(SpEditLabelComponent, {
+                panelType: PanelType.STANDARD_PANEL,
+                title: label
+                    ? this.translateService.instant('Edit label')
+                    : this.translateService.instant('New label'),
+                width: '30rem',
+                data: { label, labels: this.labels.asReadonly() },
+            })
+            .afterClosed()
+            .subscribe(saved => {
+                if (saved) this.refreshLabels();
             });
-        });
-        this.labelsService.getLabelsInUse().subscribe(labelsInUse => {
-            this.labelsinUse = labelsInUse;
-        });
-    }
-
-    saveLabel(label: SpLabel): void {
-        this.labelsService.addLabel(label).subscribe(() => {
-            this.createLabelMode.set(false);
-            this.reloadLabels();
-        });
-    }
-
-    updateLabel(label: SpLabel): void {
-        this.labelsService.updateLabel(label).subscribe(() => {
-            this.removeEditedLabel(label._id);
-            this.reloadLabels();
-        });
     }
 
     deleteLabel(label: SpLabel): void {
-        this.labelsService.getLabelsInUse().subscribe(labelsInUse => {
-            this.labelsinUse = labelsInUse;
-
-            if (labelsInUse.includes(label._id)) {
-                this.showLabelInUseWarning();
-            } else {
-                this.showDeleteLabelDialog(label);
-            }
-        });
+        if (this.busy() || this.inUse()?.has(label._id) !== false) return;
+        this.confirmDialog
+            .open(ConfirmDialogComponent, {
+                width: '30rem',
+                data: {
+                    title: this.translateService.instant(
+                        'Delete label “{{name}}”?',
+                        { name: label.label },
+                    ),
+                    subtitle: this.translateService.instant(
+                        'This action cannot be reversed!',
+                    ),
+                    cancelTitle: this.translateService.instant('Cancel'),
+                    confirmTitle: this.translateService.instant('Delete label'),
+                },
+            })
+            .afterClosed()
+            .pipe(
+                filter(result => result === 'confirm'),
+                tap(() => this.deleting.set(true)),
+                // A label may have been assigned elsewhere while the dialog was open.
+                switchMap(() => this.labelsService.getLabelsInUse()),
+                switchMap(ids => {
+                    this.inUse.set(new Set(ids));
+                    if (ids.includes(label._id)) {
+                        this.error.set('assigned');
+                        return EMPTY;
+                    }
+                    return this.labelsService.deleteLabel(
+                        label._id,
+                        label._rev,
+                    );
+                }),
+                finalize(() => this.deleting.set(false)),
+            )
+            .subscribe({
+                next: () => this.refreshLabels(),
+                error: () => this.error.set('delete'),
+            });
     }
 
-    showLabelInUseWarning(): void {
-        this.dialog.open(ConfirmDialogComponent, {
-            width: '500px',
-            data: {
-                title: this.translateService.instant('Label is still in use'),
-                subtitle: this.translateService.instant(
-                    'To delete a label, please remove the label from all assets.',
-                ),
-                confirmTitle: this.translateService.instant('Ok'),
-            },
-        });
-    }
-
-    showDeleteLabelDialog(label: SpLabel): void {
-        const dialogRef = this.dialog.open(ConfirmDialogComponent, {
-            width: '500px',
-            data: {
-                title: this.translateService.instant(
-                    'Are you sure you want to delete this label?',
-                ),
-                subtitle: this.translateService.instant(
-                    'This action cannot be reversed!',
-                ),
-                cancelTitle: this.translateService.instant('Cancel'),
-                confirmTitle: this.translateService.instant('Delete label'),
-            },
-        });
-
-        dialogRef.afterClosed().subscribe(result => {
-            if (result === 'confirm') {
-                this.labelsService
-                    .deleteLabel(label._id, label._rev)
-                    .subscribe(() => {
-                        this.reloadLabels();
-                    });
-            }
-        });
-    }
-
-    removeEditedLabel(labelId: string): void {
-        this.editedLabels.update(labels => labels.filter(id => id !== labelId));
-    }
-
-    isEditMode(labelId: string): boolean {
-        return this.editedLabels().includes(labelId);
-    }
-
-    addEditedLabel(labelId: string): void {
-        this.editedLabels.update(labels =>
-            labels.includes(labelId) ? labels : [...labels, labelId],
-        );
+    private refreshLabels(): void {
+        this.loading.set(true);
+        this.assetBrowser.refreshBrowserAssetData();
     }
 }

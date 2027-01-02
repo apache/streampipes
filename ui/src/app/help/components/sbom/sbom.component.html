@@ -95,12 +95,7 @@
                                     }}</span>
                                 }
                             </mat-checkbox>
-                            <sp-label
-                                size="small"
-                                variant="soft"
-                                tone="neutral"
-                                [labelText]="entry.kind"
-                            />
+                            <sp-label tone="neutral" [labelText]="entry.kind" />
                             <span class="sbom-source-meta">
                                 {{ entry.componentCount }}
                                 {{ 'components' | translate }}
@@ -192,8 +187,6 @@
                             >
                                 @for (source of row.sources; track source) {
                                     <sp-label
-                                        size="small"
-                                        variant="outline"
                                         tone="neutral"
                                         [labelText]="labelFor(source)"
                                     />

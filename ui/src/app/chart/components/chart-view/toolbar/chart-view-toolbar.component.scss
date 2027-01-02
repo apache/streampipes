@@ -27,3 +27,14 @@
     flex-wrap: wrap;
     gap: var(--space-sm);
 }
+
+@container page-header (max-width: 36rem) {
+    .chart-header-actions {
+        justify-content: flex-start;
+    }
+
+    // Keep Save and Options together when the date range needs its own row.
+    button + sp-time-range-selector {
+        order: 1;
+    }
+}

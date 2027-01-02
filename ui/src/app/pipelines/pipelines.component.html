@@ -47,7 +47,7 @@
             [attr.aria-label]="'Refresh pipelines' | translate"
             [matTooltip]="'Refresh pipelines' | translate"
             matTooltipPosition="above"
-            (click)="getPipelines()"
+            (click)="assetFilterService.loadAssetData(); getPipelines()"
         >
             <mat-icon aria-hidden="true">refresh</mat-icon>
         </button>
@@ -63,13 +63,13 @@
                     <mat-icon aria-hidden="true">play_circle_outline</mat-icon>
                     {{ 'Pipelines' | translate }}
                     <span class="sp-page-tab-count">{{
-                        filteredPipelines.length
+                        pipelines.length
                     }}</span>
                 </ng-template>
                 <div class="pipelines-page__tab-content">
                     @if (pipelinesReady) {
                         <sp-pipeline-overview
-                            [pipelines]="filteredPipelines"
+                            [pipelines]="pipelines"
                             (refreshPipelinesEmitter)="getPipelines()"
                         ></sp-pipeline-overview>
                     }
@@ -96,7 +96,7 @@
         <div class="pipelines-page__content">
             @if (pipelinesReady) {
                 <sp-pipeline-overview
-                    [pipelines]="filteredPipelines"
+                    [pipelines]="pipelines"
                     (refreshPipelinesEmitter)="getPipelines()"
                 ></sp-pipeline-overview>
             }

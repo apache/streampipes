@@ -121,6 +121,14 @@ updates:
       # request; majors stay single pull requests
       dev-tooling:
         dependency-type: "development"
+        # The group order alone did not keep the Angular build packages
+        # (@angular/build, @angular/cli, @angular/compiler-cli) out of this
+        # group, which split one Angular release across two pull requests
+        exclude-patterns:
+          - "@angular/*"
+          - "@angular-eslint/*"
+          - "angular-eslint"
+          - "ng-packagr"
         update-types:
           - "minor"
           - "patch"
@@ -128,6 +136,11 @@ updates:
       patches:
         patterns:
           - "*"
+        exclude-patterns:
+          - "@angular/*"
+          - "@angular-eslint/*"
+          - "angular-eslint"
+          - "ng-packagr"
         update-types:
           - "patch"
     open-pull-requests-limit: 5

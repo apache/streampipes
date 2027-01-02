@@ -150,7 +150,7 @@ export class DatasetOverviewComponent
     private breadcrumbService = inject(SpBreadcrumbService);
     private translateService = inject(TranslateService);
     private currentUserService = inject(CurrentUserService);
-    private assetFilterService = inject(SpAssetBrowserService);
+    readonly assetFilterService = inject(SpAssetBrowserService);
     private router = inject(Router);
 
     readonly pageHeaderAssetLinkType$ =
@@ -158,7 +158,6 @@ export class DatasetOverviewComponent
     dataSource: MatTableDataSource<DatasetOverviewEntry> =
         new MatTableDataSource([]);
     availableDatasets: DatasetOverviewEntry[] = [];
-    filteredDatasets: DatasetOverviewEntry[] = [];
     readonly assetContextConfig: SpTableAssetContextConfig = {
         resourceLinkType: 'dataset',
         resourceIdKey: 'elementId',
@@ -281,10 +280,8 @@ export class DatasetOverviewComponent
     pageIndex = 0;
     isAdmin = false;
     writeAccess = false;
-    assetFilter$: Subscription;
     private tableSubscriptions = new Subscription();
     currentTime = Date.now();
-    currentFilterIds: Set<string> = new Set<string>();
 
     constructor() {
         this.dataSource.sortingDataAccessor = (configurationEntry, column) => {
@@ -299,12 +296,6 @@ export class DatasetOverviewComponent
     }
 
     ngOnInit(): void {
-        this.assetFilterService.applyAssetLinkType('dataset');
-        this.assetFilter$ =
-            this.assetFilterService.currentAssetFilter$.subscribe(filter => {
-                this.currentFilterIds = filter?.activeElementIds;
-                this.applyDatasetFilters(this.currentFilterIds);
-            });
         this.breadcrumbService.updateBreadcrumb(
             this.breadcrumbService.getRootLink(SpDatasetRoutes.BASE),
         );
@@ -339,7 +330,6 @@ export class DatasetOverviewComponent
     }
 
     ngOnDestroy(): void {
-        this.assetFilter$?.unsubscribe();
         this.tableSubscriptions.unsubscribe();
     }
 
@@ -355,23 +345,12 @@ export class DatasetOverviewComponent
                 this.availableDatasets.sort((a, b) =>
                     a.name.localeCompare(b.name),
                 );
-                this.applyDatasetFilters(this.currentFilterIds);
+                this.updateDatasets();
             });
     }
 
-    applyDatasetFilters(elementIds: Set<string>): void {
-        this.currentFilterIds = elementIds;
-        if (elementIds === undefined) {
-            this.filteredDatasets = [];
-        } else if (elementIds.size === 0) {
-            this.filteredDatasets = this.availableDatasets;
-        } else {
-            this.filteredDatasets = this.availableDatasets.filter(dataset =>
-                elementIds.has(dataset.elementId),
-            );
-        }
-
-        this.dataSource.data = this.filteredDatasets;
+    private updateDatasets(): void {
+        this.dataSource.data = this.availableDatasets;
         this.updatePaginatorAfterFiltering();
 
         setTimeout(() => {
@@ -386,7 +365,7 @@ export class DatasetOverviewComponent
         }
 
         const maxPageIndex = Math.max(
-            Math.ceil(this.filteredDatasets.length / this.pageSize) - 1,
+            Math.ceil(this.availableDatasets.length / this.pageSize) - 1,
             0,
         );
         if (this.pageIndex > maxPageIndex) {

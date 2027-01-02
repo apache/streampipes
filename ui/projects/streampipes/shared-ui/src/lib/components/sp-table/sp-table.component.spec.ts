@@ -213,6 +213,22 @@ describe('SpTableComponent grouped view', () => {
         ).toBeTruthy();
     });
 
+    it('enables page selection on the initial render and disables it for no matches', () => {
+        const initial = TestBed.createComponent(SpTableHostComponent);
+        const component = initial.componentInstance;
+        component.showSelectionCheckboxes = true;
+        component.nameSearchConfig = { enabled: true };
+        initial.detectChanges();
+        const checkbox = initial.nativeElement.querySelector(
+            '[data-cy="sp-table-select-all-checkbox"] input',
+        );
+        expect(checkbox.disabled).toBe(false);
+        component.dataSource.filter = 'no matching row';
+        initial.detectChanges();
+        expect(checkbox.disabled).toBe(true);
+        initial.destroy();
+    });
+
     it('keeps the toolbar and paginator outside the scrollable columns', () => {
         host.showSelectionCheckboxes = true;
         fixture.detectChanges();

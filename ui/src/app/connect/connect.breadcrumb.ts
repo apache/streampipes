@@ -27,14 +27,13 @@ export class SpConnectRoutes {
     };
 
     static CREATE: SpBreadcrumbItem = {
-        label: _('New Adapter'),
+        label: _('Select Adapter'),
         link: ['connect', 'catalog'],
         translate: true,
     };
 
     static EDIT: SpBreadcrumbItem = {
         label: _('Edit Adapter'),
-        link: ['connect'],
         translate: true,
     };
 }

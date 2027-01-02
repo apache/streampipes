@@ -22,7 +22,6 @@ import {
     Component,
     inject,
     Input,
-    OnDestroy,
     OnInit,
     ViewChild,
 } from '@angular/core';
@@ -59,7 +58,7 @@ import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
 import { MatDialog } from '@angular/material/dialog';
 import { _, TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ChartRoutingService } from '../../../../chart-shared/services/chart-routing.service';
-import { finalize, Subscription } from 'rxjs';
+import { finalize } from 'rxjs';
 import { MatSort, MatSortHeader } from '@angular/material/sort';
 import { MatMenuItem } from '@angular/material/menu';
 import { MatIcon } from '@angular/material/icon';
@@ -106,7 +105,7 @@ type ManageableChart = DataExplorerWidgetModel & {
     ],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ChartOverviewTableComponent implements OnInit, OnDestroy {
+export class ChartOverviewTableComponent implements OnInit {
     @Input()
     hasDataExplorerWritePrivileges: boolean;
 
@@ -149,7 +148,6 @@ export class ChartOverviewTableComponent implements OnInit, OnDestroy {
     isLoading = false;
     hasLoadedCharts = false;
     charts: ChartOverviewRow[] = [];
-    filteredCharts: ChartOverviewRow[] = [];
 
     private dataViewService = inject(ChartService);
     private dialog = inject(MatDialog);
@@ -164,19 +162,9 @@ export class ChartOverviewTableComponent implements OnInit, OnDestroy {
     readonly chartLinkType$ =
         this.assetFilterService.getAssetLinkType$('chart');
 
-    assetFilter$: Subscription;
-    currentFilterIds?: Set<string>;
     readonly favorites = inject(FavoritesStore);
 
     ngOnInit(): void {
-        this.assetFilterService.applyAssetLinkType('chart');
-        this.assetFilter$ =
-            this.assetFilterService.currentAssetFilter$.subscribe(filter => {
-                this.currentFilterIds = filter?.activeElementIds;
-                this.applyChartFilters(this.currentFilterIds);
-                this.cdr.markForCheck();
-            });
-
         this.dataSource.sortingDataAccessor = (chart, column) => {
             if (column === 'name') {
                 return chart.name;
@@ -209,7 +197,7 @@ export class ChartOverviewTableComponent implements OnInit, OnDestroy {
                         .map(chart => this.toChartOverviewRow(chart))
                         .sort((a, b) => a.name.localeCompare(b.name));
                     this.hasLoadedCharts = true;
-                    this.applyChartFilters(this.currentFilterIds);
+                    this.dataSource.data = this.charts;
                     this.cdr.markForCheck();
                 },
                 error: () => {
@@ -217,10 +205,6 @@ export class ChartOverviewTableComponent implements OnInit, OnDestroy {
                     this.cdr.markForCheck();
                 },
             });
-    }
-
-    ngOnDestroy(): void {
-        this.assetFilter$?.unsubscribe();
     }
 
     openChart(dataView: ChartSummaryDto, editMode: boolean): void {
@@ -319,19 +303,6 @@ export class ChartOverviewTableComponent implements OnInit, OnDestroy {
         this.routingService.navigateToCreateChartFromExisting(
             chartSummary.elementId,
         );
-    }
-
-    applyChartFilters(elementIds?: Set<string>): void {
-        if (elementIds === undefined) {
-            this.filteredCharts = [];
-        } else if (elementIds.size === 0) {
-            this.filteredCharts = this.charts;
-        } else {
-            this.filteredCharts = this.charts.filter(a =>
-                elementIds.has(a.elementId),
-            );
-        }
-        this.dataSource.data = this.filteredCharts;
     }
 
     private withChart(

@@ -19,9 +19,9 @@
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { BaseNavigationComponent } from '../base-navigation.component';
 import { MatIcon } from '@angular/material/icon';
-import { MatDivider } from '@angular/material/divider';
 import { TranslatePipe } from '@ngx-translate/core';
 import { UpperCasePipe } from '@angular/common';
+import { AccountMenuComponent } from '../account-menu/account-menu.component';
 import { AppLogoDirective } from '../app-logo.directive';
 
 @Component({
@@ -30,9 +30,9 @@ import { AppLogoDirective } from '../app-logo.directive';
     styleUrls: ['./iconbar.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
+        AccountMenuComponent,
         AppLogoDirective,
         MatIcon,
-        MatDivider,
         TranslatePipe,
         UpperCasePipe,
     ],

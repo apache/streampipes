@@ -65,21 +65,17 @@
         </td>
     </ng-container>
 
-    <ng-container matColumnDef="assetType">
+    <ng-container matColumnDef="assetContext">
         <th mat-header-cell mat-sort-header *matHeaderCellDef>
             {{ 'Type' | translate }}
             <sp-table-column-filter
-                columnId="assetType"
+                columnId="assetContext"
+                facet="type"
             ></sp-table-column-filter>
         </th>
         <td mat-cell *matCellDef="let asset">
             @if (asset.assetType?.isa95AssetType) {
-                <sp-label
-                    tone="neutral"
-                    variant="soft"
-                    size="small"
-                    class="cell-nowrap"
-                >
+                <sp-label tone="neutral" class="cell-nowrap">
                     {{ getIsa95Type(asset) }}
                 </sp-label>
             } @else {
@@ -92,7 +88,8 @@
         <th mat-header-cell mat-sort-header *matHeaderCellDef>
             {{ 'Location' | translate }}
             <sp-table-column-filter
-                columnId="location"
+                columnId="assetContext"
+                facet="site"
             ></sp-table-column-filter>
         </th>
         <td mat-cell *matCellDef="let asset">
@@ -103,7 +100,10 @@
     <ng-container matColumnDef="area">
         <th mat-header-cell mat-sort-header *matHeaderCellDef>
             {{ 'Area' | translate }}
-            <sp-table-column-filter columnId="area"></sp-table-column-filter>
+            <sp-table-column-filter
+                columnId="assetContext"
+                facet="area"
+            ></sp-table-column-filter>
         </th>
         <td mat-cell *matCellDef="let asset">
             <span class="cell-nowrap">{{ asset.assetSite?.area || '-' }}</span>

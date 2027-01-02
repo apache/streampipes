@@ -29,11 +29,9 @@
                 <dt>{{ 'Type' | translate }}</dt>
                 <dd>
                     <sp-label
-                        shape="badge"
                         [labelText]="assetType"
                         tone="neutral"
                         icon="precision_manufacturing"
-                        size="small"
                     >
                     </sp-label>
                 </dd>
@@ -43,7 +41,6 @@
                     <dt>{{ 'Location' | translate }}</dt>
                     <dd>
                         <sp-label
-                            shape="badge"
                             [labelText]="
                                 $safeNavigationMigration(
                                     assetModel.assetSite?.area
@@ -51,7 +48,6 @@
                             "
                             tone="neutral"
                             icon="location_on"
-                            size="small"
                         >
                         </sp-label>
                     </dd>
@@ -63,7 +59,6 @@
                     <dd>
                         <sp-view-asset-labels
                             [asset]="assetModel"
-                            size="small"
                         ></sp-view-asset-labels>
                     </dd>
                 </div>

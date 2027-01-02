@@ -35,11 +35,7 @@
     />
     <mat-icon cardIcon aria-hidden="true">extension</mat-icon>
     <div class="flex-row flex-wrap items-center gap-sm">
-        <sp-label
-            [labelText]="itemTypeTitle"
-            [color]="itemTypeColor"
-            size="small"
-        />
+        <sp-label [labelText]="itemTypeTitle" [color]="itemTypeColor" />
         <sp-status-label
             [tone]="item.available ? 'success' : 'error'"
             [label]="

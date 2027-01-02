@@ -94,38 +94,19 @@ export class HomeAssetTableComponent implements OnInit, OnChanges {
     displayedColumns: string[] = [
         'favorite',
         'assetName',
-        'assetType',
+        'assetContext',
         'location',
         'area',
         'assetLinks',
     ];
 
-    // Cells show "-" for missing values, which the filters treat as empty.
     readonly columnFilters: SpTableColumnFilterConfig<SpAssetModel>[] = [
         { columnId: 'assetName', label: _('Asset'), type: 'text' },
         {
-            columnId: 'assetType',
-            label: _('Type'),
-            type: 'enum',
-            value: asset =>
-                asset.assetType?.isa95AssetType
-                    ? this.getIsa95Type(asset)
-                    : undefined,
-        },
-        {
-            columnId: 'location',
-            label: _('Location'),
-            type: 'enum',
-            value: asset =>
-                asset.assetSite?.siteId
-                    ? this.sites[asset.assetSite.siteId]?.label
-                    : undefined,
-        },
-        {
-            columnId: 'area',
-            label: _('Area'),
-            type: 'enum',
-            value: asset => asset.assetSite?.area || undefined,
+            columnId: 'assetContext',
+            label: _('Asset Context'),
+            type: 'assetContext',
+            value: row => row.assetId,
         },
     ];
 
@@ -145,7 +126,7 @@ export class HomeAssetTableComponent implements OnInit, OnChanges {
 
     ngOnInit() {
         this.dataSource.sortingDataAccessor = (assetModel, column) => {
-            if (column === 'assetType') {
+            if (column === 'assetContext') {
                 return assetModel.assetType?.isa95AssetType;
             } else if (column === 'location') {
                 return this.getSite(assetModel);
