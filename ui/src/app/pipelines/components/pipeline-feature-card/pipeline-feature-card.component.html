@@ -17,28 +17,33 @@
   -->
 
 @if (pipeline && pipelineCanvasMetadata) {
-    <div class="feature-card-outer flex-col flex-fill">
+    <div class="feature-card-outer">
         <sp-feature-card-header
             [title]="pipeline.name"
             [description]="pipeline.description"
-            [icon]="assetLink.linkIcon"
-            [iconColor]="assetLink.linkColor"
-            [detailsLink]="assetLink.navPaths"
+            [icon]="$safeNavigationMigration(assetLink?.linkIcon)"
+            [iconColor]="$safeNavigationMigration(assetLink?.linkColor)"
+            [detailsLink]="$safeNavigationMigration(assetLink?.navPaths)"
             (closeClick)="onClose?.()"
             (detailsClick)="navigateToPipelines()"
         >
         </sp-feature-card-header>
 
-        <sp-pipeline-preview-meta
-            [lastModifiedAt]="pipeline.createdAt"
-            [status]="pipeline.running"
-            [healthStatus]="pipeline.healthStatus"
-        >
-        </sp-pipeline-preview-meta>
+        <div class="feature-card-body">
+            <sp-overview-card-facts>
+                <div spOverviewCardFact [label]="'Status' | translate">
+                    <sp-status-label
+                        [tone]="status.tone"
+                        [label]="status.label | translate"
+                    ></sp-status-label>
+                </div>
+                <div spOverviewCardFact [label]="'Last modified' | translate">
+                    {{ formatDate(pipeline.createdAt) }}
+                </div>
+            </sp-overview-card-facts>
+        </div>
 
-        <mat-divider></mat-divider>
-
-        <div class="feature-preview-wrapper flex-col flex-1">
+        <div class="feature-preview-wrapper">
             <div class="feature-preview-scale">
                 <div class="pipeline-preview-inner">
                     <sp-pipeline-preview
@@ -50,4 +55,9 @@
             </div>
         </div>
     </div>
+} @else {
+    <sp-feature-card-placeholder
+        [failed]="failed"
+        (closeClick)="onClose?.()"
+    ></sp-feature-card-placeholder>
 }

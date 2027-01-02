@@ -20,122 +20,77 @@
     display: block;
 }
 
+/* Opaque, because the header stays in place while the card content scrolls. */
 .feature-card-header {
-    --feature-header-color: var(--feature-header-color, #3f51b5);
-
     display: flex;
-    align-items: center;
-    gap: 1.25rem;
-    padding: 1.25rem 1.5rem;
-    border-top-left-radius: 1rem;
-    border-top-right-radius: 1rem;
+    align-items: flex-start;
+    gap: var(--space-md);
     box-sizing: border-box;
-
-    height: 7rem;
-    min-height: 7rem;
-
-    background: var(--feature-header-color);
-    color: #fff;
-
-    /* IMPORTANT: allows absolutely positioned close button */
-    position: relative;
-}
-
-/* Icon wrapper */
-.feature-card-header__icon {
-    flex: 0 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-/* Circle around icon (lighter chip) */
-.feature-card-header__icon-circle {
-    width: 3rem;
-    height: 3rem;
-    border-radius: 999px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
+    padding: var(--space-lg);
     background: color-mix(
         in srgb,
-        #ffffff 75%,
-        var(--feature-header-color) 25%
+        var(--card-accent, var(--color-primary)) 8%,
+        var(--color-bg-0)
     );
-
-    mat-icon {
-        font-size: 1.75rem;
-        width: 1.75rem;
-        height: 1.75rem;
-
-        /* lightened icon color vs. header bg */
-        color: color-mix(in srgb, #ffffff 85%, var(--feature-header-color) 15%);
-    }
+    border-bottom: var(--page-border);
+    color: var(--mat-sys-on-surface);
 }
 
-/* Text + button container */
-.feature-card-header__content {
-    flex: 1 1 auto;
+.feature-card-header__icon {
     display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--radius-sm);
+    background: color-mix(
+        in srgb,
+        var(--card-accent, var(--color-primary)) 16%,
+        transparent
+    );
+    color: var(--card-accent, var(--color-primary));
+}
+
+.feature-card-header__content {
+    display: flex;
+    flex: 1;
     flex-direction: column;
     align-items: flex-start;
     min-width: 0;
+    /* Centres a single-line title on the icon. */
+    padding-top: calc((2.5rem - var(--font-size-lg) * 1.3) / 2);
 }
 
-/* Title */
-.feature-card-header__title {
-    font-size: var(--text-lg, 1.1rem);
-    font-weight: 600;
-    margin: 0 0 0.25rem;
-    max-width: 100%;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-/* Description */
+.feature-card-header__title,
 .feature-card-header__description {
-    font-size: var(--text-md, 0.9rem);
-    margin: 0;
-    opacity: 0.9;
-    max-width: 100%;
     display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
+    max-width: 100%;
+    margin: 0;
     overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
 }
 
-/* Flat button: white background, iconColor text */
-.feature-card-header__button.mat-mdc-unelevated-button {
-    margin-top: 0.75rem;
-    align-self: flex-start;
-    white-space: nowrap;
-    border-radius: 999px;
-    padding-inline: 1.25rem;
+.feature-card-header__title {
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+    line-height: 1.3;
+}
 
-    --mat-button-filled-container-color: #ffffff;
-    --mat-button-filled-label-text-color: var(--feature-header-color);
+.feature-card-header__description {
+    margin-top: var(--space-2xs);
+    color: var(--mat-sys-on-surface-variant);
+    font-size: var(--font-size-sm);
+    line-height: 1.4;
+}
+
+.feature-card-header__button {
+    margin-top: var(--space-md);
 }
 
 .feature-card-header__close {
-    position: absolute;
-    top: 0.5rem;
-    right: 0.5rem;
-
-    /* icon color (slightly lightened) */
-    color: color-mix(
-        in srgb,
-        #ffffff 80%,
-        var(--feature-header-color) 20%
-    ) !important;
-
-    mat-icon {
-        font-size: 1.5rem;
-    }
-}
-
-.feature-card-header__close:hover {
-    background: color-mix(in srgb, #000000 6%, var(--feature-header-color) 94%);
-    border-radius: 999px;
+    flex-shrink: 0;
+    margin-inline-end: calc(var(--space-sm) * -1);
 }

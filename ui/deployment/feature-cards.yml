@@ -37,3 +37,7 @@
   componentPath: './connect/components/connect-feature-card/connect-feature-card.component'
   componentName: ConnectFeatureCardComponent
   moduleName: spConnect
+- id: data-stream
+  componentPath: './connect/components/data-stream-feature-card/data-stream-feature-card.component'
+  componentName: DataStreamFeatureCardComponent
+  moduleName: spConnect

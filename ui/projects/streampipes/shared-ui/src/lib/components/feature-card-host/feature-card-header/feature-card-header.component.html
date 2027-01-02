@@ -16,36 +16,46 @@
 ~
 -->
 
-<div class="feature-card-header" [style.--feature-header-color]="iconColor">
+<header class="feature-card-header" [style.--card-accent]="iconColor">
     @if (icon) {
         <div class="feature-card-header__icon">
-            <div class="feature-card-header__icon-circle">
-                <mat-icon [style.color]="iconColor">{{ icon }}</mat-icon>
-            </div>
+            <mat-icon aria-hidden="true">{{ icon }}</mat-icon>
         </div>
     }
 
     <div class="feature-card-header__content">
-        <h2 class="feature-card-header__title">{{ title }}</h2>
-        <p class="feature-card-header__description">{{ description }}</p>
-
+        <h2 class="feature-card-header__title" [matTooltip]="title">
+            {{ title }}
+        </h2>
+        @if (description) {
+            <p
+                class="feature-card-header__description"
+                [matTooltip]="description"
+            >
+                {{ description }}
+            </p>
+        }
         @if (detailsLink?.length) {
             <button
                 mat-flat-button
-                class="feature-card-header__button"
+                type="button"
+                class="btn-secondary feature-card-header__button"
+                data-cy="feature-card-show-details"
                 (click)="detailsClick.emit()"
             >
-                More details
+                {{ 'Show details' | translate }}
             </button>
         }
     </div>
 
     <button
         mat-icon-button
+        type="button"
         class="feature-card-header__close"
-        aria-label="Close dialog"
+        data-cy="feature-card-close"
+        [attr.aria-label]="'Close' | translate"
         (click)="closeClick.emit()"
     >
         <mat-icon>close</mat-icon>
     </button>
-</div>
+</header>

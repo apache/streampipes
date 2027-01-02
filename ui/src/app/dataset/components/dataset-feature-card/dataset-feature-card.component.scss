@@ -21,12 +21,6 @@
     height: 100%;
 }
 
-.dataset-preview-inner {
-    overflow-y: auto;
-    min-height: 0;
-    padding: 0.25rem;
-}
-
 .dataset-preview-table {
     gap: 0.25rem;
 }
@@ -68,7 +62,6 @@
     opacity: 0.78;
     line-height: 1.2;
     word-break: break-word;
-    text-transform: capitalize;
     letter-spacing: 0.03em;
 }
 
@@ -85,14 +78,6 @@
 
 .dataset-preview-empty {
     display: block;
-    padding: 0.5rem;
-}
-
-.meta-card {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 auto;
-    min-height: 0;
 }
 
 @media (max-width: 720px) {

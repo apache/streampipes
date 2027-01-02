@@ -16,27 +16,39 @@
  *
  */
 
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
-import { FeatureCardMetaSectionComponent } from '../feature-card-meta-section/feature-card-meta-section.component';
-import { MatIcon } from '@angular/material/icon';
-import { DatePipe } from '@angular/common';
+import {
+    ChangeDetectionStrategy,
+    Component,
+    inject,
+    Input,
+} from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { DateFormatService } from '../../../services/date-format.service';
+import {
+    SpOverviewCardFactComponent,
+    SpOverviewCardFactsComponent,
+} from '../../overview-card/overview-card-facts.component';
 
 @Component({
     selector: 'sp-feature-card-meta-creation',
     templateUrl: './feature-card-meta-creation.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
-        FeatureCardMetaSectionComponent,
-        MatIcon,
-        DatePipe,
+        SpOverviewCardFactComponent,
+        SpOverviewCardFactsComponent,
         TranslatePipe,
     ],
 })
 export class FeatureCardMetaCreationComponent {
+    private dateFormatService = inject(DateFormatService);
+
     @Input()
     creationTimestamp: number;
 
     @Input()
     lastModifiedTimestamp: number;
+
+    formatDate(timestamp?: number): string {
+        return this.dateFormatService.formatDate(timestamp);
+    }
 }

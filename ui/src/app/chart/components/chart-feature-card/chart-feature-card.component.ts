@@ -35,10 +35,11 @@ import { forkJoin } from 'rxjs';
 import {
     FeatureCardHeaderComponent,
     FeatureCardMetaCreationComponent,
-    FeatureCardMetaSectionComponent,
+    FeatureCardPlaceholderComponent,
+    SpOverviewCardFactComponent,
+    SpOverviewCardFactsComponent,
 } from '@streampipes/shared-ui';
 import { ChartSharedService } from '../../../chart-shared/services/chart-shared.service';
-import { MatIcon } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ChartRegistry } from '../../../chart-shared/registry/chart-registry.service';
 import { Router } from '@angular/router';
@@ -48,11 +49,12 @@ import { ChartContainerComponent } from '../../../chart-shared/components/chart-
     selector: 'sp-chart-feature-card',
     templateUrl: './chart-feature-card.component.html',
     imports: [
-        MatIcon,
         TranslatePipe,
         FeatureCardHeaderComponent,
         FeatureCardMetaCreationComponent,
-        FeatureCardMetaSectionComponent,
+        FeatureCardPlaceholderComponent,
+        SpOverviewCardFactComponent,
+        SpOverviewCardFactsComponent,
         ChartContainerComponent,
     ],
     changeDetection: ChangeDetectionStrategy.Eager,
@@ -67,6 +69,7 @@ export class ChartFeatureCardComponent implements OnInit {
     chart: DataExplorerWidgetModel;
     assetLinkType: AssetLinkType;
     timeSettings: TimeSettings;
+    failed = false;
 
     private chartService = inject(ChartService);
     private genericStorageService = inject(GenericStorageService);
@@ -84,15 +87,18 @@ export class ChartFeatureCardComponent implements OnInit {
             this.genericStorageService.getAllDocuments(
                 AssetConstants.ASSET_LINK_TYPES_DOC_NAME,
             ),
-        ]).subscribe(res => {
-            this.chart = res[0];
-            this.assetLinkType = res[1].find(a => a.linkType === 'chart');
-            this.timeSettings = this.chartSharedService.makeChartTimeSettings(
-                this.chart,
-            );
-            this.chartType = this.chartRegistryService.getChartTemplate(
-                this.chart.widgetType,
-            ).label;
+        ]).subscribe({
+            next: res => {
+                this.chart = res[0];
+                this.assetLinkType = res[1].find(a => a.linkType === 'chart');
+                this.timeSettings =
+                    this.chartSharedService.makeChartTimeSettings(this.chart);
+                this.chartType =
+                    this.chartRegistryService.getChartTemplate(
+                        this.chart.widgetType,
+                    )?.label ?? this.chartType;
+            },
+            error: () => (this.failed = true),
         });
     }
 

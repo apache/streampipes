@@ -16,71 +16,70 @@
  *
  */
 
+/* The card is one scroll container: on short screens, the content scrolls below
+   the header instead of squeezing the preview. */
 .feature-card-outer {
-    height: 100%;
-    min-height: 0;
     display: flex;
     flex-direction: column;
+    height: 100%;
+    overflow-y: auto;
 }
 
-.feature-card-meta-card {
-    padding: 1.25rem;
-    box-shadow: none;
-    color: var(--color-default-text);
+.feature-card-outer > sp-feature-card-header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    flex: none;
+}
+
+.feature-card-body {
     display: flex;
+    flex: none;
     flex-direction: column;
-    gap: 1.25rem;
+    gap: var(--space-md);
+    padding: var(--space-lg);
+    overflow-wrap: anywhere;
 }
 
 .feature-card-meta-section {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: var(--space-sm);
 }
 
 .feature-card-meta-section__label {
-    font-size: var(--text-xs, 0.75rem);
-    font-weight: 600;
-    text-transform: uppercase;
-    opacity: 0.7;
-    margin-bottom: 0.25rem;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
 }
 
-.feature-card-meta-icon {
-    font-size: 1.2rem !important;
-    width: 1.2rem !important;
-    height: 1.2rem !important;
-    opacity: 0.75;
-}
-
-.feature-card-meta-field-label {
-    font-size: var(--text-xs, 0.75rem);
-    opacity: 0.8;
-}
-
-.feature-card-meta-field-value {
-    font-size: var(--text-sm, 0.85rem);
-    font-weight: 500;
-}
-
-.feature-card-meta-box {
-    padding: 0.5rem 0.75rem;
-    border-radius: 0.5rem;
-    background: var(--color-bg-1);
-}
-
+/* Takes the remaining height, so that a preview never leaves a gap above it. */
 .feature-preview-wrapper {
-    flex: 1 1 auto;
-    min-height: 0;
     display: flex;
-    margin: var(--space-md);
+    flex: 1 0 auto;
+    flex-direction: column;
+    min-height: 16rem;
+    padding: 0 var(--space-lg) var(--space-lg);
 }
 
 .feature-preview-scale {
     position: relative;
     flex: 1 1 auto;
-    min-height: 0;
-    border: 1px solid var(--color-bg-3);
-    border-radius: 10px;
+    border: var(--page-border);
+    border-radius: var(--radius-sm);
     overflow: hidden;
+}
+
+.feature-live-preview {
+    border: var(--page-border);
+    border-radius: var(--radius-sm);
+    overflow-x: auto;
+}
+
+.feature-live-preview > sp-pipeline-element-runtime-info {
+    display: block;
+}
+
+.feature-live-preview__empty {
+    display: block;
+    padding: var(--space-md);
 }

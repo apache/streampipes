@@ -24,7 +24,6 @@ import {
     ChangeDetectionStrategy,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { MatIcon } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 import { forkJoin } from 'rxjs';
 import {
@@ -40,8 +39,11 @@ import {
     DateFormatService,
     FeatureCardHeaderComponent,
     FeatureCardMetaSectionComponent,
+    FeatureCardPlaceholderComponent,
     PipelineElementRuntimeInfoComponent,
-    SpLabelComponent,
+    SpOverviewCardFactComponent,
+    SpOverviewCardFactsComponent,
+    SpStatusLabelComponent,
 } from '@streampipes/shared-ui';
 
 @Component({
@@ -50,12 +52,14 @@ import {
     styleUrls: ['./connect-feature-card.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
-        MatIcon,
         TranslatePipe,
         FeatureCardHeaderComponent,
         FeatureCardMetaSectionComponent,
-        SpLabelComponent,
+        FeatureCardPlaceholderComponent,
         PipelineElementRuntimeInfoComponent,
+        SpOverviewCardFactComponent,
+        SpOverviewCardFactsComponent,
+        SpStatusLabelComponent,
     ],
 })
 export class ConnectFeatureCardComponent implements OnInit {
@@ -68,6 +72,7 @@ export class ConnectFeatureCardComponent implements OnInit {
     adapter: AdapterDescription;
     assetLinkType: AssetLinkType;
     streamDescription: SpDataStream;
+    failed = false;
 
     private adapterService = inject(AdapterService);
     private genericStorageService = inject(GenericStorageService);
@@ -81,21 +86,24 @@ export class ConnectFeatureCardComponent implements OnInit {
             this.genericStorageService.getAllDocuments(
                 AssetConstants.ASSET_LINK_TYPES_DOC_NAME,
             ),
-        ]).subscribe(([adapter, assetLinkTypes]) => {
-            this.adapter = adapter;
-            this.assetLinkType = assetLinkTypes.find(
-                link => link.linkType === 'adapter',
-            );
+        ]).subscribe({
+            next: ([adapter, assetLinkTypes]) => {
+                this.adapter = adapter;
+                this.assetLinkType = assetLinkTypes.find(
+                    link => link.linkType === 'adapter',
+                );
 
-            if (adapter?.correspondingDataStreamElementId) {
-                this.pipelineElementService
-                    .getDataStreamByElementId(
-                        adapter.correspondingDataStreamElementId,
-                    )
-                    .subscribe(stream => {
-                        this.streamDescription = stream;
-                    });
-            }
+                if (adapter?.correspondingDataStreamElementId) {
+                    this.pipelineElementService
+                        .getDataStreamByElementId(
+                            adapter.correspondingDataStreamElementId,
+                        )
+                        .subscribe(stream => {
+                            this.streamDescription = stream;
+                        });
+                }
+            },
+            error: () => (this.failed = true),
         });
     }
 
@@ -116,14 +124,6 @@ export class ConnectFeatureCardComponent implements OnInit {
             this.adapter?.correspondingDataStreamElementId ||
             '–'
         );
-    }
-
-    getStatusLabel(): string {
-        return this.adapter?.running ? 'Running' : 'Stopped';
-    }
-
-    getStatusTone(): 'success' | 'error' {
-        return this.adapter?.running ? 'success' : 'error';
     }
 
     navigateToAdapter(): void {

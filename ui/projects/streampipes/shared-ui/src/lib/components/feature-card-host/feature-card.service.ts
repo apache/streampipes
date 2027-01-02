@@ -44,7 +44,7 @@ export class FeatureCardService {
             this.dialogService.open(FeatureCardHostComponent, {
                 panelType: PanelType.CARD,
                 title: '',
-                width: '400px',
+                width: '28rem',
                 data: {
                     card,
                     resourceId,

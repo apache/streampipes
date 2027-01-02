@@ -17,19 +17,19 @@
 -->
 
 @if (dashboard) {
-    <div class="feature-card-outer flex-col flex-fill">
+    <div class="feature-card-outer">
         <sp-feature-card-header
             [title]="dashboard.name"
             [description]="dashboard.description"
-            [icon]="assetLinkType.linkIcon"
-            [iconColor]="assetLinkType.linkColor"
-            [detailsLink]="assetLinkType.navPaths"
+            [icon]="$safeNavigationMigration(assetLinkType?.linkIcon)"
+            [iconColor]="$safeNavigationMigration(assetLinkType?.linkColor)"
+            [detailsLink]="$safeNavigationMigration(assetLinkType?.navPaths)"
             (closeClick)="onClose?.()"
             (detailsClick)="navigateToDashboard()"
         >
         </sp-feature-card-header>
 
-        <div class="feature-card-meta-card">
+        <div class="feature-card-body">
             <sp-feature-card-meta-creation
                 [creationTimestamp]="
                     $safeNavigationMigration(
@@ -45,10 +45,7 @@
             </sp-feature-card-meta-creation>
         </div>
 
-        <mat-divider></mat-divider>
-        <span class="flex-1"></span>
-
-        <div class="feature-preview-wrapper flex-col flex-1">
+        <div class="feature-preview-wrapper">
             <div class="feature-preview-scale">
                 <div class="dashboard-preview-inner">
                     <sp-dashboard-grid-view
@@ -64,4 +61,9 @@
             </div>
         </div>
     </div>
+} @else {
+    <sp-feature-card-placeholder
+        [failed]="failed"
+        (closeClick)="onClose?.()"
+    ></sp-feature-card-placeholder>
 }

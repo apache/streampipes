@@ -33,9 +33,19 @@ import {
     PipelineService,
 } from '@streampipes/platform-services';
 import { forkJoin } from 'rxjs';
-import { FeatureCardHeaderComponent } from '@streampipes/shared-ui';
-import { PipelinePreviewMetaComponent } from './pipeline-preview-meta/pipeline-preview-meta.component';
-import { MatDivider } from '@angular/material/list';
+import {
+    DateFormatService,
+    FeatureCardHeaderComponent,
+    FeatureCardPlaceholderComponent,
+    SpOverviewCardFactComponent,
+    SpOverviewCardFactsComponent,
+    SpStatusLabelComponent,
+} from '@streampipes/shared-ui';
+import { TranslatePipe } from '@ngx-translate/core';
+import {
+    getPipelineStatus,
+    PipelineStatus,
+} from '../pipeline-overview/pipeline-status';
 import { Router } from '@angular/router';
 import { PipelinePreviewComponent } from '../../../pipeline-details/components/preview/pipeline-preview.component';
 
@@ -45,10 +55,13 @@ import { PipelinePreviewComponent } from '../../../pipeline-details/components/p
     styleUrls: ['./pipeline-feature-card.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
-        PipelinePreviewMetaComponent,
-        MatDivider,
         FeatureCardHeaderComponent,
+        FeatureCardPlaceholderComponent,
         PipelinePreviewComponent,
+        SpOverviewCardFactComponent,
+        SpOverviewCardFactsComponent,
+        SpStatusLabelComponent,
+        TranslatePipe,
     ],
 })
 export class PipelineFeatureCardComponent implements OnInit {
@@ -60,10 +73,13 @@ export class PipelineFeatureCardComponent implements OnInit {
     pipeline: Pipeline;
     pipelineCanvasMetadata: PipelineCanvasMetadata;
     assetLink: AssetLinkType;
+    status: PipelineStatus;
+    failed = false;
 
     private pipelineService = inject(PipelineService);
     private pipelineCanvasService = inject(PipelineCanvasMetadataService);
     private genericStorageService = inject(GenericStorageService);
+    private dateFormatService = inject(DateFormatService);
     private router = inject(Router);
 
     ngOnInit() {
@@ -75,13 +91,21 @@ export class PipelineFeatureCardComponent implements OnInit {
             this.genericStorageService.getAllDocuments(
                 AssetConstants.ASSET_LINK_TYPES_DOC_NAME,
             ),
-        ]).subscribe(p => {
-            this.pipeline = p[0];
-            this.pipelineCanvasMetadata = p[1]
-                ? p[1]
-                : new PipelineCanvasMetadata();
-            this.assetLink = p[2].find(a => a.linkType === 'pipeline');
+        ]).subscribe({
+            next: p => {
+                this.pipeline = p[0];
+                this.status = getPipelineStatus(this.pipeline);
+                this.pipelineCanvasMetadata = p[1]
+                    ? p[1]
+                    : new PipelineCanvasMetadata();
+                this.assetLink = p[2].find(a => a.linkType === 'pipeline');
+            },
+            error: () => (this.failed = true),
         });
+    }
+
+    formatDate(timestamp?: number): string {
+        return this.dateFormatService.formatDate(timestamp);
     }
 
     navigateToPipelines(): void {
