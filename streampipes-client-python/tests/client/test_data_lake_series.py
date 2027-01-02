@@ -124,6 +124,35 @@ class TestDataLakeSeries(TestCase):
 
     @patch("streampipes.client.client.Session", autospec=True)
     @patch("streampipes.client.client.StreamPipesClient._get_server_version", autospec=True)
+    def test_get_with_special_characters_in_name(self, server_version: MagicMock, http_session: MagicMock):
+        server_version.return_value = {"backendVersion": "0.x.y"}
+        http_session_mock = MagicMock()
+        http_session_mock.get.return_value.json.return_value = {
+            "total": 1,
+            "headers": self.headers,
+            "spQueryStatus": "OK",
+            "allDataSeries": [self.data_series],
+            "sourceIndex": 0,
+            "forId": None,
+            "lastTimestamp": 1717936808802,
+        }
+        http_session.return_value = http_session_mock
+        client = StreamPipesClient(
+            client_config=StreamPipesClientConfig(
+                credential_provider=StreamPipesApiKeyCredentials(username="user", api_key="key"),
+                host_address="localhost",
+            )
+        )
+
+        client.datasetApi.get(identifier="Line#2")
+
+        self.assertEqual(
+            [call(url="https://localhost:80/streampipes-backend/api/v4/datalake/measurements/Line%232?limit=1000")],
+            http_session_mock.get.call_args_list,
+        )
+
+    @patch("streampipes.client.client.Session", autospec=True)
+    @patch("streampipes.client.client.StreamPipesClient._get_server_version", autospec=True)
     def test_group_by_to_pandas(self, server_version: MagicMock, http_session: MagicMock):
 
         server_version.return_value = {"backendVersion": "0.x.y"}

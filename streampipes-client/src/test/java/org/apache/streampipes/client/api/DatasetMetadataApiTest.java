@@ -61,6 +61,7 @@ class DatasetMetadataApiTest {
       writeJson(exchange, status, status == 200 ? json : "{}");
     });
     server.createContext(BASE_PATH + "/byName/temperature", exchange -> writeJson(exchange, 200, json));
+    server.createContext(BASE_PATH + "/byName/Line#2", exchange -> writeJson(exchange, 200, json));
     server.createContext(BASE_PATH + "/byName/missing", exchange -> writeJson(exchange, 404, "{}"));
     server.createContext(BASE_PATH + "/byName/forbidden", exchange -> writeJson(exchange, 403, "{}"));
     server.createContext(BASE_PATH + "/byName/broken", exchange -> writeJson(exchange, 500, "{}"));
@@ -75,6 +76,14 @@ class DatasetMetadataApiTest {
   @Test
   void getByDatasetNameReturnsMetadata() {
     Optional<DatasetMetadata> metadata = client().datasetMetadataApi().getByDatasetName("temperature");
+
+    assertTrue(metadata.isPresent());
+    assertEquals("measure-id", metadata.get().getElementId());
+  }
+
+  @Test
+  void getByDatasetNameWithSpecialCharactersReturnsMetadata() {
+    Optional<DatasetMetadata> metadata = client().datasetMetadataApi().getByDatasetName("Line#2");
 
     assertTrue(metadata.isPresent());
     assertEquals("measure-id", metadata.get().getElementId());

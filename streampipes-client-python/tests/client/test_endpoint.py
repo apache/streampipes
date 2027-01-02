@@ -26,7 +26,11 @@ from requests import HTTPError
 from streampipes.client import StreamPipesClient
 from streampipes.client.config import StreamPipesClientConfig
 from streampipes.client.credential_provider import StreamPipesApiKeyCredentials
-from streampipes.endpoint.endpoint import MessagingEndpoint, _error_code_to_message
+from streampipes.endpoint.endpoint import (
+    MessagingEndpoint,
+    _error_code_to_message,
+    escape_path_segment,
+)
 from streampipes.endpoint.exceptions import MessagingEndpointNotConfiguredError
 from streampipes.functions.broker import NatsConsumer
 from streampipes.model.container.resource_container import (
@@ -471,3 +475,10 @@ class TestMessagingEndpoint(TestCase):
 
         with self.assertRaises(MessagingEndpointNotConfiguredError):
             demo_endpoint.broker
+
+
+class TestEscapePathSegment(TestCase):
+    def test_escape_path_segment(self):
+        for value, expected in [("Line#2", "Line%232"), ("Line 2", "Line%202")]:
+            with self.subTest(value=value):
+                self.assertEqual(expected, escape_path_segment(value))

@@ -80,7 +80,7 @@ func (d *Dataset) DeleteAllDatasets() error {
 // GetSingleDatasetMetadata retrieves the metadata of a specific dataset by its element id.
 func (d *Dataset) GetSingleDatasetMetadata(elementId string) (data_lake.DatasetMetadata, error) {
 
-	endPointUrl := util.NewStreamPipesApiPath(d.config.Url, datasetMetadataPath, []string{elementId})
+	endPointUrl := util.NewStreamPipesApiPath(d.config.Url, datasetMetadataPath, []string{util.EscapePathSegment(elementId)})
 	log.Printf("Get data from: %s", endPointUrl)
 
 	body, err := d.readBody("GET", endPointUrl)
@@ -100,7 +100,7 @@ func (d *Dataset) GetSingleDatasetMetadata(elementId string) (data_lake.DatasetM
 // DeleteSingleDatasetMetadata deletes the metadata of a specific dataset by its element id.
 func (d *Dataset) DeleteSingleDatasetMetadata(elementId string) error {
 
-	endPointUrl := util.NewStreamPipesApiPath(d.config.Url, datasetMetadataPath, []string{elementId})
+	endPointUrl := util.NewStreamPipesApiPath(d.config.Url, datasetMetadataPath, []string{util.EscapePathSegment(elementId)})
 	log.Printf("Delete data from: %s", endPointUrl)
 
 	return d.executeWithoutBody("DELETE", endPointUrl)
@@ -112,7 +112,7 @@ func (d *Dataset) DeleteSingleDatasetMetadata(elementId string) error {
 // A dataset that has been renamed is no longer reachable by its old name.
 func (d *Dataset) GetSingleDataSeries(datasetId string) (*data_lake.DataSeries, error) {
 
-	endPointUrl := util.NewStreamPipesApiPath(d.config.Url, datasetDataPath, []string{datasetId})
+	endPointUrl := util.NewStreamPipesApiPath(d.config.Url, datasetDataPath, []string{util.EscapePathSegment(datasetId)})
 	log.Printf("Get data from: %s", endPointUrl)
 
 	body, err := d.readBody("GET", endPointUrl)
@@ -134,7 +134,7 @@ func (d *Dataset) GetSingleDataSeries(datasetId string) (*data_lake.DataSeries, 
 // A dataset that has been renamed is no longer reachable by its old name.
 func (d *Dataset) ClearDatasetData(datasetId string) error {
 
-	endPointUrl := util.NewStreamPipesApiPath(d.config.Url, datasetDataPath, []string{datasetId})
+	endPointUrl := util.NewStreamPipesApiPath(d.config.Url, datasetDataPath, []string{util.EscapePathSegment(datasetId)})
 	log.Printf("Clear data from: %s", endPointUrl)
 
 	if err := d.executeWithoutBody("DELETE", endPointUrl); err != nil {
@@ -150,7 +150,7 @@ func (d *Dataset) ClearDatasetData(datasetId string) error {
 // A dataset that has been renamed is no longer reachable by its old name.
 func (d *Dataset) DeleteDataset(datasetId string) error {
 
-	endPointUrl := util.NewStreamPipesApiPath(d.config.Url, datasetDataPath, []string{datasetId, "drop"})
+	endPointUrl := util.NewStreamPipesApiPath(d.config.Url, datasetDataPath, []string{util.EscapePathSegment(datasetId), "drop"})
 	log.Printf("Delete data from: %s", endPointUrl)
 
 	if err := d.executeWithoutBody("DELETE", endPointUrl); err != nil {

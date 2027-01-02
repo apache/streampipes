@@ -57,6 +57,14 @@ public class StreamPipesApiPath {
     return this;
   }
 
+  /**
+   * Adds a value such as a dataset name as a single percent-encoded path segment, so that characters like '#', '?'
+   * or '%' stay part of the value.
+   */
+  public StreamPipesApiPath addPathSegment(String value) {
+    return addToPath(applyEncoding(value).replace("+", "%20"));
+  }
+
   public StreamPipesApiPath withQueryParameters(Map<String, String> queryParameters) {
     this.queryParameters.putAll(queryParameters);
     return this;

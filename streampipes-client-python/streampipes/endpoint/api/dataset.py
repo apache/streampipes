@@ -38,7 +38,7 @@ from pydantic import (
     field_validator,
 )
 
-from streampipes.endpoint.endpoint import APIEndpoint
+from streampipes.endpoint.endpoint import APIEndpoint, escape_path_segment
 from streampipes.model.container import Datasets
 from streampipes.model.container.resource_container import ResourceContainer
 from streampipes.model.query import (
@@ -475,7 +475,7 @@ class DatasetEndpoint(APIEndpoint):
         """
 
         # build base URL for resource
-        url = f"{self.build_url()}/{identifier}"
+        url = f"{self.build_url()}/{escape_path_segment(identifier)}"
 
         # extend base URL by query parameters
         measurement_get_config = self._validate_query_params(query_params=kwargs)
@@ -533,7 +533,7 @@ class DatasetEndpoint(APIEndpoint):
             query_result = QueryResult.from_pandas(chunk)
             self._make_request(
                 request_method=self._parent_client.request_session.post,
-                url=f"{self.build_url()}/{identifier}",
+                url=f"{self.build_url()}/{escape_path_segment(identifier)}",
                 params={"ignoreSchemaMismatch": ignore_schema_mismatch},
                 data=dumps(query_result.to_dict(use_source_names=True)),
                 headers={"Content-type": "application/json"},

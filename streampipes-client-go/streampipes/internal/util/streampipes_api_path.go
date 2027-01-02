@@ -18,6 +18,7 @@
 package util
 
 import (
+	"net/url"
 	"strings"
 )
 
@@ -36,4 +37,10 @@ func join(path []string) string {
 	}
 	url := strings.Join(path, "/")
 	return url
+}
+
+// EscapePathSegment percent-encodes a value such as a dataset name as a single URL path segment, so that
+// characters like '#', '?' or '%' stay part of the value.
+func EscapePathSegment(identifier string) string {
+	return url.PathEscape(identifier)
 }

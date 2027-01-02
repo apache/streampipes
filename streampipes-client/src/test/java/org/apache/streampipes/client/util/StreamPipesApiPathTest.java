@@ -82,4 +82,21 @@ public class StreamPipesApiPathTest {
     Assertions.assertEquals(baseRoute + "?one=%5Bv1%5D", result);
   }
 
+  @Test
+  public void testAddPathSegmentEncodesUrlDelimiters() {
+    var result = StreamPipesApiPath.fromStreamPipesBasePath()
+        .addPathSegment("Line#2")
+        .toString();
+
+    Assertions.assertEquals("streampipes-backend/Line%232", result);
+  }
+
+  @Test
+  public void testAddPathSegmentEncodesSpaces() {
+    var result = StreamPipesApiPath.fromStreamPipesBasePath()
+        .addPathSegment("Line 2")
+        .toString();
+
+    Assertions.assertEquals("streampipes-backend/Line%202", result);
+  }
 }
