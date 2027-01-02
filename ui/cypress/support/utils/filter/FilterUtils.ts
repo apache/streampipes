@@ -16,87 +16,55 @@
  *
  */
 
-import { FilterBtns } from './FilterBtns';
+import { AssetFilterFacet, FilterBtns } from './FilterBtns';
 
+/** Filters overview tables by asset context. Selections apply immediately. */
 export class FilterUtils {
-    private static openFilterMenu() {
-        FilterBtns.filterBtn().should('be.enabled').click();
-        FilterBtns.applyFiltersBtn().should('be.visible');
-    }
-
-    private static closeDropdownAndApplyFilters() {
-        cy.get('body').type('{esc}');
-        FilterBtns.applyFiltersBtn()
-            .should('be.visible')
-            .and('be.enabled')
-            .click();
-    }
-
     public static clearFilter() {
-        this.openFilterMenu();
-        FilterBtns.resetFiltersBtn().click();
-    }
-
-    public static selectAssetFilter(name: string) {
-        cy.dataCy(`asset-option-${name}`).click();
-    }
-
-    public static selectSiteFilter(name: string) {
-        cy.dataCy(`site-option-${name}`).click();
-    }
-
-    public static selectLabelFilter(name: string) {
-        cy.dataCy(`label-option-${name}`).click();
-    }
-
-    public static selectTypeFilter(name: string) {
-        cy.dataCy(`type-option-${name}`).click();
+        this.openFilterPanel();
+        FilterBtns.resetFilterBtn().click();
+        this.closeFilterPanel();
     }
 
     public static filterAssets(assetNames: string[]) {
-        this.openFilterMenu();
-        FilterBtns.filtersDeselectAssets().click();
-        FilterBtns.filtersAssetSelect().click();
-        assetNames.forEach(assetName => {
-            this.selectAssetFilter(assetName);
-        });
-
-        this.closeDropdownAndApplyFilters();
+        this.selectByLabel('asset', assetNames);
     }
 
     public static filterSites(siteNames: string[]) {
-        this.openFilterMenu();
-        FilterBtns.filtersDeselectSites().click();
-        FilterBtns.filtersSitesSelect().click();
-
-        siteNames.forEach(siteName => {
-            this.selectSiteFilter(siteName);
-        });
-
-        this.closeDropdownAndApplyFilters();
+        this.selectByLabel('site', siteNames);
     }
 
-    public static filterLabels(siteNames: string[]) {
-        this.openFilterMenu();
-        FilterBtns.filtersDeselectLabels().click();
-        FilterBtns.filtersLabelsSelect().click();
-
-        siteNames.forEach(siteName => {
-            this.selectLabelFilter(siteName);
-        });
-
-        this.closeDropdownAndApplyFilters();
+    public static filterLabels(labelNames: string[]) {
+        this.selectByLabel('label', labelNames);
     }
 
-    public static filterTypes(typeNames: string[]) {
-        this.openFilterMenu();
-        FilterBtns.filtersDeselectTypes().click();
-        FilterBtns.filtersTypesSelect().click();
+    /** Expects ISA-95 type IDs such as `WORK_CELL`, not their display names. */
+    public static filterTypes(typeIds: string[]) {
+        this.openFacet('type');
+        typeIds.forEach(id => FilterBtns.optionCheckbox(id).check());
+        this.closeFilterPanel();
+    }
 
-        typeNames.forEach(siteName => {
-            this.selectTypeFilter(siteName);
-        });
+    private static selectByLabel(facet: AssetFilterFacet, labels: string[]) {
+        this.openFacet(facet);
+        labels.forEach(label =>
+            FilterBtns.optionCheckboxByLabel(label).check(),
+        );
+        this.closeFilterPanel();
+    }
 
-        this.closeDropdownAndApplyFilters();
+    private static openFacet(facet: AssetFilterFacet) {
+        this.openFilterPanel();
+        FilterBtns.facetBtn(facet).click();
+    }
+
+    private static openFilterPanel() {
+        FilterBtns.assetContextFilterBtn().click();
+        FilterBtns.filterPanel().should('be.visible');
+    }
+
+    private static closeFilterPanel() {
+        FilterBtns.closeFilterPanelBtn().click();
+        FilterBtns.filterPanel().should('not.exist');
     }
 }

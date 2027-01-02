@@ -17,47 +17,47 @@
  */
 
 export class FilterBtns {
-    public static filterBtn() {
-        return cy.dataCy('filter-button', { timeout: 10000 });
+    /**
+     * Filter button in the header of the asset context column. The column is
+     * called `location` in the asset overview and `assetContext` elsewhere.
+     */
+    public static assetContextFilterBtn() {
+        return cy.get(
+            '[data-cy=sp-table-column-filter-assetContext], [data-cy=sp-table-column-filter-location]',
+            { timeout: 10000 },
+        );
     }
 
-    public static resetFiltersBtn() {
-        return cy.dataCy('reset-filters-btn', { timeout: 10000 });
+    public static filterPanel() {
+        return cy.dataCy('sp-table-column-filter-panel');
     }
 
-    public static filtersDeselectAssets() {
-        return cy.dataCy('filters-deselect-Assets', { timeout: 10000 });
+    public static resetFilterBtn() {
+        return cy.dataCy('sp-table-column-filter-clear');
     }
 
-    public static filtersAssetSelect() {
-        return cy.dataCy('filters-asset-select', { timeout: 10000 });
+    public static closeFilterPanelBtn() {
+        return cy.dataCy('sp-table-column-filter-done');
     }
 
-    public static filtersDeselectSites() {
-        return cy.dataCy('filters-deselect-Sites', { timeout: 10000 });
+    public static facetBtn(facet: AssetFilterFacet) {
+        return cy.dataCy(`sp-filter-facet-${facet}`, { timeout: 10000 });
     }
 
-    public static filtersSitesSelect() {
-        return cy.dataCy('filters-sites-select', { timeout: 10000 });
+    public static optionCheckbox(id: string) {
+        return cy
+            .dataCy(`sp-table-column-filter-option-${id}`)
+            .find('input[type="checkbox"]');
     }
 
-    public static filtersDeselectLabels() {
-        return cy.dataCy('filters-deselect-Labels', { timeout: 10000 });
-    }
-
-    public static filtersLabelsSelect() {
-        return cy.dataCy('filters-labels-select', { timeout: 10000 });
-    }
-
-    public static filtersDeselectTypes() {
-        return cy.dataCy('filters-deselect-Type', { timeout: 10000 });
-    }
-
-    public static filtersTypesSelect() {
-        return cy.dataCy('filters-types-select', { timeout: 10000 });
-    }
-
-    public static applyFiltersBtn() {
-        return cy.dataCy('apply-filters-btn', { timeout: 10000 });
+    /** Matches the whole label, as option IDs are generated for most facets. */
+    public static optionCheckboxByLabel(label: string) {
+        return cy
+            .dataCy('sp-table-column-filter-option-', {}, true)
+            .find('span')
+            .filter((_, element) => element.textContent.trim() === label)
+            .siblings('input[type="checkbox"]');
     }
 }
+
+export type AssetFilterFacet = 'site' | 'area' | 'asset' | 'type' | 'label';
