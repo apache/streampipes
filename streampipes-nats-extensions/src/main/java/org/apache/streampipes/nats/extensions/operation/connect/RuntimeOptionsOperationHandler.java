@@ -18,22 +18,17 @@
 
 package org.apache.streampipes.nats.extensions.operation.connect;
 
-import org.apache.streampipes.commons.exceptions.SpConfigurationException;
-import org.apache.streampipes.commons.exceptions.SpRuntimeException;
 import org.apache.streampipes.extensions.management.connect.RuntimeResolvableManagement;
-import org.apache.streampipes.model.extensions.transport.ExtensionServiceBrokerErrorEnvelope;
 import org.apache.streampipes.model.extensions.transport.ExtensionServiceBrokerOperations;
 import org.apache.streampipes.model.extensions.transport.ExtensionServiceBrokerRequestEnvelope;
 import org.apache.streampipes.model.extensions.transport.ExtensionServiceBrokerResponseEnvelope;
-import org.apache.streampipes.model.runtime.RuntimeOptionsRequest;
 import org.apache.streampipes.nats.extensions.ExtensionBrokerOperationHandler;
 import org.apache.streampipes.nats.extensions.ExtensionBrokerRequestContext;
 import org.apache.streampipes.nats.extensions.operation.ExtensionBrokerResponseFactory;
 import org.apache.streampipes.nats.extensions.operation.ExtensionBrokerTopicParser;
+import org.apache.streampipes.nats.extensions.operation.RuntimeOptionsRequestSupport;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-
-import java.io.IOException;
 
 public class RuntimeOptionsOperationHandler implements ExtensionBrokerOperationHandler {
 
@@ -84,32 +79,9 @@ public class RuntimeOptionsOperationHandler implements ExtensionBrokerOperationH
       );
     }
 
-    RuntimeOptionsRequest runtimeOptionsRequest;
-    try {
-      runtimeOptionsRequest = objectMapper.readValue(request.getPayload(), RuntimeOptionsRequest.class);
-    } catch (IOException e) {
-      return ExtensionBrokerResponseFactory.badRequestInvalidPayload(
-          request.getRequestId(),
-          "Invalid runtime options request payload"
-      );
-    }
-
-    try {
+    return RuntimeOptionsRequestSupport.handle(request, objectMapper, runtimeOptionsRequest -> {
       var response = runtimeResolvableManagement.fetchConfigurations(appId, runtimeOptionsRequest);
       return ExtensionBrokerResponseFactory.ok(request.getRequestId(), objectMapper.writeValueAsString(response));
-    } catch (SpConfigurationException e) {
-      return new ExtensionServiceBrokerResponseEnvelope(
-          request.getRequestId(),
-          ExtensionBrokerResponseFactory.HTTP_STATUS_BAD_REQUEST,
-          objectMapper.writeValueAsString(e.toSerializable()),
-          new ExtensionServiceBrokerErrorEnvelope(e.getClass().getSimpleName(), e.getMessage())
-      );
-    } catch (SpRuntimeException e) {
-      return ExtensionBrokerResponseFactory.error(
-          request.getRequestId(),
-          ExtensionBrokerResponseFactory.HTTP_STATUS_INTERNAL_SERVER_ERROR,
-          e
-      );
-    }
+    });
   }
 }

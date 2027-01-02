@@ -18,23 +18,18 @@
 
 package org.apache.streampipes.nats.extensions.operation.pe;
 
-import org.apache.streampipes.commons.exceptions.SpConfigurationException;
-import org.apache.streampipes.commons.exceptions.SpRuntimeException;
 import org.apache.streampipes.extensions.management.pe.DataProcessorPipelineElementManagement;
 import org.apache.streampipes.extensions.management.pe.DataSinkPipelineElementManagement;
-import org.apache.streampipes.model.extensions.transport.ExtensionServiceBrokerErrorEnvelope;
 import org.apache.streampipes.model.extensions.transport.ExtensionServiceBrokerOperations;
 import org.apache.streampipes.model.extensions.transport.ExtensionServiceBrokerRequestEnvelope;
 import org.apache.streampipes.model.extensions.transport.ExtensionServiceBrokerResponseEnvelope;
-import org.apache.streampipes.model.runtime.RuntimeOptionsRequest;
 import org.apache.streampipes.nats.extensions.ExtensionBrokerOperationHandler;
 import org.apache.streampipes.nats.extensions.ExtensionBrokerRequestContext;
 import org.apache.streampipes.nats.extensions.operation.ExtensionBrokerResponseFactory;
 import org.apache.streampipes.nats.extensions.operation.ExtensionBrokerTopicParser;
+import org.apache.streampipes.nats.extensions.operation.RuntimeOptionsRequestSupport;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-
-import java.io.IOException;
 
 import static org.apache.streampipes.nats.extensions.operation.ExtensionBrokerConstants.DATA_PROCESSOR;
 import static org.apache.streampipes.nats.extensions.operation.ExtensionBrokerConstants.DATA_SINK;
@@ -94,17 +89,7 @@ public class ContainerProvidedOptionsOperationHandler implements ExtensionBroker
       );
     }
 
-    RuntimeOptionsRequest runtimeOptionsRequest;
-    try {
-      runtimeOptionsRequest = objectMapper.readValue(request.getPayload(), RuntimeOptionsRequest.class);
-    } catch (IOException e) {
-      return ExtensionBrokerResponseFactory.badRequestInvalidPayload(
-          request.getRequestId(),
-          "Invalid runtime options request payload"
-      );
-    }
-
-    try {
+    return RuntimeOptionsRequestSupport.handle(request, objectMapper, runtimeOptionsRequest -> {
       Object response;
       if (DATA_PROCESSOR.equals(provider)) {
         response = dataProcessorPipelineElementManagement.fetchConfigurations(appId, runtimeOptionsRequest);
@@ -118,19 +103,6 @@ public class ContainerProvidedOptionsOperationHandler implements ExtensionBroker
       }
 
       return ExtensionBrokerResponseFactory.ok(request.getRequestId(), objectMapper.writeValueAsString(response));
-    } catch (SpConfigurationException e) {
-      return new ExtensionServiceBrokerResponseEnvelope(
-          request.getRequestId(),
-          ExtensionBrokerResponseFactory.HTTP_STATUS_BAD_REQUEST,
-          objectMapper.writeValueAsString(e.toSerializable()),
-          new ExtensionServiceBrokerErrorEnvelope(e.getClass().getSimpleName(), e.getMessage())
-      );
-    } catch (SpRuntimeException e) {
-      return ExtensionBrokerResponseFactory.error(
-          request.getRequestId(),
-          ExtensionBrokerResponseFactory.HTTP_STATUS_INTERNAL_SERVER_ERROR,
-          e
-      );
-    }
+    });
   }
 }
