@@ -86,6 +86,7 @@ export * from './lib/components/sidebar-resize/sidebar-resize.component';
 export * from './lib/components/asset-link-configuration/asset-link-configuration.component';
 export * from './lib/components/feature-card-host/feature-card-header/feature-card-header.component';
 export * from './lib/components/feature-card-host/feature-card-meta-section/feature-card-meta-section.component';
+export * from './lib/components/feature-card-host/feature-card-placeholder/feature-card-placeholder.component';
 export * from './lib/components/feature-card-host/feature-card-meta-creation/feature-card-meta-creation.component';
 
 export * from './lib/models/sp-navigation.model';

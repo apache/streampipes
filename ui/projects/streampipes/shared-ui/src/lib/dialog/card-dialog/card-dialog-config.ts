@@ -21,16 +21,20 @@ import { Overlay } from '@angular/cdk/overlay';
 
 export class CardDialogConfig implements BaseDialogConfig {
     getPosition(overlay: Overlay) {
-        return overlay.position().global().end('120px').centerVertically();
+        return overlay
+            .position()
+            .global()
+            .end('clamp(1rem, 5vw, 7.5rem)')
+            .centerVertically();
     }
 
     getOverlayConfig(config: any, positionStrategy: any) {
         return {
             hasBackdrop: true,
             positionStrategy,
-            panelClass: 'card-dialog-outer',
             width: config.width,
-            maxWidth: '90vw',
+            maxWidth: 'calc(100vw - 2rem)',
+            height: 'min(90vh, 52rem)',
         };
     }
 }

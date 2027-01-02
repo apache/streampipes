@@ -28,8 +28,10 @@ import {
     DateFormatService,
     FeatureCardHeaderComponent,
     FeatureCardMetaSectionComponent,
+    FeatureCardPlaceholderComponent,
     PropertyScopeBadgeComponent,
-    SpLabelComponent,
+    SpOverviewCardFactComponent,
+    SpOverviewCardFactsComponent,
 } from '@streampipes/shared-ui';
 import {
     AssetConstants,
@@ -42,7 +44,6 @@ import {
 } from '@streampipes/platform-services';
 import { catchError, forkJoin, Observable, of } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
-import { MatIcon } from '@angular/material/icon';
 
 @Component({
     selector: 'sp-dataset-feature-card',
@@ -51,11 +52,12 @@ import { MatIcon } from '@angular/material/icon';
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
         TranslatePipe,
-        MatIcon,
         FeatureCardHeaderComponent,
         FeatureCardMetaSectionComponent,
+        FeatureCardPlaceholderComponent,
         PropertyScopeBadgeComponent,
-        SpLabelComponent,
+        SpOverviewCardFactComponent,
+        SpOverviewCardFactsComponent,
     ],
 })
 export class DatasetFeatureCardComponent implements OnInit {
@@ -71,6 +73,7 @@ export class DatasetFeatureCardComponent implements OnInit {
     lastEventTs: number | undefined;
     totalEventCount: number | undefined;
     previewRows: PreviewRow[] = [];
+    failed = false;
 
     private datalakeRestService = inject(DatalakeRestService);
     private genericStorageService = inject(GenericStorageService);
@@ -83,10 +86,13 @@ export class DatasetFeatureCardComponent implements OnInit {
             this.genericStorageService.getAllDocuments(
                 AssetConstants.ASSET_LINK_TYPES_DOC_NAME,
             ),
-        ]).subscribe(res => {
-            this.dataset = res[0];
-            this.assetLinkType = res[1].find(a => a.linkType === 'dataset');
-            this.loadSampleData();
+        ]).subscribe({
+            next: res => {
+                this.dataset = res[0];
+                this.assetLinkType = res[1].find(a => a.linkType === 'dataset');
+                this.loadSampleData();
+            },
+            error: () => (this.failed = true),
         });
     }
 
@@ -175,7 +181,8 @@ export class DatasetFeatureCardComponent implements OnInit {
         );
     }
 
-    navigateToChartView(): void {
+    navigateToDataset(): void {
+        this.onClose?.();
         this.router.navigate(['datasets', this.resourceId, 'schema']);
     }
 }

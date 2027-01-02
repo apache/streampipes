@@ -1,0 +1,69 @@
+<!--
+  ~ Licensed to the Apache Software Foundation (ASF) under one or more
+  ~ contributor license agreements.  See the NOTICE file distributed with
+  ~ this work for additional information regarding copyright ownership.
+  ~ The ASF licenses this file to You under the Apache License, Version 2.0
+  ~ (the "License"); you may not use this file except in compliance with
+  ~ the License.  You may obtain a copy of the License at
+  ~
+  ~    http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  ~
+  -->
+
+@if (stream) {
+    <div class="feature-card-outer">
+        <sp-feature-card-header
+            [title]="stream.name"
+            [description]="stream.description"
+            [icon]="assetLinkType?.linkIcon"
+            [iconColor]="assetLinkType?.linkColor"
+            [detailsLink]="detailsLink"
+            (closeClick)="onClose?.()"
+            (detailsClick)="navigateToAdapter()"
+        >
+        </sp-feature-card-header>
+
+        <div class="feature-card-body">
+            <sp-overview-card-facts>
+                @if (adapter) {
+                    <div spOverviewCardFact [label]="'Adapter' | translate">
+                        {{ adapter.name }}
+                    </div>
+                }
+                <div spOverviewCardFact [label]="'Schema fields' | translate">
+                    {{ stream.eventSchema?.eventProperties?.length ?? 0 }}
+                </div>
+            </sp-overview-card-facts>
+        </div>
+
+        <div class="feature-preview-wrapper">
+            <sp-feature-card-meta-section [label]="'Live preview' | translate">
+                <div class="feature-live-preview">
+                    @if (stream.eventSchema?.eventProperties?.length) {
+                        <sp-pipeline-element-runtime-info
+                            [compact]="true"
+                            [showTitle]="false"
+                            [streamDescription]="stream"
+                        >
+                        </sp-pipeline-element-runtime-info>
+                    } @else {
+                        <span class="feature-live-preview__empty">{{
+                            'No live preview available.' | translate
+                        }}</span>
+                    }
+                </div>
+            </sp-feature-card-meta-section>
+        </div>
+    </div>
+} @else {
+    <sp-feature-card-placeholder
+        [failed]="failed"
+        (closeClick)="onClose?.()"
+    ></sp-feature-card-placeholder>
+}

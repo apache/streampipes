@@ -26,9 +26,9 @@ import {
 import {
     FeatureCardHeaderComponent,
     FeatureCardMetaCreationComponent,
+    FeatureCardPlaceholderComponent,
     TimeSelectionService,
 } from '@streampipes/shared-ui';
-import { MatDivider } from '@angular/material/list';
 import { forkJoin } from 'rxjs';
 import {
     AssetConstants,
@@ -50,9 +50,9 @@ import { DashboardGridViewComponent } from '../../../dashboard-shared/components
     styleUrls: ['./dashboard-feature-card.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [
-        MatDivider,
         FeatureCardHeaderComponent,
         FeatureCardMetaCreationComponent,
+        FeatureCardPlaceholderComponent,
         DashboardGridViewComponent,
     ],
 })
@@ -68,6 +68,7 @@ export class DashboardFeatureCardComponent implements OnInit {
     timeSettings: TimeSettings;
 
     assetLinkType: AssetLinkType;
+    failed = false;
 
     private dashboardService = inject(DashboardService);
     private genericStorageService = inject(GenericStorageService);
@@ -88,34 +89,36 @@ export class DashboardFeatureCardComponent implements OnInit {
             this.genericStorageService.getAllDocuments(
                 AssetConstants.ASSET_LINK_TYPES_DOC_NAME,
             ),
-        ]).subscribe(resp => {
-            this.assetLinkType = resp[1].find(a => a.linkType === 'dashboard');
-            if (resp[0]?.ok) {
-                const compositeDashboard = resp[0].body;
-                compositeDashboard.dashboard.widgets.forEach(w => {
+        ]).subscribe({
+            next: resp => {
+                this.assetLinkType = resp[1].find(
+                    a => a.linkType === 'dashboard',
+                );
+                if (!resp[0]?.ok) {
+                    this.failed = true;
+                    return;
+                }
+                const { dashboard, widgets } = resp[0].body;
+                dashboard.widgets.forEach(w => {
                     w.id ??=
                         this.dataExplorerDashboardService.makeUniqueWidgetId();
                 });
-                this.dashboard = compositeDashboard.dashboard;
-                this.widgets = compositeDashboard.widgets;
-            }
-            if (
-                this.dashboard.dashboardGeneralSettings.globalTimeEnabled ===
-                undefined
-            ) {
-                this.dashboard.dashboardGeneralSettings.globalTimeEnabled = true;
-            }
-            if (!this.dashboard.dashboardTimeSettings.startTime) {
-                this.dashboard.dashboardTimeSettings =
-                    this.timeSelectionService.getDefaultTimeSettings();
-            } else {
-                this.timeSelectionService.updateTimeSettings(
-                    this.timeSelectionService.defaultQuickTimeSelections,
-                    this.dashboard.dashboardTimeSettings,
-                    new Date(),
-                );
-            }
-            this.timeSettings = this.dashboard.dashboardTimeSettings;
+                dashboard.dashboardGeneralSettings.globalTimeEnabled ??= true;
+                if (!dashboard.dashboardTimeSettings.startTime) {
+                    dashboard.dashboardTimeSettings =
+                        this.timeSelectionService.getDefaultTimeSettings();
+                } else {
+                    this.timeSelectionService.updateTimeSettings(
+                        this.timeSelectionService.defaultQuickTimeSelections,
+                        dashboard.dashboardTimeSettings,
+                        new Date(),
+                    );
+                }
+                this.dashboard = dashboard;
+                this.widgets = widgets;
+                this.timeSettings = dashboard.dashboardTimeSettings;
+            },
+            error: () => (this.failed = true),
         });
     }
 

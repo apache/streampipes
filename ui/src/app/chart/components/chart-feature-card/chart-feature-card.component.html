@@ -17,18 +17,27 @@
   -->
 
 @if (chart && timeSettings) {
-    <div class="feature-card-outer flex-col flex-fill">
+    <div class="feature-card-outer">
         <sp-feature-card-header
             [title]="chart.baseAppearanceConfig.widgetTitle"
-            [icon]="assetLinkType.linkIcon"
-            [iconColor]="assetLinkType.linkColor"
-            [detailsLink]="assetLinkType.navPaths"
+            [icon]="$safeNavigationMigration(assetLinkType?.linkIcon)"
+            [iconColor]="$safeNavigationMigration(assetLinkType?.linkColor)"
+            [detailsLink]="$safeNavigationMigration(assetLinkType?.navPaths)"
             (closeClick)="onClose?.()"
             (detailsClick)="navigateToChart()"
         >
         </sp-feature-card-header>
 
-        <div class="feature-card-meta-card">
+        <div class="feature-card-body">
+            <sp-overview-card-facts>
+                <div spOverviewCardFact [label]="'Chart' | translate">
+                    {{ chartType | translate }}
+                </div>
+                <div spOverviewCardFact [label]="'Dataset' | translate">
+                    {{ chart.dataConfig.sourceConfigs[0]?.measureName || '–' }}
+                </div>
+            </sp-overview-card-facts>
+
             <sp-feature-card-meta-creation
                 [creationTimestamp]="
                     $safeNavigationMigration(chart.metadata?.createdAtEpochMs)
@@ -40,43 +49,11 @@
                 "
             >
             </sp-feature-card-meta-creation>
-
-            <sp-feature-card-meta-section [label]="'Info' | translate">
-                <div class="feature-card-meta-box flex-row items-center gap-md">
-                    <mat-icon class="feature-card-meta-icon"
-                        >insert_chart</mat-icon
-                    >
-                    <div>
-                        <div class="feature-card-meta-field-label">
-                            {{ 'Chart' | translate }}
-                        </div>
-                        <div class="feature-card-meta-field-value">
-                            {{ chartType }}
-                        </div>
-                    </div>
-                </div>
-
-                <div class="feature-card-meta-box flex-row items-center gap-md">
-                    <mat-icon class="feature-card-meta-icon">folder</mat-icon>
-                    <div>
-                        <div class="feature-card-meta-field-label">
-                            {{ 'Dataset' | translate }}
-                        </div>
-                        <div class="feature-card-meta-field-value">
-                            {{ chart.dataConfig.sourceConfigs[0].measureName }}
-                        </div>
-                    </div>
-                </div>
-            </sp-feature-card-meta-section>
         </div>
 
-        <span class="flex-1"></span>
-        <div class="feature-preview-wrapper flex-col flex-1">
+        <div class="feature-preview-wrapper">
             <div class="feature-preview-scale">
-                <div
-                    class="chart-preview-inner flex-row"
-                    style="max-height: 900px"
-                >
+                <div class="chart-preview-inner">
                     <sp-chart-container
                         class="flex-1"
                         [dataViewMode]="true"
@@ -90,4 +67,9 @@
             </div>
         </div>
     </div>
+} @else {
+    <sp-feature-card-placeholder
+        [failed]="failed"
+        (closeClick)="onClose?.()"
+    ></sp-feature-card-placeholder>
 }

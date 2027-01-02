@@ -17,16 +17,11 @@
  */
 
 sp-card-dialog {
+    display: flex;
     width: 100%;
-}
-
-.card-dialog-outer {
-    width: 100%;
-    height: 90vh;
-    margin-top: auto;
-    margin-bottom: auto;
-    border: 1px solid var(--color-border-subtle);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-overlay);
     overflow: hidden;
+    background: var(--color-bg-0);
+    color: var(--color-default-text);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-overlay);
 }

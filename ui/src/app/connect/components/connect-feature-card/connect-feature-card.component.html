@@ -17,7 +17,7 @@
   -->
 
 @if (adapter) {
-    <div class="feature-card-outer flex-col flex-fill">
+    <div class="feature-card-outer">
         <sp-feature-card-header
             [title]="adapter.name"
             [description]="adapter.description"
@@ -29,63 +29,35 @@
         >
         </sp-feature-card-header>
 
-        <div class="feature-card-meta-card meta-card">
-            <sp-feature-card-meta-section [label]="'Status' | translate">
-                <div class="feature-card-meta-box flex-row items-center gap-md">
-                    <mat-icon class="feature-card-meta-icon">
-                        {{ adapter.running ? 'play_circle' : 'pause_circle' }}
-                    </mat-icon>
-                    <div>
-                        <div class="feature-card-meta-field-label">
-                            {{ 'Adapter status' | translate }}
-                        </div>
-                        <sp-label class="mt-xs" [tone]="getStatusTone()">
-                            {{ getStatusLabel() | translate }}
-                        </sp-label>
-                    </div>
+        <div class="feature-card-body">
+            <sp-overview-card-facts>
+                <div spOverviewCardFact [label]="'Status' | translate">
+                    <sp-status-label
+                        [tone]="adapter.running ? 'success' : 'neutral'"
+                        [label]="
+                            (adapter.running ? 'Running' : 'Stopped')
+                                | translate
+                        "
+                    ></sp-status-label>
                 </div>
-            </sp-feature-card-meta-section>
+                <div spOverviewCardFact [label]="'Created' | translate">
+                    {{ formatDate(adapter.createdAt) }}
+                </div>
+            </sp-overview-card-facts>
 
-            <div class="feature-card-meta-section__label">
-                {{ 'Preview info' | translate }}
-            </div>
-            <div class="adapter-info-table flex-col">
-                <div class="adapter-info-row">
-                    <span class="adapter-info-key">{{
-                        'Created' | translate
-                    }}</span>
-                    <span class="adapter-info-value">{{
-                        formatDate(adapter.createdAt)
-                    }}</span>
+            <sp-overview-card-facts>
+                <div spOverviewCardFact [label]="'Output stream' | translate">
+                    {{ getOutputStreamName() }}
                 </div>
-
-                <div class="adapter-info-row">
-                    <span class="adapter-info-key">{{
-                        'Output stream' | translate
-                    }}</span>
-                    <span class="adapter-info-value">{{
-                        getOutputStreamName()
-                    }}</span>
+                <div spOverviewCardFact [label]="'Schema fields' | translate">
+                    {{ getFieldCount() }}
                 </div>
-
-                <div class="adapter-info-row">
-                    <span class="adapter-info-key">{{
-                        'Schema fields' | translate
-                    }}</span>
-                    <span class="adapter-info-value">{{
-                        getFieldCount()
-                    }}</span>
-                </div>
-            </div>
+            </sp-overview-card-facts>
         </div>
 
-        <div class="feature-preview-wrapper flex-col flex-1">
-            <div class="adapter-live-preview">
-                <div class="feature-card-meta-section__label">
-                    {{ 'Live preview' | translate }}
-                </div>
-
-                <div class="adapter-live-preview__content">
+        <div class="feature-preview-wrapper">
+            <sp-feature-card-meta-section [label]="'Live preview' | translate">
+                <div class="feature-live-preview">
                     @if (streamDescription) {
                         <sp-pipeline-element-runtime-info
                             [compact]="true"
@@ -94,12 +66,17 @@
                         >
                         </sp-pipeline-element-runtime-info>
                     } @else {
-                        <span class="adapter-preview-empty">{{
+                        <span class="feature-live-preview__empty">{{
                             'No live preview available.' | translate
                         }}</span>
                     }
                 </div>
-            </div>
+            </sp-feature-card-meta-section>
         </div>
     </div>
+} @else {
+    <sp-feature-card-placeholder
+        [failed]="failed"
+        (closeClick)="onClose?.()"
+    ></sp-feature-card-placeholder>
 }

@@ -26,13 +26,15 @@ import {
 
 import { MatIcon } from '@angular/material/icon';
 import { MatButton, MatIconButton } from '@angular/material/button';
+import { MatTooltip } from '@angular/material/tooltip';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
     selector: 'sp-feature-card-header',
     templateUrl: './feature-card-header.component.html',
     styleUrls: ['./feature-card-header.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [MatIcon, MatButton, MatIconButton],
+    imports: [MatIcon, MatButton, MatIconButton, MatTooltip, TranslatePipe],
 })
 export class FeatureCardHeaderComponent {
     @Input() title: string;
