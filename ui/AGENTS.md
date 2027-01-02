@@ -62,6 +62,7 @@ are in `DESIGN.md` ("Layout").
 
 ## Change safety
 
-- Preserve routing and guard behaviour in `ui/src/app/_guards`.
+- Preserve routing and guard behaviour in `ui/src/app/core/auth/guards` and
+  `ui/src/app/core/setup/guards`.
 - `@streampipes/platform-services` exports are a compatibility boundary (see its guide).
 - Prefer incremental changes over structural rewrites of a feature area.
