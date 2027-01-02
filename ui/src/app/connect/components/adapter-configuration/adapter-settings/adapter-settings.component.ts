@@ -38,9 +38,9 @@ import {
     PanelType,
     SpBasicHeaderTitleComponent,
     SpBasicInnerPanelComponent,
+    SpDeploymentSettingsComponent,
 } from '@streampipes/shared-ui';
 import { SpAdapterDocumentationDialogComponent } from '../../../dialog/adapter-documentation/adapter-documentation-dialog.component';
-import { SpAdapterDeploymentSettingsComponent } from './adapter-deployment-settings/adapter-deployment-settings.component';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatButton } from '@angular/material/button';
@@ -58,7 +58,7 @@ import { TranslatePipe } from '@ngx-translate/core';
     imports: [
         SpBasicHeaderTitleComponent,
         SpBasicInnerPanelComponent,
-        SpAdapterDeploymentSettingsComponent,
+        SpDeploymentSettingsComponent,
         MatFormField,
         MatLabel,
         MatSelect,

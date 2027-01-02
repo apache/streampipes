@@ -18,32 +18,67 @@
 
 package org.apache.streampipes.rest.impl.connect;
 
+import org.apache.streampipes.commons.exceptions.NoServiceEndpointsAvailableException;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
 import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceRegistration;
 import org.apache.streampipes.svcdiscovery.api.ISpServiceDiscovery;
-import org.apache.streampipes.svcdiscovery.api.model.DefaultSpServiceTypes;
+import org.apache.streampipes.svcdiscovery.api.model.SpServiceUrlProvider;
 
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class TransformationScriptLanguageResourceTest {
 
+  private static final String APP_ID = "org.example.adapter";
+
   @Test
   void shouldIgnoreMissingScriptLanguageMetadataFromOlderExtensionServices() throws Exception {
     var serviceDiscovery = mock(ISpServiceDiscovery.class);
-    when(serviceDiscovery.getService(eq(DefaultSpServiceTypes.EXT), eq(true), anyList()))
-        .thenReturn(List.of(new SpServiceRegistration()));
+    when(serviceDiscovery.findAll()).thenReturn(List.of(adapterService()));
 
-    var result = new TransformationScriptLanguageResource(serviceDiscovery)
-        .getAll(new AdapterDescription());
+    var result = new TransformationScriptLanguageResource(serviceDiscovery).getAll(adapter());
 
     assertTrue(result.isEmpty());
+  }
+
+  @Test
+  void shouldHandleAdapterWithoutDeploymentConfiguration() throws Exception {
+    var serviceDiscovery = mock(ISpServiceDiscovery.class);
+    when(serviceDiscovery.findAll()).thenReturn(List.of(adapterService()));
+    var adapter = adapter();
+    adapter.setDeploymentConfiguration(null);
+
+    var result = new TransformationScriptLanguageResource(serviceDiscovery).getAll(adapter);
+
+    assertTrue(result.isEmpty());
+  }
+
+  @Test
+  void shouldNotUseServiceWhichDoesNotProvideTheAdapter() {
+    var serviceDiscovery = mock(ISpServiceDiscovery.class);
+    when(serviceDiscovery.findAll()).thenReturn(List.of(new SpServiceRegistration()));
+
+    assertThrows(
+        NoServiceEndpointsAvailableException.class,
+        () -> new TransformationScriptLanguageResource(serviceDiscovery).getAll(adapter()));
+  }
+
+  private static AdapterDescription adapter() {
+    var adapter = new AdapterDescription();
+    adapter.setAppId(APP_ID);
+    return adapter;
+  }
+
+  private static SpServiceRegistration adapterService() {
+    var service = new SpServiceRegistration();
+    service.setTags(Set.of(SpServiceUrlProvider.ADAPTER.getServiceTag(APP_ID)));
+    return service;
   }
 }

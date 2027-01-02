@@ -20,6 +20,7 @@ package org.apache.streampipes.manager.remote;
 import org.apache.streampipes.commons.exceptions.NoServiceEndpointsAvailableException;
 import org.apache.streampipes.commons.exceptions.SpConfigurationException;
 import org.apache.streampipes.commons.exceptions.SpRuntimeException;
+import org.apache.streampipes.loadbalance.placement.PlacementRequest;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestManager;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestTarget;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestTargets;
@@ -40,7 +41,6 @@ import com.google.gson.JsonSyntaxException;
 import org.apache.http.HttpStatus;
 
 import java.io.IOException;
-import java.util.Set;
 
 public class ContainerProvidedOptionsHandler {
 
@@ -62,7 +62,7 @@ public class ContainerProvidedOptionsHandler {
     try {
       new SecretService(new SecretDecrypter()).applyConfig(request.getStaticProperties());
       var payload = JacksonSerializer.getObjectMapper().writeValueAsString(request);
-      var requestTarget = getEndpointRequestTarget(request.getAppId());
+      var requestTarget = getEndpointRequestTarget(request);
       var authToken = new AuthTokenProvider(resourceManager).getAuthTokenForCurrentUser();
       var response = extensionRequestManager.request(
           ExtensionServiceRequests.containerProvidedOptions(requestTarget, payload, authToken)
@@ -95,10 +95,12 @@ public class ContainerProvidedOptionsHandler {
     return new SpConfigurationException(exception.getMessage(), exception.getCause());
   }
 
-  private ExtensionServiceRequestTarget getEndpointRequestTarget(String appId)
+  private ExtensionServiceRequestTarget getEndpointRequestTarget(RuntimeOptionsRequest request)
       throws NoServiceEndpointsAvailableException {
+    var appId = request.getAppId();
     SpServiceUrlProvider provider = ExtensionsServiceEndpointUtils.getPipelineElementType(appId, descriptionStorage);
-    var service = new ExtensionsServiceEndpointGenerator(resourceManager.getServiceDiscovery()).selectService(appId, provider, Set.of());
+    var service = new ExtensionsServiceEndpointGenerator(resourceManager.getServiceDiscovery()).selectService(
+        appId, provider, PlacementRequest.desiredTags(request.getDeploymentConfiguration()));
     return ExtensionServiceRequestTargets.containerProvidedOptions(service, provider, appId);
   }
 }

@@ -134,6 +134,16 @@
                                         </div>
                                     }
                                 </form>
+                                @if (showDeploymentSettings) {
+                                    <sp-advanced-element-settings
+                                        class="mt-lg"
+                                        [deploymentConfiguration]="
+                                            cachedPipelineElement.deploymentConfiguration
+                                        "
+                                        [serviceTags]="serviceTags"
+                                    >
+                                    </sp-advanced-element-settings>
+                                }
                             </div>
                         </div>
                     }

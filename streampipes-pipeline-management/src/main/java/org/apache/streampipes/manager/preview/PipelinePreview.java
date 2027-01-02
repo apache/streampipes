@@ -18,9 +18,9 @@
 package org.apache.streampipes.manager.preview;
 
 import org.apache.streampipes.commons.exceptions.NoServiceEndpointsAvailableException;
+import org.apache.streampipes.loadbalance.placement.PlacementRequest;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestManager;
 import org.apache.streampipes.manager.execution.endpoint.ExtensionsServiceEndpointGenerator;
-import org.apache.streampipes.manager.execution.endpoint.ExtensionsServiceEndpointUtils;
 import org.apache.streampipes.manager.execution.http.DetachExtensionRequest;
 import org.apache.streampipes.manager.execution.http.InvokeExtensionRequest;
 import org.apache.streampipes.manager.matching.PipelineVerificationHandlerV2;
@@ -44,7 +44,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -226,11 +225,7 @@ public class PipelinePreview {
 
   private SpServiceRegistration findSelectedService(InvocableStreamPipesEntity g) throws NoServiceEndpointsAvailableException {
     return new ExtensionsServiceEndpointGenerator(resourceManager.getServiceDiscovery())
-        .selectService(
-            g.getAppId(),
-            ExtensionsServiceEndpointUtils.getPipelineElementType(g),
-            Set.of()
-        );
+        .selectService(PlacementRequest.forPipelineElement(g));
   }
 
   /**

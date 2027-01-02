@@ -22,6 +22,7 @@ import org.apache.streampipes.commons.exceptions.NoServiceEndpointsAvailableExce
 import org.apache.streampipes.commons.exceptions.SpConfigurationException;
 import org.apache.streampipes.commons.exceptions.connect.AdapterException;
 import org.apache.streampipes.connect.management.management.WorkerRestClient;
+import org.apache.streampipes.loadbalance.placement.PlacementRequest;
 import org.apache.streampipes.manager.api.extensions.IExtensionsServiceEndpointGenerator;
 import org.apache.streampipes.manager.execution.endpoint.ExtensionsServiceEndpointGenerator;
 import org.apache.streampipes.model.monitoring.SpLogMessage;
@@ -72,7 +73,7 @@ public class RuntimeResolvableResource extends AbstractAdapterResource<Void> {
       var service = endpointGenerator.selectService(
           appId,
           SpServiceUrlProvider.ADAPTER,
-          runtimeOptionsRequest.getDeploymentConfiguration().getDesiredServiceTags()
+          PlacementRequest.desiredTags(runtimeOptionsRequest.getDeploymentConfiguration())
       );
       SecretProvider.getDecryptionService().applyConfig(runtimeOptionsRequest.getStaticProperties());
       RuntimeOptionsResponse result = workerRestClient

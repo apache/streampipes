@@ -18,7 +18,9 @@
 
 package org.apache.streampipes.manager.endpoint;
 
+import org.apache.streampipes.loadbalance.placement.PlacementRequest;
 import org.apache.streampipes.model.connect.adapter.AdapterDescription;
+import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceTag;
 import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.staticproperty.StaticProperty;
@@ -28,6 +30,7 @@ import org.apache.streampipes.svcdiscovery.api.model.SpServiceUrlProvider;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * An adapter or a sink of a pipeline whose endpoints are resolved.
@@ -39,7 +42,8 @@ public record EndpointResolutionTarget(String key,
                                        String resourceRev,
                                        String appId,
                                        int version,
-                                       List<StaticProperty> staticProperties) {
+                                       List<StaticProperty> staticProperties,
+                                       Set<SpServiceTag> desiredServiceTags) {
 
   public static EndpointResolutionTarget forAdapter(AdapterDescription adapter) {
     return new EndpointResolutionTarget(
@@ -50,7 +54,8 @@ public record EndpointResolutionTarget(String key,
         adapter.getRev(),
         adapter.getAppId(),
         adapter.getVersion(),
-        adapter.getConfig()
+        adapter.getConfig(),
+        PlacementRequest.desiredTags(adapter.getDeploymentConfiguration())
     );
   }
 
@@ -64,7 +69,8 @@ public record EndpointResolutionTarget(String key,
         pipeline.getRev(),
         sink.getAppId(),
         sink.getVersion(),
-        sink.getStaticProperties()
+        sink.getStaticProperties(),
+        PlacementRequest.desiredTags(sink.getDeploymentConfiguration())
     );
   }
 

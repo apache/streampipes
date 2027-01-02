@@ -21,12 +21,14 @@ package org.apache.streampipes.model.base;
 import org.apache.streampipes.commons.constants.InstanceIdExtractor;
 import org.apache.streampipes.model.SpDataStream;
 import org.apache.streampipes.model.api.EndpointSelectable;
+import org.apache.streampipes.model.deployment.ExtensionDeploymentConfiguration;
 import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceTagPrefix;
 import org.apache.streampipes.model.staticproperty.StaticProperty;
 import org.apache.streampipes.model.util.Cloner;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
+import java.util.HashSet;
 import java.util.List;
 
 public abstract class InvocableStreamPipesEntity
@@ -53,6 +55,8 @@ public abstract class InvocableStreamPipesEntity
   private String selectedServiceId;
   protected SpServiceTagPrefix serviceTagPrefix;
 
+  private ExtensionDeploymentConfiguration deploymentConfiguration = new ExtensionDeploymentConfiguration();
+
   public InvocableStreamPipesEntity() {
     super();
   }
@@ -67,6 +71,7 @@ public abstract class InvocableStreamPipesEntity
     this.correspondingUser = other.getCorrespondingUser();
     this.selectedEndpointUrl = other.getSelectedEndpointUrl();
     this.serviceTagPrefix = other.serviceTagPrefix;
+    this.deploymentConfiguration = copyOf(other.getDeploymentConfiguration());
     if (other.getStreamRequirements() != null) {
       this.streamRequirements = new Cloner().streams(other.getStreamRequirements());
     }
@@ -170,4 +175,27 @@ public abstract class InvocableStreamPipesEntity
     return "/" + InstanceIdExtractor.extractId(getElementId());
   }
 
+
+  /**
+   * Where this pipeline element may run. Without desired service tags, any extensions service
+   * which provides the element can be selected.
+   */
+  public ExtensionDeploymentConfiguration getDeploymentConfiguration() {
+    return deploymentConfiguration;
+  }
+
+  public void setDeploymentConfiguration(ExtensionDeploymentConfiguration deploymentConfiguration) {
+    this.deploymentConfiguration = deploymentConfiguration;
+  }
+
+  private static ExtensionDeploymentConfiguration copyOf(ExtensionDeploymentConfiguration other) {
+    var copy = new ExtensionDeploymentConfiguration();
+    if (other != null) {
+      copy.setSelectedEndpointUrl(other.getSelectedEndpointUrl());
+      if (other.getDesiredServiceTags() != null) {
+        copy.setDesiredServiceTags(new HashSet<>(other.getDesiredServiceTags()));
+      }
+    }
+    return copy;
+  }
 }

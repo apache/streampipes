@@ -22,6 +22,7 @@ import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceRegistratio
 import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceStatus;
 import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceTag;
 import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceTagPrefix;
+import org.apache.streampipes.model.extensions.transport.ExtensionServiceBrokerTopics;
 import org.apache.streampipes.storage.api.system.IExtensionsServiceStorage;
 import org.apache.streampipes.svcdiscovery.api.ISpServiceDiscovery;
 
@@ -53,6 +54,7 @@ public class SpServiceDiscoveryCore implements ISpServiceDiscovery {
         .filter(service -> !restrictToHealthy || service.getStatus() != SpServiceStatus.UNHEALTHY)
         .flatMap(service -> service.getTags().stream())
         .filter(serviceTag -> serviceTag.getPrefix() == SpServiceTagPrefix.CUSTOM)
+        .filter(serviceTag -> !ExtensionServiceBrokerTopics.isTransportTag(serviceTag))
         .collect(Collectors.toSet());
   }
 

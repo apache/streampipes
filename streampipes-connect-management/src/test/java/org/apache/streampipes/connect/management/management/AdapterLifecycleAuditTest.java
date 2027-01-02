@@ -37,9 +37,11 @@ import org.apache.streampipes.storage.api.system.IExtensionsServiceStorage;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
@@ -80,6 +82,18 @@ class AdapterLifecycleAuditTest {
       manager.startAdapter(adapter, "user-1");
       verify(audit).record(StandardAuditEvents.ADAPTER_START, AuditOutcome.SUCCEEDED, "user-1", "adapter-1", null);
       verifyNoMoreInteractions(audit);
+    }
+  }
+
+  @Test
+  void adapterWithoutDeploymentConfigurationStartsOnAnyService() throws Exception {
+    var manager = manager();
+    adapter.setDeploymentConfiguration(null);
+    try (var locks = mockStatic(LoadManager.class);
+         var endpoints = mockConstruction(ExtensionsServiceEndpointGenerator.class, (generator, context) ->
+             when(generator.selectService(any(), any(), eq(Set.of()))).thenReturn(service))) {
+      manager.startAdapter(adapter, "user-1");
+      verify(worker).invokeStreamAdapter(service, adapter);
     }
   }
 

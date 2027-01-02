@@ -21,12 +21,13 @@ import org.apache.streampipes.commons.exceptions.NoServiceEndpointsAvailableExce
 import org.apache.streampipes.commons.prometheus.pipelines.PipelinesStats;
 import org.apache.streampipes.health.monitoring.model.HealthCheckData;
 import org.apache.streampipes.health.monitoring.utils.HealthCheckUtils;
+import org.apache.streampipes.loadbalance.placement.PlacementRequest;
 import org.apache.streampipes.manager.api.extensions.ExtensionServiceRequestManager;
 import org.apache.streampipes.manager.execution.endpoint.ExtensionsServiceEndpointGenerator;
-import org.apache.streampipes.manager.execution.endpoint.ExtensionsServiceEndpointUtils;
 import org.apache.streampipes.manager.execution.http.InvokeExtensionRequest;
 import org.apache.streampipes.manager.util.PipelineElementUtils;
 import org.apache.streampipes.model.base.InvocableStreamPipesEntity;
+import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceRegistration;
 import org.apache.streampipes.model.graph.DataProcessorInvocation;
 import org.apache.streampipes.model.graph.DataSinkInvocation;
 import org.apache.streampipes.model.pipeline.Pipeline;
@@ -40,8 +41,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -57,6 +59,7 @@ public class PipelineHealthCheck implements HealthCheck {
   private final ResourceProvider resourceProvider;
   private final SpResourceManager resourceManager;
   private final PipelineRecoveryBackoff recoveryBackoff;
+  private final Map<String, String> restoreFailureReasons = new HashMap<>();
 
   public PipelineHealthCheck(HealthCheckData healthCheckData,
                              ExtensionServiceRequestManager requestManager,
@@ -141,7 +144,8 @@ public class PipelineHealthCheck implements HealthCheck {
             boolean success = restorePipelineElement(pipelineElement, pipeline.getPipelineId());
             if (!success) {
               var state = recoveryBackoff.recordFailure(pipeline.getPipelineId(), instanceId);
-              HealthCheckUtils.addFailedAttemptNotification(pipelineNotifications, pipelineElement);
+              HealthCheckUtils.addFailedAttemptNotification(
+                  pipelineNotifications, pipelineElement, restoreFailureReasons.get(instanceId));
               logFailedRecovery(pipeline, pipelineElement, state);
             } else {
               missingInstances.remove(instanceId);
@@ -234,11 +238,7 @@ public class PipelineHealthCheck implements HealthCheck {
   protected boolean restorePipelineElement(InvocableStreamPipesEntity pipelineElement,
                                            String pipelineId) {
     try {
-      var service = new ExtensionsServiceEndpointGenerator(resourceManager.getServiceDiscovery()).selectService(
-          pipelineElement.getAppId(),
-          ExtensionsServiceEndpointUtils.getPipelineElementType(pipelineElement),
-          Collections.emptySet()
-      );
+      var service = selectRecoveryService(pipelineElement);
       new SecretService(new SecretDecrypter()).apply(pipelineElement);
       pipelineElement.setSelectedEndpointUrl(service.getServiceUrl());
       pipelineElement.setSelectedServiceId(service.getSvcId());
@@ -247,8 +247,20 @@ public class PipelineHealthCheck implements HealthCheck {
       new SecretService(new SecretEncrypter()).apply(pipelineElement);
       return success;
     } catch (NoServiceEndpointsAvailableException e) {
+      // Keep the reason, e.g. the service tags no active service has, for the pipeline notification
+      restoreFailureReasons.put(HealthCheckUtils.extractInstanceId(pipelineElement), e.getMessage());
       return false;
     }
+  }
+
+  /**
+   * The service a missing element is restored on. A restriction to service tags also holds for
+   * recovery: without a matching service the element is not restored anywhere else.
+   */
+  SpServiceRegistration selectRecoveryService(InvocableStreamPipesEntity pipelineElement)
+      throws NoServiceEndpointsAvailableException {
+    return new ExtensionsServiceEndpointGenerator(resourceManager.getServiceDiscovery())
+        .selectService(PlacementRequest.forPipelineElement(pipelineElement));
   }
 
   private boolean isOnUnreachableService(InvocableStreamPipesEntity pipelineElement) {

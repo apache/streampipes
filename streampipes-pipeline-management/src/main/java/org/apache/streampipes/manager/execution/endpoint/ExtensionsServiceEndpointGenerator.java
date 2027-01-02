@@ -17,23 +17,20 @@
  */
 package org.apache.streampipes.manager.execution.endpoint;
 
-import org.apache.streampipes.commons.environment.Environment;
-import org.apache.streampipes.commons.environment.Environments;
 import org.apache.streampipes.commons.exceptions.NoServiceEndpointsAvailableException;
 import org.apache.streampipes.loadbalance.LoadManager;
+import org.apache.streampipes.loadbalance.placement.ExtensionPlacement;
+import org.apache.streampipes.loadbalance.placement.PlacementRequest;
 import org.apache.streampipes.manager.api.extensions.IExtensionsServiceEndpointGenerator;
 import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceRegistration;
 import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceTag;
 import org.apache.streampipes.svcdiscovery.api.ISpServiceDiscovery;
-import org.apache.streampipes.svcdiscovery.api.model.DefaultSpServiceTypes;
 import org.apache.streampipes.svcdiscovery.api.model.SpServiceUrlProvider;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 
 public class ExtensionsServiceEndpointGenerator implements IExtensionsServiceEndpointGenerator {
@@ -51,51 +48,25 @@ public class ExtensionsServiceEndpointGenerator implements IExtensionsServiceEnd
                                SpServiceUrlProvider spServiceUrlProvider,
                                Set<SpServiceTag> customServiceTags)
       throws NoServiceEndpointsAvailableException {
-    Environment env = Environments.getEnvironment();
+    return selectService(PlacementRequest.of(appId, spServiceUrlProvider, customServiceTags));
+  }
 
-    // No load balancing
-    if (!env.getLoadManagerEnable().getValueOrDefault()) {
-      List<SpServiceRegistration> serviceEndpoints =
-          getServiceEndpoints(appId, spServiceUrlProvider, customServiceTags);
-      if (!serviceEndpoints.isEmpty()) {
-        return serviceEndpoints.get(0);
-      }
-    } else {
-      // Use load balancer to select service
-      var url = getServiceURL(appId, spServiceUrlProvider, customServiceTags);
-      if (url != null) {
-        return url;
-      }
+  /**
+   * Selects a service for the request. Prefer this over the tag-based variant where the element is
+   * at hand, because the request also carries the owner of the resource.
+   */
+  public SpServiceRegistration selectService(PlacementRequest request)
+      throws NoServiceEndpointsAvailableException {
+    var candidates = ExtensionPlacement.candidates(serviceDiscovery.findAll(), request);
+
+    // Without load balancing, this is the first candidate
+    var service = candidates.isEmpty() ? null : LoadManager.allocation(candidates, Collections.emptyList());
+    if (service == null) {
+      LOG.warn("Could not find any service endpoints for serviceTag {}, desired service tags {}",
+          request.elementTag().asString(),
+          request.desiredTags().stream().map(SpServiceTag::asString).toList());
+      throw new NoServiceEndpointsAvailableException(request.noServiceMessage());
     }
-
-    // If we reach here, no service was found
-    LOG.warn("Could not find any service endpoints for appId {}, serviceTag {}", appId,
-              spServiceUrlProvider.getServiceTag(appId).asString());
-    throw new NoServiceEndpointsAvailableException(
-        "Could not find any matching service endpoints - are all software components running?");
-  }
-
-  private List<SpServiceRegistration> getServiceEndpoints(String appId,
-                                           SpServiceUrlProvider spServiceUrlProvider,
-                                           Set<SpServiceTag> customServiceTags) {
-    return serviceDiscovery
-        .getService(DefaultSpServiceTypes.EXT, true,
-                             ExtensionsServiceEndpointUtils.getDesiredServiceTags(appId, spServiceUrlProvider, customServiceTags));
-  }
-
-  private SpServiceRegistration getServiceURL(String appId, SpServiceUrlProvider spServiceUrlProvider,
-                               Set<SpServiceTag> customServiceTags) {
-    List<SpServiceRegistration> services =
-        serviceDiscovery.getService(true).stream()
-            .filter(s -> filtersSupported(s, spServiceUrlProvider.getServiceTag(appId).asString()))
-            .toList();
-    if (services.isEmpty()) {
-      return null;
-    }
-    return LoadManager.allocation(services, Collections.EMPTY_LIST);
-  }
-
-  public static boolean filtersSupported(SpServiceRegistration service, String tag) {
-    return new HashSet<>(service.getTags()).stream().anyMatch(t -> t.asString().equals(tag));
+    return service;
   }
 }

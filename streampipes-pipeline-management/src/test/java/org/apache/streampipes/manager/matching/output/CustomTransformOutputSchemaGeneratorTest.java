@@ -26,6 +26,7 @@ import org.apache.streampipes.model.output.CustomTransformOutputStrategy;
 import org.apache.streampipes.model.staticproperty.SecretStaticProperty;
 import org.apache.streampipes.serializers.json.JacksonSerializer;
 import org.apache.streampipes.svcdiscovery.api.ISpServiceDiscovery;
+import org.apache.streampipes.svcdiscovery.api.model.SpServiceUrlProvider;
 import org.apache.streampipes.user.management.encryption.SecretEncryptionManager;
 
 import org.junit.jupiter.api.Test;
@@ -33,15 +34,13 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -95,7 +94,7 @@ class CustomTransformOutputSchemaGeneratorTest {
     var invocation = invocation();
     var serviceDiscovery = mock(ISpServiceDiscovery.class);
     var requestManager = mock(ExtensionServiceRequestManager.class);
-    when(serviceDiscovery.getService(anyString(), eq(true), anyList())).thenReturn(List.of(service()));
+    when(serviceDiscovery.findAll()).thenReturn(List.of(service()));
     when(requestManager.request(any())).thenReturn(new ExtensionServiceOperationResult(500, null));
     var generator = new CustomTransformOutputSchemaGenerator(
         serviceDiscovery,
@@ -114,7 +113,7 @@ class CustomTransformOutputSchemaGeneratorTest {
     var invocation = invocation();
     var serviceDiscovery = mock(ISpServiceDiscovery.class);
     var requestManager = mock(ExtensionServiceRequestManager.class);
-    when(serviceDiscovery.getService(anyString(), eq(true), anyList())).thenReturn(List.of(service()));
+    when(serviceDiscovery.findAll()).thenReturn(List.of(service()));
     when(requestManager.request(any())).thenReturn(new ExtensionServiceOperationResult(503, null));
     var generator = new CustomTransformOutputSchemaGenerator(
         serviceDiscovery,
@@ -134,7 +133,7 @@ class CustomTransformOutputSchemaGeneratorTest {
     var invocation = invocation();
     var serviceDiscovery = mock(ISpServiceDiscovery.class);
     var requestManager = mock(ExtensionServiceRequestManager.class);
-    when(serviceDiscovery.getService(anyString(), eq(true), anyList())).thenReturn(List.of(service()));
+    when(serviceDiscovery.findAll()).thenReturn(List.of(service()));
     when(requestManager.request(any())).thenReturn(new ExtensionServiceOperationResult(
         200, "not-an-event-schema".getBytes(StandardCharsets.UTF_8)));
     var generator = new CustomTransformOutputSchemaGenerator(
@@ -161,6 +160,8 @@ class CustomTransformOutputSchemaGeneratorTest {
     service.setHost("localhost");
     service.setPort(8080);
     service.setSvcId("test-service");
+    service.setTags(Set.of(
+        SpServiceUrlProvider.DATA_PROCESSOR.getServiceTag("org.apache.streampipes.test.processor")));
     return service;
   }
 

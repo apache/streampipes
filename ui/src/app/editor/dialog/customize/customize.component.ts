@@ -41,8 +41,11 @@ import {
     DataProcessorInvocation,
     DataSinkInvocation,
     EventSchema,
+    ExtensionDeploymentConfiguration,
     PipelineElementTemplate,
     PipelineElementTemplateService,
+    ServiceTagService,
+    SpServiceTag,
     StaticPropertyUnion,
 } from '@streampipes/platform-services';
 import {
@@ -64,6 +67,7 @@ import { MatDivider } from '@angular/material/divider';
 import { MatButton } from '@angular/material/button';
 import { TranslatePipe } from '@ngx-translate/core';
 import { MatIcon } from '@angular/material/icon';
+import { AdvancedElementSettingsComponent } from './advanced-element-settings/advanced-element-settings.component';
 import { isCoreManagedStaticProperty } from '../../../core-ui/static-properties/core-managed-static-property';
 
 @Component({
@@ -89,6 +93,7 @@ import { isCoreManagedStaticProperty } from '../../../core-ui/static-properties/
         MatButton,
         TranslatePipe,
         MatIcon,
+        AdvancedElementSettingsComponent,
     ],
 })
 export class CustomizeComponent implements OnInit, AfterViewInit {
@@ -101,6 +106,7 @@ export class CustomizeComponent implements OnInit, AfterViewInit {
     );
     private pipelineStyleService = inject(PipelineStyleService);
     private staticPropertyUtils = inject(StaticPropertyUtilService);
+    private serviceTagService = inject(ServiceTagService);
 
     @Input()
     pipelineElement: PipelineElementConfig;
@@ -129,16 +135,32 @@ export class CustomizeComponent implements OnInit, AfterViewInit {
     template: PipelineElementTemplate;
     templateConfigs: Map<string, any>[] = [];
     completedConfigurations: ConfigurationInfo[] = [];
+    /**
+     * The service tags of the running extensions services, undefined until they are loaded.
+     */
+    serviceTags?: SpServiceTag[];
 
     ngOnInit(): void {
         this.originalDialogWidth = this.dialogRef.currentConfig().width;
-        this.cachedPipelineElement = this.jsPlumbService.clone(
-            this.pipelineElement.payload,
-        ) as InvocablePipelineElementUnion;
+        this.cachedPipelineElement = this.withDeploymentConfiguration(
+            this.jsPlumbService.clone(
+                this.pipelineElement.payload,
+            ) as InvocablePipelineElementUnion,
+        );
         this.completedConfigurations =
             this.staticPropertyUtils.initializeCompletedConfigurations(
                 this.cachedPipelineElement.staticProperties,
             );
+        this.serviceTagService.getCustomServiceTags().subscribe({
+            next: tags => (this.serviceTags = tags),
+            // Without the running tags, treat the configured ones as available instead of
+            // reporting them as missing.
+            error: () =>
+                (this.serviceTags = [
+                    ...this.cachedPipelineElement.deploymentConfiguration
+                        .desiredServiceTags,
+                ]),
+        });
         this.isDataProcessor =
             this.cachedPipelineElement instanceof DataProcessorInvocation;
         this.cachedPipelineElement.inputStreams.forEach(is => {
@@ -215,6 +237,32 @@ export class CustomizeComponent implements OnInit, AfterViewInit {
         );
     }
 
+    /**
+     * The service selection is only offered when there is something to select: a running service
+     * with a custom service tag, or a restriction which was configured earlier. It appears once the running tags are loaded.
+     */
+    get showDeploymentSettings(): boolean {
+        return (
+            this.serviceTags !== undefined &&
+            (this.serviceTags.length > 0 ||
+                this.cachedPipelineElement.deploymentConfiguration
+                    .desiredServiceTags.length > 0)
+        );
+    }
+
+    /**
+     * Every element shown in the dialog needs a deployment configuration, also one which replaces
+     * the first one when a template is loaded or reset.
+     */
+    private withDeploymentConfiguration(
+        element: InvocablePipelineElementUnion,
+    ): InvocablePipelineElementUnion {
+        element.deploymentConfiguration ??=
+            new ExtensionDeploymentConfiguration();
+        element.deploymentConfiguration.desiredServiceTags ??= [];
+        return element;
+    }
+
     triggerUpdate(configurationInfo: ConfigurationInfo) {
         this.completedStaticProperty = { ...configurationInfo };
     }
@@ -258,9 +306,11 @@ export class CustomizeComponent implements OnInit, AfterViewInit {
 
     loadTemplate(event: any) {
         if (!event.value) {
-            this.cachedPipelineElement = this.jsPlumbService.clone(
-                this.pipelineElement.payload,
-            ) as InvocablePipelineElementUnion;
+            this.cachedPipelineElement = this.withDeploymentConfiguration(
+                this.jsPlumbService.clone(
+                    this.pipelineElement.payload,
+                ) as InvocablePipelineElementUnion,
+            );
             this.selectedTemplate = false;
         } else {
             this.selectedTemplate = event.value;
@@ -272,7 +322,9 @@ export class CustomizeComponent implements OnInit, AfterViewInit {
                     )
                     .subscribe(pe => {
                         this.cachedPipelineElement =
-                            pe as InvocablePipelineElementUnion;
+                            this.withDeploymentConfiguration(
+                                pe as InvocablePipelineElementUnion,
+                            );
                     });
             } else {
                 this.pipelineElementTemplateService
@@ -282,7 +334,9 @@ export class CustomizeComponent implements OnInit, AfterViewInit {
                     )
                     .subscribe(pe => {
                         this.cachedPipelineElement =
-                            pe as InvocablePipelineElementUnion;
+                            this.withDeploymentConfiguration(
+                                pe as InvocablePipelineElementUnion,
+                            );
                     });
             }
         }

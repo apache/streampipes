@@ -19,9 +19,12 @@
 package org.apache.streampipes.manager.execution.task;
 
 import org.apache.streampipes.loadbalance.LoadManager;
+import org.apache.streampipes.loadbalance.placement.PlacementRequest;
 import org.apache.streampipes.loadbalance.unit.PipelineElementPartitioner;
 import org.apache.streampipes.manager.execution.PipelineExecutionInfo;
 import org.apache.streampipes.model.api.EndpointSelectable;
+import org.apache.streampipes.model.base.InvocableStreamPipesEntity;
+import org.apache.streampipes.model.base.NamedStreamPipesEntity;
 import org.apache.streampipes.model.extensions.svcdiscovery.SpServiceRegistration;
 import org.apache.streampipes.model.pipeline.Pipeline;
 import org.apache.streampipes.model.pipeline.PipelineElementStatus;
@@ -58,8 +61,7 @@ public class DiscoverEndpointsTask implements PipelineExecutionTask {
     if (!executionInfo.getFailedServices().isEmpty()) {
       List<PipelineElementStatus> pe = failedServices
           .stream()
-          .map(fs -> new PipelineElementStatus(fs.getElementId(), fs.getName(), false,
-              "No active extensions service found which provides this pipeline element"))
+          .map(fs -> new PipelineElementStatus(fs.getElementId(), fs.getName(), false, noServiceMessage(fs)))
           .collect(Collectors.toList());
       var status = new PipelineOperationStatus(pipeline.getPipelineId(),
           pipeline.getName(),
@@ -67,6 +69,13 @@ public class DiscoverEndpointsTask implements PipelineExecutionTask {
           pe);
       executionInfo.setPipelineOperationStatus(status);
     }
+  }
+
+  private String noServiceMessage(NamedStreamPipesEntity failedElement) {
+    if (failedElement instanceof InvocableStreamPipesEntity pipelineElement) {
+      return PlacementRequest.forPipelineElement(pipelineElement).noServiceMessage();
+    }
+    return "No active extensions service found which provides this pipeline element";
   }
 
   private void applyEndpointAndPipeline(String pipelineId,

@@ -17,7 +17,7 @@
  * under the License.
  */
 // @ts-nocheck
-// Generated using typescript-generator version 3.2.1263 on 2026-12-11 21:39:45.
+// Generated using typescript-generator version 3.2.1263 on 2026-12-15 22:16:54.
 
 export class NamedStreamPipesEntity implements Storable {
     '@class':
@@ -1398,6 +1398,7 @@ export class InvocableStreamPipesEntity
     'configured': boolean;
     'correspondingPipeline': string;
     'correspondingUser': string;
+    'deploymentConfiguration': ExtensionDeploymentConfiguration;
     'detachPath': string;
     'inputStreams': SpDataStream[];
     'selectedEndpointUrl': string;
@@ -1420,6 +1421,10 @@ export class InvocableStreamPipesEntity
         instance.configured = data.configured;
         instance.correspondingPipeline = data.correspondingPipeline;
         instance.correspondingUser = data.correspondingUser;
+        instance.deploymentConfiguration =
+            ExtensionDeploymentConfiguration.fromData(
+                data.deploymentConfiguration,
+            );
         instance.detachPath = data.detachPath;
         instance.inputStreams = __getCopyArrayFn(SpDataStream.fromData)(
             data.inputStreams,
